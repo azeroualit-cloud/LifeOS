@@ -442,6 +442,8 @@ struct NativePrivateDaySheet: View {
         chosenPeople = []; newPeople = ""; values = [:]; chosenLabels = []; note = ""; hasTime = false
     }
     private func unlock() {
+        // Demo data has nothing private; the tour must not stop on the passcode screen.
+        if store.isDemo { unlocked = true; return }
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { unlocked = true; return }
