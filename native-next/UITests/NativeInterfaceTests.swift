@@ -508,7 +508,7 @@ final class NativeInterfaceTests: XCTestCase {
     func testHomeEmptyStatesRemainActionable() {
         let app = launch(["--empty-home", "--dark"])
         XCTAssertTrue(app.staticTexts["home-today"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["home-tasks"].exists) // DASHBOARD-TODO-BUTTONS-97: the empty list became the Attività button
+        XCTAssertTrue(app.staticTexts["Nessun impegno da mostrare"].exists); XCTAssertTrue(app.buttons["home-tasks"].exists) // DASHBOARD-TODO-BUTTONS-97
         XCTAssertFalse(app.buttons["home-focus"].exists)
         let manage = app.buttons["home-routines"] // DASHBOARD-TODO-BUTTONS-97
         reveal(manage, in: app); XCTAssertTrue(manage.isHittable); manage.tap()

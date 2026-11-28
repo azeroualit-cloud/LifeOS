@@ -538,7 +538,7 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 - **CALENDAR-TAP-SELECT-97 — ACTIVE.** Toccare un giorno lo seleziona soltanto (niente agenda); cambiando scheda o riaprendo l'app torna a oggi.
 - **INCONTRI-EASY-ADD-97 — ACTIVE.** Aggiungere un incontro deve essere facile come aggiungere un turno.
 - **TASKS-SWIPE-97 — ACTIVE.** Swipe sull'attività per azioni veloci: metti in attesa, elimina, riattiva dall'attesa.
-- **DASHBOARD-TODO-BUTTONS-97 — ACTIVE.** Cose da fare diventa due pulsanti, Attività e Abitudini (il calendario c'è già sopra); la scheda Finanza non mostra gli ultimi movimenti.
+- **DASHBOARD-TODO-BUTTONS-97 — ACTIVE (corretta dall'utente il 28/11).** La lista Cose da fare resta; il menu «Gestisci» diventa due pulsanti piccoli, Attività e Abitudini, in alto a destra della lista. La scheda Finanza non mostra gli ultimi movimenti. Citazione: «intendevo questi due pulsanti, ma minuscoli nel senso come era prima… c'erano direttamente quei due pulsanti in alto a destra». Versione precedente (lista sostituita da due schede grandi) SUPERSEDED: era un'interpretazione sbagliata dell'assistente.
 - **DASHBOARD-NUTRITION-97 — ACTIVE.** Rivedere la scheda Nutrizione della Dashboard: com'è ora non convince.
 - **SHIFT-BAR-97 — ACTIVE.** Barra del turno più lunga, divisa in 4 sezioni da 2 ore; entrando durante il turno le sezioni completate hanno una minuscola animazione di completamento; la quarta anche entrando entro 15 minuti dalla fine.
 - **USER-INSIGHTS-97 — ACTIVE.** L'utente chiede cosa ho capito di lui e delle sue richieste ricorrenti, con consigli; e dopo l'implementazione proposte e cosa manca.

@@ -145,30 +145,47 @@ struct DashboardScreen: View {
         }
         }.animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: model.phase)
     }
-    /// DASHBOARD-TODO-BUTTONS-97: «Cose da fare» is two buttons, Attività and Abitudini (the calendar is right above).
+    /// DASHBOARD-TODO-BUTTONS-97 (corrected by the user on 28/11): the «Cose da fare» list stays on the Dashboard;
+    /// the «Gestisci» menu becomes two small buttons, Attività and Abitudini, at the top right of the list.
     private func checklist(today: String) -> some View {
-        let open = store.tasks.filter { $0.text("status") != "done" && $0.text("status") != "waiting" && ($0.text("scheduled_date").isEmpty || $0.text("scheduled_date") <= today) }.count
-        let routines = store.todayRoutines, done = routines.filter { $0.flag("checked") }.count
-        return HStack(spacing: NativeDesign.Space.medium) {
-            todoButton("Attività", detail: open == 1 ? "1 da fare" : String(open) + " da fare", symbol: "checklist", identifier: "home-tasks") { router.tab = .tasks }
-            todoButton("Abitudini", detail: routines.isEmpty ? "nessuna oggi" : String(done) + " di " + String(routines.count) + " fatte", symbol: "repeat", identifier: "home-routines") { router.sheet = .routines }
+        let items = NativeHomeChecklist.rows(events: store.dashboardEvents, routines: store.todayRoutines, today: today)
+        return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+            HStack(spacing: NativeDesign.Space.small) {
+                Text("Cose da fare").font(.headline).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("home-checklist-heading")
+                Spacer(minLength: NativeDesign.Space.small)
+                smallButton("Attività", identifier: "home-tasks") { router.tab = .tasks }
+                smallButton("Abitudini", identifier: "home-routines") { router.sheet = .routines }
+            }
+            if items.isEmpty {
+                Text("Nessun impegno da mostrare").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+            } else {
+                LOListCard {
+                    ForEach(items) { item in
+                        checklistRow(item)
+                            .padding(.leading, NativeDesign.Space.xs)
+                            .padding(.trailing, NativeDesign.Space.large)
+                            .padding(.vertical, NativeDesign.Space.small)
+                            .frame(minHeight: NativeDesign.Layout.rowHeight)
+                            .loRowSeparator(hidden: item.id == items.last?.id, leadingInset: NativeDesign.Layout.touchTarget + NativeDesign.Space.small)
+                    }
+                }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-checklist")
     }
-    private func todoButton(_ title: String, detail: String, symbol: String, identifier: String, action: @escaping () -> Void) -> some View {
+    /// Same glass capsule as the old «Gestisci» menu.
+    private func smallButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                Label(title, systemImage: symbol).font(.headline).foregroundStyle(.primary)
-                Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit()
-            }
-            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading)
-            .padding(.horizontal, NativeDesign.Layout.compactCardInset).padding(.vertical, NativeDesign.Layout.cardInsetVertical)
-            .loCardSurface()
-            .contentShape(Rectangle())
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
+                .padding(.horizontal, NativeDesign.Space.medium)
+                .frame(minHeight: NativeDesign.Layout.compactControl)
+                .modifier(NativeGlass())
+                .frame(minHeight: NativeDesign.Layout.touchTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())
-        .accessibilityLabel(title + ", " + detail)
         .accessibilityIdentifier(identifier)
     }
     @ViewBuilder private func checklistRow(_ item: NativeHomeChecklistItem) -> some View {
