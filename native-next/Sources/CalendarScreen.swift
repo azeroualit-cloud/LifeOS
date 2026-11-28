@@ -15,6 +15,10 @@ struct CalendarScreen: View {
     /// the same reason and keeps a fixed clearance instead.
     @State private var privateDay: NativePrivateDay?
     @State private var privateDays: Set<String> = []
+    /// EVENT-TYPES-CUSTOM-97: day → icons of its personal events; the brush paints the chosen type.
+    @State private var personalIcons: [String: [String]] = [:]
+    @State private var eventDoc = NativeEventTypesDoc([:])
+    @State private var meetingType = "incontro"
     @State private var showingDay = false
     @State private var monthReturnDay: String?
     private var selected: String {
@@ -102,7 +106,9 @@ struct CalendarScreen: View {
         }
         .task(id: privateDay == nil) {
             guard privateDay == nil else { return }
-            privateDays = Set(await NativePrivateLog.load(store).map { $0.text("day") })
+            let entries = await NativePrivateLog.load(store)
+            if let doc = try? await NativeEventTypes.read(store).doc { eventDoc = doc }
+            privateDays = Set(entries.map { $0.text("day") }); personalIcons = NativeEventTypes.dayIcons(entries: entries, doc: eventDoc)
         }
         .task(id: loadTarget + "-" + String(reload)) {
             let target = loadTarget
@@ -258,8 +264,8 @@ struct CalendarScreen: View {
                     ForEach(NativeIslamicDays.events(on: selected), id: \.self) { NativeIslamicTag(title: $0) }
                     Spacer(minLength: NativeDesign.Space.none)
                     Button { privateDay = NativePrivateDay(day: selected) } label: {
-                        // INCONTRI-2026-11-25: name «Incontri», icon sparkles (user choice no. 6).
-                        Label("Incontri", systemImage: "sparkles").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                        // EVENT-TYPES-CUSTOM-97: personal events of any type (ex «Incontri»).
+                        Label("Personali", systemImage: "sparkles").font(.footnote).foregroundStyle(NativeDesign.secondary)
                             .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
                     }
                     .buttonStyle(NativePressStyle())
@@ -587,7 +593,7 @@ struct CalendarScreen: View {
                     ForEach(0..<7, id: \.self) { index in
                         let item = days[week * 7 + index]
                         let displayed = CalendarDayPresentation(day: item.day, label: item.label, shift: item.shift, eventCount: item.eventCount, isToday: item.isToday, isWeekend: item.isWeekend, isCurrentMonth: true,
-                                                                isPrivate: privateDays.contains(item.day))
+                                                                personal: personalIcons[item.day] ?? [])
                             Button {
                                 if !store.busy { store.calendarMonth = String(item.day.prefix(7)) }
                                 selected = item.day
@@ -633,9 +639,14 @@ struct CalendarScreen: View {
                 else if value == "Mese", showingDay { returnToMonth() }
             }), identifierPrefix: "calendar-view-")
     }
-    private var meetingPeople: [String] { Array(Set(meetings.map { $0.text("person") }.filter { !$0.isEmpty })).sorted() }
+    private var meetingPeople: [String] { NativeEventTypes.knownPeople(entries: meetings, doc: eventDoc) }
+    private var brushTypes: [NativeEventType] { eventDoc.active.filter(\.brush) }
     private var meetingBrush: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+            if brushTypes.count > 1 {
+                NativeEventChips(items: brushTypes.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) },
+                                 isOn: { $0 == meetingType }, toggle: { meetingType = $0 }, identifier: "paint-type-")
+            }
             ScrollView(.horizontal) {
                 HStack(spacing: NativeDesign.Space.small) {
                     ForEach(meetingPeople, id: \.self) { name in
@@ -654,20 +665,24 @@ struct CalendarScreen: View {
             }.fixedSize(horizontal: false, vertical: true)
             TextField("Con chi", text: $meetingPerson).textInputAutocapitalization(.words)
                 .accessibilityIdentifier("paint-meeting-person")
-            Text(meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere o togliere l'incontro.")
+            Text(meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere o togliere «" + eventDoc.type(meetingType).name + "».")
                 .font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.accessibilityIdentifier("paint-meetings")
     }
     private func loadMeetings() async {
-        do { let r = try await NativePrivateLog.read(store); meetings = r.entries; meetingsModified = r.modified }
-        catch { store.error = "Incontri non disponibili: aggiorna il server." }
+        do {
+            let r = try await NativePrivateLog.read(store); meetings = r.entries; meetingsModified = r.modified
+            eventDoc = try await NativeEventTypes.read(store).doc
+            if !brushTypes.contains(where: { $0.id == meetingType }) { meetingType = brushTypes.first?.id ?? "incontro" }
+        } catch { store.error = "Eventi personali non disponibili: aggiorna il server." }
     }
     private func toggleMeeting(_ day: String) {
         let person = meetingPerson.trimmingCharacters(in: .whitespaces)
         guard !person.isEmpty, !meetingsBusy else { return }
         var list = meetings
-        if let index = list.firstIndex(where: { $0.text("day") == day && $0.text("person") == person }) { list.remove(at: index) }
-        else { list.append(["id": .string(UUID().uuidString), "day": .string(day), "person": .string(person)]) }
+        let type = meetingType
+        if let index = list.firstIndex(where: { $0.text("day") == day && $0.text("type", fallback: "incontro") == type && NativeEventTypes.people($0).contains(person) }) { list.remove(at: index) }
+        else { list.append(["id": .string(UUID().uuidString), "day": .string(day), "type": .string(type), "people": .array([.string(person)]), "person": .string(person)]) }
         let before = meetings
         Task { if await saveMeetings(list) { lastMeetings = before } }
     }
@@ -676,7 +691,7 @@ struct CalendarScreen: View {
         do {
             let r = try await NativePrivateLog.save(store, list, after: meetingsModified)
             meetings = r.entries; meetingsModified = r.modified
-            privateDays = Set(meetings.map { $0.text("day") })
+            privateDays = Set(meetings.map { $0.text("day") }); personalIcons = NativeEventTypes.dayIcons(entries: meetings, doc: eventDoc)
             return true
         } catch { store.error = error.localizedDescription; return false }
     }
@@ -722,9 +737,9 @@ struct CalendarScreen: View {
                 NativeIconButton(symbol: "chevron.right", label: "Mese successivo") { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: 1) }.disabled(store.busy)
             }.font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget)
             if painting {
-                LOSegmented(options: [("Turni", "shifts"), ("Incontri", "meetings")], selection: Binding(
-                    get: { paintMeetings ? "Incontri" : "Turni" },
-                    set: { value in paintMeetings = value == "Incontri"; if paintMeetings { Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
+                LOSegmented(options: [("Turni", "shifts"), ("Personali", "meetings")], selection: Binding(
+                    get: { paintMeetings ? "Personali" : "Turni" },
+                    set: { value in paintMeetings = value == "Personali"; if paintMeetings { Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
             }
             if painting && paintMeetings { meetingBrush }
             else if painting {
@@ -785,8 +800,8 @@ struct CalendarDayPresentation: Equatable {
     let isToday: Bool
     let isWeekend: Bool
     let isCurrentMonth: Bool
-    /// CALENDAR-PRIVATE-ENTRY: a neutral ring, never any text.
-    var isPrivate = false
+    /// EVENT-TYPES-CUSTOM-97: icons of the day's personal events ("symbol|colour"), never any text.
+    var personal: [String] = []
 }
 enum NativeCalendarDayAppearance { case month, week }
 
@@ -828,7 +843,7 @@ struct CalendarDayCell: View, Equatable {
                 }
             }
             eventDots
-            if item.isPrivate && appearance == .month { NativePrivateMark() }
+            if !item.personal.isEmpty && appearance == .month { NativeEventDayIcons(icons: item.personal) }
         }.frame(maxWidth: .infinity)
             .frame(minHeight: NativeDesign.Layout.calendarDayHeight, alignment: appearance == .month ? .top : .center)
             .contentShape(Rectangle()).opacity(appearance != .month || item.isCurrentMonth ? 1 : 0.38)

@@ -235,6 +235,21 @@ enum NativeDesign {
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.95, green: 0.68, blue: 0.25, alpha: 1) : UIColor(red: 0.52, green: 0.28, blue: 0.02, alpha: 1)
     })
     // Contrast audit 24/11: system red is 3.2:1 on the light canvas; high-contrast reds as text.
+    /// EVENT-TYPES-CUSTOM-97: colours of the user's event types, the same hex values as the site.
+    static func eventColor(_ name: String) -> Color {
+        let rgb: (Double, Double, Double)
+        switch name {
+        case "pink": rgb = (0.898, 0.498, 0.651)
+        case "blue": rgb = (0.310, 0.608, 0.902)
+        case "green": rgb = (0.400, 0.800, 0.439)
+        case "orange": rgb = (0.961, 0.627, 0.235)
+        case "yellow": rgb = (0.953, 0.784, 0.294)
+        case "teal": rgb = (0.298, 0.765, 0.765)
+        case "grey": rgb = (0.541, 0.553, 0.588)
+        default: rgb = (0.663, 0.482, 0.878)
+        }
+        return Color(red: rgb.0, green: rgb.1, blue: rgb.2)
+    }
     /// TASKS-SWIPE-97: swipe «Elimina» in the system red, so it reads in dark mode too (the app tint made it grey).
     static let swipeDelete = Color(uiColor: .systemRed)
     static let danger = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1, green: 0.41, blue: 0.38, alpha: 1) : UIColor(red: 0.80, green: 0.0, blue: 0.07, alpha: 1) })
