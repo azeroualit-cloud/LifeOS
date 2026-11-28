@@ -159,7 +159,7 @@ struct DashboardScreen: View {
             if items.isEmpty {
                 Text("Nessun impegno da mostrare").font(.subheadline).foregroundStyle(NativeDesign.secondary)
             } else {
-                VStack(spacing: 0) {
+                VStack(spacing: NativeDesign.Space.none) {
                     ForEach(items) { item in
                         checklistRow(item)
                             .padding(.vertical, NativeDesign.Space.small)
