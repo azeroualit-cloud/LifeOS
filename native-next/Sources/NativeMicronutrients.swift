@@ -269,10 +269,10 @@ struct NativePinnedNutrientRings: View {
     let fibre: Double?
     let fibreGoal: Double
     @State private var sources: NativeTrackedNutrient?
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.small), count: 4)
-
     var body: some View {
         let days = NativeNutrientPeriod.recordedDays(entries, count: 1, now: date)
+        // One column per ring (at most four): the rings spread over the whole card instead of leaving the right empty (user 28/11).
+        let columns = Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.small), count: min(4, max(1, NativeNutrientOrdering.keys(favorites).count + 1)))
         LazyVGrid(columns: columns, spacing: NativeDesign.Space.medium) {
             NativeNutrientRing(title: "Fibre", fraction: (fibre ?? 0) / max(1, fibreGoal),
                                detail: (fibre.map { $0.formatted(.number.precision(.fractionLength(0...1))) } ?? "—") + " di " + fibreGoal.formatted(.number.precision(.fractionLength(0))) + " g")

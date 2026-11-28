@@ -220,10 +220,10 @@ struct NativeHealthDetail: View {
                 Label { VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(2)
-                } } icon: {
+                }.padding(.vertical, NativeDesign.Space.small) } icon: { // 16 pt above and below, like the cards (user 28/11)
                     // SECTIONS-ICONS-97: one fixed column, so symbols of different widths line up.
                     Image(systemName: symbol).font(.headline).foregroundStyle(NativeDesign.nutritionFill)
-                        .frame(width: NativeDesign.Layout.touchTarget * 0.6)
+                        .frame(width: NativeDesign.Layout.touchTarget * 0.6, alignment: .leading)
                 }
                 Spacer(minLength: NativeDesign.Space.small)
                 NativeDisclosureIndicator()
