@@ -1922,6 +1922,28 @@ main:has(#calendar.active){--section:var(--cal-accent)}
 @media (prefers-reduced-motion:reduce){.tr-wait i{animation:none;width:100%;opacity:.4}}
 .tr-opts .tr-check{flex-direction:row;display:flex}.tr-opts .tr-check input{width:auto;height:auto;min-height:0;margin:0}
 </style>
+<style id="lifeos-calshift97">
+/* CAL-SHIFT-COLORS-97: site calendar with the shift colours of the guide; wide rectangles with centred text;
+   selected cell and event bars in the colour of the day's shift (calendar blue only when the day has no shift). */
+#calendar [data-kind="morning"]{--shift-color:#4f9be6}
+#calendar [data-kind="afternoon"]{--shift-color:#66cc70}
+#calendar [data-kind="night"]{--shift-color:#8a8d96}
+#calendar [data-kind="rest"]{--shift-color:#f5a03c}
+#calendar [data-kind="holiday"]{--shift-color:#f3c84b}
+#calendar .os-day{--day-accent:var(--cal-accent)}
+#calendar .os-day[data-kind="morning"],#calendar .os-day[data-kind="afternoon"],#calendar .os-day[data-kind="night"],#calendar .os-day[data-kind="rest"],#calendar .os-day[data-kind="holiday"]{--day-accent:var(--shift-color)}
+#calendar .os-day .os-shift,#calendar .os-day[data-kind] .os-shift{display:flex!important;align-self:stretch!important;justify-content:center;width:auto!important;max-width:none!important;height:20px!important;padding:0 4px!important;border-radius:6px!important;
+  background:color-mix(in srgb,var(--shift-color) 30%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,var(--ink))!important;font-size:12px!important;text-align:center}
+#calendar .os-day .os-shift.no-shift{display:none!important}
+#calendar .os-day.selected{box-shadow:inset 0 0 0 2px var(--day-accent)!important;background:color-mix(in srgb,var(--day-accent) 8%,transparent)!important}
+#calendar .os-day:hover{background:color-mix(in srgb,var(--day-accent) 7%,transparent)}
+#calendar .os-day-events i{background:color-mix(in srgb,var(--day-accent) 14%,transparent);border-left-color:var(--day-accent)}
+#calendar .os-day-events i em{color:color-mix(in srgb,var(--day-accent) 70%,var(--ink))}
+#calendar .os-day-events i.hijri{border-left-color:var(--hijri);background:color-mix(in srgb,var(--hijri) 16%,transparent)}
+#calendar .os-day-events i.more{background:transparent}
+#calendar .os-calendar-details .os-day-shift,#calendar .os-next .os-day-shift{background:color-mix(in srgb,var(--shift-color) 30%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,var(--ink))!important}
+@media (max-width:760px){#calendar .os-day .os-shift,#calendar .os-day[data-kind] .os-shift{align-self:stretch!important;padding:0 2px!important}}
+</style>
 </head>
   <body class="dashboard-mode">
     <div class="shell">
