@@ -1609,12 +1609,14 @@
     },
     {
       "id": "CALENDAR-PRIVATE-ENTRY-2026-11-24",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "Calendario app e sito",
       "recorded_on": "2026-11-24",
       "provenance": "Messaggio utente in chat Claude, 24/11/2026",
       "original_quote": "can you add infographics, tutorials etc on the app and website? also we need the objective for fibers too. On the website avvisa é sia in finanza che in avvisa, keep it only in avvisi. Did you fix preghiera? i also want to be able to see the calendar of preghiera not only todays orario, and also automatic reminder of ramadan and eid in the calendar, and also possibility to add a hidden message in the calendar [dettaglio personale omesso: il repository è pubblico]. Also calendar website sucks, its still a square and colors are shit still",
-      "rule": "Voce privata nel calendario: testo nascosto a colpo d'occhio e conteggio consultabile. I contenuti restano solo sul server dell'utente; nessun dettaglio nel repository pubblico."
+      "rule": "Voce privata nel calendario: testo nascosto a colpo d'occhio e conteggio consultabile. I contenuti restano solo sul server dell'utente; nessun dettaglio nel repository pubblico.",
+      "superseded_by": "EVENT-TYPES-CUSTOM-97",
+      "superseded_on": "2026-11-28"
     },
     {
       "id": "SITE-CALENDAR-REDESIGN-2026-11-24",
@@ -1659,13 +1661,15 @@
     },
     {
       "id": "INCONTRI-NAME-2026-11-25",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "App e sito: pulsante del giorno nel calendario, foglio, scheda Statistiche e Guida (ex «Privato»)",
       "recorded_on": "2026-11-25",
       "provenance": "Messaggi utente in chat Claude del 25/11/2026 dopo proposte di nomi e una pagina con 30 icone",
       "original_quote": "Incontri ma con un altra icona / flame is the best but too direct like hearts / scelgo 6",
       "rule": "La voce si chiama «Incontri» con l'icona sparkles (SF Symbol; sul sito un disegno equivalente). Niente cuori o fiamme.",
-      "relation": "Cambia solo nome e icona di CALENDAR-PRIVATE-ENTRY-2026-11-24 (testo nascosto, riepilogo dietro Face ID restano)."
+      "relation": "Cambia solo nome e icona di CALENDAR-PRIVATE-ENTRY-2026-11-24 (testo nascosto, riepilogo dietro Face ID restano).",
+      "superseded_by": "EVENT-TYPES-CUSTOM-97",
+      "superseded_on": "2026-11-28"
     },
     {
       "id": "SITE-FIRST-CUSTOM-2026-11-25",
@@ -2040,11 +2044,13 @@
     },
     {
       "id": "INCONTRI-EASY-ADD-97",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "Calendario, Incontri",
       "recorded_on": "2026-11-28",
       "provenance": "Messaggio utente in chat Claude, 28/11/2026 (elenco per l'IPA 97, con screenshot Fitia di riferimento)",
-      "rule": "Aggiungere un incontro deve essere facile come aggiungere un turno."
+      "rule": "Aggiungere un incontro deve essere facile come aggiungere un turno.",
+      "superseded_by": "EVENT-TYPES-CUSTOM-97",
+      "superseded_on": "2026-11-28"
     },
     {
       "id": "TASKS-SWIPE-97",
@@ -2169,6 +2175,27 @@
       "original_quote": "usa questi colori anche per il calendario nel sito scusami eh, e centrali. Accents in our site suck, voglio i rettangoli wide and text centered e l'accent color selezionato della cella e degli eventi in base al colore del turno",
       "rule": "Turni nel calendario del sito con i colori della guida (Mattino blu, Pomeriggio verde, Notte grigio, Riposo arancio, Ferie giallo), rettangoli larghi quanto la cella con testo centrato; cella selezionata ed eventi nel colore del turno del giorno, blu del calendario solo senza turno.",
       "conflict_check": "Nessuna regola attiva sui colori del calendario del sito in conflitto."
+    },
+    {
+      "id": "EVENT-TYPES-CUSTOM-97",
+      "status": "ACTIVE",
+      "scope": "Calendario: eventi, app e sito",
+      "recorded_on": "2026-11-28",
+      "provenance": "Messaggio utente in chat Claude, 28/11/2026",
+      "original_quote": "voglio più manualità, tipo la possibilità di aggiungere un evento in base a dei parametri e campi personalizzati e categorie che posso usare come data analysis in futuro. Quindi invece di farti implementare a te \"Incontri\", implementiamo proprio il campo persone, Il tipo di evento (incontri, preliminari, date) ecc, e insomma voglio questa customizzazione e riutilizzabilità (anche per le icone ecc)",
+      "rule": "Tipi di evento definiti dall'utente con icona e colore riutilizzabili, campo Persone, campi personalizzati e categorie per analisi future, al posto della funzione dedicata Incontri.",
+      "question": "Posta il 28/11 insieme al mockup.",
+      "confirmation": {
+        "recorded_on": "2026-11-28",
+        "provenance": "Risposta utente in chat Claude alla domanda META-01 col mockup https://claude.ai/artifact/HqzY41kQrddHZRE6ADaMbC",
+        "original_quote": "Yes, replace it"
+      },
+      "supersedes": [
+        "INCONTRI-NAME-2026-11-25",
+        "INCONTRI-EASY-ADD-97",
+        "CALENDAR-PRIVATE-ENTRY-2026-11-24"
+      ],
+      "note": "Le garanzie di riservatezza di CALENDAR-PRIVATE-ENTRY (contenuti solo sul server, nel calendario solo un segno, dettagli con Face ID) passano ai tipi privati; gli Incontri esistenti diventano eventi del tipo «Incontro», privato. Restano da decidere: tipo per gli eventi normali, categorie globali o per tipo, regola Privato per ogni tipo."
     }
   ],
   "pending_confirmations": [
@@ -2209,21 +2236,6 @@
       "conflicts_with": "LIFE-STATS-2026-11-25 (Statistiche anche nell'app, Dashboard)",
       "note": "Parafrasi: spostare le statistiche sul sito e togliere la schermata dall'app. Domanda META-01 posta il 25/11/2026.",
       "resolution": "Risposta utente 25/11/2026: «anche un minimo di essenzialità di analisi va tenuto [...] l'app come sta per essere prodotta non è male» e «Non c'è bisogno di avere un'opzione analisi nell'app, non la voglio» (riferito alla pagina del sito dentro l'app). Interpretazione: LIFE-STATS resta attiva nell'app; nessuna vista web di Analisi nell'app."
-    },
-    {
-      "id": "EVENT-TYPES-CUSTOM-97",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "Calendario: eventi, app e sito",
-      "recorded_on": "2026-11-28",
-      "provenance": "Messaggio utente in chat Claude, 28/11/2026",
-      "original_quote": "voglio più manualità, tipo la possibilità di aggiungere un evento in base a dei parametri e campi personalizzati e categorie che posso usare come data analysis in futuro. Quindi invece di farti implementare a te \"Incontri\", implementiamo proprio il campo persone, Il tipo di evento (incontri, preliminari, date) ecc, e insomma voglio questa customizzazione e riutilizzabilità (anche per le icone ecc)",
-      "rule": "Tipi di evento definiti dall'utente con icona e colore riutilizzabili, campo Persone, campi personalizzati e categorie per analisi future, al posto della funzione dedicata Incontri.",
-      "conflicts_with": [
-        "INCONTRI-NAME-2026-11-25",
-        "INCONTRI-EASY-ADD-97",
-        "CALENDAR-PRIVATE-ENTRY-2026-11-24"
-      ],
-      "question": "Posta il 28/11 insieme al mockup."
     }
   ],
   "history": [
