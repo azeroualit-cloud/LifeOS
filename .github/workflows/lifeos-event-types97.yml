@@ -1,0 +1,31 @@
+name: LifeOS event types 97 (audit, deploy)
+# EVENT-TYPES-CUSTOM-97: settings key event-types and a larger private-log on both Workers (DEPLOY-WORKERS-93).
+# Live modules, anchors exactly once, verified upload with rollback. A push changing this file starts it.
+on:
+  push:
+    branches: ['codex/build93']
+    paths: ['.github/workflows/lifeos-event-types97.yml']
+concurrency:
+  group: lifeos-site-deploy93
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check both live Workers (no writes)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIFEOS_BACKEND_AUDIT_ONLY: '1'
+        run: python3 scripts/deploy-event-types-97.py
+      - name: Deploy to both Workers with verification and rollback
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/deploy-event-types-97.py

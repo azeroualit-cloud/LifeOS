@@ -391,7 +391,7 @@ async function hubTables(env) {
   }
   await hubReady;
 }
-const HUB_KEYS = ["nutrition-goals", "nutrition-targets", "alerts", "supplement-stacks", "finance-categories", "private-log", "app-layout"]; // CATEGORY-ADMIN-2026-11-24, NAV-E-SLOT-2026-11-25
+const HUB_KEYS = ["nutrition-goals", "nutrition-targets", "alerts", "supplement-stacks", "finance-categories", "private-log", "app-layout", "event-types"]; // CATEGORY-ADMIN-2026-11-24, NAV-E-SLOT-2026-11-25
 function hubKey(key) {
   const k = String(key || "");
   if (!HUB_KEYS.includes(k)) throw Error("Impostazione sconosciuta.");
@@ -412,7 +412,7 @@ async function saveSettings(env, key, doc, modified) {
   if (!Number.isFinite(when) || when <= 0) throw Error("Data di modifica non valida.");
   if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw Error("Impostazioni non valide.");
   const text = JSON.stringify(doc);
-  if (text.length > 64000) throw Error("Impostazioni troppo grandi.");
+  if (text.length > (k === "private-log" ? 400000 : 64000)) throw Error("Impostazioni troppo grandi."); // LIFEOS_EVENT_TYPES_97
   const old = await env.DB.prepare("SELECT modified FROM web_settings WHERE key = ?").bind(k).first();
   if (old && Number(old.modified) > when) return { saved: false, ...(await getSettings(env, k)) };
   await env.DB.prepare("INSERT INTO web_settings(key, doc, modified) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET doc = excluded.doc, modified = excluded.modified").bind(k, text, when).run();
