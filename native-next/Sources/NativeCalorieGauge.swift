@@ -25,17 +25,22 @@ enum NativeCalorieBand: Equatable {
         case .over: NativeDesign.overGoal
         }
     }
-    /// Macros: green when reached, yellow while below, orange only when really excessive (NUTRITION-TOLERANT).
+    /// Macros: Fitia green, no yellow below the goal (user 28/11); orange only when really excessive (NUTRITION-TOLERANT).
     static func macroColor(_ value: Double?, goal: Double?, base: Color, limit: Double = NativeNutritionLimits.macro) -> Color {
         guard let goal, goal > 0, let value, value > 0 else { return base }
-        if value > goal * limit { return NativeDesign.overGoal }
-        return value < goal * low ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill
+        return value > goal * limit ? NativeDesign.overGoal : NativeDesign.nutritionFill
     }
-    /// The arc runs to twice the goal, so the recommended range sits in the middle.
+    /// The arc runs to twice the goal. The recommended range is drawn wider than its share (user 28/11: more space
+    /// between the two limits): 0…low on the first 40 %, the range on the middle 20 %, high…2× goal on the last 40 %.
     static let scale = 2.0
     static func fraction(_ value: Double, goal: Double) -> Double {
         guard goal > 0 else { return 0 }
-        return min(max(value / (goal * scale), 0), 1)
+        let x = value / goal
+        let f: Double
+        if x <= low { f = x / low * 0.4 }
+        else if x <= high { f = 0.4 + (x - low) / (high - low) * 0.2 }
+        else { f = 0.6 + (x - high) / (scale - high) * 0.4 }
+        return min(max(f, 0), 1)
     }
     /// Recommended calorie range for a goal, e.g. 1787–2185 for 1986.
     static func range(goal: Double) -> ClosedRange<Double> { (goal * low)...(goal * high) }

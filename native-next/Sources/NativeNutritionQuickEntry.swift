@@ -13,13 +13,9 @@ struct NativeNutritionQuickEntry: View {
     var body: some View {
         // NUTRITION-GOALS-93-2026-11-21: today's totals against the goals, as the preview.
         let targets = health.goalTargets
-        let values = health.nutrients(on: .now)
         let kcal = health.todayCalories
         let kcalText = kcal.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—"
         let goalText = targets.map { " / " + $0.calories.formatted(.number.precision(.fractionLength(0))) } ?? ""
-        let macroLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NativeDesign.Space.small))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: NativeDesign.Space.medium))
         NativeCard {
             Button { router.tab = .health } label: {
                 LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition,
@@ -32,11 +28,7 @@ struct NativeNutritionQuickEntry: View {
             .accessibilityIdentifier("home-nutrition")
             // CALORIE-CARD-FITIA-97: same Fitia colours as Salute (green reached, yellow still below).
             LOProgressBar(value: kcal ?? 0, total: targets?.calories, color: NativeCalorieBand.of(kcal, goal: targets?.calories).color, warnAbove: NativeNutritionLimits.calories)
-            macroLayout {
-                LOMacroValue(title: "Proteine", value: values[.dietaryProtein], goal: targets?.protein, unit: "g", color: NativeCalorieBand.macroColor(values[.dietaryProtein], goal: targets?.protein, base: NativeDesign.nutritionFill, limit: NativeNutritionLimits.protein), identifier: "home-nutrient-protein")
-                LOMacroValue(title: "Carbo", value: values[.dietaryCarbohydrates], goal: targets?.carbohydrate, unit: "g", color: NativeCalorieBand.macroColor(values[.dietaryCarbohydrates], goal: targets?.carbohydrate, base: NativeDesign.nutritionFill), identifier: "home-nutrient-carbohydrate")
-                LOMacroValue(title: "Grassi", value: values[.dietaryFatTotal], goal: targets?.fat, unit: "g", color: NativeCalorieBand.macroColor(values[.dietaryFatTotal], goal: targets?.fat, base: NativeDesign.nutritionFill), identifier: "home-nutrient-fat")
-            }
+            // DASHBOARD-NUTRITION-97 (user 28/11): only the calorie bar, no macros.
             let actions = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: NativeDesign.Space.small))
                 : AnyLayout(HStackLayout(spacing: NativeDesign.Space.small))
@@ -50,7 +42,7 @@ struct NativeNutritionQuickEntry: View {
                 }.buttonStyle(LOGlassButtonStyle(fillsWidth: true, compact: true)).accessibilityLabel("Aggiungi alimento")
                     .accessibilityIdentifier("quick-nutrition-open")
             }
-            .padding(.top, NativeDesign.Space.small) // 16 pt from the macros, like the card edges (SPACING-SYSTEM-2026-11-23)
+            .padding(.top, NativeDesign.Space.small) // space under the calorie bar, like the card edges (SPACING-SYSTEM-2026-11-23)
             if let notice { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary).accessibilityIdentifier("quick-nutrition-notice") }
         }.sheet(isPresented: $showing) {
             NativeFoodQuickAddSheet { notice = "Registrazione salvata." }

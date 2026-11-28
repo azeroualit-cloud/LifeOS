@@ -2211,6 +2211,16 @@
           "rule": "Etichette comuni a tutti i tipi, usabili su qualsiasi evento personale; i campi propri di ogni tipo restano."
         }
       }
+    },
+    {
+      "id": "APP-TWEAKS-97B",
+      "status": "ACTIVE",
+      "scope": "App: Salute, Dashboard, Finanza",
+      "recorded_on": "2026-11-28",
+      "provenance": "Messaggio utente in chat Claude, 28/11/2026 sera",
+      "original_quote": "in the app rimuovi la cosa che se non raggiungi l'obiettivo macro è colorato giallo., aumenta lo spazio tra le 2 barre consigliate, il colore icona di peso su salute deve essere uguale al bottone peso su dashboard. Nutrizione su dashboard togli i macro e tieni solo la barra calorie. Valutiamo un colore per le icone e titoli di bloom e attività. Su salute dentro obiettivi e statistiche e i bottoni ecc hanno ancora il verde apple salute quando io ti ho detto usa il verde fitia. Su finanza la scheda trade republic è aumentata drasticamente di padding senza motivo",
+      "rule": "Macro senza giallo sotto l'obiettivo; più spazio tra i due limiti del range calorie; icona Peso in Salute come il pulsante Peso della Dashboard; Nutrizione in Dashboard solo barra calorie; verde Fitia per titoli, icone e pulsanti di Salute; scheda Trade Republic senza padding in più. Colori di Bloom e Attività da proporre.",
+      "conflict_check": "Precisa DASHBOARD-NUTRITION-97 e conferma CALORIE-CARD-FITIA-97; nessun conflitto."
     }
   ],
   "pending_confirmations": [

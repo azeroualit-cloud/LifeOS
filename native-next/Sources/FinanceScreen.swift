@@ -84,7 +84,9 @@ struct FinanceScreen: View {
         if isTradeRepublic && !hidden {
             Button(hideTradeRepublic ? "Mostra" : "Nascondi", systemImage: hideTradeRepublic ? "eye" : "eye.slash") { hideTradeRepublic.toggle() }
                 .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(NativeDesign.financeGroups[0])
-                .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
+                // 44 pt touch area without 44 pt of layout: the card keeps its height (user 28/11).
+                .padding(.horizontal, NativeDesign.Space.xs)
+                .contentShape(Rectangle().inset(by: -NativeDesign.Space.medium))
                 .accessibilityLabel(hideTradeRepublic ? "Mostra Trade Republic" : "Nascondi Trade Republic")
                 .accessibilityIdentifier("finance-trade-republic-toggle")
         }

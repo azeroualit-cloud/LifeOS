@@ -434,7 +434,7 @@ struct NativeHealthDetail: View {
     /// Liquid Glass actions above the tab bar: Peso left, Alimento right, as in the Dashboard.
     @ViewBuilder private var nutritionActions: some View {
         Button { addingWeight = true } label: {
-            LOActionLabel(title: "Peso", systemImage: NativeHealthMetric.weight.symbol, section: .nutrition)
+            LOActionLabel(title: "Peso", systemImage: NativeHealthMetric.weight.symbol, section: .weight) // same as the Dashboard (user 28/11)
         }.buttonStyle(LOGlassButtonStyle(fillsWidth: true)).accessibilityLabel("Aggiungi peso").accessibilityIdentifier("health-add-weight")
         Button { showingNutrition = true } label: {
             LOActionLabel(title: "Alimento", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition)

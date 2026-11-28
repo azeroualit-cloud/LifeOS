@@ -24,8 +24,9 @@ enum NativeDesign {
     static let financeTitle = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.66, green: 0.78, blue: 1, alpha: 1) : UIColor(red: 0.09, green: 0.30, blue: 0.67, alpha: 1)
     })
+    /// FITIA-GREEN-97 (user 28/11): titles, icons and buttons of Nutrizione/Salute in Fitia's green, not Apple Health's mint.
     static let nutritionTitle = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(red: 0.55, green: 0.88, blue: 0.71, alpha: 1) : UIColor(red: 0.08, green: 0.40, blue: 0.28, alpha: 1)
+        trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)
     })
     static let nutritionCanvas = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(white: 0.09, alpha: 1) : .systemGroupedBackground
@@ -69,7 +70,7 @@ enum NativeDesign {
     static let nutritionFill = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.13, green: 0.72, blue: 0.38, alpha: 1) })
     static let nutritionUnder = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.0, green: 0.76, blue: 0.10, alpha: 1) : UIColor(red: 0.96, green: 0.70, blue: 0.0, alpha: 1) })
     static let nutritionTrack = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.26, alpha: 1) : UIColor(white: 0.91, alpha: 1) })
-    static let goalMet = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGreen : UIColor(red: 0.10, green: 0.47, blue: 0.22, alpha: 1) })
+    static let goalMet = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.10, green: 0.47, blue: 0.22, alpha: 1) })
     /// Dots and tracks with nothing logged: at least 3:1 on the card.
     static let emptyMark = Color(uiColor: UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 0.47 : 0.50, alpha: 1) })
     /// Estimates and forecasts (FINANCE-PALETTE-2026-11-21 cyan, also used by the weight forecast).
