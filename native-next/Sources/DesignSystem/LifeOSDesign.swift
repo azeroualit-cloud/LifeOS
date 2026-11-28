@@ -9,7 +9,7 @@ import SwiftUI
 /// Section colours used only for a card's title, icon and its own bars, in the
 /// style of Apple Health. Values are the production ones.
 enum LOSection {
-    case calendar, finance, nutrition, weight, neutral
+    case calendar, finance, nutrition, weight, tasks, bloom, neutral
 
     var color: Color {
         switch self {
@@ -17,7 +17,22 @@ enum LOSection {
         case .finance: return NativeDesign.financeTitle
         case .nutrition: return NativeDesign.nutritionTitle
         case .weight: return NativeDesign.healthWeight
+        case .tasks: return NativeDesign.tasksTitle
+        case .bloom: return NativeDesign.bloomTitle
         case .neutral: return .primary
+        }
+    }
+}
+
+/// SECTION-COLORS-97: the page title in the section colour (inline navigation bars).
+struct LOSectionTitle: ViewModifier {
+    let title: String
+    let section: LOSection
+    func body(content: Content) -> some View {
+        content.toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(title).font(.headline).foregroundStyle(section.color).accessibilityAddTraits(.isHeader)
+            }
         }
     }
 }

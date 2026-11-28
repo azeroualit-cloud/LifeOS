@@ -49,7 +49,7 @@ struct DashboardScreen: View {
         NativeCard(density: .compact) {
             Button { router.open(.bloom) } label: {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                    LOCardHeader(title: "Bloom", systemImage: "books.vertical", showsChevron: true)
+                    LOCardHeader(title: "Bloom", systemImage: "books.vertical", section: .bloom, showsChevron: true)
                     Text("Note, letture e raccolte.").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }.contentShape(Rectangle())
             }.buttonStyle(NativePressStyle()).accessibilityIdentifier("home-bloom")
@@ -151,7 +151,7 @@ struct DashboardScreen: View {
         let items = NativeHomeChecklist.rows(events: store.dashboardEvents, routines: store.todayRoutines, today: today)
         return NativeCard(density: .compact) {
             HStack(spacing: NativeDesign.Space.small) {
-                LOCardHeader(title: "Cose da fare", systemImage: "checklist")
+                LOCardHeader(title: "Cose da fare", systemImage: "checklist", section: .tasks)
                     .accessibilityIdentifier("home-checklist-heading")
                 smallButton("Attività", identifier: "home-tasks") { router.tab = .tasks }
                 smallButton("Abitudini", identifier: "home-routines") { router.sheet = .routines }
@@ -175,7 +175,7 @@ struct DashboardScreen: View {
     /// Small glass capsule; the touch area stays 44 pt.
     private func smallButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.tasksTitle).lineLimit(1)
                 .padding(.horizontal, NativeDesign.Space.medium)
                 .frame(minHeight: NativeDesign.Layout.segmentHeight)
                 .modifier(NativeGlass())

@@ -111,6 +111,7 @@ struct NativeBloomScreen: View {
             }
         }.navigationTitle("Bloom")
             .navigationBarTitleDisplayMode(.inline)
+            .modifier(LOSectionTitle(title: "Bloom", section: .bloom))
             .modifier(NativeUITestValue(value: pickerHandoff.diagnostic + ";preparing=\(preparingImport);preview=\(pendingData != nil)", identifier: "bloom-import-state"))
             .searchable(text: $search, prompt: "Cerca nella Libreria")
             .navigationDestination(isPresented: Binding(get: { openedPlace != nil }, set: { if !$0 { openedPlace = nil } })) {

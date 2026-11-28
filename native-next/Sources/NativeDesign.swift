@@ -28,6 +28,14 @@ enum NativeDesign {
     static let nutritionTitle = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)
     })
+    /// SECTION-COLORS-97 (user choice B, 28/11): Attività yellow like a highlighter, Bloom indigo like ink.
+    /// Light mode uses darker tints readable on white.
+    static let tasksTitle = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(red: 0.953, green: 0.784, blue: 0.294, alpha: 1) : UIColor(red: 0.50, green: 0.37, blue: 0.0, alpha: 1)
+    })
+    static let bloomTitle = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(red: 0.561, green: 0.584, blue: 1.0, alpha: 1) : UIColor(red: 0.29, green: 0.31, blue: 0.78, alpha: 1)
+    })
     static let nutritionCanvas = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(white: 0.09, alpha: 1) : .systemGroupedBackground
     })

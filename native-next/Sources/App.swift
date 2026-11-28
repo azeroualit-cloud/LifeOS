@@ -277,13 +277,15 @@ struct NativeRoot: View {
         TabView(selection: tabSelection) {
             ForEach(layout.barOrder) { tab in
                 tabContent(tab)
+                    .tint(NativeDesign.accent)
                     .tabItem { Label(tab.title, systemImage: tab.symbol) }
                     .tag(tab)
             }
         }
         .environment(\.calendar, CivilDate.calendar)
         .environment(\.timeZone, CivilDate.calendar.timeZone)
-        .tint(NativeDesign.accent).toggleStyle(NativeSwitchStyle())
+        // SECTION-COLORS-97: the selected tab icon of Attività and Bloom takes the section colour.
+        .tint(router.tab == .tasks ? NativeDesign.tasksTitle : router.tab == .bloom ? NativeDesign.bloomTitle : NativeDesign.accent).toggleStyle(NativeSwitchStyle())
         .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
         .sensoryFeedback(.selection, trigger: router.tab)
     }
@@ -304,7 +306,7 @@ struct NativeRoot: View {
             DashboardScreen().toolbar { tools }.navigationTitle("Dashboard").navigationBarTitleDisplayMode(.inline)
         ))
     }
-    private var tasks: some View { NavigationStack { TasksScreen().toolbar { tools }.navigationTitle("Attività").navigationBarTitleDisplayMode(.inline) } }
+    private var tasks: some View { NavigationStack { TasksScreen().toolbar { tools }.navigationTitle("Attività").navigationBarTitleDisplayMode(.inline).modifier(LOSectionTitle(title: "Attività", section: .tasks)) } }
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         if #available(iOS 26.0, *) {
             ToolbarItem(placement: .topBarTrailing) { addControl }
