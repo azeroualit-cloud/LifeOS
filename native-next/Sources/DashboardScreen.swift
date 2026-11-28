@@ -145,29 +145,26 @@ struct DashboardScreen: View {
         }
         }.animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: model.phase)
     }
-    /// DASHBOARD-TODO-BUTTONS-97 (corrected by the user on 28/11): the «Cose da fare» list stays on the Dashboard;
-    /// the «Gestisci» menu becomes two small buttons, Attività and Abitudini, at the top right of the list.
+    /// DASHBOARD-TODO-BUTTONS-97 (corrected by the user on 28/11, option 1 of the mockup): «Cose da fare» is a card like
+    /// Settimana and Nutrizione; title and icon inside it, Attività and Abitudini as two small capsules on the same line.
     private func checklist(today: String) -> some View {
         let items = NativeHomeChecklist.rows(events: store.dashboardEvents, routines: store.todayRoutines, today: today)
-        return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+        return NativeCard(density: .compact) {
             HStack(spacing: NativeDesign.Space.small) {
-                Text("Cose da fare").font(.headline).accessibilityAddTraits(.isHeader)
+                LOCardHeader(title: "Cose da fare", systemImage: "checklist")
                     .accessibilityIdentifier("home-checklist-heading")
-                Spacer(minLength: NativeDesign.Space.small)
                 smallButton("Attività", identifier: "home-tasks") { router.tab = .tasks }
                 smallButton("Abitudini", identifier: "home-routines") { router.sheet = .routines }
             }
             if items.isEmpty {
                 Text("Nessun impegno da mostrare").font(.subheadline).foregroundStyle(NativeDesign.secondary)
             } else {
-                LOListCard {
+                VStack(spacing: 0) {
                     ForEach(items) { item in
                         checklistRow(item)
-                            .padding(.leading, NativeDesign.Space.xs)
-                            .padding(.trailing, NativeDesign.Space.large)
                             .padding(.vertical, NativeDesign.Space.small)
                             .frame(minHeight: NativeDesign.Layout.rowHeight)
-                            .loRowSeparator(hidden: item.id == items.last?.id, leadingInset: NativeDesign.Layout.touchTarget + NativeDesign.Space.small)
+                            .loRowSeparator(hidden: item.id == items.last?.id, leadingInset: NativeDesign.Layout.touchTarget)
                     }
                 }
             }
@@ -175,12 +172,12 @@ struct DashboardScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-checklist")
     }
-    /// Same glass capsule as the old «Gestisci» menu.
+    /// Small glass capsule; the touch area stays 44 pt.
     private func smallButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
                 .padding(.horizontal, NativeDesign.Space.medium)
-                .frame(minHeight: NativeDesign.Layout.compactControl)
+                .frame(minHeight: NativeDesign.Layout.segmentHeight)
                 .modifier(NativeGlass())
                 .frame(minHeight: NativeDesign.Layout.touchTarget)
                 .contentShape(Rectangle())

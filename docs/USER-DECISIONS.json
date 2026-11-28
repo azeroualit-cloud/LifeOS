@@ -2077,6 +2077,12 @@
         "provenance": "Messaggio utente in chat Claude, 28/11/2026, con screenshot dell'IPA 97",
         "original_quote": "intendevo questi due pulsanti, ma minuscoli nel senso come era prima, ma al posto di avere un pulsante solo con un drop down di altri tre pulsanti, c'erano direttamente quei due pulsanti in alto a destra",
         "conflict_check": "Chiarimento dello stesso requisito da parte dell'utente, non un conflitto con un'altra regola: nessuna conferma META-01 necessaria."
+      },
+      "layout_choice": {
+        "recorded_on": "2026-11-28",
+        "provenance": "Risposta utente in chat Claude al mockup https://claude.ai/artifact/BmaJvgikL9M5QrktkpEWJm",
+        "original_quote": "Option 1",
+        "rule": "Cose da fare è una scheda come Settimana e Nutrizione: titolo con icona dentro, Attività e Abitudini come due capsule piccole sulla stessa riga; spazi tra le schede uguali."
       }
     },
     {
