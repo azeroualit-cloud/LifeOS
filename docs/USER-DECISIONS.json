@@ -2209,6 +2209,21 @@
       "conflicts_with": "LIFE-STATS-2026-11-25 (Statistiche anche nell'app, Dashboard)",
       "note": "Parafrasi: spostare le statistiche sul sito e togliere la schermata dall'app. Domanda META-01 posta il 25/11/2026.",
       "resolution": "Risposta utente 25/11/2026: «anche un minimo di essenzialità di analisi va tenuto [...] l'app come sta per essere prodotta non è male» e «Non c'è bisogno di avere un'opzione analisi nell'app, non la voglio» (riferito alla pagina del sito dentro l'app). Interpretazione: LIFE-STATS resta attiva nell'app; nessuna vista web di Analisi nell'app."
+    },
+    {
+      "id": "EVENT-TYPES-CUSTOM-97",
+      "status": "PENDING_CONFIRMATION",
+      "scope": "Calendario: eventi, app e sito",
+      "recorded_on": "2026-11-28",
+      "provenance": "Messaggio utente in chat Claude, 28/11/2026",
+      "original_quote": "voglio più manualità, tipo la possibilità di aggiungere un evento in base a dei parametri e campi personalizzati e categorie che posso usare come data analysis in futuro. Quindi invece di farti implementare a te \"Incontri\", implementiamo proprio il campo persone, Il tipo di evento (incontri, preliminari, date) ecc, e insomma voglio questa customizzazione e riutilizzabilità (anche per le icone ecc)",
+      "rule": "Tipi di evento definiti dall'utente con icona e colore riutilizzabili, campo Persone, campi personalizzati e categorie per analisi future, al posto della funzione dedicata Incontri.",
+      "conflicts_with": [
+        "INCONTRI-NAME-2026-11-25",
+        "INCONTRI-EASY-ADD-97",
+        "CALENDAR-PRIVATE-ENTRY-2026-11-24"
+      ],
+      "question": "Posta il 28/11 insieme al mockup."
     }
   ],
   "history": [
