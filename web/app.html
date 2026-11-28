@@ -1943,6 +1943,13 @@ main:has(#calendar.active){--section:var(--cal-accent)}
 #calendar .os-day-events i.more{background:transparent}
 #calendar .os-calendar-details .os-day-shift,#calendar .os-next .os-day-shift{background:color-mix(in srgb,var(--shift-color) 30%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,var(--ink))!important}
 @media (max-width:760px){#calendar .os-day .os-shift,#calendar .os-day[data-kind] .os-shift{align-self:stretch!important;padding:0 2px!important}}
+/* CAL-SHIFT-COLORS-97: day panel and Prossimi giorni in the colour of each day's shift (timeline dots, line, Riapri). */
+#calendar .os-calendar-details:has(>h3 [data-kind="morning"]),#calendar .os-next-day:has(>.os-next-head [data-kind="morning"]){--tl-c:#4f9be6}
+#calendar .os-calendar-details:has(>h3 [data-kind="afternoon"]),#calendar .os-next-day:has(>.os-next-head [data-kind="afternoon"]){--tl-c:#66cc70}
+#calendar .os-calendar-details:has(>h3 [data-kind="night"]),#calendar .os-next-day:has(>.os-next-head [data-kind="night"]){--tl-c:#8a8d96}
+#calendar .os-calendar-details:has(>h3 [data-kind="rest"]),#calendar .os-next-day:has(>.os-next-head [data-kind="rest"]){--tl-c:#f5a03c}
+#calendar .os-calendar-details:has(>h3 [data-kind="holiday"]),#calendar .os-next-day:has(>.os-next-head [data-kind="holiday"]){--tl-c:#f3c84b}
+#calendar .os-calendar-details .os-mini .os-row-action{color:color-mix(in srgb,var(--tl-c) 80%,var(--ink))}
 </style>
 </head>
   <body class="dashboard-mode">
