@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 7: site calendar day panel and next days in the shift colour (CAL-SHIFT-COLORS-97)
+# Attempt 8: personal events with user-defined types, Tipi di evento in Admin (EVENT-TYPES-CUSTOM-97)
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: 139e2a890367c2a6e3e35b2e29562d578677bdee
+  SITE_COMMIT: 60e4e8f4d7c7d8c93f38044ad80ef2e901308f02
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
@@ -39,7 +39,7 @@ jobs:
           python3 - <<'PY'
           import re, pathlib
           html = pathlib.Path('site/app.html').read_text(encoding='utf-8')
-          assert 'lifeos-datacheck97' in html and 'getFinanceCategoryUsage' in html and 'moveFinanceCategory' in html and 'fdAppEntry' in html
+          assert 'lifeos-datacheck97' in html and 'lifeos-eventtypes97' in html and 'getFinanceCategoryUsage' in html and 'moveFinanceCategory' in html and 'fdAppEntry' in html
           for i, script in enumerate(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)):
               pathlib.Path(f'/tmp/ui-{i}.js').write_text(script, encoding='utf-8')
           PY
