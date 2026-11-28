@@ -38,3 +38,12 @@ Non fatto in questa build: il sito offre ancora «Spesa ricorrente fissa» nel s
 ## Consegna 28/11 mattina
 
 IPA 0.10.35 build 97 pubblicata dal run 46101555287 (secondo avvio, dopo l'aggiornamento di 13 test UI alle nuove schermate). Checksum verificato dopo il download.
+
+
+## Dopo la consegna (28/11 sera, ramo `codex/build93`, nessuna IPA)
+
+- Dashboard: «Cose da fare» è di nuovo una lista, ora in una scheda come Settimana e Nutrizione, con le capsule Attività e Abitudini sulla riga del titolo (mockup opzione 1, DASHBOARD-TODO-BUTTONS-97 corretta).
+- Attività: la conferma di eliminazione si apre vicino alla riga; «Elimina» negli swipe è rosso di sistema in tutte le liste.
+- Sito, calendario (CAL-SHIFT-COLORS-97): colori dei turni della guida, rettangoli larghi con testo centrato, cella selezionata, eventi e pannello del giorno nel colore del turno.
+- Eventi personali (EVENT-TYPES-CUSTOM-97, sostituisce Incontri): tipi creati dall'utente con icona, colore, privato, pennello e campi (testo, numero, durata, scelta, scelta multipla, sì/no, valutazione); etichette comuni; persone riutilizzabili con rinomina estesa agli eventi. Voci nel setting `private-log` (vecchie voci = tipo «Incontro»), tipi nel nuovo setting `event-types` (chiave aggiunta a entrambi i Worker, `private-log` fino a 400 000 caratteri). Sito: «Personali» nel pannello del giorno, «Tipi di evento» in Admin, Statistiche per tipo, persona ed etichetta. App: foglio Eventi personali, schermata Tipi, icone dei tipi nel mese, pennello per tipo; dettagli dei tipi privati con Face ID.
+- Verifiche: sito provato su copia locale con dati finti (il sito vero chiede il login); app solo CI. Nessuna prova su iPhone, nessuna accettazione dell'utente.
