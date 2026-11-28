@@ -2195,7 +2195,22 @@
         "INCONTRI-EASY-ADD-97",
         "CALENDAR-PRIVATE-ENTRY-2026-11-24"
       ],
-      "note": "Le garanzie di riservatezza di CALENDAR-PRIVATE-ENTRY (contenuti solo sul server, nel calendario solo un segno, dettagli con Face ID) passano ai tipi privati; gli Incontri esistenti diventano eventi del tipo «Incontro», privato. Restano da decidere: tipo per gli eventi normali, categorie globali o per tipo, regola Privato per ogni tipo."
+      "note": "Le garanzie di riservatezza di CALENDAR-PRIVATE-ENTRY passano ai tipi privati; gli Incontri esistenti diventano eventi del tipo «Incontro», privato.",
+      "answers_2026_11_28": {
+        "provenance": "Risposte utente alle domande in chat Claude, 28/11/2026",
+        "eventi_normali": {
+          "original_quote": "Only personal events",
+          "rule": "I tipi valgono solo per gli eventi personali; gli eventi normali (Dentista, Affitto…) restano come sono."
+        },
+        "privato": {
+          "original_quote": "Yes, same rule (Recommended)",
+          "rule": "Un tipo privato mostra nel calendario solo l'icona; dettagli con Face ID; contenuti solo sul server."
+        },
+        "categorie": {
+          "original_quote": "Etichette comuni (consigliato)",
+          "rule": "Etichette comuni a tutti i tipi, usabili su qualsiasi evento personale; i campi propri di ogni tipo restano."
+        }
+      }
     }
   ],
   "pending_confirmations": [
