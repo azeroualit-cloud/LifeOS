@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 6: site calendar with the guide shift colours, wide centred rectangles, day accent from the shift (CAL-SHIFT-COLORS-97)
+# Attempt 7: site calendar day panel and next days in the shift colour (CAL-SHIFT-COLORS-97)
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: fb7132130aea0b10f279a690d0ee05e0dde0f084
+  SITE_COMMIT: 139e2a890367c2a6e3e35b2e29562d578677bdee
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
