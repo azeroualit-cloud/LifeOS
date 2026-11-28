@@ -15,16 +15,21 @@ struct FinanceScreen: View {
     @AppStorage("native-hide-trade-republic") private var hideTradeRepublic = true
     var body: some View {
         VStack(spacing: NativeDesign.Space.none) {
-            HStack {
-                if router.tab != .finance { Button { dismiss() } label: { Image(systemName: "chevron.left").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget) }.accessibilityLabel("Torna alla Dashboard").accessibilityIdentifier("other-back") }
-                Text("Finanza").font(.title.bold()).lineLimit(1).minimumScaleFactor(0.75).accessibilityAddTraits(.isHeader).accessibilityIdentifier("finance-heading")
-                Spacer()
-                NativeFinanceMonthChip()
-                NativeToolbarButton(symbol: hidden ? "eye.slash" : "eye", label: hidden ? "Mostra importi" : "Nascondi importi") { hidden.toggle() }
-                    .accessibilityIdentifier("finance-hide-amounts")
-                NativeToolbarButton(symbol: "gearshape", label: "Impostazioni") { router.sheet = .settings }
-                    .contextMenu { Button("Sincronizza", systemImage: "arrow.triangle.2.circlepath") { Task { await store.sync() } }.disabled(store.busy || store.syncing) }
-            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Space.large)
+            // TITLES-A-97: round button, ‹ month ›, round button. Opened from the Dashboard the left button goes back
+            // and the right one hides the amounts (settings are on the Dashboard); as a tab: eye, month, settings.
+            LOTopBar {
+                if router.tab != .finance {
+                    NativeToolbarButton(symbol: "chevron.left", label: "Torna alla Dashboard") { dismiss() }.accessibilityIdentifier("other-back")
+                } else { hideButton }
+            } center: {
+                NativeFinanceMonthChip(top: true)
+            } trailing: {
+                if router.tab != .finance { hideButton }
+                else {
+                    NativeToolbarButton(symbol: "gearshape", label: "Impostazioni") { router.sheet = .settings }
+                        .contextMenu { Button("Sincronizza", systemImage: "arrow.triangle.2.circlepath") { Task { await store.sync() } }.disabled(store.busy || store.syncing) }
+                }
+            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Space.small)
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
                 NativeBudgetHero93(summary: store.summary, categories: monthCategories, month: store.financeMonth, hidden: hidden)
@@ -77,6 +82,10 @@ struct FinanceScreen: View {
                 Text("Saldo dell’ultima sincronizzazione").font(.footnote).foregroundStyle(NativeDesign.secondary)
             }
         }
+    }
+    private var hideButton: some View {
+        NativeToolbarButton(symbol: hidden ? "eye.slash" : "eye", label: hidden ? "Mostra importi" : "Nascondi importi") { hidden.toggle() }
+            .accessibilityIdentifier("finance-hide-amounts")
     }
     private var accountName: some View { Text(store.summary.text("account", fallback: "Trade Republic")).font(.headline) }
     private var isTradeRepublic: Bool { store.summary.text("account", fallback: "Trade Republic") == "Trade Republic" }
@@ -569,6 +578,8 @@ struct MovementEditor: View {
 /// Month of Finanza as a glass chip in the title row; the menu moves one month back or forward.
 struct NativeFinanceMonthChip: View {
     @EnvironmentObject var store: NativeStore
+    /// TITLES-A-97: in the Finanza top bar the chip is the fixed capsule with the full month; elsewhere it keeps its size.
+    var top = false
     /// FINANCE-MONTH-ONE-TAP-97: ‹ and › change month with one tap; the name opens a menu to pick a precise month.
     private var choices: [String] { (-12...6).map { String(CivilDate.adding($0, to: CivilDate.month() + "-01", component: .month).prefix(7)) } }
     private func distance(to month: String) -> Int {
@@ -584,9 +595,9 @@ struct NativeFinanceMonthChip: View {
                     Button(CivilDate.monthTitle(month)) { Task { await store.changeMonth(distance(to: month), finance: true) } }
                 }
             } label: {
-                Text(Self.label(store.financeMonth)).font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize()
+                Text(top ? CivilDate.monthTitle(store.financeMonth) : Self.label(store.financeMonth)).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: !top, vertical: false)
                     .foregroundStyle(Color.primary)
-                    .frame(minHeight: NativeDesign.Layout.touchTarget)
+                    .frame(maxWidth: top ? .infinity : nil, minHeight: NativeDesign.Layout.touchTarget)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Mese: " + CivilDate.monthTitle(store.financeMonth))
@@ -594,6 +605,8 @@ struct NativeFinanceMonthChip: View {
             .accessibilityIdentifier("finance-month")
             arrow("chevron.right", label: "Finanza, mese successivo", identifier: "finance-month-next") { Task { await store.changeMonth(1, finance: true) } }
         }
+        // TITLES-A-97: the same capsule as every top bar.
+        .frame(width: top ? NativeDesign.Layout.topCapsule : nil, height: top ? NativeDesign.Layout.toolbarVisual : nil)
         .frame(minHeight: NativeDesign.Layout.compactControl)
         .modifier(NativeGlass())
         .frame(minHeight: NativeDesign.Layout.touchTarget)
@@ -601,8 +614,8 @@ struct NativeFinanceMonthChip: View {
     }
     private func arrow(_ symbol: String, label: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.financeGroups[0])
-                .frame(width: NativeDesign.Layout.touchTarget * 0.75, height: NativeDesign.Layout.touchTarget)
+            Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(top ? NativeDesign.secondary : NativeDesign.financeGroups[0])
+                .frame(width: NativeDesign.Layout.touchTarget * (top ? 0.8 : 0.75), height: NativeDesign.Layout.touchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())

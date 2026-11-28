@@ -30,6 +30,14 @@ struct DashboardScreen: View {
                 }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Layout.scrollClearance)
             }
             .background(NativeDesign.canvas).scrollBounceBehavior(.basedOnSize).accessibilityIdentifier("dashboard-scroll")
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    LOTopCapsule {
+                        Text(Self.topDate(today))
+                            .accessibilityLabel(CivilDate.label(today)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("home-today")
+                    }
+                }
+            }
             .refreshable { await health.refresh() }
 
         }.sensoryFeedback(.success, trigger: routineFeedback)
@@ -44,6 +52,11 @@ struct DashboardScreen: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await health.refresh(); await NativeHub95.shared.refresh(store: store, health: health) } } }
     }
 
+    /// «Sabato 28 novembre»: only the first letter upper case.
+    static func topDate(_ day: String) -> String {
+        let text = CivilDate.date(day).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "it_IT")))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
     /// NAV-E-SLOT-2026-11-25: when Finanza is the fifth tab, Bloom opens from here.
     private var bloomCard: some View {
         NativeCard(density: .compact) {
@@ -104,13 +117,8 @@ struct DashboardScreen: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: NativeDesign.Space.xs))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small))
         return layout {
-            HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small) {
-                Text(CivilDate.date(today).formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "it_IT"))))
-                    .accessibilityLabel(CivilDate.label(today)).accessibilityIdentifier("home-today")
-                    .font(.title.bold()).accessibilityAddTraits(.isHeader)
-                    .layoutPriority(1)
-                nextTime(now)
-            }
+            // TITLES-A-97: the date is the capsule in the middle of the top bar; the next time stays here.
+            nextTime(now)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             activeShift(now: now, today: today)
         }

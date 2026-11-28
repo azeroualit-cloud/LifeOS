@@ -24,7 +24,7 @@ final class NativeInterfaceTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Budget"].waitForExistence(timeout: 10))
         } else {
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(app.staticTexts["finance-heading"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.scrollViews["finance-scroll"].waitForExistence(timeout: 10))
         }
     }
     private func addButton(_ app: XCUIApplication) -> XCUIElement {
@@ -344,7 +344,7 @@ final class NativeInterfaceTests: XCTestCase {
                     XCTAssertEqual(touch.screenPoint.x, frame.midX + offset.dx, accuracy: 0.1)
                     XCTAssertEqual(touch.screenPoint.y, frame.midY + offset.dy, accuracy: 0.1)
                     touch.tap()
-                    XCTAssertTrue((title == "Finanza" ? app.staticTexts["finance-heading"] : app.navigationBars[title]).waitForExistence(timeout: 5),
+                    XCTAssertTrue((title == "Finanza" ? app.scrollViews["finance-scroll"] : app.navigationBars[title]).waitForExistence(timeout: 5),
                                   "Toolbar non risponde a \(offset) dal centro: \(identifier), frame \(frame)")
                     app.buttons[dismiss].tap()
                     XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
@@ -370,7 +370,7 @@ final class NativeInterfaceTests: XCTestCase {
                 }
                 // Reselecting an already active Dashboard tab returns to its root.
             }
-            let destination = title == "Finanza" ? app.staticTexts["finance-heading"] : (title == "Calendario" ? app.scrollViews["calendar-scroll"] : app.navigationBars[title])
+            let destination = title == "Finanza" ? app.scrollViews["finance-scroll"] : (title == "Calendario" ? app.scrollViews["calendar-scroll"] : app.navigationBars[title])
             XCTAssertTrue(destination.waitForExistence(timeout: 10))
             let host = title == "Finanza" || title == "Calendario" ? "Dashboard" : title
             XCTAssertTrue(app.isMainTabSelected(host))
@@ -662,7 +662,7 @@ final class NativeInterfaceTests: XCTestCase {
             if tab == "Calendario" || tab == "Finanza" { app.openOtherDestination(tab) }
             else { app.openMainTab(tab) }
             addButton(app).tap()
-            XCTAssertTrue((title == "Finanza" ? app.staticTexts["finance-heading"] : app.navigationBars[title]).waitForExistence(timeout: 10))
+            XCTAssertTrue((title == "Finanza" ? app.scrollViews["finance-scroll"] : app.navigationBars[title]).waitForExistence(timeout: 10))
             app.buttons["Annulla"].tap()
             XCTAssertTrue(addButton(app).waitForExistence(timeout: 10))
         }
@@ -1058,7 +1058,7 @@ final class NativeInterfaceTests: XCTestCase {
     func testFinanceHasOpenOverviewAndDirectMovements() {
         let app = launch(["--dark"])
         app.openOtherDestination("Finanza")
-        XCTAssertTrue(app.staticTexts["finance-heading"].exists)
+        XCTAssertTrue(app.scrollViews["finance-scroll"].exists)
         XCTAssertFalse(app.segmentedControls.firstMatch.exists)
         XCTAssertFalse(app.otherElements["wealth-forecast-chart"].exists)
         let budget = app.buttons["finance-budget"], analysis = app.buttons["finance-analysis"], more = app.buttons["finance-new-plan"]

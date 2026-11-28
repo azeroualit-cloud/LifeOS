@@ -89,7 +89,6 @@ struct TasksScreen: View {
     /// 22/11/2026; ACTIVITY-CATEGORY-GLASS-01), reorder for one category.
     private var header: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSegmented(options: [("Da fare", "todo"), ("Abitudini", "habits")], selection: $view, identifierPrefix: "activity-view-")
             if view == "Da fare" {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NativeDesign.Space.small) {
@@ -178,6 +177,13 @@ struct TasksScreen: View {
     var body: some View {
         checklist
         .modifier(NativeChecklistListAppearance())
+        // TITLES-A-97: Da fare / Abitudini is the capsule in the middle of the top bar.
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                LOSegmented(options: [("Da fare", "todo"), ("Abitudini", "habits")], selection: $view, identifierPrefix: "activity-view-")
+                    .frame(width: NativeDesign.Layout.topCapsule)
+            }
+        }
         .environment(\.editMode, $editMode)
         .scrollDismissesKeyboard(.interactively)
         .animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: store.tasks)

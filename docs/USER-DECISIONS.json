@@ -2230,7 +2230,18 @@
       "provenance": "Risposta utente in chat Claude al mockup https://claude.ai/artifact/4NY88qwX4Td7usWiSYttb5",
       "original_quote": "scelgo B",
       "rule": "Attività giallo #f3c84b, Bloom indaco #8f95ff per titoli, icone, pulsanti principali e icona attiva nella barra; tinte più scure in modalità chiara.",
-      "conflict_check": "Nessuna regola attiva sui colori di Attività e Bloom."
+      "conflict_check": "Nessuna regola attiva sui colori di Attività e Bloom.",
+      "partly_superseded_by": "TITLES-A-97 (titolo della pagina)"
+    },
+    {
+      "id": "TITLES-A-97",
+      "status": "ACTIVE",
+      "scope": "App: parte superiore delle schermate principali e barra delle schede",
+      "recorded_on": "2026-11-29",
+      "provenance": "Risposta utente in chat Claude al mockup https://claude.ai/artifact/Y7iJTJ5xnAgHkc3Q7TQYxh",
+      "original_quote": "scelgo A, ovviamente non mi cambiare cose che non ho chiesto, io parlavo solo della parte superiore, non delle altre schede nelle scheramta. E anche la navigation bar, dai l'accent alle icone nella navbar selezionata",
+      "rule": "Una sola riga in cima: pulsante tondo, capsula di larghezza fissa al centro (data, mese/giorno con ‹ ›, o selettore), pulsante tondo; titoli bianchi. Solo la parte superiore cambia. L'icona selezionata nella barra delle schede ha il colore della sezione (TAB-ACCENT-97).",
+      "conflict_check": "Sostituisce il titolo colorato di SECTION-COLORS-97; il conflitto era indicato nel mockup prima della scelta."
     }
   ],
   "pending_confirmations": [

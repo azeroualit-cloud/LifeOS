@@ -135,11 +135,18 @@ struct CalendarScreen: View {
     }
     private var monthOverview: some View {
         VStack(spacing: NativeDesign.Space.none) {
-            HStack {
-                Button { if router.tab == .calendar { router.tab = .dashboard } else { dismiss() } } label: { Image(systemName: "chevron.left").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget) }.accessibilityLabel("Torna alla Dashboard").accessibilityIdentifier("other-back")
-                Text(CivilDate.monthTitle(focusMonth)).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader).accessibilityIdentifier("calendar-month-heading-" + focusMonth)
-                Spacer(minLength: NativeDesign.Space.small)
+            // TITLES-A-97: round button, ‹ month ›, round button.
+            LOTopBar {
+                NativeToolbarButton(symbol: "chevron.left", label: "Torna alla Dashboard") { if router.tab == .calendar { router.tab = .dashboard } else { dismiss() } }
+                    .accessibilityIdentifier("other-back")
+            } center: {
+                LOTopStepper(title: CivilDate.monthTitle(focusMonth), titleIdentifier: "calendar-month-heading-" + focusMonth,
+                             previousLabel: "Calendario, mese precedente", nextLabel: "Calendario, mese successivo",
+                             previousIdentifier: "calendar-top-previous", nextIdentifier: "calendar-top-next",
+                             previous: { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: -1) },
+                             next: { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: 1) })
+                    .disabled(store.busy)
+            } trailing: {
                 NativeToolbarButton(symbol: "plus", label: "Aggiungi evento") { router.sheet = .event(["day": .string(selected)]) }
                     .accessibilityIdentifier("primary-add")
             }.padding(.horizontal, CalendarMetrics92.inset)

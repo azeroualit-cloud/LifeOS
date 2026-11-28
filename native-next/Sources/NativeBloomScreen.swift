@@ -111,7 +111,6 @@ struct NativeBloomScreen: View {
             }
         }.navigationTitle("Bloom")
             .navigationBarTitleDisplayMode(.inline)
-            .modifier(LOSectionTitle(title: "Bloom", section: .bloom))
             .modifier(NativeUITestValue(value: pickerHandoff.diagnostic + ";preparing=\(preparingImport);preview=\(pendingData != nil)", identifier: "bloom-import-state"))
             .searchable(text: $search, prompt: "Cerca nella Libreria")
             .navigationDestination(isPresented: Binding(get: { openedPlace != nil }, set: { if !$0 { openedPlace = nil } })) {
@@ -169,7 +168,7 @@ struct NativeBloomScreen: View {
     /// Libreria / Mappa in the navigation bar, like a native segmented control.
     private var sectionSwitch: some View {
         LOSegmented(options: [("Libreria", "library"), ("Mappa", "map")], selection: $section, identifierPrefix: "bloom-section-")
-            .frame(width: NativeDesign.Layout.bloomSectionSwitch)
+            .frame(width: NativeDesign.Layout.topCapsule) // TITLES-A-97: same capsule width on every screen
     }
     private var mapControls: some View {
         VStack(spacing: NativeDesign.Space.none) {

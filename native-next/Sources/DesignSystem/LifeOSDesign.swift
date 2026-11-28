@@ -24,6 +24,79 @@ enum LOSection {
     }
 }
 
+/// TITLES-A-97 (user choice 28/11): the top of every main screen is one row — a round button, a capsule of
+/// fixed width in the middle (date, month or day with ‹ ›, or a switch), a round button. No second row.
+struct LOTopBar<Leading: View, Center: View, Trailing: View>: View {
+    @ViewBuilder let leading: () -> Leading
+    @ViewBuilder let center: () -> Center
+    @ViewBuilder let trailing: () -> Trailing
+    var body: some View {
+        HStack(spacing: NativeDesign.Space.none) {
+            leading().frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+            Spacer(minLength: NativeDesign.Space.small)
+            center()
+            Spacer(minLength: NativeDesign.Space.small)
+            trailing().frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+        }
+        .frame(minHeight: NativeDesign.Layout.touchTarget)
+    }
+}
+/// The middle capsule: same width and height everywhere, glass like the round buttons.
+struct LOTopCapsule<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        content()
+            .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            .frame(width: NativeDesign.Layout.topCapsule, height: NativeDesign.Layout.toolbarVisual)
+            .modifier(NativeGlass())
+            .frame(height: NativeDesign.Layout.touchTarget)
+    }
+}
+/// ‹ title › inside the capsule; the title can do something (back to today, choose a month).
+struct LOTopStepper: View {
+    let title: String
+    var titleIdentifier = ""
+    var titleLabel: String? = nil
+    var previousLabel = "Precedente"
+    var nextLabel = "Successivo"
+    var previousIdentifier = "top-previous"
+    var nextIdentifier = "top-next"
+    var nextDisabled = false
+    let previous: () -> Void
+    let next: () -> Void
+    var onTitle: (() -> Void)? = nil
+    var body: some View {
+        LOTopCapsule {
+            HStack(spacing: NativeDesign.Space.none) {
+                arrow("chevron.left", previousLabel, previousIdentifier, action: previous)
+                Group {
+                    if let onTitle {
+                        Button(action: onTitle) { Text(title).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle()) }
+                            .buttonStyle(NativePressStyle())
+                    } else {
+                        Text(title).frame(maxWidth: .infinity)
+                    }
+                }
+                .foregroundStyle(Color.primary)
+                .accessibilityLabel(titleLabel ?? title)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(titleIdentifier)
+                arrow("chevron.right", nextLabel, nextIdentifier, action: next).disabled(nextDisabled)
+            }
+        }
+    }
+    private func arrow(_ symbol: String, _ label: String, _ identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.secondary)
+                .frame(width: NativeDesign.Layout.touchTarget * 0.8, height: NativeDesign.Layout.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(NativePressStyle())
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 /// SECTION-COLORS-97: the page title in the section colour (inline navigation bars).
 struct LOSectionTitle: ViewModifier {
     let title: String

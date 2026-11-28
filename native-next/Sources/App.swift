@@ -284,10 +284,20 @@ struct NativeRoot: View {
         }
         .environment(\.calendar, CivilDate.calendar)
         .environment(\.timeZone, CivilDate.calendar.timeZone)
-        // SECTION-COLORS-97: the selected tab icon of Attività and Bloom takes the section colour.
-        .tint(router.tab == .tasks ? NativeDesign.tasksTitle : router.tab == .bloom ? NativeDesign.bloomTitle : NativeDesign.accent).toggleStyle(NativeSwitchStyle())
+        // TAB-ACCENT-97 (user 28/11): the selected tab icon takes the colour of its section.
+        .tint(Self.tabAccent(router.tab)).toggleStyle(NativeSwitchStyle())
         .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
         .sensoryFeedback(.selection, trigger: router.tab)
+    }
+    static func tabAccent(_ tab: NativeTab) -> Color {
+        switch tab {
+        case .dashboard: return NativeDesign.accent
+        case .tasks: return NativeDesign.tasksTitle
+        case .calendar: return NativeDesign.calendarTitle
+        case .health: return NativeDesign.nutritionTitle
+        case .bloom: return NativeDesign.bloomTitle
+        case .finance: return NativeDesign.financeTitle
+        }
     }
     @ViewBuilder private func tabContent(_ tab: NativeTab) -> some View {
         Group {
@@ -306,7 +316,7 @@ struct NativeRoot: View {
             DashboardScreen().toolbar { tools }.navigationTitle("Dashboard").navigationBarTitleDisplayMode(.inline)
         ))
     }
-    private var tasks: some View { NavigationStack { TasksScreen().toolbar { tools }.navigationTitle("Attività").navigationBarTitleDisplayMode(.inline).modifier(LOSectionTitle(title: "Attività", section: .tasks)) } }
+    private var tasks: some View { NavigationStack { TasksScreen().toolbar { tools }.navigationTitle("Attività").navigationBarTitleDisplayMode(.inline) } }
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         if #available(iOS 26.0, *) {
             ToolbarItem(placement: .topBarTrailing) { addControl }

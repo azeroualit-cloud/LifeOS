@@ -24,8 +24,9 @@ final class NativeRevision78UITests: XCTestCase {
         XCTAssertTrue(prayer.waitForExistence(timeout: 10))
         XCTAssertNotNil((prayer.value as? String)?.range(of: "^[0-9]{2}:[0-9]{2}$", options: .regularExpression))
         XCTAssertLessThan(prayer.frame.minX, app.frame.maxX)
-        XCTAssertGreaterThan(prayer.frame.midX, date.frame.midX)
-        XCTAssertLessThan(abs(prayer.frame.midY - date.frame.midY), 20)
+        // TITLES-A-97: the date is the capsule of the top bar; the next time is the first row below it.
+        XCTAssertTrue(date.exists)
+        XCTAssertGreaterThan(prayer.frame.midY, date.frame.midY)
         XCTAssertLessThan(prayer.frame.width, app.frame.width / 3)
         prayer.tap()
         XCTAssertTrue(app.navigationBars["Orari"].waitForExistence(timeout: 10))

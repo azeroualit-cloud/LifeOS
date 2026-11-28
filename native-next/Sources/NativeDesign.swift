@@ -189,6 +189,8 @@ enum NativeDesign {
         static let bloomListDivider: CGFloat = 88
         static let touchTarget: CGFloat = 44
         static let toolbarVisual: CGFloat = 36
+        /// TITLES-A-97: the capsule in the middle of every top bar has one fixed width.
+        static let topCapsule: CGFloat = 220
         static let nutritionGlyphWidth: CGFloat = 18
         static let nutritionGlyphHeight: CGFloat = 20
         static let nutritionGlyphStroke: CGFloat = 1.6
