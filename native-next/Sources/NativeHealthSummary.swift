@@ -90,7 +90,7 @@ struct NativeHealthDetail: View {
                 if let message = health.nutrientMessage { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                 if health.loading { ProgressView().accessibilityLabel("Lettura Salute") }
                 if let message = health.message { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.vertical, NativeDesign.Space.large)
+            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.large) // top bar at the same height as the others
         }
             .accessibilityIdentifier("health-detail-scroll")
             .task { await NativeNutritionUIFixture.prepareReview() }

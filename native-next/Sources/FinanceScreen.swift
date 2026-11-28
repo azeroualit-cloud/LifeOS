@@ -29,7 +29,7 @@ struct FinanceScreen: View {
                     NativeToolbarButton(symbol: "gearshape", label: "Impostazioni") { router.sheet = .settings }
                         .contextMenu { Button("Sincronizza", systemImage: "arrow.triangle.2.circlepath") { Task { await store.sync() } }.disabled(store.busy || store.syncing) }
                 }
-            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Space.small)
+            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.small) // same height as the other top bars
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
                 NativeBudgetHero93(summary: store.summary, categories: monthCategories, month: store.financeMonth, hidden: hidden)
