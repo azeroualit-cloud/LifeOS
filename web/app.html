@@ -1923,6 +1923,17 @@ main:has(#calendar.active){--section:var(--cal-accent)}
 .tr-opts .tr-check{flex-direction:row;display:flex}.tr-opts .tr-check input{width:auto;height:auto;min-height:0;margin:0}
 </style>
 <style id="lifeos-calshift97">
+#calendar .et-day-icons{position:absolute;top:8px;right:8px;display:flex;gap:2px}
+.et-ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.os-private-modal .et-types{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.et-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.et-chip.on{background:color-mix(in srgb,var(--et-c) 24%,transparent);border-color:var(--et-c)}
+.et-chip.add{border-style:dashed;color:var(--ink-2);background:transparent}
+.et-checks{display:flex;flex-wrap:wrap;gap:6px 12px;border:0;padding:0;margin:0}.et-checks legend{font-size:13px;color:var(--ink-2);margin-bottom:6px;padding:0}
+.et-checks label{display:inline-flex;align-items:center;gap:6px;font-size:14px}.et-checks input[type=text],.et-checks input:not([type]){flex:1 1 100%}
+.os-private-list .et-entry{display:flex!important;flex-direction:row;gap:10px;align-items:flex-start}.os-private-list .et-entry>span{display:grid}.et-entry .et-ic{width:18px;height:18px;margin-top:2px}.et-entry small{display:block}
+.et-labels i{font-style:normal;display:inline-block;margin:2px 4px 0 0;padding:0 8px;border-radius:999px;background:var(--surface-3);font-size:12px}
+
 /* CAL-SHIFT-COLORS-97: site calendar with the shift colours of the guide; wide rectangles with centred text;
    selected cell and event bars in the colour of the day's shift (calendar blue only when the day has no shift). */
 #calendar [data-kind="morning"]{--shift-color:#4f9be6}
@@ -2878,7 +2889,7 @@ document.addEventListener("keydown", (e) => {
         const months = stMonths(st.range), key = months.join(",");
         if (!st.data || st.data.key !== key) stLoad();
         const d = st.data && st.data.key === key ? st.data : null;
-        const head = `<header class="st-head"><div><p>Turni, spese, calorie e incontri degli stessi giorni, messi a confronto.</p></div>
+        const head = `<header class="st-head"><div><p>Turni, spese, calorie ed eventi personali degli stessi giorni, messi a confronto.</p></div>
           <div class="st-range" role="group" aria-label="Periodo">${[3, 6, 12].map((n) => `<button type="button" data-st-range="${n}" aria-pressed="${n === st.range}">${n} mesi</button>`).join("")}</div></header>`;
         if (!d) { host.innerHTML = head + `<p class="os-empty" role="status">Sto leggendo i dati…</p>`; stBind(host); return; }
         const inPeriod = d.entries.filter((e) => d.days.includes(e.day));
@@ -2890,7 +2901,11 @@ document.addEventListener("keydown", (e) => {
         const maxMonth = Math.max(1, ...perMonth.map((r) => r.c.reduce((a, v) => a + v, 0)));
         const worked = perMonth.reduce((a, r) => a + r.c.reduce((x, v) => x + v, 0), 0);
         const topSpend = Math.max(1, ...groups.map((g) => g.spend)), topKcal = Math.max(1, ...groups.map((g) => g.kcal || 0));
-        const people = Object.entries(inPeriod.reduce((a, e) => { const n = e.person || "—"; a[n] = (a[n] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+        const people = Object.entries(inPeriod.reduce((a, e) => { for (const n of (etPeople(e).length ? etPeople(e) : ["—"])) a[n] = (a[n] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+        // EVENT-TYPES-CUSTOM-97: personal events by type and by label.
+        osPrivateLoad();
+        const byType = Object.entries(inPeriod.reduce((a, e) => { const k = e.type || "incontro"; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+        const byLabel = Object.entries(inPeriod.reduce((a, e) => { for (const l of e.labels || []) a[l] = (a[l] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
         const topRate = Math.max(0.01, ...groups.map((g) => g.privateRate));
         const privMonth = d.months.map((m) => ({ m, c: inPeriod.filter((e) => e.day.startsWith(m)).length })), maxPriv = Math.max(1, ...privMonth.map((r) => r.c));
         const monthLabel = (m) => ST_MONTHS[Number(m.slice(5)) - 1];
@@ -2903,10 +2918,12 @@ document.addEventListener("keydown", (e) => {
           <article class="card st-card"><h2>Per tipo di giornata</h2><p class="st-sub">Media al giorno: spese e calorie.</p>
             ${groups.map((g) => `<div class="st-kind" data-kind="${g.kind === "none" ? "" : g.kind}"><header><i></i><b>${ST_TITLE[g.kind]}</b><small>${g.days} ${g.days === 1 ? "giorno" : "giorni"}</small></header>
               ${stBar(stMoney(g.spend), g.spend / topSpend, "var(--sec-finance,#3b82f6)")}${stBar(g.kcal == null ? "— kcal" : Math.round(g.kcal) + " kcal", (g.kcal || 0) / topKcal, "var(--sec-nutrition,#3fbf7f)")}</div>`).join("")}</article>
-          <article class="card st-card"><h2>Incontri</h2>
-            ${st.open ? `<p class="st-sub">${inPeriod.length} ${inPeriod.length === 1 ? "incontro" : "incontri"} in ${st.range} mesi · ${d.entries.length} in tutto</p>
+          <article class="card st-card"><h2>Eventi personali</h2>
+            ${st.open ? `<p class="st-sub">${inPeriod.length} ${inPeriod.length === 1 ? "evento" : "eventi"} in ${st.range} mesi · ${d.entries.length} in tutto</p>
               <div class="st-columns">${privMonth.map((r) => `<div class="st-col"><div class="st-stack" style="height:90px">${r.c ? `<i style="height:${(r.c / maxPriv) * 100}%;background:var(--ink-3)" title="${r.c}"></i>` : ""}</div><span>${monthLabel(r.m)}</span></div>`).join("")}</div>
-              <div class="st-people">${people.map(([n, c]) => `<div><span>${nbE(n)}</span><b>${c}</b></div>`).join("") || '<p class="os-empty">Nessun incontro nel periodo.</p>'}</div>
+              <div class="st-people">${byType.map(([k, c]) => `<div><span>${etIcon(etType(k))} ${nbE(etType(k).name)}</span><b>${c}</b></div>`).join("")}</div>
+              <div class="st-people">${people.map(([n, c]) => `<div><span>${nbE(n)}</span><b>${c}</b></div>`).join("") || '<p class="os-empty">Nessun evento personale nel periodo.</p>'}</div>
+              ${byLabel.length ? `<div class="st-people">${byLabel.map(([n, c]) => `<div><span># ${nbE(n)}</span><b>${c}</b></div>`).join("")}</div>` : ""}
               <p class="st-sub">Ogni 10 giorni, per tipo di giornata</p>
               ${groups.map((g) => stBar(`${ST_TITLE[g.kind]} ${stPer10(g.privateRate)}`, g.privateRate / topRate, g.kind === "none" ? "var(--ink-3)" : `var(--st-${g.kind})`)).join("")}
               <button type="button" class="os-button st-hide" data-st-private="0">Nascondi</button>`
@@ -2933,7 +2950,7 @@ document.addEventListener("keydown", (e) => {
           art: () => `<svg viewBox="0 0 320 120" class="gd-art" aria-hidden="true">${[0,1,2,3,4,5,6].map((i) => `<rect x="${8 + i * 44}" y="10" width="40" height="46" rx="8" class="gd-box"/><text x="${14 + i * 44}" y="26">${23 + i}</text>`).join("")}<rect x="14" y="34" width="28" height="12" rx="4" fill="color-mix(in srgb,#4f9be6 30%,transparent)"/><rect x="58" y="34" width="28" height="12" rx="4" fill="color-mix(in srgb,#66cc70 30%,transparent)"/><rect x="146" y="34" width="28" height="12" rx="4" fill="color-mix(in srgb,#666870 40%,transparent)"/><rect x="234" y="34" width="28" height="12" rx="4" fill="color-mix(in srgb,#f5a03c 30%,transparent)"/><rect x="8" y="70" width="304" height="40" rx="9" class="gd-box"/><text x="20" y="95">Orari del mese · Ramadan ed Eid · Incontri</text></svg>`,
           steps: [["Dipingi turni", "Scegli il turno e tocca i giorni: Mattino, Pomeriggio, Notte, Riposo."],
                   ["Orari del mese", "In alto «Orari del mese»: tutti gli orari di ogni giorno, con Ramadan ed Eid segnati."],
-                  ["Incontri", "Nel pannello del giorno: con chi e una nota facoltativa; nel calendario resta un punto senza testo."]] },
+                  ["Eventi personali", "«Personali» nel pannello del giorno: tipo, persone, campi ed etichette. Tipi e campi li crei in Admin; nel mese restano solo le icone."]] },
         { id: "nutrizione", title: "Nutrizione", tint: "var(--sec-nutrition,#3fbf7f)", lead: "Calorie nel range consigliato, macro e micronutrienti a colpo d’occhio.",
           art: () => `<svg viewBox="0 0 320 120" class="gd-art" aria-hidden="true"><path d="M30 80 Q160 -10 290 80" fill="none" stroke="var(--track-94)" stroke-width="8" stroke-linecap="round"/><path d="M30 80 Q160 -10 290 80" fill="none" stroke="#3fbf7f" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="52 100"/><circle cx="168" cy="35" r="9" fill="#3fbf7f"/><text x="160" y="104" text-anchor="middle">Consigliate ±10% dell’obiettivo</text>${[["P", "#8ce0b5", .8], ["C", "#f5a13d", .6], ["G", "#b58ceb", .4], ["F", "#3fbf7f", .5]].map(([l, c, w], i) => `<text x="${8}" y="${18 + i * 0}"></text><rect x="${236}" y="${10 + i * 14}" width="76" height="6" rx="3" fill="var(--track-94)"/><rect x="236" y="${10 + i * 14}" width="${76 * w}" height="6" rx="3" fill="${c}"/><text x="222" y="${17 + i * 14}">${l}</text>`).join("")}</svg>`,
           steps: [["Obiettivi", "Calorie, proteine, carboidrati, grassi e fibre: li imposti in Admin o nell’app (Obiettivi)."],
@@ -3349,32 +3366,145 @@ document.addEventListener("keydown", (e) => {
         const b = e.target.closest?.("[data-times-month]");
         if (b) { e.preventDefault(); osTimesMonthOpen(b.dataset.timesMonth); }
       });
-      /** CALENDAR-PRIVATE-ENTRY-2026-11-24: private notes kept only in the user's server setting "private-log".
-       *  The month shows a neutral mark; names and notes appear only in this dialog, the summary behind «Mostra». */
-      const osPrivate = { doc: null, loading: false, shown: false };
+      /** EVENT-TYPES-CUSTOM-97: personal events with types the user defines (icon, colour, own fields), shared labels and
+       *  a reusable list of people. Entries stay in the server setting "private-log" (server only, as CALENDAR-PRIVATE-ENTRY);
+       *  types, labels and people in "event-types". An entry without a type is an «Incontro» (the old entries).
+       *  Entry: {id, day, time?, type, people[], person (first person, for older readers), values{fieldId:value}, labels[], note?}.
+       *  In the month only the icons of the day's types appear, never names. */
+      const osPrivate = { doc: null, loading: false, shown: false, types: null, typesModified: 0, formType: "" };
+      const ET_ICONS = {
+        "sparkles": "M10 5c.6 3.8 3.2 6.4 7 7-3.8.6-6.4 3.2-7 7-.6-3.8-3.2-6.4-7-7 3.8-.6 6.4-3.2 7-7zM18 2.5c.3 1.5 1 2.2 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.3 2.2-1 2.5-2.5z",
+        "cup.and.saucer.fill": "M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M3 21h16",
+        "fork.knife": "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10",
+        "wineglass.fill": "M7 3h10l-1 6a4 4 0 0 1-8 0zM12 13v7M8 21h8",
+        "figure.walk": "M13 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM10 21l2-6 3 3v3M12 15l-1-6 4 2 3 1M11 9l-3 3",
+        "person.2.fill": "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 2.7-5 6-5s6 2 6 5M17 11a2.5 2.5 0 1 0 0-5M17 14c2.5 0 4 1.7 4 4",
+        "moon.fill": "M20 15A8 8 0 1 1 9 4a7 7 0 0 0 11 11z",
+        "star.fill": "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+        "mappin": "M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+        "bag.fill": "M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",
+        "sportscourt.fill": "M3 6h18v12H3zM12 6v12M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+        "airplane": "M21 15v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5.5z",
+        "music.note": "M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z",
+        "stethoscope": "M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2M20 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
+        "gift.fill": "M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0",
+        "film.fill": "M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4",
+        "book.fill": "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5",
+        "phone.fill": "M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z",
+      };
+      const ET_COLORS = { violet: "#a97be0", pink: "#e57fa6", blue: "#4f9be6", green: "#66cc70", orange: "#f5a03c", yellow: "#f3c84b", teal: "#4cc3c3", grey: "#8a8d96" };
+      const ET_KINDS = [["text", "Testo"], ["number", "Numero"], ["duration", "Durata (minuti)"], ["choice", "Scelta"], ["multi", "Scelta multipla"], ["bool", "Sì / No"], ["rating", "Valutazione 1–5"]];
+      function etDefault() {
+        return { version: 1, types: [{ id: "incontro", name: "Incontro", icon: "sparkles", color: "violet", private: true, brush: true, fields: [] }], labels: [], people: [] };
+      }
+      function etDoc() {
+        const d = osPrivate.types && Array.isArray(osPrivate.types.types) && osPrivate.types.types.length ? osPrivate.types : etDefault();
+        return { version: 1, types: d.types, labels: Array.isArray(d.labels) ? d.labels : [], people: Array.isArray(d.people) ? d.people : [] };
+      }
+      function etActiveTypes() { return etDoc().types.filter((t) => !t.archived); }
+      function etType(id) { const all = etDoc().types; return all.find((t) => t.id === (id || "incontro")) || all.find((t) => t.id === "incontro") || etDefault().types[0]; }
+      function etColor(c) { return ET_COLORS[c] || ET_COLORS.violet; }
+      function etIcon(t, cls = "et-ic") {
+        return `<svg class="${cls}" viewBox="0 0 24 24" style="color:${etColor(t.color)}" aria-hidden="true"><path d="${ET_ICONS[t.icon] || ET_ICONS.sparkles}"/></svg>`;
+      }
+      function etPeople(e) { return Array.isArray(e.people) && e.people.length ? e.people.map(String) : e.person ? [String(e.person)] : []; }
+      function etKnownPeople() {
+        const count = new Map();
+        for (const e of osPrivate.doc?.entries || []) for (const n of etPeople(e)) count.set(n, (count.get(n) || 0) + 1);
+        const archived = new Set(etDoc().people.filter((p) => p.archived).map((p) => p.name));
+        for (const p of etDoc().people) if (!count.has(p.name)) count.set(p.name, 0);
+        return [...count].filter(([n]) => !archived.has(n)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n);
+      }
       function osPrivateLoad() {
         if (osPrivate.doc || osPrivate.loading) return;
         osPrivate.loading = true;
-        workerRequest("getSettings", ["private-log"]).then((r) => { osPrivate.doc = { entries: Array.isArray(r?.doc?.entries) ? r.doc.entries : [] }; osPrivate.modified = Number(r?.modified) || 0; })
-          .catch(() => { osPrivate.doc = { entries: [] }; }).finally(() => { osPrivate.loading = false; if (state.view === "calendar") renderLifeOS(); });
+        Promise.all([
+          workerRequest("getSettings", ["private-log"]).then((r) => { osPrivate.doc = { entries: Array.isArray(r?.doc?.entries) ? r.doc.entries : [] }; osPrivate.modified = Number(r?.modified) || 0; })
+            .catch(() => { osPrivate.doc = { entries: [] }; }),
+          workerRequest("getSettings", ["event-types"]).then((r) => { osPrivate.types = r?.doc && Array.isArray(r.doc.types) ? r.doc : null; osPrivate.typesModified = Number(r?.modified) || 0; })
+            .catch(() => {}),
+        ]).finally(() => { osPrivate.loading = false; if (state.view === "calendar") renderLifeOS(); });
       }
       function osPrivateDays() { osPrivateLoad(); return new Set((osPrivate.doc?.entries || []).map((e) => e.day)); }
+      /** Month cell: the icons of the day's types (at most three), no text. */
+      function etDayIcons(day) {
+        osPrivateLoad();
+        const ids = [...new Set((osPrivate.doc?.entries || []).filter((e) => e.day === day).map((e) => e.type || "incontro"))].slice(0, 3);
+        return ids.length ? `<span class="et-day-icons" aria-hidden="true">${ids.map((id) => etIcon(etType(id))).join("")}</span>` : "";
+      }
       async function osPrivateSave(entries) {
         const when = Math.max(Date.now(), (osPrivate.modified || 0) + 1), doc = { entries };
         const r = await workerRequest("saveSettings", ["private-log", doc, when]);
         osPrivate.doc = { entries: Array.isArray(r?.doc?.entries) ? r.doc.entries : entries }; osPrivate.modified = Number(r?.modified) || when;
       }
+      async function etSaveTypes(doc) {
+        const when = Math.max(Date.now(), (osPrivate.typesModified || 0) + 1);
+        const r = await workerRequest("saveSettings", ["event-types", doc, when]);
+        if (r && r.saved === false) throw Error("I tipi sono stati cambiati altrove (forse dall'app): ricarica e riprova.");
+        osPrivate.types = r?.doc && Array.isArray(r.doc.types) ? r.doc : doc; osPrivate.typesModified = Number(r?.modified) || when;
+      }
+      function etValueText(f, v) {
+        if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "";
+        if (f.kind === "bool") return v ? "Sì" : "No";
+        if (f.kind === "rating") return "★".repeat(Math.max(0, Math.min(5, Number(v)))) + "☆".repeat(5 - Math.max(0, Math.min(5, Number(v))));
+        if (f.kind === "duration") return v + " min";
+        return Array.isArray(v) ? v.join(", ") : String(v);
+      }
+      function etFieldInput(f) {
+        const name = "f_" + f.id, opts = Array.isArray(f.options) ? f.options : [];
+        const label = (inner, wide) => `<label${wide ? ' class="wide"' : ""}>${osSafe(f.name)}${inner}</label>`;
+        if (f.kind === "number") return label(`<input name="${name}" type="number" step="any" inputmode="decimal">`);
+        if (f.kind === "duration") return label(`<input name="${name}" type="number" min="0" step="5" inputmode="numeric" placeholder="minuti">`);
+        if (f.kind === "choice") return label(`<select name="${name}"><option value="">—</option>${opts.map((o) => `<option>${osSafe(o)}</option>`).join("")}</select>`);
+        if (f.kind === "bool") return label(`<select name="${name}"><option value="">—</option><option value="1">Sì</option><option value="0">No</option></select>`);
+        if (f.kind === "rating") return label(`<select name="${name}"><option value="">—</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${"★".repeat(n)}</option>`).join("")}</select>`);
+        if (f.kind === "multi") return `<fieldset class="wide et-checks"><legend>${osSafe(f.name)}</legend>${opts.map((o) => `<label><input type="checkbox" name="${name}" value="${osSafe(o)}">${osSafe(o)}</label>`).join("") || '<small class="hint">Nessuna opzione: aggiungile in Admin.</small>'}</fieldset>`;
+        return label(`<input name="${name}" maxlength="200" autocomplete="off">`, true);
+      }
+      function etReadValues(form, t) {
+        const values = {};
+        for (const f of t.fields || []) {
+          const name = "f_" + f.id;
+          if (f.kind === "multi") { const list = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value); if (list.length) values[f.id] = list; continue; }
+          const raw = (form.elements[name]?.value || "").trim();
+          if (!raw) continue;
+          if (f.kind === "bool") values[f.id] = raw === "1";
+          else if (["number", "duration", "rating"].includes(f.kind)) { const n = Number(raw.replace(",", ".")); if (Number.isFinite(n)) values[f.id] = n; }
+          else values[f.id] = raw;
+        }
+        return values;
+      }
+      function etEntryHtml(e) {
+        const t = etType(e.type), people = etPeople(e);
+        const values = (t.fields || []).map((f) => [f, etValueText(f, e.values?.[f.id])]).filter(([, v]) => v);
+        return `<li><span class="et-entry">${etIcon(t)}<span><b>${osSafe(t.name)}${e.time ? " · " + osSafe(e.time) : ""}${people.length ? " · " + people.map(osSafe).join(", ") : ""}</b>
+          ${values.length ? `<small>${values.map(([f, v]) => osSafe(f.name) + ": " + osSafe(v)).join(" · ")}</small>` : ""}
+          ${(e.labels || []).length ? `<small class="et-labels">${e.labels.map((l) => `<i>${osSafe(l)}</i>`).join("")}</small>` : ""}
+          ${e.note ? `<small>${osSafe(e.note)}</small>` : ""}</span></span><button type="button" class="ghost" data-private-delete="${osSafe(e.id)}">Elimina</button></li>`;
+      }
       function osPrivateHtml(day) {
-        const all = osPrivate.doc?.entries || [], list = all.filter((e) => e.day === day), people = [...new Set(all.map((e) => e.person).filter(Boolean))].sort();
-        const year = day.slice(0, 4), byPerson = new Map();
-        for (const e of all) { const k = e.person || "—", v = byPerson.get(k) || { total: 0, year: 0, last: "" }; v.total++; if (e.day.startsWith(year)) v.year++; if (e.day > v.last) v.last = e.day; byPerson.set(k, v); }
+        const all = osPrivate.doc?.entries || [], list = all.filter((e) => e.day === day).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+        const types = etActiveTypes(), t = types.find((x) => x.id === osPrivate.formType) || types[0] || etType("incontro");
+        const people = etKnownPeople(), labels = etDoc().labels;
+        const year = day.slice(0, 4), byPerson = new Map(), byType = new Map();
+        for (const e of all) {
+          for (const k of etPeople(e).length ? etPeople(e) : ["—"]) { const v = byPerson.get(k) || { total: 0, year: 0, last: "" }; v.total++; if (e.day.startsWith(year)) v.year++; if (e.day > v.last) v.last = e.day; byPerson.set(k, v); }
+          const tid = e.type || "incontro"; byType.set(tid, (byType.get(tid) || 0) + 1);
+        }
         const summary = [...byPerson].sort((a, b) => b[1].total - a[1].total).map(([k, v]) => `<tr><th scope="row">${osSafe(k)}</th><td>${v.year}</td><td>${v.total}</td><td>${osSafe(osDate(v.last))}</td></tr>`).join("");
-        return `<div class="modal os-private-modal" role="dialog" aria-modal="true" aria-label="Incontri"><div class="modal-top"><h2>Incontri · ${osSafe(osDate(day))}</h2><button type="button" class="ghost" data-close="1" aria-label="Chiudi">×</button></div>
-          ${list.length ? `<ul class="os-private-list">${list.map((e) => `<li><span><b>${osSafe(e.person || "—")}</b>${e.note ? `<small>${osSafe(e.note)}</small>` : ""}</span><button type="button" class="ghost" data-private-delete="${osSafe(e.id)}">Elimina</button></li>`).join("")}</ul>` : '<p class="hint">Nessun incontro in questo giorno.</p>'}
-          <form class="os-form" data-private-form="${day}"><label>Con chi<input name="person" list="os-private-people" maxlength="60" autocomplete="off" required></label><datalist id="os-private-people">${people.map((n) => `<option value="${osSafe(n)}">`).join("")}</datalist>
-          <label class="wide">Nota (facoltativa)<input name="note" maxlength="200" autocomplete="off"></label><div class="form-actions"><button class="save" type="submit">Aggiungi</button></div></form>
-          <details class="os-private-summary" ${osPrivate.shown ? "open" : ""}><summary data-private-toggle>Mostra il riepilogo</summary>${summary ? `<table><thead><tr><th>Con chi</th><th>${year}</th><th>Totale</th><th>Ultimo</th></tr></thead><tbody>${summary}</tbody></table>` : '<p class="hint">Ancora nessun incontro.</p>'}</details>
-          <p class="hint">Visibile solo a te: nel calendario resta un punto senza testo.</p></div>`;
+        const typeSummary = [...byType].sort((a, b) => b[1] - a[1]).map(([id, n]) => `<span class="et-chip">${etIcon(etType(id))}${osSafe(etType(id).name)} ${n}</span>`).join("");
+        return `<div class="modal os-private-modal" role="dialog" aria-modal="true" aria-label="Eventi personali"><div class="modal-top"><h2>Eventi personali · ${osSafe(osDate(day))}</h2><button type="button" class="ghost" data-close="1" aria-label="Chiudi">×</button></div>
+          ${list.length ? `<ul class="os-private-list">${list.map(etEntryHtml).join("")}</ul>` : '<p class="hint">Nessun evento personale in questo giorno.</p>'}
+          <div class="et-types" role="group" aria-label="Tipo di evento">${types.map((x) => `<button type="button" class="et-chip${x.id === t.id ? " on" : ""}" data-et-form-type="${osSafe(x.id)}" aria-pressed="${x.id === t.id}" style="--et-c:${etColor(x.color)}">${etIcon(x)}${osSafe(x.name)}</button>`).join("")}<button type="button" class="et-chip add" data-et-manage>+ Tipo</button></div>
+          <form class="os-form" data-private-form="${day}" data-et-type="${osSafe(t.id)}">
+          <label>Ora (facoltativa)<input name="time" type="time"></label>
+          <fieldset class="wide et-checks"><legend>Persone</legend>${people.slice(0, 16).map((n) => `<label><input type="checkbox" name="people" value="${osSafe(n)}">${osSafe(n)}</label>`).join("")}
+            <input name="newPeople" maxlength="120" autocomplete="off" placeholder="${people.length ? "Altre persone, separate da virgola" : "Con chi (più nomi separati da virgola)"}"></fieldset>
+          ${(t.fields || []).map(etFieldInput).join("")}
+          ${labels.length ? `<fieldset class="wide et-checks"><legend>Etichette</legend>${labels.map((l) => `<label><input type="checkbox" name="labels" value="${osSafe(l)}">${osSafe(l)}</label>`).join("")}</fieldset>` : ""}
+          <label class="wide">Nota (facoltativa)<input name="note" maxlength="200" autocomplete="off"></label><div class="form-actions"><button class="save" type="submit">Aggiungi ${osSafe(t.name)}</button></div></form>
+          <details class="os-private-summary" ${osPrivate.shown ? "open" : ""}><summary data-private-toggle>Mostra il riepilogo</summary>${typeSummary ? `<p class="et-types">${typeSummary}</p>` : ""}${summary ? `<table><thead><tr><th>Con chi</th><th>${year}</th><th>Totale</th><th>Ultimo</th></tr></thead><tbody>${summary}</tbody></table>` : '<p class="hint">Ancora nessun evento personale.</p>'}</details>
+          <p class="hint">Visibile solo a te: nel calendario restano solo le icone dei tipi. Tipi, campi, etichette e persone si gestiscono in Admin.</p></div>`;
       }
       function osPrivateOpen(day) {
         const host = document.getElementById("dialog");
@@ -3384,6 +3514,9 @@ document.addEventListener("keydown", (e) => {
       document.addEventListener("click", async (e) => {
         const open = e.target.closest?.("[data-private-day]");
         if (open) { e.preventDefault(); osPrivateLoad(); osPrivateOpen(open.dataset.privateDay); return; }
+        const pick = e.target.closest?.("[data-et-form-type]");
+        if (pick) { const form = pick.closest(".modal")?.querySelector("form[data-private-form]"); osPrivate.formType = pick.dataset.etFormType; if (form) osPrivateOpen(form.dataset.privateForm); return; }
+        if (e.target.closest?.("[data-et-manage]")) { document.getElementById("dialog")?.classList.add("hidden"); if (typeof setView === "function") setView("admin"); else location.hash = "#admin"; return; }
         const del = e.target.closest?.("[data-private-delete]");
         if (del) {
           const entry = (osPrivate.doc?.entries || []).find((x) => x.id === del.dataset.privateDelete);
@@ -3397,10 +3530,19 @@ document.addEventListener("keydown", (e) => {
         const f = e.target.closest?.("form[data-private-form]");
         if (!f) return;
         e.preventDefault();
-        const day = f.dataset.privateForm, person = f.elements.person.value.trim(), note = f.elements.note.value.trim();
-        if (!person) return;
-        const entry = { id: (crypto.randomUUID?.() || String(Date.now())), day, person, ...(note ? { note } : {}) };
-        await osPrivateSave([...(osPrivate.doc?.entries || []), entry]); osPrivateOpen(day); renderLifeOS();
+        const day = f.dataset.privateForm, t = etType(f.dataset.etType), note = f.elements.note.value.trim(), time = f.elements.time.value;
+        const people = [...new Set([...f.querySelectorAll('input[name="people"]:checked')].map((x) => x.value)
+          .concat(f.elements.newPeople.value.split(",").map((x) => x.trim()).filter(Boolean)))];
+        const labels = [...f.querySelectorAll('input[name="labels"]:checked')].map((x) => x.value), values = etReadValues(f, t);
+        const entry = { id: (crypto.randomUUID?.() || String(Date.now())), day, type: t.id, ...(time ? { time } : {}), people, ...(people[0] ? { person: people[0] } : {}),
+          ...(Object.keys(values).length ? { values } : {}), ...(labels.length ? { labels } : {}), ...(note ? { note } : {}) };
+        const button = f.querySelector("button[type=submit]"); if (button) button.disabled = true;
+        try {
+          await osPrivateSave([...(osPrivate.doc?.entries || []), entry]);
+          const known = new Set(etDoc().people.map((p) => p.name)), fresh = people.filter((n) => !known.has(n));
+          if (fresh.length) { const d = etDoc(); await etSaveTypes({ ...d, people: [...d.people, ...fresh.map((name) => ({ name }))] }).catch(() => {}); }
+          osPrivateOpen(day); renderLifeOS();
+        } catch (err) { if (button) button.disabled = false; alert(String(err.message || err)); }
       });
 
       /** CALENDAR-RAMADAN-EID-2026-11-24: dates from the Umm al-Qura calendar of the browser (explicit names, user's choice). */
@@ -3890,14 +4032,14 @@ document.addEventListener("keydown", (e) => {
             dayEventCount = eventCounts.get(day) || 0,
             hasTask = taskDays.has(day);
           if (i % 7 === 0) cells += '<div class="os-calendar-week">';
-          cells += `<button class="os-day ${date.getUTCMonth() !== month - 1 ? "other" : ""} ${day === life.data.today ? "today" : ""} ${day === life.selected ? "selected" : ""}" data-life-day="${day}" data-kind="${kind || ""}" aria-label="${osDate(day)}${kind ? " · " + osShift[kind] : ""}${dayEventCount ? " · " + dayEventCount + " eventi" : ""}${hasTask ? " · attività" : ""}" title="${day}${kind ? " · " + osShift[kind] : ""}"><b>${date.getUTCDate()}</b><span class="os-shift ${kind ? "" : "no-shift"}">${kind ? `<i class="sh-i">${osShiftInitial[kind]}</i><i class="sh-t">${osShiftAbbr[kind] || ""}</i>` : ""}</span><span class="os-day-mark" aria-hidden="true">${"<i></i>".repeat(Math.min(dayEventCount, 3))}${hasTask ? '<i class="t"></i>' : ""}</span><span class="os-day-events" aria-hidden="true">${chips(day)}</span>${osPrivateDays().has(day) ? '<span class="os-private-mark" aria-hidden="true"></span>' : ""}</button>`;
+          cells += `<button class="os-day ${date.getUTCMonth() !== month - 1 ? "other" : ""} ${day === life.data.today ? "today" : ""} ${day === life.selected ? "selected" : ""}" data-life-day="${day}" data-kind="${kind || ""}" aria-label="${osDate(day)}${kind ? " · " + osShift[kind] : ""}${dayEventCount ? " · " + dayEventCount + " eventi" : ""}${hasTask ? " · attività" : ""}" title="${day}${kind ? " · " + osShift[kind] : ""}"><b>${date.getUTCDate()}</b><span class="os-shift ${kind ? "" : "no-shift"}">${kind ? `<i class="sh-i">${osShiftInitial[kind]}</i><i class="sh-t">${osShiftAbbr[kind] || ""}</i>` : ""}</span><span class="os-day-mark" aria-hidden="true">${"<i></i>".repeat(Math.min(dayEventCount, 3))}${hasTask ? '<i class="t"></i>' : ""}</span><span class="os-day-events" aria-hidden="true">${chips(day)}</span>${etDayIcons(day)}</button>`;
           if (i % 7 === 6) cells += "</div>";
         }
         document.body.style.setProperty(
           "--calendar-rows",
           Math.ceil((offset + days) / 7),
         );
-        return `<div class="os-card"><div class="os-month-header"><button data-life-month="-1" aria-label="Mese precedente">‹</button><h2>${first.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" })}</h2><button data-life-month="1" aria-label="Mese successivo">›</button><button type="button" class="ghost os-times-month-open" data-times-month="${life.month}">Orari del mese</button></div><div class="os-weekdays">${["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map((x) => `<span>${x}</span>`).join("")}</div><div class="os-days">${cells}</div>${life.selected ? `<div class="os-calendar-details">` : ""}${life.selected ? `<button type="button" class="ghost os-private-open" data-private-day="${life.selected}" aria-label="Incontri"><svg class="os-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.6 3.8 3.2 6.4 7 7-3.8.6-6.4 3.2-7 7-.6-3.8-3.2-6.4-7-7 3.8-.6 6.4-3.2 7-7zM18 2.5c.3 1.5 1 2.2 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.3 2.2-1 2.5-2.5zM19 16c.3 1.2.8 1.7 2 2-1.2.3-1.7.8-2 2-.3-1.2-.8-1.7-2-2 1.2-.3 1.7-.8 2-2z"/></svg>Incontri${osPrivateDays().has(life.selected) ? " ●" : ""}</button><h3>${osDate(life.selected)}${shift ? `<span class="os-day-shift" data-kind="${shift}" title="${osShiftAbbr[shift] || ""}">${osShiftInitial[shift] || ""}</span>` : ""}</h3>${events.length ? events.map((e) => `<div class="os-mini${e.start_time ? " timed" : ""}${e.occurrence_status === "done" ? " done" : ""}"><i class="tl" aria-hidden="true"></i><div><strong>${osSafe(e.title)}</strong><small>${e.start_time || "Tutto il giorno"}${e.end_time ? "–" + e.end_time : ""}${e.location ? " · " + osSafe(e.location) : ""}${e.occurrence_status === "done" ? " · Fatto" : ""}</small></div><button class="os-row-action" ${e.day < life.data.today ? `data-life-event="${e.id}"` : `data-life-occurrence="${e.id}:${e.day}:${e.occurrence_status === "done" ? "open" : "done"}"`}>${e.day < life.data.today ? "Riprogramma" : e.occurrence_status === "done" ? "Riapri" : "Fatto"}</button><details class="os-event-options"><summary aria-label="Opzioni evento">Opzioni</summary><button class="os-row-action" data-life-occurrence="${e.id}:${e.day}:skipped" aria-label="Elimina questa occorrenza">Elimina questa</button>${e.frequency && e.frequency !== "none" ? `<button class="os-row-action" data-life-split-event="${e.id}:${e.day}">Modifica da qui</button>` : ""}<button class="os-row-action" data-life-event="${e.id}" aria-label="Modifica serie">Modifica</button></details></div>`).join("") : '<p class="os-empty">Nessun evento.</p>'}${tasks.length ? '<div class="os-section-label">Attività</div>' + tasks.map((t) => `<div class="os-mini"><strong>${osSafe(t.title)}</strong><button class="os-row-action" data-life-task="${t.id}" aria-label="Modifica attività">···</button></div>`).join("") : ""}` : ""}${life.selected ? osNextDays() + "</div>" : ""}${osEventForm()}</div><details class="os-palette-wrap os-tools-drawer" ${life.paletteOpen || life.tool ? "open" : ""}><summary>Dipingi turni${life.tool ? " · " + osSafe(osShiftAbbr[life.tool] || life.tool) : ""}</summary><div class="os-palette-state" role="status">${life.tool ? `Pennello attivo: <strong>${osSafe(osShiftAbbr[life.tool] || (life.tool === "event" ? "Evento" : "Cancella"))}</strong>` : "Scegli un turno, poi tocca i giorni."}</div><div class="os-palette" aria-label="Pennello calendario">${Object.entries(
+        return `<div class="os-card"><div class="os-month-header"><button data-life-month="-1" aria-label="Mese precedente">‹</button><h2>${first.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" })}</h2><button data-life-month="1" aria-label="Mese successivo">›</button><button type="button" class="ghost os-times-month-open" data-times-month="${life.month}">Orari del mese</button></div><div class="os-weekdays">${["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map((x) => `<span>${x}</span>`).join("")}</div><div class="os-days">${cells}</div>${life.selected ? `<div class="os-calendar-details">` : ""}${life.selected ? `<button type="button" class="ghost os-private-open" data-private-day="${life.selected}" aria-label="Eventi personali"><svg class="os-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.6 3.8 3.2 6.4 7 7-3.8.6-6.4 3.2-7 7-.6-3.8-3.2-6.4-7-7 3.8-.6 6.4-3.2 7-7zM18 2.5c.3 1.5 1 2.2 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.3 2.2-1 2.5-2.5zM19 16c.3 1.2.8 1.7 2 2-1.2.3-1.7.8-2 2-.3-1.2-.8-1.7-2-2 1.2-.3 1.7-.8 2-2z"/></svg>Personali${osPrivateDays().has(life.selected) ? " ●" : ""}</button><h3>${osDate(life.selected)}${shift ? `<span class="os-day-shift" data-kind="${shift}" title="${osShiftAbbr[shift] || ""}">${osShiftInitial[shift] || ""}</span>` : ""}</h3>${events.length ? events.map((e) => `<div class="os-mini${e.start_time ? " timed" : ""}${e.occurrence_status === "done" ? " done" : ""}"><i class="tl" aria-hidden="true"></i><div><strong>${osSafe(e.title)}</strong><small>${e.start_time || "Tutto il giorno"}${e.end_time ? "–" + e.end_time : ""}${e.location ? " · " + osSafe(e.location) : ""}${e.occurrence_status === "done" ? " · Fatto" : ""}</small></div><button class="os-row-action" ${e.day < life.data.today ? `data-life-event="${e.id}"` : `data-life-occurrence="${e.id}:${e.day}:${e.occurrence_status === "done" ? "open" : "done"}"`}>${e.day < life.data.today ? "Riprogramma" : e.occurrence_status === "done" ? "Riapri" : "Fatto"}</button><details class="os-event-options"><summary aria-label="Opzioni evento">Opzioni</summary><button class="os-row-action" data-life-occurrence="${e.id}:${e.day}:skipped" aria-label="Elimina questa occorrenza">Elimina questa</button>${e.frequency && e.frequency !== "none" ? `<button class="os-row-action" data-life-split-event="${e.id}:${e.day}">Modifica da qui</button>` : ""}<button class="os-row-action" data-life-event="${e.id}" aria-label="Modifica serie">Modifica</button></details></div>`).join("") : '<p class="os-empty">Nessun evento.</p>'}${tasks.length ? '<div class="os-section-label">Attività</div>' + tasks.map((t) => `<div class="os-mini"><strong>${osSafe(t.title)}</strong><button class="os-row-action" data-life-task="${t.id}" aria-label="Modifica attività">···</button></div>`).join("") : ""}` : ""}${life.selected ? osNextDays() + "</div>" : ""}${osEventForm()}</div><details class="os-palette-wrap os-tools-drawer" ${life.paletteOpen || life.tool ? "open" : ""}><summary>Dipingi turni${life.tool ? " · " + osSafe(osShiftAbbr[life.tool] || life.tool) : ""}</summary><div class="os-palette-state" role="status">${life.tool ? `Pennello attivo: <strong>${osSafe(osShiftAbbr[life.tool] || (life.tool === "event" ? "Evento" : "Cancella"))}</strong>` : "Scegli un turno, poi tocca i giorni."}</div><div class="os-palette" aria-label="Pennello calendario">${Object.entries(
           osShift,
         )
           .map(
@@ -10246,6 +10388,126 @@ renderAdmin = async function () {
   if (grid && !document.getElementById("dc97")) grid.insertAdjacentHTML("afterbegin", dc97Html());
 };
 </script>
+
+<script id="lifeos-eventtypes97">
+/* EVENT-TYPES-CUSTOM-97: «Tipi di evento» in Admin. Types (name, icon, colour, private, brush, own fields), shared labels
+   and people, saved in the server setting "event-types". Renaming a person renames it in every personal event too. */
+const et97 = { draft: null, error: "", saving: false, done: "", open: "" };
+const et97Id = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function et97Draft() {
+  if (!et97.draft && osPrivate.doc && !osPrivate.loading) {
+    const d = JSON.parse(JSON.stringify(etDoc()));
+    d.people = d.people.map((p) => ({ ...p, from: p.name }));
+    for (const n of etKnownPeople()) if (!d.people.some((p) => p.name === n)) d.people.push({ name: n, from: n });
+    et97.draft = d;
+  }
+  return et97.draft;
+}
+function et97TypeHtml(t, i) {
+  const fields = (t.fields || []).map((f, j) => `<div class="et97-field"><input data-et97-fname="${i}:${j}" value="${osSafe(f.name)}" maxlength="40" placeholder="Nome del campo" aria-label="Nome del campo">
+      <select data-et97-fkind="${i}:${j}" aria-label="Tipo di campo">${ET_KINDS.map(([k, l]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      ${["choice", "multi"].includes(f.kind) ? `<input data-et97-fopts="${i}:${j}" value="${osSafe((f.options || []).join(", "))}" maxlength="300" placeholder="Opzioni separate da virgola" aria-label="Opzioni">` : ""}
+      <button type="button" class="ghost" data-et97-fdel="${i}:${j}" aria-label="Togli il campo ${osSafe(f.name)}">×</button></div>`).join("");
+  return `<details class="et97-type" ${et97.open === t.id ? "open" : ""} data-et97-type="${osSafe(t.id)}"><summary>${etIcon(t)}<b>${osSafe(t.name || "Nuovo tipo")}</b><small>${t.archived ? "archiviato" : [t.private ? "privato" : "", t.brush ? "pennello" : "", (t.fields || []).length + " campi"].filter(Boolean).join(" · ")}</small></summary>
+    <label>Nome<input data-et97-name="${i}" value="${osSafe(t.name)}" maxlength="30"></label>
+    <div class="et97-row" role="group" aria-label="Icona">${Object.keys(ET_ICONS).map((k) => `<button type="button" class="et97-pick${t.icon === k ? " on" : ""}" data-et97-icon="${i}:${k}" aria-label="Icona ${k}" aria-pressed="${t.icon === k}">${etIcon({ icon: k, color: t.color })}</button>`).join("")}</div>
+    <div class="et97-row" role="group" aria-label="Colore">${Object.entries(ET_COLORS).map(([k, c]) => `<button type="button" class="et97-color${t.color === k ? " on" : ""}" style="background:${c}" data-et97-color="${i}:${k}" aria-label="Colore ${k}" aria-pressed="${t.color === k}"></button>`).join("")}</div>
+    <div class="et97-row"><label class="et97-check"><input type="checkbox" data-et97-flag="${i}:private" ${t.private ? "checked" : ""}>Privato · nel calendario solo l'icona</label>
+      <label class="et97-check"><input type="checkbox" data-et97-flag="${i}:brush" ${t.brush ? "checked" : ""}>Pennello nel calendario dell'app</label>
+      <label class="et97-check"><input type="checkbox" data-et97-flag="${i}:archived" ${t.archived ? "checked" : ""}>Archiviato · non si usa più, i vecchi eventi restano</label></div>
+    <h4>Campi</h4>${fields || '<p class="hint">Nessun campo: l\'evento ha solo persone, etichette e nota.</p>'}
+    <button type="button" class="ghost" data-et97-fadd="${i}">+ Campo</button></details>`;
+}
+function et97Html() {
+  const d = et97Draft();
+  if (!d) { osPrivateLoad(); setTimeout(et97Render, 500); return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2></div></div><p class="empty">Caricamento…</p></section>`; }
+  const people = d.people.map((p, i) => `<div class="et97-person"><input data-et97-pname="${i}" value="${osSafe(p.name)}" maxlength="60" aria-label="Nome"><label class="et97-check"><input type="checkbox" data-et97-parch="${i}" ${p.archived ? "checked" : ""}>Archiviata</label></div>`).join("");
+  return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2><small>Eventi personali: tipi, campi, etichette e persone. Valgono nel sito e nell'app.</small></div>
+      <div class="et97-actions"><button type="button" class="ghost" data-et97-reset>Annulla</button><button type="button" class="save" data-et97-save ${et97.saving ? "disabled" : ""}>${et97.saving ? "Salvo…" : "Salva"}</button></div></div>
+    ${et97.error ? `<div class="errorbox">${osSafe(et97.error)}</div>` : ""}${et97.done ? `<p class="hint">${osSafe(et97.done)}</p>` : ""}
+    ${d.types.map(et97TypeHtml).join("")}<button type="button" class="ghost" data-et97-tadd>+ Nuovo tipo</button>
+    <h3>Etichette</h3><p class="hint">Valgono per tutti i tipi, per esempio «weekend», «con amici», «fuori casa».</p>
+    <input data-et97-labels value="${osSafe(d.labels.join(", "))}" maxlength="600" placeholder="Etichette separate da virgola" aria-label="Etichette">
+    <h3>Persone</h3><p class="hint">Rinominare una persona la rinomina anche in tutti i suoi eventi.</p>${people || '<p class="hint">Ancora nessuna persona.</p>'}</section>`;
+}
+function et97Render() { const host = document.getElementById("et97"); if (host) host.outerHTML = et97Html(); }
+function et97At(v) { const [i, j] = String(v).split(":"); return [Number(i), j]; }
+document.addEventListener("input", (e) => {
+  const d = et97.draft, el = e.target; if (!d || !el.closest?.("#et97")) return;
+  et97.done = "";
+  if (el.dataset.et97Name != null) d.types[Number(el.dataset.et97Name)].name = el.value;
+  else if (el.dataset.et97Fname != null) { const [i, j] = et97At(el.dataset.et97Fname); d.types[i].fields[Number(j)].name = el.value; }
+  else if (el.dataset.et97Fopts != null) { const [i, j] = et97At(el.dataset.et97Fopts); d.types[i].fields[Number(j)].options = el.value.split(",").map((x) => x.trim()).filter(Boolean); }
+  else if (el.dataset.et97Labels != null) d.labels = el.value.split(",").map((x) => x.trim()).filter(Boolean);
+  else if (el.dataset.et97Pname != null) d.people[Number(el.dataset.et97Pname)].name = el.value;
+});
+document.addEventListener("change", (e) => {
+  const d = et97.draft, el = e.target; if (!d || !el.closest?.("#et97")) return;
+  if (el.dataset.et97Fkind != null) { const [i, j] = et97At(el.dataset.et97Fkind); d.types[i].fields[Number(j)].kind = el.value; et97.open = d.types[i].id; et97Render(); }
+  else if (el.dataset.et97Flag != null) { const [i, k] = et97At(el.dataset.et97Flag); d.types[i][k] = el.checked; }
+  else if (el.dataset.et97Parch != null) d.people[Number(el.dataset.et97Parch)].archived = el.checked;
+});
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest?.("#et97 button, #et97 summary"); if (!el) return;
+  const d = et97.draft; if (!d) return;
+  if (el.tagName === "SUMMARY") { const id = el.parentElement.dataset.et97Type; et97.open = et97.open === id ? "" : id; return; }
+  const ds = el.dataset;
+  if (ds.et97Icon) { const [i, k] = et97At(ds.et97Icon); d.types[i].icon = k; et97.open = d.types[i].id; }
+  else if (ds.et97Color) { const [i, k] = et97At(ds.et97Color); d.types[i].color = k; et97.open = d.types[i].id; }
+  else if (ds.et97Fadd != null) { const i = Number(ds.et97Fadd); d.types[i].fields = [...(d.types[i].fields || []), { id: et97Id("f"), name: "", kind: "text" }]; et97.open = d.types[i].id; }
+  else if (ds.et97Fdel) { const [i, j] = et97At(ds.et97Fdel); d.types[i].fields.splice(Number(j), 1); et97.open = d.types[i].id; }
+  else if (ds.et97Tadd != null) { const t = { id: et97Id("t"), name: "", icon: "star.fill", color: "blue", private: false, brush: false, fields: [] }; d.types.push(t); et97.open = t.id; }
+  else if (ds.et97Reset != null) { et97.draft = null; et97.error = ""; et97.done = ""; }
+  else if (ds.et97Save != null) { await et97Save(); return; }
+  else return;
+  et97Render();
+});
+async function et97Save() {
+  const d = et97.draft; if (!d || et97.saving) return;
+  et97.error = ""; et97.done = "";
+  const bad = d.types.find((t) => !String(t.name || "").trim()) || d.types.flatMap((t) => t.fields || []).find((f) => !String(f.name || "").trim());
+  if (bad) { et97.error = "Ogni tipo e ogni campo ha bisogno di un nome."; et97Render(); return; }
+  if (!d.types.some((t) => !t.archived)) { et97.error = "Serve almeno un tipo non archiviato."; et97Render(); return; }
+  const names = d.people.map((p) => p.name.trim());
+  if (names.some((n) => !n) || new Set(names).size !== names.length) { et97.error = "Le persone hanno bisogno di nomi diversi e non vuoti."; et97Render(); return; }
+  et97.saving = true; et97Render();
+  try {
+    const renames = new Map(d.people.filter((p) => p.from && p.from !== p.name.trim()).map((p) => [p.from, p.name.trim()]));
+    if (renames.size) {
+      const entries = (osPrivate.doc?.entries || []).map((x) => {
+        const people = etPeople(x).map((n) => renames.get(n) || n);
+        return people.length ? { ...x, people, person: people[0] } : x;
+      });
+      await osPrivateSave(entries);
+    }
+    const doc = { version: 1, types: d.types.map((t) => ({ ...t, name: t.name.trim(), fields: (t.fields || []).map((f) => ({ ...f, name: f.name.trim() })) })),
+      labels: [...new Set(d.labels)], people: d.people.map((p) => ({ name: p.name.trim(), ...(p.archived ? { archived: true } : {}) })) };
+    await etSaveTypes(doc);
+    et97.draft = null; et97.done = "Salvato" + (renames.size ? ": rinominate " + renames.size + (renames.size === 1 ? " persona" : " persone") + " anche negli eventi." : ".");
+  } catch (err) { et97.error = String(err.message || err); }
+  et97.saving = false; et97Render();
+}
+const renderAdminEt97 = renderAdmin;
+renderAdmin = async function () {
+  await renderAdminEt97();
+  const grid = document.querySelector("#admin .adm-grid");
+  if (grid && !document.getElementById("et97")) grid.insertAdjacentHTML("beforeend", et97Html());
+};
+</script>
+<style id="lifeos-eventtypes97-css">
+#et97 .et97-actions{display:flex;gap:8px}
+#et97 .et97-type{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:10px}
+#et97 .et97-type summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}#et97 .et97-type summary small{color:var(--ink-3)}
+#et97 .et97-type summary .et-ic{width:18px;height:18px}
+#et97 .et97-row{display:flex;flex-wrap:wrap;gap:6px}
+#et97 .et97-pick{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface-2);padding:0}
+#et97 .et97-pick.on{outline:2px solid var(--ink)}#et97 .et97-pick .et-ic{width:18px;height:18px}
+#et97 .et97-color{width:28px;height:28px;border-radius:50%;border:0;padding:0}#et97 .et97-color.on{outline:2px solid var(--ink);outline-offset:2px}
+#et97 .et97-check{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-right:12px}
+#et97 .et97-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,190px) 40px;gap:6px;align-items:center;margin:4px 0}#et97 .et97-field>*{min-width:0;margin:0}#et97 .et97-field [data-et97-fdel]{grid-column:3;grid-row:1}#et97 .et97-field [data-et97-fopts]{grid-column:1/3}
+#et97 .et97-person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:4px 0}#et97 .et97-type summary b{flex:1;text-align:left}
+#et97 h3{margin:16px 0 4px;font-size:16px}#et97 h4{margin:4px 0 0;font-size:14px;color:var(--ink-2)}
+</style>
 
 <script id="lifeos-applayout95">
 /* NAV-E-SLOT-2026-11-25: barra dell'iPhone Dashboard · Attività · Calendario · Salute · quinto tab.
