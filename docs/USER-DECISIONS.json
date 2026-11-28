@@ -2159,6 +2159,16 @@
       "provenance": "Messaggi utente in chat Claude, 28/11/2026",
       "original_quote": "Yes, build it / io vado a dormire è l'una di notte, spero di avere l'ipa pronto e il sito aggiornato entro domani mattina / no ma quale ipa 98, voglio tutto nella 97",
       "rule": "Produrre l'IPA 97 (0.10.35 build 97) e aggiornare il sito entro la mattina del 28/11 con le voci del mockup approvato https://claude.ai/artifact/7KVhGbnW6UeiU8D5akXz5n; tutto nella 97, compresi i tipi di piano (nessun rinvio alla 98). Accettazione solo dell'utente."
+    },
+    {
+      "id": "CAL-SHIFT-COLORS-97",
+      "status": "ACTIVE",
+      "scope": "Calendario del sito",
+      "recorded_on": "2026-11-28",
+      "provenance": "Messaggio utente in chat Claude, 28/11/2026, con screenshot della guida e del calendario",
+      "original_quote": "usa questi colori anche per il calendario nel sito scusami eh, e centrali. Accents in our site suck, voglio i rettangoli wide and text centered e l'accent color selezionato della cella e degli eventi in base al colore del turno",
+      "rule": "Turni nel calendario del sito con i colori della guida (Mattino blu, Pomeriggio verde, Notte grigio, Riposo arancio, Ferie giallo), rettangoli larghi quanto la cella con testo centrato; cella selezionata ed eventi nel colore del turno del giorno, blu del calendario solo senza turno.",
+      "conflict_check": "Nessuna regola attiva sui colori del calendario del sito in conflitto."
     }
   ],
   "pending_confirmations": [
