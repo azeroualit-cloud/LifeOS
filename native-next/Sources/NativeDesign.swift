@@ -235,6 +235,8 @@ enum NativeDesign {
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.95, green: 0.68, blue: 0.25, alpha: 1) : UIColor(red: 0.52, green: 0.28, blue: 0.02, alpha: 1)
     })
     // Contrast audit 24/11: system red is 3.2:1 on the light canvas; high-contrast reds as text.
+    /// TASKS-SWIPE-97: swipe «Elimina» in the system red, so it reads in dark mode too (the app tint made it grey).
+    static let swipeDelete = Color(uiColor: .systemRed)
     static let danger = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1, green: 0.41, blue: 0.38, alpha: 1) : UIColor(red: 0.80, green: 0.0, blue: 0.07, alpha: 1) })
     static let success = financialGreen
     static let gap = Space.large

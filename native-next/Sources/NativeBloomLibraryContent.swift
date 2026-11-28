@@ -267,7 +267,7 @@ private struct NativeBloomCategories: View {
                             }
                         }.frame(minHeight: max(NativeDesign.Layout.touchTarget, NativeDesign.Layout.iconTile))
                             .contentShape(Rectangle())
-                    }.buttonStyle(NativePressStyle()).swipeActions { Button("Elimina", role: .destructive) { deleting = row.value.text("id") } }
+                    }.buttonStyle(NativePressStyle()).swipeActions { Button("Elimina", role: .destructive) { deleting = row.value.text("id") }.tint(NativeDesign.swipeDelete) }
                 }
             }
             if let error = store.error { Text(error).foregroundStyle(.red) }

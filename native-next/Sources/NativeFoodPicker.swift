@@ -482,7 +482,7 @@ struct NativeFoodPicker: View {
                                     Button("Modifica") { copyingFood = false; editingFood = food }.tint(.blue)
                                     Button("Elimina", role: .destructive) {
                                         if let foods = personalFoods { persist(foods.filter { $0.id != food.id }) }
-                                    }
+                                    }.tint(NativeDesign.swipeDelete)
                                 } else {
                                     Button("Personalizza") { copyingFood = true; editingFood = food }.tint(.blue)
                                 }

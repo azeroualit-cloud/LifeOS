@@ -190,8 +190,8 @@ struct NativeNutritionScreen: View {
                     Text(entry.nutritionSummary).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .swipeActions { Button("Elimina", role: .destructive) { deleting = entry.id }.disabled(nutrition.busy) }
-            .contextMenu { Button("Elimina registrazione", role: .destructive) { deleting = entry.id }.disabled(nutrition.busy) }
+            .swipeActions { Button("Elimina", role: .destructive) { deleting = entry.id }.tint(NativeDesign.swipeDelete).disabled(nutrition.busy) }
+            .contextMenu { Button("Elimina registrazione", role: .destructive) { deleting = entry.id }.tint(NativeDesign.swipeDelete).disabled(nutrition.busy) }
         }
     }
     private func retry(_ entry: NativeNutritionEntry) {

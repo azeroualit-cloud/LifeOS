@@ -178,13 +178,6 @@ struct TasksScreen: View {
     var body: some View {
         checklist
         .modifier(NativeChecklistListAppearance())
-        .confirmationDialog("Eliminare questa attività?", isPresented: Binding(get: { deletingTask != nil }, set: { if !$0 { deletingTask = nil } })) {
-            Button("Elimina", role: .destructive) {
-                if let r = deletingTask { Task { await store.run("deleteTask", args: [.int(r.integer("id"))]) } }
-                deletingTask = nil
-            }
-            Button("Annulla", role: .cancel) { deletingTask = nil }
-        }
         .environment(\.editMode, $editMode)
         .scrollDismissesKeyboard(.interactively)
         .animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: store.tasks)
@@ -233,7 +226,7 @@ struct TasksScreen: View {
         // TASKS-SWIPE-97: quick actions with a swipe; deleting asks first.
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Elimina", role: .destructive) { deletingTask = r }
-                .accessibilityIdentifier("task-swipe-delete-" + String(r.integer("id")))
+                .tint(NativeDesign.swipeDelete).accessibilityIdentifier("task-swipe-delete-" + String(r.integer("id")))
             if r.text("status") == "waiting" {
                 Button("Riattiva") { Task { await store.run("setTaskStatus", ["id": .int(r.integer("id")), "status": .string("todo")]) } }
                     .tint(NativeDesign.goalMet).accessibilityIdentifier("task-swipe-resume-" + String(r.integer("id")))
@@ -241,6 +234,14 @@ struct TasksScreen: View {
                 Button("In attesa") { Task { await store.run("setTaskStatus", ["id": .int(r.integer("id")), "status": .string("waiting")]) } }
                     .tint(NativeDesign.overGoal).accessibilityIdentifier("task-swipe-wait-" + String(r.integer("id")))
             }
+        }
+        // The question is attached to the row, so it opens next to it (on the screen it pointed at the top bar).
+        .confirmationDialog("Eliminare questa attività?", isPresented: Binding(get: { deletingTask?.integer("id") == r.integer("id") }, set: { if !$0 { deletingTask = nil } }), titleVisibility: .visible) {
+            Button("Elimina", role: .destructive) {
+                Task { await store.run("deleteTask", args: [.int(r.integer("id"))]) }
+                deletingTask = nil
+            }
+            Button("Annulla", role: .cancel) { deletingTask = nil }
         }
     }
 }
@@ -262,7 +263,7 @@ struct CategoriesEditor: View {
             Section {
                 ForEach(store.categories.map { DisplayRecord($0, key: "key") }) { item in
                     HStack { Text(item.value.text("label")); Spacer(); Button { rename = item.value; name = item.value.text("label"); showRename = true } label: { Image(systemName: "pencil") }.buttonStyle(.borderless) }
-                        .swipeActions { Button("Elimina", role: .destructive) { deleting = item.value; destination = store.categories.first(where: { $0.text("key") != item.value.text("key") })?.text("key") ?? ""; showDelete = true } }
+                        .swipeActions { Button("Elimina", role: .destructive) { deleting = item.value; destination = store.categories.first(where: { $0.text("key") != item.value.text("key") })?.text("key") ?? ""; showDelete = true }.tint(NativeDesign.swipeDelete) }
                 }.onMove { offsets, to in
                     var rows = store.categories; rows.move(fromOffsets: offsets, toOffset: to)
                     Task { await store.run("reorderCategories", ["keys": .array(rows.map { .string($0.text("key")) })]) }
@@ -310,7 +311,7 @@ struct RoutinesEditor: View {
                                 .accessibilityIdentifier("routine-next-\(item.value.integer("id"))")
                         }
                     }.accessibilityIdentifier("routine-edit-\(item.value.integer("id"))")
-                        .swipeActions { Button("Elimina", role: .destructive) { Task { await store.run("deleteRoutine", args: [.int(item.value.integer("id"))]) } } }
+                        .swipeActions { Button("Elimina", role: .destructive) { Task { await store.run("deleteRoutine", args: [.int(item.value.integer("id"))]) } }.tint(NativeDesign.swipeDelete) }
                 }
             }
             Section(editingID == 0 ? "Aggiungi abitudine" : "Modifica abitudine") {

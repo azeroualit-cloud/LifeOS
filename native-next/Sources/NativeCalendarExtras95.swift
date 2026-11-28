@@ -155,7 +155,7 @@ struct NativePrivateDaySheet: View {
                             Text(entry.text("person", fallback: "—")).font(.headline)
                             if !entry.text("note").isEmpty { Text(entry.text("note")).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                         }
-                        .swipeActions { Button("Elimina", role: .destructive) { Task { await save(entries.filter { $0.text("id") != entry.text("id") }) } } }
+                        .swipeActions { Button("Elimina", role: .destructive) { Task { await save(entries.filter { $0.text("id") != entry.text("id") }) } }.tint(NativeDesign.swipeDelete) }
                     }
                 }
                 Section("Aggiungi") {
