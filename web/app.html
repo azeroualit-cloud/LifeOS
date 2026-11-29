@@ -1080,7 +1080,7 @@ details.sc-row>summary::after{content:none}
 .nb-item-act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:auto}.nb-item-act button,.nb-item-act .nb-open{min-height:32px;padding:0 var(--s3);font-size:var(--fs-1);border:1px solid var(--line);border-radius:var(--r-md);display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.nb-item-act .danger{color:var(--neg-t)}
 .nb-tagpick{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:var(--s2)}.nb-tagpick legend{font-size:12px;color:var(--ink-3);padding:0 0 var(--s2)}
 .nb-manage{display:grid;gap:var(--s3)}.nb-manage-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s2);align-items:center}.nb-manage-row .os-form-error{grid-column:1/-1}.nb-manage-row .danger{color:var(--neg-t)}
-.nb-import{display:grid;gap:var(--s4)}.nb-paste{display:grid;gap:var(--s2)}.nb-paste textarea{width:100%;font:var(--fs-2)/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}.nb-file-alt summary{cursor:pointer;color:var(--ink-2)}.nb-file-alt input{margin-top:var(--s2)}.nb-import-out{min-height:1.4em;color:var(--ink-2);font-size:var(--fs-2)}
+.nb-import{display:grid;gap:var(--s4)}.nb-step{display:flex;gap:var(--s3);align-items:center;justify-content:space-between;flex-wrap:wrap}.nb-step small{display:block;color:var(--ink-2);margin-top:2px}.nb-prompt-view{width:100%;margin-top:var(--s2);font:var(--fs-2)/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}.nb-paste{display:grid;gap:var(--s2)}.nb-paste textarea{width:100%;font:var(--fs-2)/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}.nb-file-alt summary{cursor:pointer;color:var(--ink-2)}.nb-file-alt input{margin-top:var(--s2)}.nb-import-out{min-height:1.4em;color:var(--ink-2);font-size:var(--fs-2)}
 @media(max-width:760px){
   .nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav button{font-size:var(--fs-1);letter-spacing:-.01em}
   .nb-grid{grid-template-columns:1fr}
@@ -2120,18 +2120,18 @@ main:has(#calendar.active){--section:var(--cal-accent)}
         const maxRows = Math.max(1, ...tables.map((t) => t.rows));
         root.innerHTML = `<div class="adm-grid">
           ${adm.error ? `<div class="errorbox adm-wide">${escapeHtml(adm.error)}</div>` : ""}
-          <section class="card pad"><div class="card-title"><h2>Stato</h2><button data-adm="refresh">Aggiorna</button></div>
+          <section class="card pad" id="adm-status"><div class="card-title"><h2>Stato</h2><button data-adm="refresh">Aggiorna</button></div>
             <div class="kv"><span>Accesso</span><strong>${escapeHtml(s?.auth || "—")}</strong></div>
             <div class="kv"><span>Ultimo movimento</span><strong>${escapeHtml(s?.lastMovement || "—")}</strong></div>
             <div class="kv"><span>Latenza Worker</span><strong>${adm.latency ? adm.latency + " ms" : "—"}</strong></div>
             <div class="kv"><span>Controllo</span><strong>${s && !isNaN(new Date(s.time)) ? escapeHtml(new Date(s.time).toLocaleString("it-IT")) : "—"}</strong></div>
           </section>
-          <section class="card pad"><div class="card-title"><h2>Spazio database</h2></div>
+          <section class="card pad" id="adm-space"><div class="card-title"><h2>Spazio database</h2></div>
             <div class="adm-big">${fmtBytes(s?.bytes)}</div>
             <div class="adm-meter" role="img" aria-label="Spazio usato ${used.toFixed(1)}%"><i style="width:${Math.max(used, s?.bytes ? 1 : 0)}%"></i></div>
             <small>${used.toFixed(2)}% di 500 MB (limite per database, piano gratuito). Scritture e letture giornaliere: 100.000 / 5 milioni.</small>
           </section>
-          <section class="card pad adm-wide"><div class="card-title"><h2>Backup ed esportazione</h2></div>
+          <section class="card pad" id="adm-backup"><div class="card-title"><h2>Backup ed esportazione</h2></div>
             <p class="hint adm-note">I file vengono generati nel browser e scaricati sul tuo computer. Contengono dati personali: non condividerli.</p>
             <div class="adm-actions">
               <button class="save" data-adm="backup" ${adm.busy ? "disabled" : ""}>Backup completo (JSON)</button>
@@ -2139,7 +2139,7 @@ main:has(#calendar.active){--section:var(--cal-accent)}
             </div>
             <div class="adm-progress" role="status" aria-live="polite">${escapeHtml(adm.progress)}</div>
           </section>
-          <section class="card pad adm-wide"><div class="card-title"><h2>Tabelle</h2><small>${tables.length} tabelle · ${fmtNum(tables.reduce((n, t) => n + t.rows, 0))} righe</small></div>
+          <section class="card pad" id="adm-tables"><div class="card-title"><h2>Tabelle</h2><small>${tables.length} tabelle · ${fmtNum(tables.reduce((n, t) => n + t.rows, 0))} righe</small></div>
             <div class="adm-tables">${tables.map((t) => `<div class="adm-row"><span>${escapeHtml(t.name)}</span><i style="--w:${Math.max(1, (t.rows / maxRows) * 100)}%"></i><b>${fmtNum(t.rows)}</b></div>`).join("") || '<p class="empty">Nessun dato.</p>'}</div>
           </section>
         </div>`;
@@ -2401,7 +2401,7 @@ function fdMicroCard(list) {
   return `<section class="card pad fd-micro" aria-label="Micronutrienti del giorno"><div class="card-title"><h2>Micronutrienti</h2><small>% del fabbisogno del giorno</small></div>
     <div class="fm-summary"><span class="ok"><b>${reached}</b> ${reached === 1 ? "coperto" : "coperti"}</span><span class="low"><b>${low}</b> sotto la metà</span><span><b>${measured.length}</b> in totale</span></div>
     <div class="fm-grid">${order.map(tile).join("")}</div>${panel}
-    <p class="hint">Tocca un riquadro per vedere da quali alimenti arriva. Riferimenti LARN per adulto${Object.keys(goals).length ? "; dove hai un obiettivo in Admin vale il tuo" : ""}.${caffeine ? ` Caffeina ${fmt(caffeine)} mg.` : ""}</p>
+    <p class="hint">Tocca un riquadro per vedere da quali alimenti arriva. Riferimenti LARN per adulto${Object.keys(goals).length ? "; dove hai un obiettivo nell’app vale il tuo" : ""}.${caffeine ? ` Caffeina ${fmt(caffeine)} mg.` : ""}</p>
   </section>`;
 }
 /* SITE-94: Dashboard finance card like the app: remaining, per day, spent/left bar, legend, last 2 expenses. */
@@ -2628,6 +2628,14 @@ async function nbSubmit(form) {
 }
 /* ---------------- Importazione ---------------- */
 document.addEventListener("click", (e) => {
+  const copy = e.target.closest("[data-nb-copy-prompt]");
+  if (copy) {
+    const text = typeof hubFoodPrompt === "function" ? hubFoodPrompt() : "";
+    const out = document.querySelector(".nb-import-out");
+    navigator.clipboard?.writeText(text).then(() => { copy.textContent = "Copiato"; if (out) out.textContent = "Testo copiato: incollalo nell'AI."; },
+      () => { const v = document.querySelector(".nb-prompt-view"); if (v) { v.closest("details").open = true; v.select(); } if (out) out.textContent = "Selezionato: premi Ctrl+C."; });
+    return;
+  }
   if (!e.target.closest("[data-nb-paste-go]")) return;
   const ta = document.querySelector("[data-nb-paste]");
   nbRunImport("foods", null, ta ? ta.value : "");
@@ -2638,7 +2646,7 @@ function nbImportDialog(kind) {
   const fileInput = `<input type="file" accept=".json,application/json" data-nb-file="${kind}">`;
   // FOOD-PASTE-98: the AI answer can be pasted as text (fences and text around the JSON are ignored).
   const body = kind === "foods"
-    ? `<div class="nb-import"><label class="nb-paste">Incolla la risposta dell'AI<textarea rows="9" data-nb-paste placeholder='[{"name": "Yogurt greco 0%", "kcal": 54, ...}]'></textarea></label><div class="form-actions"><button type="button" class="save" data-nb-paste-go>Importa</button></div><details class="nb-file-alt"><summary>Oppure scegli un file .json</summary>${fileInput}</details><div class="nb-import-out" role="status" aria-live="polite"></div></div>`
+    ? `<div class="nb-import"><div class="nb-step"><div><b>1. Copia il testo per l'AI</b><small>Incollalo in ChatGPT, Claude o un'altra AI e scrivi in fondo uno o più alimenti (anche foto delle etichette).</small></div><button type="button" data-nb-copy-prompt>Copia il testo</button></div><details class="nb-file-alt"><summary>Vedi il testo</summary><textarea rows="8" readonly class="nb-prompt-view">${nbE(typeof hubFoodPrompt === "function" ? hubFoodPrompt() : "")}</textarea></details><label class="nb-paste"><b>2. Incolla la risposta dell'AI</b><textarea rows="9" data-nb-paste placeholder='[{"name": "Yogurt greco 0%", "kcal": 54, ...}]'></textarea></label><div class="form-actions"><button type="button" class="save" data-nb-paste-go>Importa</button></div><details class="nb-file-alt"><summary>Oppure scegli un file .json</summary>${fileInput}</details><div class="nb-import-out" role="status" aria-live="polite"></div></div>`
     : `<div class="nb-import"><p class="hint">Scegli ${what}. Il file resta nel browser: vengono inviati solo testo, link, categorie e nomi degli allegati. I file e le immagini allegati non vengono caricati.</p>${fileInput}<div class="nb-import-out" role="status" aria-live="polite"></div></div>`;
   nbOpen(kind === "foods" ? "Importa alimenti" : "Importa Bloom", body);
   if (kind === "foods") setTimeout(() => document.querySelector("[data-nb-paste]")?.focus(), 50);
@@ -2975,7 +2983,7 @@ document.addEventListener("keydown", (e) => {
                   ["Eventi personali", "«Personali» nel pannello del giorno: tipo, persone, campi ed etichette. Tipi e campi li crei in Admin; nel mese restano solo le icone."]] },
         { id: "nutrizione", title: "Nutrizione", tint: "var(--sec-nutrition,#3fbf7f)", lead: "Calorie nel range consigliato, macro e micronutrienti a colpo d’occhio.",
           art: () => `<svg viewBox="0 0 320 120" class="gd-art" aria-hidden="true"><path d="M30 80 Q160 -10 290 80" fill="none" stroke="var(--track-94)" stroke-width="8" stroke-linecap="round"/><path d="M30 80 Q160 -10 290 80" fill="none" stroke="#3fbf7f" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="52 100"/><circle cx="168" cy="35" r="9" fill="#3fbf7f"/><text x="160" y="104" text-anchor="middle">Consigliate ±10% dell’obiettivo</text>${[["P", "#8ce0b5", .8], ["C", "#f5a13d", .6], ["G", "#b58ceb", .4], ["F", "#3fbf7f", .5]].map(([l, c, w], i) => `<text x="${8}" y="${18 + i * 0}"></text><rect x="${236}" y="${10 + i * 14}" width="76" height="6" rx="3" fill="var(--track-94)"/><rect x="236" y="${10 + i * 14}" width="${76 * w}" height="6" rx="3" fill="${c}"/><text x="222" y="${17 + i * 14}">${l}</text>`).join("")}</svg>`,
-          steps: [["Obiettivi", "Calorie, proteine, carboidrati, grassi e fibre: li imposti in Admin o nell’app (Obiettivi)."],
+          steps: [["Obiettivi", "Calorie, proteine, carboidrati, grassi e fibre: li imposti nell’app, in Salute › Obiettivi."],
                   ["Diario", "«+ Pasto» o dall’app: ogni alimento aggiorna arco, barre e micronutrienti."],
                   ["Micronutrienti", "Riquadri con la % del fabbisogno, dal più basso; tocca per vedere da quali alimenti arriva."]] },
         { id: "avvisi", title: "Avvisi", tint: "var(--warn,#f5a03c)", lead: "Avvisi tuoi e della Finanza, con suono, ore di silenzio e un limite al giorno.",
@@ -9981,13 +9989,8 @@ function hubGoalsHtml() {
       <div class="form-actions wide"><button class="save" type="submit">Salva obiettivi</button></div>
     </form></section>`;
 }
-function hubImportHtml() {
-  const prompt = `Prepara un file JSON per l'app LifeOS con gli alimenti che scrivo in fondo: possono essere uno o più, come nomi, marche, link o foto delle etichette.\nRispondi sempre con un array JSON, anche se l'alimento è uno solo: un elemento per alimento, con i valori per 100 g (o 100 ml se "basis" è "ml"):\n[{"name": "Yogurt greco 0%", "brand": "Fage", "family": "dairy", "basis": "g", "kcal": 54, "protein": 10.3, "carbs": 3, "fat": 0, "fibre": 0, "micro": {"calcium": 110, "vitaminB12": 0.4}, "aliases": ["greco", "fage total"]}]\nFamiglie ammesse: ${typeof NB_FAMILIES_LIST !== "undefined" ? NB_FAMILIES_LIST : "bakery, grain, egg, dairy, cheese, fat, legume, fruit, nut, poultry, meat, fish, meal, pantry, drink, sweet, vegetable, supplement"}.\nMicronutrienti ammessi (chiave = unità): ${(typeof NB_MICRO !== "undefined" ? NB_MICRO : []).map(([k, , u]) => k + " (" + u + ")").join(", ")}.\nUsa solo dati dell'etichetta o di fonti affidabili; se un valore non è noto, ometti il campo. Se un alimento è ambiguo (marca, variante, crudo o cotto) chiedimelo prima; altrimenti rispondi solo con il JSON, senza testo prima o dopo.\n\nAlimenti:\n- `;
-  return `<section class="card pad adm-wide" id="hub-import"><div class="card-title"><h2>Importare alimenti</h2><button data-view="nutrition">Vai a Nutrizione</button></div>
-    <ol class="hub-steps"><li>Copia il testo pronto qui sotto, incollalo in un'altra AI e scrivi in fondo uno o più alimenti.</li><li>Copia la risposta, apri <b>Nutrizione › Alimenti personali › Importa</b> e incollala (va bene anche un file .json).</li><li>Gli alimenti con lo stesso nome e marca vengono aggiornati, non duplicati. L'iPhone li riceve alla prossima sincronizzazione.</li></ol>
-    <label class="wide">Testo per un'altra AI<textarea id="hub-ai-prompt" rows="9" readonly>${hubE(prompt)}</textarea></label>
-    <div class="form-actions"><button type="button" class="save" data-hub-copy>Copia il testo</button><span class="hint" data-hub-copied></span></div>
-  </section>`;
+function hubFoodPrompt() {
+  return `Prepara un file JSON per l'app LifeOS con gli alimenti che scrivo in fondo: possono essere uno o più, come nomi, marche, link o foto delle etichette.\nRispondi sempre con un array JSON, anche se l'alimento è uno solo: un elemento per alimento, con i valori per 100 g (o 100 ml se "basis" è "ml"):\n[{"name": "Yogurt greco 0%", "brand": "Fage", "family": "dairy", "basis": "g", "kcal": 54, "protein": 10.3, "carbs": 3, "fat": 0, "fibre": 0, "micro": {"calcium": 110, "vitaminB12": 0.4}, "aliases": ["greco", "fage total"]}]\nFamiglie ammesse: ${typeof NB_FAMILIES_LIST !== "undefined" ? NB_FAMILIES_LIST : "bakery, grain, egg, dairy, cheese, fat, legume, fruit, nut, poultry, meat, fish, meal, pantry, drink, sweet, vegetable, supplement"}.\nMicronutrienti ammessi (chiave = unità): ${(typeof NB_MICRO !== "undefined" ? NB_MICRO : []).map(([k, , u]) => k + " (" + u + ")").join(", ")}.\nUsa solo dati dell'etichetta o di fonti affidabili; se un valore non è noto, ometti il campo. Se un alimento è ambiguo (marca, variante, crudo o cotto) chiedimelo prima; altrimenti rispondi solo con il JSON, senza testo prima o dopo.\n\nAlimenti:\n- `;
 }
 /* SUPPLEMENT-STACK-2026-11-23: stack di integratori, condivise con l'app (vince la modifica più recente). */
 function hubStacksHtml() {
@@ -10031,7 +10034,7 @@ renderAdmin = async function () {
   if (!hub.goals && !hub.busy) hubLoad();
   const grid = document.querySelector("#admin .adm-grid");
   if (!grid) return;
-  grid.insertAdjacentHTML("beforeend", (hub.error ? `<div class="errorbox adm-wide">${hubE(hub.error)}</div>` : "") + (hub.msg ? `<p class="hint adm-wide" role="status">${hubE(hub.msg)}</p>` : "") + hubGoalsHtml() + hubStacksHtml() + hubImportHtml());
+  grid.insertAdjacentHTML("beforeend", (hub.error ? `<div class="errorbox adm-wide">${hubE(hub.error)}</div>` : "") + (hub.msg ? `<p class="hint adm-wide" role="status">${hubE(hub.msg)}</p>` : "") );
 };
 /* Pannello Avvisi. */
 function hubRuleText(r) {
@@ -10727,5 +10730,42 @@ function renderTranscribe() {
 }
 </script>
 
+<script id="lifeos-admin98">
+/* ADMIN-GROUPS-98: Admin in four groups shown one at a time, compact cards side by side, so it is not one endless scroll. */
+const ADM98_GROUPS = [["generale", "Generale", ["app-layout95", "dc97"]], ["finanza", "Finanza", ["cat95"]], ["calendario", "Calendario", ["et97"]], ["sistema", "Sistema", ["adm-status", "adm-space", "adm-backup", "adm-tables"]]];
+let adm98Group = (() => { try { return localStorage.getItem("lifeos-admin-group") || "generale"; } catch (e) { return "generale"; } })();
+function adm98Apply() {
+  const grid = document.querySelector("#admin .adm-grid");
+  if (!grid) return;
+  grid.dataset.group = adm98Group;
+  let nav = document.getElementById("adm98-nav");
+  if (!nav) {
+    grid.insertAdjacentHTML("beforebegin", `<nav id="adm98-nav" class="adm98-nav" aria-label="Sezioni di Admin">${ADM98_GROUPS.map(([k, l]) => `<button type="button" data-adm98="${k}">${l}</button>`).join("")}</nav>`);
+    nav = document.getElementById("adm98-nav");
+  }
+  nav.querySelectorAll("[data-adm98]").forEach((b) => { const on = b.dataset.adm98 === adm98Group; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+}
+const renderAdminGroups98 = renderAdmin;
+renderAdmin = async function () { await renderAdminGroups98(); adm98Apply(); };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-adm98]"); if (!b) return;
+  adm98Group = b.dataset.adm98; try { localStorage.setItem("lifeos-admin-group", adm98Group); } catch (err) {}
+  adm98Apply(); window.scrollTo({ top: 0 });
+});
+</script>
+<style id="lifeos-admin98-css">
+.adm98-nav{display:inline-flex;gap:2px;flex-wrap:wrap;margin:0 0 var(--s4);padding:3px;border-radius:999px;background:var(--surface-2)}
+.adm98-nav button{border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:7px 18px;font-weight:600;min-height:36px}
+.adm98-nav button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0003}
+.adm-grid[data-group] > section{display:none}
+.adm-grid[data-group="generale"] > #app-layout95,.adm-grid[data-group="generale"] > #dc97,
+.adm-grid[data-group="finanza"] > #cat95,
+.adm-grid[data-group="calendario"] > #et97,
+.adm-grid[data-group="sistema"] > #adm-status,.adm-grid[data-group="sistema"] > #adm-space,.adm-grid[data-group="sistema"] > #adm-backup,.adm-grid[data-group="sistema"] > #adm-tables{display:block}
+.adm-grid[data-group="generale"] > #app-layout95{grid-column:auto}
+.adm-grid[data-group="generale"] > #dc97{grid-column:auto}
+
+@media (max-width:760px){.adm-grid[data-group] > section{grid-column:1/-1}}
+</style>
 </body>
 </html>
