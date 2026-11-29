@@ -2323,6 +2323,16 @@
       "original_quote": "A Vetro",
       "rule": "La barra del turno usa l'aspetto A «Vetro»: 4 segmenti in vetro nel colore del turno, estremi arrotondati come la capsula, riempimento a sfumatura con riflesso, segno luminoso sull'ora attuale, breve lampo delle parti finite all'ingresso. Sulla barra l'orario della preghiera è chiaro (non grigio) per leggersi.",
       "conflict_check": "Precisa SHIFT-BAR-97 e SHIFT-IN-CAPSULE-97 (4 parti, animazioni, nessun testo); nessun conflitto."
+    },
+    {
+      "id": "FOOD-PROMPT-98",
+      "status": "ACTIVE",
+      "scope": "Sito, Admin › Importare alimenti",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026 (testo del prompt incollato)",
+      "original_quote": "aggiorna nel sito questo prompt, o devo poterlo copiare e chiedere 1 alimento alla volta o più alimenti",
+      "rule": "Il testo per un'altra AI si copia e si completa in fondo («Alimenti:») con uno o più alimenti; la risposta è sempre un array JSON; l'import del sito accetta anche un singolo oggetto.",
+      "conflict_check": "Nessun conflitto."
     }
   ],
   "pending_confirmations": [
