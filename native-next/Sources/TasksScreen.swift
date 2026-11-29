@@ -61,7 +61,10 @@ struct TasksScreen: View {
                             .modifier(NativeChecklistListRow(first: false, last: true))
                             .accessibilityIdentifier("task-waiting-more")
                         }
-                    } header: { foldHeading("In attesa", count: waiting.count, expanded: $waitingExpanded, identifier: "toggle-waiting-tasks") }
+                    } header: {
+                        if waiting.count > 3 { foldHeading("In attesa", count: waiting.count, expanded: $waitingExpanded, identifier: "toggle-waiting-tasks") }
+                        else { checklistHeading("In attesa") }
+                    }
                 }
                 if shopping && !cart.isEmpty {
                     Section {
