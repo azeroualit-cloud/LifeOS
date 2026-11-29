@@ -2230,14 +2230,14 @@ const FD_GOALS = "lifeos-nutrition-goals-94";
 // the site uses them first, then its own goals saved in this browser.
 let fdServerTargets;
 function fdLoadTargets() {
-  if (fdServerTargets !== undefined || fd.targetsLoading) return;
+  if (fdServerTargets !== undefined || fd.targetsLoading || Date.now() < (fd.targetsRetryAt || 0)) return;
   fd.targetsLoading = true;
   Promise.all([workerRequest("getSettings", ["nutrition-targets"]), workerRequest("getSettings", ["nutrition-goals"]).catch(() => null)]).then(([r, goals]) => {
     const d = r?.doc || {};
     // FIBRE-GOAL-2026-11-24: the fibre goal lives with the other goals (Admin or Obiettivi on the phone).
     fd.fibreGoal = Number(goals?.doc?.fibre) > 0 ? Number(goals.doc.fibre) : 30;
     fdServerTargets = Number(d.calories) > 0 ? { kcal: Number(d.calories), protein: Number(d.protein) || 0, carbs: Number(d.carbohydrate) || 0, fat: Number(d.fat) || 0, fromPhone: true } : null;
-  }).catch(() => { fdServerTargets = null; }).finally(() => { fd.targetsLoading = false; if (state.view === "nutrition") renderNutrition(); });
+  }).catch(() => { fd.targetsRetryAt = Date.now() + 15000; }).finally(() => { fd.targetsLoading = false; if (state.view === "nutrition") renderNutrition(); });
 }
 function fdGoals() { if (fdServerTargets) return fdServerTargets; try { const g = JSON.parse(localStorage.getItem(FD_GOALS) || "null"); return g && g.kcal > 0 ? g : null; } catch (e) { return null; } }
 // NUTRITION-TOLERANT-2026-11-24: colours change only far from the goal (non-optimal or harmful), never for a few grams.
@@ -10963,6 +10963,16 @@ function n98Results() {
   else if (n98.filter === "freq") rows = rows.slice().sort((a, b) => n98Use(b).n - n98Use(a).n || a.name.localeCompare(b.name));
   return rows.slice(0, 40);
 }
+/** Rows always sum to 12 columns: when the next card does not fit, the last card of the row takes the free columns. */
+function n98Pack(cards) {
+  const re = /--w:(\d+);--wm:(\d+);--wn:(\d+)/, spans = cards.map((c) => { const m = c.match(re); return m ? [+m[1], +m[2], +m[3]] : null; });
+  for (let k = 0; k < 3; k++) {
+    let sum = 0, last = -1;
+    spans.forEach((sp, i) => { if (!sp) return; if (sum + sp[k] > 12 && last >= 0) { spans[last][k] += 12 - sum; sum = 0; } sum += sp[k]; last = i; if (sum === 12) { sum = 0; last = -1; } });
+    if (last >= 0 && sum) spans[last][k] += 12 - sum;
+  }
+  return cards.map((c, i) => spans[i] ? c.replace(re, `--w:${spans[i][0]};--wm:${spans[i][1]};--wn:${spans[i][2]}`) : c).join("");
+}
 function n98Top() {
   const today = fdRomeDay(), d = fd.day || today, foods = nb.foods || [];
   const tabs = N98_VIEWS.map(([k, l]) => `<button type="button" role="tab" data-n98-view="${k}" aria-selected="${n98.view === k}" class="${n98.view === k ? "on" : ""}">${l}</button>`).join("");
@@ -11038,7 +11048,7 @@ function n98Oggi(list) {
   const logged = vals.filter((v) => v > 0), avg = logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : 0;
   cards.push(n98Card([4, 6, 12], "", n98Head("Settimana", avg ? "media " + fdNum(avg) + " kcal" : "")
     + `<div class="n98-week">${vals.map((v, i) => { const d = fdShift(from, i); return `<button type="button" class="${d === fd.day ? "on" : ""}" data-fd-goto="${d}" ${d > today ? "disabled" : ""} style="--h:${Math.max(3, v / max * 100)}%" aria-label="${nbE(new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric" }))}: ${fdNum(v)} kcal"><i></i><span>${"LMMGVSD"[i]}</span></button>`; }).join("")}${g?.kcal ? `<b class="n98-goal" style="bottom:calc(${g.kcal / max * 100}% * .78 + 18px)"></b>` : ""}</div>`, "Settimana"));
-  return `<div class="n98-bento">${cards.join("")}</div>`;
+  return `<div class="n98-bento">${n98Pack(cards)}</div>`;
 }
 
 function n98Aggiungi(list) {
@@ -11123,7 +11133,7 @@ function n98Andamento() {
     weeks.push(`<tr><th>${nbE(short(m))}</th><td>${done.length}/${ds.length}</td><td>${fdNum(a("kcal"))}</td><td style="color:var(--mac-protein)">${fdNum(a("protein"))}</td><td style="color:var(--mac-carbs)">${fdNum(a("carbs"))}</td><td style="color:var(--mac-fat)">${fdNum(a("fat"))}</td></tr>`);
   }
   const table = n98Card([8, 12, 12], "", n98Head("Settimana per settimana", "medie giornaliere") + `<div class="n98-tw"><table class="n98-tbl"><thead><tr><th>Settimana dal</th><th>Giorni</th><th>kcal</th><th>P g</th><th>C g</th><th>G g</th></tr></thead><tbody>${weeks.join("") || `<tr><td colspan="6">Nessun dato.</td></tr>`}</tbody></table></div>`, "Settimana per settimana");
-  return `<div class="n98-bento">${chart}${means}${habit}${table}</div>`;
+  return `<div class="n98-bento">${n98Pack([chart, means, habit, table])}</div>`;
 }
 
 function n98Alimenti() {
