@@ -2423,6 +2423,16 @@
       "original_quote": "anche la pagina nutrizione non deve seguire una logica top down da telefono, ma una logica no space wasted e responsiva che prende tutta la pagina dinamicamente. L'aggiunta pasto poi è molto rudimentale e poco friendly. L'aggiunta degli integratori anche perché non posso scegliere capsule o pillole. Non c'è l'aggiunta della stack. I colori sono ancora quelli vecchi, la lista completa degli alimenti è abbastanza non user friendly, ti sfido a trovare un alimento se non conosci il nome preciso. non ci sono filtri modalità di ricerca ecc, è una lista di centinaia di alimenti. Un po' tutte le pagine del sito sono così, ti forzano a scrollare nonostante ci sia spazio e modi grafici di visualizzare le cose senza quella fatica in più dello scroll",
       "rule": "Le pagine del sito usano lo spazio disponibile (colonne, griglie, viste grafiche) invece di costringere a scorrere; layout responsivo che si adatta alla larghezza.",
       "note": "Si parte da Nutrizione; le altre pagine dopo, una alla volta."
+    },
+    {
+      "id": "SITE-NUTRITION-GRID-98",
+      "status": "ACTIVE",
+      "scope": "Sito, pagina Nutrizione (layout)",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggi utente in chat Claude, 29/11/2026; approvazione «Sì, costruisci» sul mockup https://claude.ai/artifact/3aDTj8curQVbMGtDG3CWKA",
+      "original_quote": "Ma perché non fai diverse schede di grandezza dinamica, responsive? Perché io mi ricordo sempre quando facevo web development, c'era tipo Bootstrap come framework che mi faceva fare queste cose. Invece tu, non so, se metti colonne a caso, con spazi sprecati, senza motivo, non capisco.",
+      "rule": "Nutrizione in cinque schede (Oggi, Aggiungi, Micronutrienti, Andamento, Alimenti), ciascuna una griglia a 12 colonne con riquadri di larghezza secondo il contenuto, responsiva. Progettare e verificare alla larghezza reale dell'utente (~1920 px).",
+      "supersedes_partially": "SITE-NUTRITION-98 (solo il layout a tre colonne compresse)"
     }
   ],
   "pending_confirmations": [
