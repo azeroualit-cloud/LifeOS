@@ -139,8 +139,14 @@ struct TasksScreen: View {
                     cartCleared = clearedIDs.subtracting([id]).sorted().map(String.init).joined(separator: ",")
                     Task { await store.run("setTaskStatus", ["id": .int(id), "status": .string("todo")]) }
                 } label: {
-                    Label(item.value.text("title"), systemImage: "arrow.clockwise").font(.subheadline)
+                    // HStack, not Label: inside the List row the Label lost its text (CI screenshot 29/11).
+                    HStack(spacing: NativeDesign.Space.xs) {
+                        Image(systemName: "arrow.clockwise").foregroundStyle(NativeDesign.secondary)
+                        Text(item.value.text("title")).lineLimit(1)
+                    }
+                        .font(.subheadline)
                         .foregroundStyle(Color.primary)
+                        .fixedSize()
                         .padding(.horizontal, NativeDesign.Space.medium)
                         .frame(minHeight: NativeDesign.Layout.compactControl)
                         .modifier(NativeChipBackground(selected: false))
