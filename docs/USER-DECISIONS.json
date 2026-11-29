@@ -2333,6 +2333,16 @@
       "original_quote": "aggiorna nel sito questo prompt, o devo poterlo copiare e chiedere 1 alimento alla volta o più alimenti",
       "rule": "Il testo per un'altra AI si copia e si completa in fondo («Alimenti:») con uno o più alimenti; la risposta è sempre un array JSON; l'import del sito accetta anche un singolo oggetto.",
       "conflict_check": "Nessun conflitto."
+    },
+    {
+      "id": "FOOD-PASTE-98",
+      "status": "ACTIVE",
+      "scope": "Sito, Nutrizione › Alimenti personali › Importa",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "l'importa alimento sul sito deve poter accettare testo invece che file json proprio il incolla del risultato",
+      "rule": "Importa alimenti sul sito accetta la risposta dell'AI incollata come testo (ignora ```json e frasi intorno); il file .json resta come alternativa.",
+      "conflict_check": "Nessun conflitto."
     }
   ],
   "pending_confirmations": [
