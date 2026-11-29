@@ -11308,7 +11308,8 @@ main:has(#nutrition.active){max-width:none}
 .n98-hint{color:var(--ink-3);font-size:12.5px;margin:0}
 .n98-msg{margin:0;font-size:13px;color:var(--sec-nutrition);display:flex;gap:10px;align-items:center}
 .n98-scroll{overflow:auto;min-height:0;max-height:calc(100dvh - 330px)}
-.n98-fill .n98-scroll{flex:1}
+.n98-fill{max-height:calc(100dvh - 240px)}
+.n98-fill .n98-scroll{flex:1;max-height:none}
 /* Oggi */
 .n98-kcal{flex-direction:row;align-items:center;gap:18px}
 .n98-ring{width:112px;height:112px;flex:none;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--surface-3,#2a2a30) 0);display:grid;place-items:center}
@@ -11424,7 +11425,7 @@ select.n98-chip{padding-right:24px}
 .n98-kvs{display:grid;overflow:auto;min-height:0;max-height:calc(100dvh - 640px)}
 .n98-kv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);padding:4px 0;border-bottom:1px solid var(--line)}.n98-kv b{color:var(--ink);font-weight:500}
 .n98-acts{display:grid;gap:8px;margin-top:auto}
-@container n98 (max-width:900px){.n98-scroll,.n98-kvs{max-height:none}}
+@container n98 (max-width:900px){.n98-scroll,.n98-kvs,.n98-fill{max-height:none}}
 @media (max-width:760px){.n98-seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.n98-seg button{padding:6px 11px;font-size:13px;flex:none}.n98-right{margin-left:0;width:100%;justify-content:space-between}}
 .n98-top-align{align-items:start}
 </style>
