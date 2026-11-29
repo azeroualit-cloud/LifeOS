@@ -7,12 +7,23 @@ enum DemoData {
     }
     static func make() -> NativeArchive {
         let today = CivilDate.day(), month = CivilDate.month()
-        let categories = ["Attività", "Desideri", "Giochi", "Letture"].enumerated().map { i, name in
-            JSONValue.object(["key": .string(["action", "wish", "games", "reading"][i]), "label": .string(name), "position": .int(i)])
+        let categories = ["Attività", "Desideri", "Giochi", "Letture", "Spesa"].enumerated().map { i, name in
+            JSONValue.object(["key": .string(["action", "wish", "games", "reading", "shopping"][i]), "label": .string(name), "position": .int(i)])
         }
-        let tasks: [JSONValue] = ["Organizzare la settimana", "Prenotare il controllo auto", "Finire il libro"].enumerated().map { i, title in
+        var tasks: [JSONValue] = ["Organizzare la settimana", "Prenotare il controllo auto", "Finire il libro"].enumerated().map { i, title in
             .object(["id": .int(i + 1), "title": .string(title), "list_kind": .string(i == 2 ? "reading" : "action"),
                      "notes": .string("Esempio modificabile nella demo."), "status": .string("todo"), "sort_order": .int(i + 1)])
+        }
+        // TASKS-LISTS-98: a shopping list (open, in the cart, bought before) and ideas waiting.
+        let older = CivilDate.adding(-6, to: today)
+        let extra: [(String, String, String, String)] = [
+            ("Latte", "shopping", "todo", ""), ("Pane", "shopping", "todo", ""), ("Uova", "shopping", "done", today),
+            ("Pasta", "shopping", "done", older), ("Passata", "shopping", "done", older), ("Avena", "shopping", "done", older),
+            ("Fotocamera", "action", "waiting", ""), ("Piante per il terrazzo", "action", "waiting", "")]
+        tasks += extra.enumerated().map { i, item in
+            .object(["id": .int(i + 4), "title": .string(item.0), "list_kind": .string(item.1), "notes": .string(""),
+                     "status": .string(item.2), "section_status": .string(item.2 == "waiting" ? "waiting" : "todo"),
+                     "completed_at": item.3.isEmpty ? .null : .string(item.3), "sort_order": .int(i + 4)])
         }
         let routines = ["Leggere", "Camminare"].enumerated().map { i, title in
             JSONValue.object(["id": .int(i + 1), "title": .string(title), "position": .int(i), "checked": .int(0)])

@@ -1198,7 +1198,16 @@
       "provenance": "Richiesta diretta utente in chat Claude",
       "original_quote": "ricordami alle 15:00 ri rivalutare la sezione finanza, il resto è top",
       "rule": "Approvate le schermate non di Finanza dell'anteprima https://claude.ai/artifact/QAanqSYRowbYWgUKV8n271 (Dashboard, Attività, Calendario, Agenda, Dipingi turni, Salute, Cronologia, Simulazione peso, TDEE, Bloom, Impostazioni e relativi fogli). Approvato anche il foglio Nuovo piano. Finanza da rivalutare alle 15:00.",
-      "conflict_check": "Nessuna regola sostituita. IPA build 93 ancora non autorizzata (IPA-GATE-01)."
+      "conflict_check": "Nessuna regola sostituita. IPA build 93 ancora non autorizzata (IPA-GATE-01).",
+      "partial_supersessions": [
+        {
+          "on": "2026-11-29",
+          "by": "TASKS-LISTS-98",
+          "scope": "solo la pagina Attività",
+          "note": "Niente filtro «Tutte», niente sezioni per data, eventi con data non più in Attività. Il resto dell'anteprima 93 resta ACTIVE.",
+          "confirmation": "META-01 (AskUserQuestion) 29/11/2026: «Sì, sostituisci»"
+        }
+      ]
     },
     {
       "id": "BUILD93-PREVIEW-FINAL-2026-11-21",
@@ -2281,7 +2290,8 @@
       "provenance": "Messaggio utente in chat Claude, 29/11/2026",
       "original_quote": "il pulsante riordina su attività è messo alla cazzo di cane, valutiamo un revamp anche per quell'intera pagina? magari un concetto nuovo rispetto a una normalissima todo list? (ce ne sono a decine che hanno vinto awards)",
       "rule": "Il pulsante Riordina è posizionato male. Valutare con mockup un nuovo concetto per l'intera pagina Attività, oltre la semplice lista di cose da fare.",
-      "note": "Proposta, non ancora approvata. Da fare/Abitudini a tutta larghezza resta valido (TITLES-MIXED-97) salvo conferma META-01 se un concetto lo cambia."
+      "note": "Proposta, non ancora approvata. Da fare/Abitudini a tutta larghezza resta valido (TITLES-MIXED-97) salvo conferma META-01 se un concetto lo cambia.",
+      "outcome": "Attuata da TASKS-LISTS-98 dopo l'analisi dell'uso reale."
     },
     {
       "id": "SHIFT-BAR-DETAIL-98",
@@ -2291,6 +2301,17 @@
       "provenance": "Messaggio utente in chat Claude, 29/11/2026",
       "original_quote": "graficamente la progress bar integrata li del turno è troppo sempliciotta, it lacks details looks like its just drawn stupidlly",
       "rule": "La barra del turno dentro la capsula va resa più curata e dettagliata; restano 4 parti, animazioni e nessun testo (SHIFT-IN-CAPSULE-97). Prima un mockup."
+    },
+    {
+      "id": "TASKS-LISTS-98",
+      "status": "ACTIVE",
+      "scope": "Attività",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "per attività il problema è che deve essere free of clutter, simple, and as minimalist as possble but with all actions needed ... cerca tutte le attività ed eventi passati e che ho adesso ... valuta effettivamente come utilizzo io il tap attività e fornisci un sistema pensato per quello",
+      "rule": "Attività come Liste: una lista alla volta (capsule con il numero di cose aperte, «…» per gestirle), nessun «Tutte», nessuna sezione per data, eventi solo nel Calendario; riga «Aggiungi…» in fondo con Invio per la successiva; «In attesa» ripiegata; completate nascoste; liste della spesa con «Nel carrello» / «Svuota» e «Compra di nuovo»; niente pulsante Riordina (si trascina); swipe e Da fare/Abitudini invariati.",
+      "approval": "«Sì, procedi» sul mockup https://claude.ai/artifact/REqMdaXjyv6aFrALpUkZD3; conflitto META-01 con BUILD93-PREVIEW-APPROVED-NON-FINANCE-2026-11-21 confermato «Sì, sostituisci» (solo Attività).",
+      "analysis_note": "Analisi dei dati reali fatta solo in locale; nessun dato personale nel repository."
     }
   ],
   "pending_confirmations": [

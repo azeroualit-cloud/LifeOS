@@ -136,14 +136,11 @@ final class NativeInterfaceTests: XCTestCase {
     func testActivityAgendaShowsOnlyRelevantItemsAndFoldsCompleted() {
         let app = launch(["--dark", "--activity-agenda"])
         app.openMainTab("Attività")
-        XCTAssertTrue(app.staticTexts["Evento oggi"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Evento domani"].exists)
-        XCTAssertLessThan(app.staticTexts["Evento oggi"].frame.minY, app.staticTexts["Evento domani"].frame.minY)
-        for title in ["Attività futura nascosta", "Evento oltre settimana", "Evento passato", "Evento già completato", "Attività archiviata"] {
+        // TASKS-LISTS-98: lists only, events stay in the Calendar; completed folded.
+        XCTAssertTrue(app.textFields["task-quick-add"].waitForExistence(timeout: 10))
+        for title in ["Evento oggi", "Evento domani", "Evento oltre settimana", "Evento passato", "Attività archiviata"] {
             XCTAssertFalse(app.staticTexts[title].exists)
         }
-        let week = app.buttons["Cambia completamento evento Evento fra sette giorni"]
-        revealChecklistButton(week, in: app)
         let archived = app.buttons["toggle-completed-tasks"]
         revealChecklistButton(archived, in: app)
         XCTAssertEqual(archived.value as? String, "Chiusa")
@@ -698,7 +695,7 @@ final class NativeInterfaceTests: XCTestCase {
         app.buttons["Annulla"].tap()
         capture("shared-task-rows")
         completion.tap()
-        XCTAssertTrue(app.staticTexts["Oggi"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["toggle-completed-tasks"].waitForExistence(timeout: 10))
         let archived = app.buttons["toggle-completed-tasks"]
         revealChecklistButton(archived, in: app)
         XCTAssertEqual(archived.value as? String, "Chiusa")
@@ -868,10 +865,9 @@ final class NativeInterfaceTests: XCTestCase {
         XCTAssertTrue(assets.exists)
         capture("savings-breakdown")
         app.buttons["Attività"].tap()
-        XCTAssertTrue(app.buttons["task-category-all"].exists)
-        app.buttons["reorder-tasks"].tap()
-        capture("task-categories-and-reorder")
-        app.buttons["reorder-tasks"].tap()
+        XCTAssertTrue(app.textFields["task-quick-add"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["reorder-tasks"].exists)
+        capture("task-lists")
     }
     func testExtraActualPaymentUsesSavingsAndKeepsMonthlyBudget() {
         let app = launch(["--stress-money", "--dark"])
@@ -1167,7 +1163,7 @@ final class NativeInterfaceTests: XCTestCase {
         let completion = app.buttons["Cambia completamento Organizzare la settimana"]
         XCTAssertTrue(completion.waitForExistence(timeout: 10))
         completion.tap()
-        XCTAssertTrue(app.staticTexts["Oggi"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["toggle-completed-tasks"].waitForExistence(timeout: 10))
         let archived = app.buttons["toggle-completed-tasks"]
         revealChecklistButton(archived, in: app)
         XCTAssertEqual(archived.value as? String, "Chiusa")

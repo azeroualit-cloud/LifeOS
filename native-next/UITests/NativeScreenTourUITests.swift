@@ -114,6 +114,12 @@ final class NativeScreenTourUITests: XCTestCase {
 
         app.openMainTab("Attività")
         shot(prefix + " 04 Attività", app)
+        // TASKS-LISTS-98: the shopping list (cart, buy again) and the inline add.
+        if tap(app.buttons["task-category-shopping"]) {
+            shot(prefix + " 04b Spesa", app)
+            if tap(app.textFields["task-quick-add"]) { app.typeText("Yogurt"); shot(prefix + " 04c Aggiungi", app); app.typeText("\n") }
+            if tap(app.buttons["task-category-action"]) { shot(prefix + " 04d Attività con In attesa", app) }
+        }
 
         app.openMainTab("Calendario")
         shot(prefix + " 05 Calendario mese", app)

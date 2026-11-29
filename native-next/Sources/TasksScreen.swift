@@ -1,112 +1,219 @@
 import SwiftUI
 
-/// Attività (build 93 preview): category drop-down with "Tutte", Da fare / Abitudini,
-/// sections Oggi, Prossimi giorni, In attesa, Completate in grouped cards.
+/// Attività as lists (TASKS-LISTS-98): Da fare / Abitudini, one list at a time, open items with an
+/// inline add row, «In attesa» folded, completed hidden; shopping lists get the cart and «Compra di nuovo».
 struct TasksScreen: View {
     @EnvironmentObject var store: NativeStore
     @EnvironmentObject var router: NativeRouter
-    /// A category key, or "all" for every category (preview "Tutte").
+    /// A list (category) key; one list at a time (TASKS-LISTS-98).
     @State private var category = "action"
     @State private var view = "Da fare"
-    @State private var editMode: EditMode = .inactive
     @Environment(\.nativeReduceMotion) private var reduceMotion
     @State private var completedExpanded = false
+    @State private var waitingExpanded = false
     @State private var deletingTask: Record?
-    private static let all = "all"
+    @State private var newTitle = ""
+    @FocusState private var adding: Bool
+    /// Shopping items already emptied from the cart with "Svuota" (ids, this device only).
+    @AppStorage("lifeos-cart-cleared-v1") private var cartCleared = ""
     private var categoryKeys: [String] { store.categories.map { $0.text("key") } }
-    private var selectedKeys: [String] { category == Self.all ? categoryKeys : [category] }
     private func label(_ key: String) -> String { store.categories.first { $0.text("key") == key }?.text("label") ?? key }
-    private func rows(_ status: String) -> [Record] { selectedKeys.flatMap { NativeTaskList.rows(store.tasks, category: $0, section: status) } }
-    private func activities(_ status: String) -> [NativeActivity] {
-        selectedKeys.flatMap { NativeActivityCatalog.rows(tasks: store.tasks, events: store.activityEvents, category: $0, section: status) }
-    }
 
+    /// TASKS-LISTS-98: one list at a time, no date sections (the user never dates tasks here; dated
+    /// things live in the Calendar). Open items, an inline "Aggiungi…" row, "In attesa" folded,
+    /// completed items hidden. A shopping list adds the cart and "Compra di nuovo".
     private var checklist: some View {
-        let today = CivilDate.day()
-        let open = activities("todo") + activities("waiting")
-        // Same data as build 92, grouped by when: today (tasks and today's events),
-        // the next days (events), waiting tasks, completed.
-        let todayItems = open.filter { $0.isEvent ? $0.record.text("day") <= today : NativeTaskList.section($0.record) != "waiting" }
-        let nextItems = open.filter { $0.isEvent && $0.record.text("day") > today }
-            .sorted { ($0.record.text("day"), $0.record.text("start_time")) < ($1.record.text("day"), $1.record.text("start_time")) }
-        let waiting = open.filter { !$0.isEvent && NativeTaskList.section($0.record) == "waiting" }
-        let completed = rows("done").map { DisplayRecord($0) }
+        let open = rows("todo")
+        let waiting = rows("waiting")
+        let completed = rows("done")
+        let shopping = isShopping(category)
+        let cart = shopping ? completed.filter { inCart($0) } : []
+        let again = shopping ? buyAgain(completed, open: open + waiting) : []
         return List {
             Section { header }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
             if view == "Abitudini" {
                 habits
             } else {
-                if !todayItems.isEmpty { Section {
-                    ForEach(Array(todayItems.enumerated()), id: \.element.id) { index, item in
-                        activityRow(item, first: index == 0, last: index == todayItems.count - 1).moveDisabled(item.isEvent || item.completed || category == Self.all)
+                Section {
+                    ForEach(Array(open.enumerated()), id: \.element.id) { index, record in
+                        taskRow(record.value, first: index == 0, last: false)
                     }
                     .onMove { indexes, destination in
-                        guard category != Self.all else { return }
-                        var visible = todayItems; visible.move(fromOffsets: indexes, toOffset: destination)
-                        let ordered = visible.filter { !$0.isEvent }.map(\.record)
-                        let ids = NativeTaskList.reorderIDs(tasks: store.tasks, category: category, visibleIDs: ordered.map { $0.integer("id") })
+                        var visible = open.map(\.value); visible.move(fromOffsets: indexes, toOffset: destination)
+                        let ids = NativeTaskList.reorderIDs(tasks: store.tasks, category: category, visibleIDs: visible.map { $0.integer("id") })
                         Task { await store.run("reorderTasks", ["category": .string(category), "ids": .array(ids.map(JSONValue.int))]) }
                     }
-                } header: { checklistHeading("Oggi") } }
-                if !nextItems.isEmpty {
-                    Section { ForEach(Array(nextItems.enumerated()), id: \.element.id) { index, item in activityRow(item, first: index == 0, last: index == nextItems.count - 1) } } header: { checklistHeading("Prossimi giorni") }
+                    addRow(first: open.isEmpty)
                 }
                 if !waiting.isEmpty {
-                    Section { ForEach(Array(waiting.enumerated()), id: \.element.id) { index, item in activityRow(item, first: index == 0, last: index == waiting.count - 1) } } header: { checklistHeading("In attesa") }
-                }
-                if !completed.isEmpty {
                     Section {
-                        if completedExpanded {
-                            ForEach(Array(completed.enumerated()), id: \.element.id) { index, item in taskRow(item.value, first: index == 0, last: index == completed.count - 1) }
+                        let visible = waitingExpanded ? waiting : Array(waiting.prefix(3))
+                        ForEach(Array(visible.enumerated()), id: \.element.id) { index, record in
+                            taskRow(record.value, first: index == 0, last: index == visible.count - 1 && (waitingExpanded || waiting.count <= 3))
+                        }
+                        if !waitingExpanded && waiting.count > 3 {
+                            Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { waitingExpanded = true } } label: {
+                                Text("Mostra altre " + String(waiting.count - 3)).font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                                    .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+                            }
+                            .buttonStyle(.plain)
+                            .modifier(NativeChecklistListRow(first: false, last: true))
+                            .accessibilityIdentifier("task-waiting-more")
+                        }
+                    } header: { foldHeading("In attesa", count: waiting.count, expanded: $waitingExpanded, identifier: "toggle-waiting-tasks") }
+                }
+                if shopping && !cart.isEmpty {
+                    Section {
+                        ForEach(Array(cart.enumerated()), id: \.element.id) { index, record in
+                            taskRow(record.value, first: index == 0, last: index == cart.count - 1)
                         }
                     } header: {
-                        Button {
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { completedExpanded.toggle() }
-                        } label: {
-                            HStack(spacing: NativeDesign.Space.small) {
-                                LOSectionLabel(title: "Completate").padding(.horizontal, -NativeDesign.Space.large)
-                                    .accessibilityIdentifier("task-heading-Completate")
-                                Spacer()
-                                Text(completedExpanded ? "Nascondi" : "Mostra \(completed.count)").font(.subheadline)
-                            }
-                            .foregroundStyle(NativeDesign.secondary).textCase(nil)
-                            .padding(.horizontal, NativeDesign.Space.large)
-                            .frame(minHeight: NativeDesign.Layout.touchTarget)
-                            .contentShape(Rectangle())
-                        }.buttonStyle(.plain).listRowInsets(EdgeInsets()).accessibilityIdentifier("toggle-completed-tasks")
-                            .accessibilityValue(completedExpanded ? "Aperta" : "Chiusa")
+                        HStack {
+                            Label("Nel carrello " + String(cart.count), systemImage: "cart").font(.subheadline)
+                            Spacer()
+                            Button("Svuota") { clearCart(cart.map(\.value)) }
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(NativeDesign.tasksTitle)
+                                .frame(minHeight: NativeDesign.Layout.touchTarget)
+                                .accessibilityIdentifier("task-cart-clear")
+                        }
+                        .foregroundStyle(NativeDesign.secondary).textCase(nil)
+                        .accessibilityIdentifier("task-cart")
                     }
                 }
-                if todayItems.isEmpty && nextItems.isEmpty && waiting.isEmpty && completed.isEmpty {
-                    Text("Nessuna attività da mostrare").foregroundStyle(NativeDesign.secondary).listRowBackground(Color.clear)
+                if shopping && !again.isEmpty {
+                    Section {
+                        againChips(again)
+                            .listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+                    } header: { checklistHeading("Compra di nuovo") }
+                }
+                if !shopping && !completed.isEmpty {
+                    Section {
+                        if completedExpanded {
+                            ForEach(Array(completed.enumerated()), id: \.element.id) { index, record in taskRow(record.value, first: index == 0, last: index == completed.count - 1) }
+                        }
+                    } header: { foldHeading("Completate", count: completed.count, expanded: $completedExpanded, identifier: "toggle-completed-tasks") }
                 }
             }
         }
     }
 
-    /// Da fare / Abitudini, then the categories as one row of chips (one tap, user request
-    /// 22/11/2026; ACTIVITY-CATEGORY-GLASS-01), reorder for one category.
+    private func rows(_ status: String) -> [DisplayRecord] {
+        NativeTaskList.rows(store.tasks, category: category, section: status, today: "9999-12-31").map { DisplayRecord($0) }
+    }
+    private func openCount(_ key: String) -> Int {
+        NativeTaskList.rows(store.tasks, category: key, section: "todo", today: "9999-12-31").count
+    }
+    /// A list for the supermarket, recognised by its name.
+    private func isShopping(_ key: String) -> Bool {
+        let name = label(key).lowercased()
+        return ["spesa", "supermercato", "grocery", "shopping"].contains { name.contains($0) }
+    }
+    private var clearedIDs: Set<Int> { Set(cartCleared.split(separator: ",").compactMap { Int($0) }) }
+    /// Ticked in the last two days and not yet emptied with "Svuota".
+    private func inCart(_ record: DisplayRecord) -> Bool {
+        let day = String(record.value.text("completed_at").prefix(10))
+        return !clearedIDs.contains(record.value.integer("id")) && day >= CivilDate.adding(-1, to: CivilDate.day())
+    }
+    private func clearCart(_ records: [Record]) {
+        let ids = clearedIDs.union(records.map { $0.integer("id") })
+        cartCleared = ids.sorted().suffix(300).map(String.init).joined(separator: ",")
+    }
+    /// Bought before, not in the list now: one per name, most recent first.
+    private func buyAgain(_ completed: [DisplayRecord], open: [DisplayRecord]) -> [Record] {
+        let current = Set(open.map { $0.value.text("title").lowercased() })
+        var seen = Set<String>()
+        return completed.map(\.value).filter { !inCart(DisplayRecord($0)) }
+            .sorted { $0.text("completed_at") > $1.text("completed_at") }
+            .filter { let key = $0.text("title").lowercased(); return !current.contains(key) && seen.insert(key).inserted }
+            .prefix(12).map { $0 }
+    }
+    private func againChips(_ records: [Record]) -> some View {
+        LOFlowLayout(spacing: NativeDesign.Space.small) {
+            ForEach(records.map { DisplayRecord($0) }) { item in
+                Button {
+                    let id = item.value.integer("id")
+                    cartCleared = clearedIDs.subtracting([id]).sorted().map(String.init).joined(separator: ",")
+                    Task { await store.run("setTaskStatus", ["id": .int(id), "status": .string("todo")]) }
+                } label: {
+                    Label(item.value.text("title"), systemImage: "arrow.clockwise").font(.subheadline)
+                        .foregroundStyle(Color.primary)
+                        .padding(.horizontal, NativeDesign.Space.medium)
+                        .frame(minHeight: NativeDesign.Layout.compactControl)
+                        .modifier(NativeChipBackground(selected: false))
+                        .frame(minHeight: NativeDesign.Layout.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(NativePressStyle())
+                .disabled(store.busy)
+                .accessibilityLabel("Compra di nuovo " + item.value.text("title"))
+                .accessibilityIdentifier("task-again-" + String(item.value.integer("id")))
+            }
+        }
+    }
+    /// "Aggiungi…" at the end of the list: Invio saves and keeps the keyboard for the next one.
+    private func addRow(first: Bool) -> some View {
+        HStack(spacing: NativeDesign.Space.medium) {
+            Image(systemName: "plus").font(.subheadline.weight(.semibold)).foregroundStyle(NativeDesign.tasksTitle)
+                .frame(width: NativeDesign.Layout.compactControl)
+            TextField("Aggiungi…", text: $newTitle)
+                .focused($adding)
+                .submitLabel(.next)
+                .onSubmit { addTask() }
+                .accessibilityIdentifier("task-quick-add")
+        }
+        .frame(minHeight: NativeDesign.Layout.touchTarget)
+        .modifier(NativeChecklistListRow(first: first, last: true))
+        .moveDisabled(true)
+    }
+    private func addTask() {
+        let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { adding = false; return }
+        newTitle = ""
+        adding = true
+        Task { await store.run("saveTask", ["id": .int(0), "title": .string(title), "list_kind": .string(category), "notes": .string(""), "due_date": .null, "scheduled_date": .null, "scheduled_time": .null]) }
+    }
+    private func foldHeading(_ title: String, count: Int, expanded: Binding<Bool>, identifier: String) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { expanded.wrappedValue.toggle() }
+        } label: {
+            HStack(spacing: NativeDesign.Space.small) {
+                LOSectionLabel(title: title).padding(.horizontal, -NativeDesign.Space.large)
+                    .accessibilityIdentifier("task-heading-" + title)
+                Spacer()
+                Text(String(count)).font(.subheadline).monospacedDigit()
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+                    .rotationEffect(.degrees(expanded.wrappedValue ? 0 : -90))
+            }
+            .foregroundStyle(NativeDesign.secondary).textCase(nil)
+            .padding(.horizontal, NativeDesign.Space.large)
+            .frame(minHeight: NativeDesign.Layout.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).listRowInsets(EdgeInsets()).accessibilityIdentifier(identifier)
+        .accessibilityValue(expanded.wrappedValue ? "Aperta" : "Chiusa")
+    }
+
+    /// Da fare / Abitudini, then the lists as one row of chips with their open count and «…» to manage them.
     private var header: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             LOSegmented(options: [("Da fare", "todo"), ("Abitudini", "habits")], selection: $view, identifierPrefix: "activity-view-")
             if view == "Da fare" {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NativeDesign.Space.small) {
-                        categoryChip("Tutte", key: Self.all, identifier: "task-category-all")
                         ForEach(store.categories.map { DisplayRecord($0, key: "key") }) { item in
                             let key = item.value.text("key")
-                            categoryChip(item.value.text("label"), key: key, identifier: "task-category-" + key)
+                            categoryChip(item.value.text("label"), key: key, count: openCount(key), identifier: "task-category-" + key)
                         }
                         Button { router.sheet = .categories } label: {
-                            Image(systemName: "folder").font(.subheadline.weight(.semibold))
+                            Image(systemName: "ellipsis").font(.subheadline.weight(.semibold))
                                 .frame(width: NativeDesign.Layout.compactControl, height: NativeDesign.Layout.compactControl)
                                 .modifier(NativeGlass())
                                 .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(NativePressStyle())
-                        .accessibilityLabel("Gestisci categorie")
+                        .accessibilityLabel("Gestisci liste")
                         .accessibilityIdentifier("task-category-manage")
                     }
                     .padding(.vertical, NativeDesign.Space.xxs)
@@ -114,21 +221,17 @@ struct TasksScreen: View {
                 .scrollClipDisabled()
                 .accessibilityIdentifier("task-category-filter")
             }
-            if view == "Da fare" && category != Self.all {
-                Button(editMode == .active ? "Fine" : "Riordina") { editMode = editMode == .active ? .inactive : .active }
-                    .font(.subheadline).foregroundStyle(NativeDesign.secondary).disabled(store.busy)
-                    .frame(minHeight: NativeDesign.Layout.touchTarget)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("reorder-tasks")
-            }
         }
         .padding(.vertical, NativeDesign.Space.xs)
     }
-    /// One category: neutral glass, the selected one filled (no accent colour, UI-LOOK-92).
-    private func categoryChip(_ title: String, key: String, identifier: String) -> some View {
+    /// One list: neutral glass, the selected one filled (no accent colour, UI-LOOK-92), open count beside the name.
+    private func categoryChip(_ title: String, key: String, count: Int, identifier: String) -> some View {
         let selected = category == key
         return Button { category = key } label: {
-            Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
+            HStack(spacing: NativeDesign.Space.xs) {
+                Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
+                if count > 0 { Text(String(count)).font(.footnote).monospacedDigit().opacity(0.6) }
+            }
                 .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
                 .padding(.horizontal, NativeDesign.Space.medium)
                 .frame(minHeight: NativeDesign.Layout.compactControl)
@@ -178,20 +281,18 @@ struct TasksScreen: View {
     var body: some View {
         checklist
         .modifier(NativeChecklistListAppearance())
-        .environment(\.editMode, $editMode)
         .scrollDismissesKeyboard(.interactively)
         .animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: store.tasks)
-        .onChange(of: category) { _, _ in completedExpanded = false; editMode = .inactive }
+        .onChange(of: category) { _, _ in completedExpanded = false; waitingExpanded = false; newTitle = "" }
         .onAppear {
             let keys = categoryKeys
             category = keys.contains(router.taskCategory) ? router.taskCategory : keys.first ?? "action"
         }
-        // The add action needs a real category: "Tutte" keeps the last chosen one.
-        .onChange(of: category) { _, value in if value != Self.all { router.taskCategory = value } }
+        .onChange(of: category) { _, value in router.taskCategory = value }
         .onChange(of: router.taskCategory) { _, value in
-            if category != Self.all, store.categories.contains(where: { $0.text("key") == value }) { category = value }
+            if store.categories.contains(where: { $0.text("key") == value }) { category = value }
         }
-        .onChange(of: categoryKeys) { _, keys in if category != Self.all && !keys.contains(category) { category = keys.first ?? "action" } }
+        .onChange(of: categoryKeys) { _, keys in if !keys.contains(category) { category = keys.first ?? "action" } }
     }
     private func checklistHeading(_ title: String) -> some View {
         LOSectionLabel(title: title)
@@ -203,20 +304,10 @@ struct TasksScreen: View {
     }
     private func subtitle(_ r: Record, isEvent: Bool) -> String {
         var parts: [String] = []
-        if category == Self.all { parts.append(label(r.text("list_kind", fallback: "action"))) }
         if isEvent {
             parts.append(CivilDate.label(r.text("day")) + (r.text("start_time").isEmpty ? "" : " · " + r.text("start_time")))
         } else if !r.text("notes").isEmpty { parts.append(r.text("notes")) }
         return parts.joined(separator: " · ")
-    }
-    @ViewBuilder private func activityRow(_ item: NativeActivity, first: Bool, last: Bool) -> some View {
-        if item.isEvent {
-            let r = item.record
-            NativeChecklistRow(title: r.text("title"), subtitle: subtitle(r, isEvent: true), checked: item.completed, completionLabel: "Cambia completamento evento " + r.text("title"), onComplete: {
-                Task { await store.run("setEventOccurrence", ["id": .int(r.integer("id")), "day": .string(r.text("day")), "status": .string(item.completed ? "open" : "done")]) }
-            }, onOpen: { router.sheet = .event(r) })
-            .modifier(NativeChecklistListRow(first: first, last: last)).disabled(store.busy)
-        } else { taskRow(item.record, first: first, last: last) }
     }
     private func taskRow(_ r: Record, first: Bool, last: Bool) -> some View {
         NativeChecklistRow(title: r.text("title"), subtitle: subtitle(r, isEvent: false), checked: r.text("status") == "done", dueDay: r.text("due_date"), openIdentifier: "task-open-" + String(r.integer("id")), completionLabel: "Cambia completamento " + r.text("title"), onComplete: {
