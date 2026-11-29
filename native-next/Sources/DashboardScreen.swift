@@ -78,7 +78,7 @@ struct DashboardScreen: View {
                             .accessibilityHint("Apre il calendario completo")
                         }
                     }
-                nextTime(now)
+                nextTime(now, onFill: active)
             }
         }
         .accessibilityElement(children: .contain)
@@ -219,13 +219,14 @@ struct DashboardScreen: View {
 
         }
     }
-    @ViewBuilder private func nextTime(_ now: Date) -> some View {
+    @ViewBuilder private func nextTime(_ now: Date, onFill: Bool = false) -> some View {
         if let next = NativeNextTime.next(now: now) {
             Button { showingTimes = true } label: {
                 // HStack, not Label: in a toolbar a Label shows only its icon.
                 HStack(spacing: NativeDesign.Space.xs) { Image(systemName: "moon"); Text(next.time) }
                     .font(.subheadline.weight(.medium)).monospacedDigit()
-                    .foregroundStyle(NativeDesign.secondary)
+                    // On the shift bar grey was unreadable (user 29/11): primary, slightly softer than the date.
+                    .foregroundStyle(onFill ? Color.primary.opacity(0.85) : NativeDesign.secondary)
                     .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                     .contentShape(Rectangle())
             }.buttonStyle(NativePressStyle())

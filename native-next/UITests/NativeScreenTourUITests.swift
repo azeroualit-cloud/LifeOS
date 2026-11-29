@@ -64,16 +64,8 @@ final class NativeScreenTourUITests: XCTestCase {
         let shiftApp = launch(theme, ["--active-shift"])
         Thread.sleep(forTimeInterval: 2.5) // let the entry animation finish
         shot(prefix + " 00 Dashboard turno in corso", shiftApp)
-        capsule(prefix + " 00 Barra attuale", shiftApp)
+        capsule(prefix + " 00 Barra del turno", shiftApp)
         shiftApp.terminate()
-        // SHIFT-BAR-DETAIL-98: the three candidate looks, on the same shift and time.
-        for (style, name) in [("A", "A Vetro"), ("B", "B Righello"), ("C", "C Flusso")] {
-            let styled = launch(theme, ["--active-shift", "--shift-bar=" + style])
-            Thread.sleep(forTimeInterval: 2.5)
-            shot(prefix + " 00" + style + " Dashboard barra " + name, styled)
-            capsule(prefix + " 00" + style + " Barra " + name, styled)
-            styled.terminate()
-        }
         let app = launch(theme)
         shot(prefix + " 01 Dashboard", app)
         scroll(app, prefix + " 02 Dashboard sotto")
