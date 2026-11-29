@@ -1080,7 +1080,7 @@ details.sc-row>summary::after{content:none}
 .nb-item-act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:auto}.nb-item-act button,.nb-item-act .nb-open{min-height:32px;padding:0 var(--s3);font-size:var(--fs-1);border:1px solid var(--line);border-radius:var(--r-md);display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.nb-item-act .danger{color:var(--neg-t)}
 .nb-tagpick{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:var(--s2)}.nb-tagpick legend{font-size:12px;color:var(--ink-3);padding:0 0 var(--s2)}
 .nb-manage{display:grid;gap:var(--s3)}.nb-manage-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s2);align-items:center}.nb-manage-row .os-form-error{grid-column:1/-1}.nb-manage-row .danger{color:var(--neg-t)}
-.nb-import{display:grid;gap:var(--s4)}.nb-import-out{min-height:1.4em;color:var(--ink-2);font-size:var(--fs-2)}
+.nb-import{display:grid;gap:var(--s4)}.nb-paste{display:grid;gap:var(--s2)}.nb-paste textarea{width:100%;font:var(--fs-2)/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}.nb-file-alt summary{cursor:pointer;color:var(--ink-2)}.nb-file-alt input{margin-top:var(--s2)}.nb-import-out{min-height:1.4em;color:var(--ink-2);font-size:var(--fs-2)}
 @media(max-width:760px){
   .nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav button{font-size:var(--fs-1);letter-spacing:-.01em}
   .nb-grid{grid-template-columns:1fr}
@@ -2627,24 +2627,45 @@ async function nbSubmit(form) {
   } catch (e) { err.textContent = String(e.message || e); btn.disabled = false; }
 }
 /* ---------------- Importazione ---------------- */
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-nb-paste-go]")) return;
+  const ta = document.querySelector("[data-nb-paste]");
+  nbRunImport("foods", null, ta ? ta.value : "");
+});
 function nbImportDialog(kind) {
   nb.dialog = { kind };
   const what = kind === "foods" ? "il file JSON con l'elenco degli alimenti personali" : "il file JSON della copia di Bloom (la stessa che si importa nell'app)";
-  nbOpen(kind === "foods" ? "Importa alimenti" : "Importa Bloom", `<div class="nb-import"><p class="hint">Scegli ${what}. Il file resta nel browser: vengono inviati solo testo, link, categorie e nomi degli allegati. ${kind === "bloom" ? "I file e le immagini allegati non vengono caricati." : ""}</p><input type="file" accept=".json,application/json" data-nb-file="${kind}"><div class="nb-import-out" role="status" aria-live="polite"></div></div>`);
+  const fileInput = `<input type="file" accept=".json,application/json" data-nb-file="${kind}">`;
+  // FOOD-PASTE-98: the AI answer can be pasted as text (fences and text around the JSON are ignored).
+  const body = kind === "foods"
+    ? `<div class="nb-import"><label class="nb-paste">Incolla la risposta dell'AI<textarea rows="9" data-nb-paste placeholder='[{"name": "Yogurt greco 0%", "kcal": 54, ...}]'></textarea></label><div class="form-actions"><button type="button" class="save" data-nb-paste-go>Importa</button></div><details class="nb-file-alt"><summary>Oppure scegli un file .json</summary>${fileInput}</details><div class="nb-import-out" role="status" aria-live="polite"></div></div>`
+    : `<div class="nb-import"><p class="hint">Scegli ${what}. Il file resta nel browser: vengono inviati solo testo, link, categorie e nomi degli allegati. I file e le immagini allegati non vengono caricati.</p>${fileInput}<div class="nb-import-out" role="status" aria-live="polite"></div></div>`;
+  nbOpen(kind === "foods" ? "Importa alimenti" : "Importa Bloom", body);
+  if (kind === "foods") setTimeout(() => document.querySelector("[data-nb-paste]")?.focus(), 50);
 }
-async function nbRunImport(kind, file) {
+/* JSON from pasted text: drops ```json fences and any words before or after the array/object. */
+function nbParseLooseJSON(text) {
+  const t = String(text || "").replace(/```(?:json)?/gi, "").trim();
+  if (!t) throw Error("Incolla prima la risposta.");
+  try { return JSON.parse(t); } catch (e) {}
+  const starts = [t.indexOf("["), t.indexOf("{")].filter((i) => i >= 0);
+  if (!starts.length) throw Error("Non trovo JSON nel testo incollato.");
+  const start = Math.min(...starts), end = Math.max(t.lastIndexOf("]"), t.lastIndexOf("}"));
+  try { return JSON.parse(t.slice(start, end + 1)); } catch (e) { throw Error("Il testo non è JSON valido: controlla di aver copiato tutta la risposta."); }
+}
+async function nbRunImport(kind, file, pasted) {
   const out = document.querySelector(".nb-import-out");
   const say = (t) => (out.textContent = t);
   try {
-    say("Lettura del file...");
-    const data = JSON.parse(await file.text());
+    say(pasted == null ? "Lettura del file..." : "Lettura del testo...");
+    const data = pasted == null ? JSON.parse(await file.text()) : nbParseLooseJSON(pasted);
     if (kind === "foods") {
       // FOOD-PROMPT-98: a single food (one object) is accepted too.
       const list = Array.isArray(data) ? data : data.foods || data.items || (data && data.name ? [data] : null);
-      if (!Array.isArray(list) || !list.length) throw Error("Non trovo alimenti nel file.");
+      if (!Array.isArray(list) || !list.length) throw Error(pasted == null ? "Non trovo alimenti nel file." : "Non trovo alimenti nel testo.");
       let n = 0;
       for (let i = 0; i < list.length; i += 100) { n += (await workerRequest("importFoods", [list.slice(i, i + 100)])).imported; say(n + " di " + list.length + " alimenti importati..."); }
-      nb.foods = null; say(n + " alimenti importati."); renderNutrition(); return;
+      nb.foods = null; say(n === 1 ? "1 alimento importato." : n + " alimenti importati."); const ta = document.querySelector("[data-nb-paste]"); if (ta) ta.value = ""; renderNutrition(); return;
     }
     if (!data || !Array.isArray(data.items)) throw Error("Il file non sembra una copia di Bloom.");
     let files = 0;
@@ -9963,7 +9984,7 @@ function hubGoalsHtml() {
 function hubImportHtml() {
   const prompt = `Prepara un file JSON per l'app LifeOS con gli alimenti che scrivo in fondo: possono essere uno o più, come nomi, marche, link o foto delle etichette.\nRispondi sempre con un array JSON, anche se l'alimento è uno solo: un elemento per alimento, con i valori per 100 g (o 100 ml se "basis" è "ml"):\n[{"name": "Yogurt greco 0%", "brand": "Fage", "family": "dairy", "basis": "g", "kcal": 54, "protein": 10.3, "carbs": 3, "fat": 0, "fibre": 0, "micro": {"calcium": 110, "vitaminB12": 0.4}, "aliases": ["greco", "fage total"]}]\nFamiglie ammesse: ${typeof NB_FAMILIES_LIST !== "undefined" ? NB_FAMILIES_LIST : "bakery, grain, egg, dairy, cheese, fat, legume, fruit, nut, poultry, meat, fish, meal, pantry, drink, sweet, vegetable, supplement"}.\nMicronutrienti ammessi (chiave = unità): ${(typeof NB_MICRO !== "undefined" ? NB_MICRO : []).map(([k, , u]) => k + " (" + u + ")").join(", ")}.\nUsa solo dati dell'etichetta o di fonti affidabili; se un valore non è noto, ometti il campo. Se un alimento è ambiguo (marca, variante, crudo o cotto) chiedimelo prima; altrimenti rispondi solo con il JSON, senza testo prima o dopo.\n\nAlimenti:\n- `;
   return `<section class="card pad adm-wide" id="hub-import"><div class="card-title"><h2>Importare alimenti</h2><button data-view="nutrition">Vai a Nutrizione</button></div>
-    <ol class="hub-steps"><li>Prepara un file <b>.json</b> con un elenco di alimenti nel formato sotto (anche con un'altra AI: copia il testo pronto).</li><li>Apri <b>Nutrizione › Alimenti personali › Importa</b> e scegli il file.</li><li>Gli alimenti con lo stesso nome e marca vengono aggiornati, non duplicati. L'iPhone li riceve alla prossima sincronizzazione.</li></ol>
+    <ol class="hub-steps"><li>Copia il testo pronto qui sotto, incollalo in un'altra AI e scrivi in fondo uno o più alimenti.</li><li>Copia la risposta, apri <b>Nutrizione › Alimenti personali › Importa</b> e incollala (va bene anche un file .json).</li><li>Gli alimenti con lo stesso nome e marca vengono aggiornati, non duplicati. L'iPhone li riceve alla prossima sincronizzazione.</li></ol>
     <label class="wide">Testo per un'altra AI<textarea id="hub-ai-prompt" rows="9" readonly>${hubE(prompt)}</textarea></label>
     <div class="form-actions"><button type="button" class="save" data-hub-copy>Copia il testo</button><span class="hint" data-hub-copied></span></div>
   </section>`;
