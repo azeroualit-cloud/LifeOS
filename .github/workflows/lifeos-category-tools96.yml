@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 13: Nutrizione grid of cards (SITE-NUTRITION-GRID-98)
+# Attempt 14: Nutrizione rows fill, targets retry
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: bbe27e9446c6b87f13dfdcf83847ee8187916c7c
+  SITE_COMMIT: 3f27440f14b144e9f12367e989fbf4f16b0029fd
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
