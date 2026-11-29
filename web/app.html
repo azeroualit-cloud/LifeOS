@@ -11032,13 +11032,13 @@ function n98Oggi(list) {
     + (empty.length ? `<div class="n98-todo">${empty.map((m) => `<button type="button" class="n98-tr" data-n98-meal="${m.k}"><b>${m.label}</b><span>${fd.day === today && hour >= m.end ? "saltato?" : m.time}</span><i aria-hidden="true">+</i></button>`).join("")}</div>` : ""), "Da registrare"));
   // One tap = usual portion
   const freq = (nb.foods || []).filter((f) => !n98IsSup(f) && n98Use(f).n >= 2).sort((a, b) => n98Use(b).n - n98Use(a).n).slice(0, 10);
-  if (freq.length) cards.push(n98Card([4, 4, 6], "", n98Head("Aggiunti spesso", "un tocco = porzione abituale")
+  if (freq.length) cards.push(n98Card([3, 4, 6], "", n98Head("Aggiunti spesso", "un tocco = porzione abituale")
     + `<div class="n98-chips">${freq.map((f) => `<button type="button" class="n98-qa" data-n98-quick="${nbE(f.id)}" ${n98.busy ? "disabled" : ""} title="Aggiungi ${nbE(f.name)}"><span>${nbE(f.name)}</span><small>${nbE(n98UseLabel(f, n98Use(f)))}</small></button>`).join("")}</div>`, "Aggiunti spesso"));
   // Stacks: one card each, logged with one tap
   for (const s of n98.stacks || []) {
     const ids = new Set(list.map((e) => e.app?.foodID)), done = s.items.length && s.items.every((it) => ids.has(it.foodID));
     const at = done ? fdRomeTime((list.filter((e) => s.items.some((it) => it.foodID === e.app?.foodID)).pop() || {}).at || "") : "";
-    cards.push(n98Card([4, 6, 6], "", n98Head(nbE(s.name), done ? "registrata alle " + at : s.items.length + " integratori")
+    cards.push(n98Card([3, 6, 6], "", n98Head(nbE(s.name), done ? "registrata alle " + at : s.items.length + " integratori")
       + `<p class="n98-stk">${s.items.map((it) => nbE(it.name)).join(" · ")}</p><button type="button" class="${done ? "" : "save "}n98-go${done ? " n98-soft" : ""}" data-n98-stackgo="${nbE(s.id)}" ${n98.busy ? "disabled" : ""}>${done ? "Registra di nuovo" : "Registra la stack"}</button>`, s.name));
   }
   // Week
@@ -11046,7 +11046,7 @@ function n98Oggi(list) {
   if ((!fd.week || fd.week.from !== from) && fd.weekLoading !== from) fdLoadWeek(from);
   const totals = fd.week?.from === from ? fd.week.totals : {}, vals = Array.from({ length: 7 }, (_, i) => totals[fdShift(from, i)] || 0), max = Math.max(g?.kcal || 0, ...vals, 1);
   const logged = vals.filter((v) => v > 0), avg = logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : 0;
-  cards.push(n98Card([4, 6, 12], "", n98Head("Settimana", avg ? "media " + fdNum(avg) + " kcal" : "")
+  cards.push(n98Card([3, 6, 12], "", n98Head("Settimana", avg ? "media " + fdNum(avg) + " kcal" : "")
     + `<div class="n98-week">${vals.map((v, i) => { const d = fdShift(from, i); return `<button type="button" class="${d === fd.day ? "on" : ""}" data-fd-goto="${d}" ${d > today ? "disabled" : ""} style="--h:${Math.max(3, v / max * 100)}%" aria-label="${nbE(new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric" }))}: ${fdNum(v)} kcal"><i></i><span>${"LMMGVSD"[i]}</span></button>`; }).join("")}${g?.kcal ? `<b class="n98-goal" style="bottom:calc(${g.kcal / max * 100}% * .78 + 18px)"></b>` : ""}</div>`, "Settimana"));
   return `<div class="n98-bento">${n98Pack(cards)}</div>`;
 }
