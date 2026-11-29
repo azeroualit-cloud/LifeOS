@@ -50,7 +50,10 @@ struct DashboardScreen: View {
 
     /// «Sabato 28 novembre»: only the first letter upper case.
     static func topDate(_ day: String) -> String {
-        let text = CivilDate.date(day).formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "it_IT")))
+        // In the calendar's time zone: formatting in the device zone showed the day before (28 instead of 29).
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "it_IT"))
+        style.timeZone = CivilDate.calendar.timeZone
+        let text = CivilDate.date(day).formatted(style)
         return text.prefix(1).uppercased() + text.dropFirst()
     }
     /// TITLES-MIXED-97 / SHIFT-IN-CAPSULE-97: «Sab 28 nov ☾ 06:05» in the top bar; during a shift the same capsule shows
@@ -217,7 +220,9 @@ struct DashboardScreen: View {
     @ViewBuilder private func nextTime(_ now: Date) -> some View {
         if let next = NativeNextTime.next(now: now) {
             Button { showingTimes = true } label: {
-                Label(next.time, systemImage: "moon").font(.subheadline.weight(.medium)).monospacedDigit()
+                // HStack, not Label: in a toolbar a Label shows only its icon.
+                HStack(spacing: NativeDesign.Space.xs) { Image(systemName: "moon"); Text(next.time) }
+                    .font(.subheadline.weight(.medium)).monospacedDigit()
                     .foregroundStyle(NativeDesign.secondary)
                     .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                     .contentShape(Rectangle())
