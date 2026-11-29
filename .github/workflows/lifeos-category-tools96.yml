@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 10: paste the AI answer to import foods (FOOD-PASTE-98)
+# Attempt 11: Admin in groups, goals and stacks only in the app (ADMIN-GROUPS-98)
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: 98c06afe81e87f02251ffc611f72690f93eddcc0
+  SITE_COMMIT: 6523ba1bc65118839d1be8c8e2262bd2bee572d7
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'

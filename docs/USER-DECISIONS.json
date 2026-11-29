@@ -1393,7 +1393,16 @@
       "recorded_on": "2026-11-23",
       "provenance": "Richiesta diretta utente in chat",
       "original_quote": "poi voglio poter gestire tutto in life os, cibo, micronutrienti, (istruzioni di importazione ad esempio dei cibi sempre presenti anche per utilizzare altri ai dal sito), gestione fibre e obiettivi, rendendo più forte il pannello admin e creando il pannello avvisi sul sito e potendo gestire le notifiche o crearle come voglio io in base a criteri vari. Non voglio necessariamente appensantire l'app se non per le cose essenziali, voglio che sia principalmente il sito a fare alcune di queste cose",
-      "rule": "Il sito diventa il posto dove si gestiscono alimenti, micronutrienti, fibre e obiettivi, con istruzioni di importazione sempre visibili (anche per usare altre AI); pannello Admin più completo; nuovo pannello Avvisi sul sito per creare e gestire notifiche con criteri a scelta. L'app resta leggera: legge dal server obiettivi e regole e mostra le notifiche. Anche le notifiche della preghiera: per quali preghiere, con quanto anticipo, accese o spente (aggiunta utente: «anche poter gestire le notifiche della preghiera e per quali ecc»). Da fare dentro la build 95 (risposta utente: «Dentro la 95»)."
+      "rule": "Il sito diventa il posto dove si gestiscono alimenti, micronutrienti, fibre e obiettivi, con istruzioni di importazione sempre visibili (anche per usare altre AI); pannello Admin più completo; nuovo pannello Avvisi sul sito per creare e gestire notifiche con criteri a scelta. L'app resta leggera: legge dal server obiettivi e regole e mostra le notifiche. Anche le notifiche della preghiera: per quali preghiere, con quanto anticipo, accese o spente (aggiunta utente: «anche poter gestire le notifiche della preghiera e per quali ecc»). Da fare dentro la build 95 (risposta utente: «Dentro la 95»).",
+      "partial_supersessions": [
+        {
+          "on": "2026-11-29",
+          "by": "NUTRITION-GOALS-PHONE-98",
+          "scope": "solo gli obiettivi di nutrizione",
+          "note": "Gli obiettivi di nutrizione si gestiscono solo dall'iPhone; il resto della regola resta ACTIVE.",
+          "confirmation": "META-01 (AskUserQuestion) 29/11/2026: «Sì, sostituisci»"
+        }
+      ]
     },
     {
       "id": "SPACING-SYSTEM-2026-11-23",
@@ -1448,7 +1457,16 @@
       "recorded_on": "2026-11-23",
       "provenance": "Richiesta utente in chat + risposta alla domanda (multi-scelta)",
       "original_quote": "volevo anche applicare la possibilità di creare una stack in base agli integratori che ho",
-      "rule": "Si possono creare stack di integratori (nome + integratori con dose) e registrarle con un tocco; le stack si gestiscono anche dal sito."
+      "rule": "Si possono creare stack di integratori (nome + integratori con dose) e registrarle con un tocco; le stack si gestiscono anche dal sito.",
+      "partial_supersessions": [
+        {
+          "on": "2026-11-29",
+          "by": "STACKS-APP-ONLY-98",
+          "scope": "gestione dal sito",
+          "note": "Le stack si gestiscono solo nell'app; sul sito non ci sono più.",
+          "confirmation": "META-01 (AskUserQuestion) 29/11/2026: «Sì, sostituisci»"
+        }
+      ]
     },
     {
       "id": "FOOD-QUICK-ADD-2026-11-23",
@@ -2152,7 +2170,16 @@
       "recorded_on": "2026-11-28",
       "provenance": "Messaggio utente in chat Claude, 28/11/2026",
       "original_quote": "accetto e approvo tutto quello che hai detto nel my advice",
-      "rule": "1) Un mockup condiviso di tutte le schermate della build, approvato prima di scrivere il codice. 2) Una pagina «Controllo dati» sul sito che segnala valori sospetti (integratori troppo bassi, cedolini mancanti, categorie senza gruppo). 3) Build meno frequenti e più grandi: un elenco, un mockup, una IPA. 4) Il sito come pannello impostazioni (categorie, layout Dashboard, colori, obiettivi) per cambiare senza IPA."
+      "rule": "1) Un mockup condiviso di tutte le schermate della build, approvato prima di scrivere il codice. 2) Una pagina «Controllo dati» sul sito che segnala valori sospetti (integratori troppo bassi, cedolini mancanti, categorie senza gruppo). 3) Build meno frequenti e più grandi: un elenco, un mockup, una IPA. 4) Il sito come pannello impostazioni (categorie, layout Dashboard, colori, obiettivi) per cambiare senza IPA.",
+      "partial_supersessions": [
+        {
+          "on": "2026-11-29",
+          "by": "NUTRITION-GOALS-PHONE-98",
+          "scope": "solo gli obiettivi di nutrizione",
+          "note": "Gli obiettivi di nutrizione si gestiscono solo dall'iPhone; il resto della regola resta ACTIVE.",
+          "confirmation": "META-01 (AskUserQuestion) 29/11/2026: «Sì, sostituisci»"
+        }
+      ]
     },
     {
       "id": "FUNDS-PAY-FROM-SAVINGS-97",
@@ -2327,12 +2354,13 @@
     {
       "id": "FOOD-PROMPT-98",
       "status": "ACTIVE",
-      "scope": "Sito, Admin › Importare alimenti",
+      "scope": "Sito, Nutrizione › Alimenti personali › Importa",
       "recorded_on": "2026-11-29",
       "provenance": "Messaggio utente in chat Claude, 29/11/2026 (testo del prompt incollato)",
       "original_quote": "aggiorna nel sito questo prompt, o devo poterlo copiare e chiedere 1 alimento alla volta o più alimenti",
       "rule": "Il testo per un'altra AI si copia e si completa in fondo («Alimenti:») con uno o più alimenti; la risposta è sempre un array JSON; l'import del sito accetta anche un singolo oggetto.",
-      "conflict_check": "Nessun conflitto."
+      "conflict_check": "Nessun conflitto.",
+      "moved": "29/11/2026: il testo si copia dall'Importa di Nutrizione, non più da Admin (ADMIN-GROUPS-98)."
     },
     {
       "id": "FOOD-PASTE-98",
@@ -2343,6 +2371,36 @@
       "original_quote": "l'importa alimento sul sito deve poter accettare testo invece che file json proprio il incolla del risultato",
       "rule": "Importa alimenti sul sito accetta la risposta dell'AI incollata come testo (ignora ```json e frasi intorno); il file .json resta come alternativa.",
       "conflict_check": "Nessun conflitto."
+    },
+    {
+      "id": "NUTRITION-GOALS-PHONE-98",
+      "status": "ACTIVE",
+      "scope": "Obiettivi di nutrizione",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "il prompt deve essere poter copiato da Alimenti eprsonali su nutrizione invece che admin. Da admin togliamo obiettivi nutrizione, quello meglio lasciarlo solo al tel. anche la stack togliamola da admin. Riordina la scheda admin sfruttando meglio lo spazio per renderlo meno uno scroll infinito",
+      "rule": "Gli obiettivi di nutrizione si impostano solo sull'iPhone; Admin del sito non li mostra più.",
+      "confirmation": "META-01: «Sì, sostituisci» (solo obiettivi di nutrizione) su SITE-ADMIN-HUB-2026-11-23 e WORKFLOW-ADVICE-97 punto 4."
+    },
+    {
+      "id": "STACKS-APP-ONLY-98",
+      "status": "ACTIVE",
+      "scope": "Stack di integratori",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "il prompt deve essere poter copiato da Alimenti eprsonali su nutrizione invece che admin. Da admin togliamo obiettivi nutrizione, quello meglio lasciarlo solo al tel. anche la stack togliamola da admin. Riordina la scheda admin sfruttando meglio lo spazio per renderlo meno uno scroll infinito",
+      "rule": "Le stack di integratori si gestiscono solo nell'app; tolte da Admin del sito.",
+      "confirmation": "META-01: «Sì, sostituisci» su SUPPLEMENT-STACK-2026-11-23 (parte sito)."
+    },
+    {
+      "id": "ADMIN-GROUPS-98",
+      "status": "ACTIVE",
+      "scope": "Sito, Admin",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "il prompt deve essere poter copiato da Alimenti eprsonali su nutrizione invece che admin. Da admin togliamo obiettivi nutrizione, quello meglio lasciarlo solo al tel. anche la stack togliamola da admin. Riordina la scheda admin sfruttando meglio lo spazio per renderlo meno uno scroll infinito",
+      "rule": "Admin in quattro gruppi mostrati uno alla volta (Generale: barra dell'iPhone e Controllo dati; Finanza: categorie; Calendario: tipi di evento; Sistema: stato, spazio, backup, tabelle), schede piccole affiancate. Il testo per l'AI si copia da Nutrizione › Alimenti personali › Importa.",
+      "approval": "Riordino senza mockup su richiesta («Vai diretto»)."
     }
   ],
   "pending_confirmations": [
