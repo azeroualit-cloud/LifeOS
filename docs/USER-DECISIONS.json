@@ -2433,6 +2433,16 @@
       "original_quote": "Ma perché non fai diverse schede di grandezza dinamica, responsive? Perché io mi ricordo sempre quando facevo web development, c'era tipo Bootstrap come framework che mi faceva fare queste cose. Invece tu, non so, se metti colonne a caso, con spazi sprecati, senza motivo, non capisco.",
       "rule": "Nutrizione in cinque schede (Oggi, Aggiungi, Micronutrienti, Andamento, Alimenti), ciascuna una griglia a 12 colonne con riquadri di larghezza secondo il contenuto, responsiva. Progettare e verificare alla larghezza reale dell'utente (~1920 px).",
       "supersedes_partially": "SITE-NUTRITION-98 (solo il layout a tre colonne compresse)"
+    },
+    {
+      "id": "NUTRITION-NO-MEALS-98",
+      "status": "ACTIVE",
+      "scope": "Sito, Nutrizione (Oggi e Aggiungi)",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026, con screenshot dell'elenco Aggiungi sovrapposto",
+      "original_quote": "wtf is this shit fix it. E poi perché c'è scritto pranzo su alimenti? oglio solo gli alimenti Oggi senza divisione pasti",
+      "rule": "Oggi elenca gli alimenti del giorno in un'unica scheda ordinata per ora, senza gruppi per pasto; l'aggiunta chiede l'ora, non il pasto. Integratori in una scheda a parte.",
+      "note": "Non contraddice regole dell'utente: i gruppi per pasto erano una proposta dell'assistente nel mockup SITE-NUTRITION-98."
     }
   ],
   "pending_confirmations": [
