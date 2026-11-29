@@ -2411,7 +2411,8 @@
       "original_quote": "anche la pagina nutrizione non deve seguire una logica top down da telefono, ma una logica no space wasted e responsiva che prende tutta la pagina dinamicamente. L'aggiunta pasto poi è molto rudimentale e poco friendly. L'aggiunta degli integratori anche perché non posso scegliere capsule o pillole. Non c'è l'aggiunta della stack. I colori sono ancora quelli vecchi, la lista completa degli alimenti è abbastanza non user friendly, ti sfido a trovare un alimento se non conosci il nome preciso. non ci sono filtri modalità di ricerca ecc, è una lista di centinaia di alimenti. Un po' tutte le pagine del sito sono così, ti forzano a scrollare nonostante ci sia spazio e modi grafici di visualizzare le cose senza quella fatica in più dello scroll",
       "rule": "Nutrizione del sito: layout che usa tutta la larghezza (non una colonna da telefono), aggiunta pasto più semplice e guidata, integratori con unità (capsule, compresse…), registrazione di una stack, colori dell'app (verde Fitia e macro), elenco alimenti con ricerca tollerante, filtri e ordinamenti.",
       "conflict_check": "Registrare una stack dal sito non contraddice STACKS-APP-ONLY-98 (gestione solo nell'app): qui si registra, non si crea o modifica.",
-      "note": "Mockup prima del codice."
+      "note": "Implementata il 29/11; provata su copia locale con dati di prova (aggiunta alimento, integratori, stack, modifica quantità). Non provata dall'utente.",
+      "approval": "«Sì, procedi» sul mockup https://claude.ai/artifact/QVJvXXeCPKXupGxEcC5oP2 (29/11/2026)."
     },
     {
       "id": "SITE-NO-SCROLL-98",
