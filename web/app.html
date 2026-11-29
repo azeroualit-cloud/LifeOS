@@ -2639,7 +2639,8 @@ async function nbRunImport(kind, file) {
     say("Lettura del file...");
     const data = JSON.parse(await file.text());
     if (kind === "foods") {
-      const list = Array.isArray(data) ? data : data.foods || data.items;
+      // FOOD-PROMPT-98: a single food (one object) is accepted too.
+      const list = Array.isArray(data) ? data : data.foods || data.items || (data && data.name ? [data] : null);
       if (!Array.isArray(list) || !list.length) throw Error("Non trovo alimenti nel file.");
       let n = 0;
       for (let i = 0; i < list.length; i += 100) { n += (await workerRequest("importFoods", [list.slice(i, i + 100)])).imported; say(n + " di " + list.length + " alimenti importati..."); }
@@ -9960,7 +9961,7 @@ function hubGoalsHtml() {
     </form></section>`;
 }
 function hubImportHtml() {
-  const prompt = `Prepara un file JSON per l'app LifeOS: un array di alimenti. Ogni elemento ha questi campi, con i valori per 100 g (o 100 ml se "basis" è "ml"):\n{"name": "Yogurt greco 0%", "brand": "Fage", "family": "dairy", "basis": "g", "kcal": 54, "protein": 10.3, "carbs": 3, "fat": 0, "fibre": 0, "micro": {"calcium": 110, "vitaminB12": 0.4}, "aliases": ["greco", "fage total"]}\nFamiglie ammesse: ${typeof NB_FAMILIES_LIST !== "undefined" ? NB_FAMILIES_LIST : "bakery, grain, egg, dairy, cheese, fat, legume, fruit, nut, poultry, meat, fish, meal, pantry, drink, sweet, vegetable, supplement"}.\nMicronutrienti ammessi (chiave = unità): ${(typeof NB_MICRO !== "undefined" ? NB_MICRO : []).map(([k, , u]) => k + " (" + u + ")").join(", ")}.\nUsa solo dati dell'etichetta o di fonti affidabili; se un valore non è noto, ometti il campo. Rispondi solo con il JSON.`;
+  const prompt = `Prepara un file JSON per l'app LifeOS con gli alimenti che scrivo in fondo: possono essere uno o più, come nomi, marche, link o foto delle etichette.\nRispondi sempre con un array JSON, anche se l'alimento è uno solo: un elemento per alimento, con i valori per 100 g (o 100 ml se "basis" è "ml"):\n[{"name": "Yogurt greco 0%", "brand": "Fage", "family": "dairy", "basis": "g", "kcal": 54, "protein": 10.3, "carbs": 3, "fat": 0, "fibre": 0, "micro": {"calcium": 110, "vitaminB12": 0.4}, "aliases": ["greco", "fage total"]}]\nFamiglie ammesse: ${typeof NB_FAMILIES_LIST !== "undefined" ? NB_FAMILIES_LIST : "bakery, grain, egg, dairy, cheese, fat, legume, fruit, nut, poultry, meat, fish, meal, pantry, drink, sweet, vegetable, supplement"}.\nMicronutrienti ammessi (chiave = unità): ${(typeof NB_MICRO !== "undefined" ? NB_MICRO : []).map(([k, , u]) => k + " (" + u + ")").join(", ")}.\nUsa solo dati dell'etichetta o di fonti affidabili; se un valore non è noto, ometti il campo. Se un alimento è ambiguo (marca, variante, crudo o cotto) chiedimelo prima; altrimenti rispondi solo con il JSON, senza testo prima o dopo.\n\nAlimenti:\n- `;
   return `<section class="card pad adm-wide" id="hub-import"><div class="card-title"><h2>Importare alimenti</h2><button data-view="nutrition">Vai a Nutrizione</button></div>
     <ol class="hub-steps"><li>Prepara un file <b>.json</b> con un elenco di alimenti nel formato sotto (anche con un'altra AI: copia il testo pronto).</li><li>Apri <b>Nutrizione › Alimenti personali › Importa</b> e scegli il file.</li><li>Gli alimenti con lo stesso nome e marca vengono aggiornati, non duplicati. L'iPhone li riceve alla prossima sincronizzazione.</li></ol>
     <label class="wide">Testo per un'altra AI<textarea id="hub-ai-prompt" rows="9" readonly>${hubE(prompt)}</textarea></label>
