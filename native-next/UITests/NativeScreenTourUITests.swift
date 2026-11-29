@@ -139,6 +139,13 @@ final class NativeScreenTourUITests: XCTestCase {
             if app.buttons["Fine"].exists { app.buttons["Fine"].firstMatch.tap() } else { dismissSheet(app) }
         }
         scroll(app, prefix + " 08 Salute sotto")
+        // FOOD-DIARY-SWIPE-98: a diary row swiped open (Modifica, Elimina).
+        let diaryRow = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "health-diary-edit-")).firstMatch
+        if diaryRow.waitForExistence(timeout: 3) {
+            diaryRow.swipeLeft(velocity: .slow)
+            shot(prefix + " 08b Diario swipe", app)
+            diaryRow.tap()
+        }
         scroll(app, prefix + " 09 Salute andamento")
 
         app.openMainTab("Bloom")

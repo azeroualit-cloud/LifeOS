@@ -467,6 +467,11 @@ struct NativeHealthDetail: View {
                 }
                 ForEach(rows) { row in
                     let editable = row.localID.flatMap { id in row.deletionPending ? nil : nutrition.entries.first(where: { $0.id == id }) }
+                    // FOOD-DIARY-SWIPE-98: swipe left for Modifica / Elimina, as in the other lists.
+                    LOSwipeRow(actions: editable.map { entry in [
+                        LOSwipeAction(id: "health-diary-swipe-edit-" + entry.id.uuidString, title: "Modifica", systemImage: "pencil", tint: NativeDesign.swipeEdit) { editingFood = entry },
+                        LOSwipeAction(id: "health-diary-swipe-delete-" + entry.id.uuidString, title: "Elimina", systemImage: "trash", tint: NativeDesign.swipeDelete) { deletingFood = entry.id }
+                    ] } ?? [], enabled: editable != nil && !nutrition.busy) {
                     LOListRow(isLast: row.id == rows.last?.id) {
                         // FOOD-LOG-EDIT-2026-11-25: tapping the name or the kcal opens Modifica. A tap gesture (not a
                         // Button) keeps the texts visible to VoiceOver and to the UI tests that look them up.
@@ -500,6 +505,7 @@ struct NativeHealthDetail: View {
                             .disabled(nutrition.busy)
                             .accessibilityIdentifier("health-diary-delete-" + localID.uuidString)
                         }
+                    }
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("health-diary-entry-" + row.id.uuidString)

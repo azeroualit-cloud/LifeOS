@@ -561,3 +561,7 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 - **IPA-DELIVERY-97-2026-11-28 — ACTIVE.** «Yes, build it» / «spero di avere l'ipa pronto e il sito aggiornato entro domani mattina»: IPA 97 e sito aggiornati entro la mattina, con il mockup approvato; ciò che non è pronto in sicurezza va nella 98, dichiarato.
 
 - **IPA-DELIVERY-97 (precisata 28/11).** «no ma quale ipa 98, voglio tutto nella 97»: tutte le voci del mockup nella 97, compresi i tipi di piano.
+
+- **FOOD-DIARY-SWIPE-98 — ACTIVE (29/11).** «swipe to delete or edit food deve esserci anche sul diario dei cibi in salute»: nel Diario di Salute swipe a sinistra con Modifica ed Elimina (Elimina chiede conferma). Nessun conflitto.
+- **TASKS-REVAMP-98 — ACTIVE (29/11, proposta da valutare).** «il pulsante riordina su attività è messo alla cazzo di cane, valutiamo un revamp anche per quell'intera pagina? magari un concetto nuovo rispetto a una normalissima todo list? (ce ne sono a decine che hanno vinto awards)». Mockup prima; se un concetto cambia Da fare/Abitudini (TITLES-MIXED-97) serve conferma META-01.
+- **SHIFT-BAR-DETAIL-98 — ACTIVE (29/11).** «graficamente la progress bar integrata li del turno è troppo sempliciotta, it lacks details looks like its just drawn stupidlly»: barra nella capsula più curata, sempre 4 parti, animazioni, senza testo. Mockup prima.

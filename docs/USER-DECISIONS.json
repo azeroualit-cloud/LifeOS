@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-11-25",
+  "updated_on": "2026-11-29",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -2262,6 +2262,35 @@
         "original_quote": "ok manda gli screen di tutto implmentato, soprattuto la barra del turno in progress"
       },
       "details": "Dashboard: data e prossimo orario nella capsula in cima; durante il turno la barra in 4 parti (stesse animazioni) dentro la stessa capsula, senza testo (SHIFT-IN-CAPSULE-97). Altre schermate come nella build 97: Attività con Da fare/Abitudini a tutta larghezza; Calendario e Finanza senza «indietro» quando sono schede; Salute con «Oggi». Regole minime: stessa altezza della prima riga, stessi pulsanti, titolo piccolo al centro o grande a sinistra mai colorato, niente righe vuote. TAB-ACCENT-97 resta."
+    },
+    {
+      "id": "FOOD-DIARY-SWIPE-98",
+      "status": "ACTIVE",
+      "scope": "Salute, Diario",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "swipe to delete or edit food deve esserci anche sul diario dei cibi in salute",
+      "rule": "Nel Diario di Salute ogni alimento registrato si apre con uno swipe verso sinistra: Modifica ed Elimina (eliminare chiede conferma).",
+      "conflict_check": "Si aggiunge a FOOD-LOG-EDIT-2026-11-25; nessun conflitto."
+    },
+    {
+      "id": "TASKS-REVAMP-98",
+      "status": "ACTIVE",
+      "scope": "Attività",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "il pulsante riordina su attività è messo alla cazzo di cane, valutiamo un revamp anche per quell'intera pagina? magari un concetto nuovo rispetto a una normalissima todo list? (ce ne sono a decine che hanno vinto awards)",
+      "rule": "Il pulsante Riordina è posizionato male. Valutare con mockup un nuovo concetto per l'intera pagina Attività, oltre la semplice lista di cose da fare.",
+      "note": "Proposta, non ancora approvata. Da fare/Abitudini a tutta larghezza resta valido (TITLES-MIXED-97) salvo conferma META-01 se un concetto lo cambia."
+    },
+    {
+      "id": "SHIFT-BAR-DETAIL-98",
+      "status": "ACTIVE",
+      "scope": "Dashboard, barra del turno nella capsula",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "graficamente la progress bar integrata li del turno è troppo sempliciotta, it lacks details looks like its just drawn stupidlly",
+      "rule": "La barra del turno dentro la capsula va resa più curata e dettagliata; restano 4 parti, animazioni e nessun testo (SHIFT-IN-CAPSULE-97). Prima un mockup."
     }
   ],
   "pending_confirmations": [

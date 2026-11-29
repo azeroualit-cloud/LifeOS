@@ -165,6 +165,7 @@ struct LOListCard<Content: View>: View {
         VStack(spacing: NativeDesign.Space.none) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous)) // swipe buttons stay inside the corners
     }
 }
 
