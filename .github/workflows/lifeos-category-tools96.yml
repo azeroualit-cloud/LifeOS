@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 15: Nutrizione last row fits
+# Attempt 16: Nutrizione automatic retry
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: c3692856f7116def6935fe90e371d275ff6866cd
+  SITE_COMMIT: f4a3339aead453a8179efa02f5642cac922ce593
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
