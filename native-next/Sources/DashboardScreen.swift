@@ -18,7 +18,6 @@ struct DashboardScreen: View {
             let now = context.date, today = CivilDate.day(now)
             ScrollView {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
-                    heading(today: today, now: now)
                     // DASHBOARD-93-2026-11-26: week, things to do, nutrition, finance; no appointments, no Statistiche.
                     rollingCalendar(today, now: now)
                     checklist(today: today)
@@ -32,10 +31,7 @@ struct DashboardScreen: View {
             .background(NativeDesign.canvas).scrollBounceBehavior(.basedOnSize).accessibilityIdentifier("dashboard-scroll")
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    LOTopCapsule {
-                        Text(Self.topDate(today))
-                            .accessibilityLabel(CivilDate.label(today)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("home-today")
-                    }
+                    topCapsule(today: today, now: now)
                 }
             }
             .refreshable { await health.refresh() }
@@ -54,8 +50,34 @@ struct DashboardScreen: View {
 
     /// «Sabato 28 novembre»: only the first letter upper case.
     static func topDate(_ day: String) -> String {
-        let text = CivilDate.date(day).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "it_IT")))
+        let text = CivilDate.date(day).formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "it_IT")))
         return text.prefix(1).uppercased() + text.dropFirst()
+    }
+    /// TITLES-MIXED-97 / SHIFT-IN-CAPSULE-97: «Sab 28 nov ☾ 06:05» in the top bar; during a shift the same capsule shows
+    /// the four-part shift progress under the text (same bar and animations as before), so no row is left empty.
+    @ViewBuilder private func topCapsule(today: String, now: Date) -> some View {
+        let focusNow = focusDate(now)
+        let model = NativeDashboardFocus(now: focusNow, todayShift: store.shift(today), previousShift: store.shift(CivilDate.adding(-1, to: today)))
+        let active = model.phase == "Adesso" || model.justEnded
+        LOTopCapsule(fill: active ? AnyView(NativeShiftProgressBar(model: model, now: focusNow, activation: router.activationDate)) : nil) {
+            HStack(spacing: NativeDesign.Space.small) {
+                Text(Self.topDate(today))
+                    .accessibilityLabel(CivilDate.label(today)).accessibilityAddTraits(.isHeader).accessibilityIdentifier("home-today")
+                    .overlay {
+                        // During a shift the date opens the calendar, as the shift bar did before.
+                        if active {
+                            Button { openCalendar(today) } label: {
+                                Color.clear.frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
+                            }
+                            .buttonStyle(NativePressStyle())
+                            .accessibilityIdentifier("home-focus")
+                            .accessibilityLabel(model.title + (model.justEnded ? ", turno appena terminato" : ", " + model.remainingText + " alla fine"))
+                            .accessibilityHint("Apre il calendario completo")
+                        }
+                    }
+                nextTime(now)
+            }
+        }
     }
     /// NAV-E-SLOT-2026-11-25: when Finanza is the fifth tab, Bloom opens from here.
     private var bloomCard: some View {
@@ -111,17 +133,6 @@ struct DashboardScreen: View {
     private func openCalendar(_ day: String, opensDay: Bool = false) {
         store.calendarMonth = String(day.prefix(7)); router.showCalendar(day: day, opensDay: opensDay)
         Task { await store.sync(scope: .life) }
-    }
-    private func heading(today: String, now: Date) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NativeDesign.Space.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small))
-        return layout {
-            // TITLES-A-97: the date is the capsule in the middle of the top bar; the next time stays here.
-            nextTime(now)
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            activeShift(now: now, today: today)
-        }
     }
     private func focusDate(_ now: Date) -> Date {
         #if DEBUG
@@ -206,7 +217,8 @@ struct DashboardScreen: View {
     @ViewBuilder private func nextTime(_ now: Date) -> some View {
         if let next = NativeNextTime.next(now: now) {
             Button { showingTimes = true } label: {
-                Text(next.time).font(.subheadline.weight(.medium)).monospacedDigit()
+                Label(next.time, systemImage: "moon").font(.subheadline.weight(.medium)).monospacedDigit()
+                    .foregroundStyle(NativeDesign.secondary)
                     .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                     .contentShape(Rectangle())
             }.buttonStyle(NativePressStyle())

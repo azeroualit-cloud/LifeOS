@@ -3,10 +3,10 @@ import XCTest
 /// Screenshot tour of every main screen (build 95 review loop): it never asserts layout,
 /// it only walks the app and attaches one named screenshot per screen.
 final class NativeScreenTourUITests: XCTestCase {
-    private func launch(_ theme: String) -> XCUIApplication {
+    private func launch(_ theme: String, _ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["--visual-test", "--busy-home", "--expense-routing", theme, "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launchArguments = ["--visual-test", "--busy-home", "--expense-routing", theme, "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"] + extra
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         return app
@@ -53,6 +53,10 @@ final class NativeScreenTourUITests: XCTestCase {
     }
 
     private func tour(_ theme: String, _ prefix: String) {
+        // SHIFT-IN-CAPSULE-97: the Dashboard during a shift (progress inside the date capsule).
+        let shiftApp = launch(theme, ["--active-shift"])
+        shot(prefix + " 00 Dashboard turno in corso", shiftApp)
+        shiftApp.terminate()
         let app = launch(theme)
         shot(prefix + " 01 Dashboard", app)
         scroll(app, prefix + " 02 Dashboard sotto")

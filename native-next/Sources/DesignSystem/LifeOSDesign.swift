@@ -43,11 +43,14 @@ struct LOTopBar<Leading: View, Center: View, Trailing: View>: View {
 }
 /// The middle capsule: same width and height everywhere, glass like the round buttons.
 struct LOTopCapsule<Content: View>: View {
+    /// Optional fill inside the capsule, under the text (the Dashboard shift progress, SHIFT-IN-CAPSULE-97).
+    var fill: AnyView? = nil
     @ViewBuilder let content: () -> Content
     var body: some View {
         content()
             .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
             .frame(width: NativeDesign.Layout.topCapsule, height: NativeDesign.Layout.toolbarVisual)
+            .background { if let fill { fill.clipShape(Capsule()) } }
             .modifier(NativeGlass())
             .frame(height: NativeDesign.Layout.touchTarget)
     }

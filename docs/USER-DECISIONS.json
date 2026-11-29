@@ -2235,13 +2235,33 @@
     },
     {
       "id": "TITLES-A-97",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "App: parte superiore delle schermate principali e barra delle schede",
       "recorded_on": "2026-11-29",
       "provenance": "Risposta utente in chat Claude al mockup https://claude.ai/artifact/Y7iJTJ5xnAgHkc3Q7TQYxh",
       "original_quote": "scelgo A, ovviamente non mi cambiare cose che non ho chiesto, io parlavo solo della parte superiore, non delle altre schede nelle scheramta. E anche la navigation bar, dai l'accent alle icone nella navbar selezionata",
       "rule": "Una sola riga in cima: pulsante tondo, capsula di larghezza fissa al centro (data, mese/giorno con ‹ ›, o selettore), pulsante tondo; titoli bianchi. Solo la parte superiore cambia. L'icona selezionata nella barra delle schede ha il colore della sezione (TAB-ACCENT-97).",
-      "conflict_check": "Sostituisce il titolo colorato di SECTION-COLORS-97; il conflitto era indicato nel mockup prima della scelta."
+      "conflict_check": "Sostituisce il titolo colorato di SECTION-COLORS-97; il conflitto era indicato nel mockup prima della scelta.",
+      "superseded_by": "TITLES-MIXED-97",
+      "superseded_on": "2026-11-29"
+    },
+    {
+      "id": "TITLES-MIXED-97",
+      "status": "ACTIVE",
+      "scope": "App: parte superiore delle schermate",
+      "recorded_on": "2026-11-29",
+      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
+      "original_quote": "La dashboard fa completamente cagare, c'è un casino di spazio vuoto, è veramente uno schifo. Quindi bisogna assolutamente trovare una soluzione per quello. Anzi, facciamo una cosa, per le schermate diciamo che ogni schermata può essere diversa come prima, però cerchiamo di standardizzarla comunque generalmente, ecco, almeno un minimo. Però non per forza devono essere tutti uguali",
+      "rule": "Ogni schermata può avere la sua parte superiore come prima, con una standardizzazione minima; Dashboard senza spazio vuoto.",
+      "supersedes": [
+        "TITLES-A-97"
+      ],
+      "confirmation": {
+        "recorded_on": "2026-11-29",
+        "provenance": "Messaggio utente in chat Claude dopo i commenti sul mockup https://claude.ai/artifact/GN8zzTbXJgxYiUbLz3Xj6f",
+        "original_quote": "ok manda gli screen di tutto implmentato, soprattuto la barra del turno in progress"
+      },
+      "details": "Dashboard: data e prossimo orario nella capsula in cima; durante il turno la barra in 4 parti (stesse animazioni) dentro la stessa capsula, senza testo (SHIFT-IN-CAPSULE-97). Altre schermate come nella build 97: Attività con Da fare/Abitudini a tutta larghezza; Calendario e Finanza senza «indietro» quando sono schede; Salute con «Oggi». Regole minime: stessa altezza della prima riga, stessi pulsanti, titolo piccolo al centro o grande a sinistra mai colorato, niente righe vuote. TAB-ACCENT-97 resta."
     }
   ],
   "pending_confirmations": [
@@ -2282,18 +2302,6 @@
       "conflicts_with": "LIFE-STATS-2026-11-25 (Statistiche anche nell'app, Dashboard)",
       "note": "Parafrasi: spostare le statistiche sul sito e togliere la schermata dall'app. Domanda META-01 posta il 25/11/2026.",
       "resolution": "Risposta utente 25/11/2026: «anche un minimo di essenzialità di analisi va tenuto [...] l'app come sta per essere prodotta non è male» e «Non c'è bisogno di avere un'opzione analisi nell'app, non la voglio» (riferito alla pagina del sito dentro l'app). Interpretazione: LIFE-STATS resta attiva nell'app; nessuna vista web di Analisi nell'app."
-    },
-    {
-      "id": "TITLES-MIXED-97",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "App: parte superiore delle schermate",
-      "recorded_on": "2026-11-29",
-      "provenance": "Messaggio utente in chat Claude, 29/11/2026",
-      "original_quote": "La dashboard fa completamente cagare, c'è un casino di spazio vuoto, è veramente uno schifo. Quindi bisogna assolutamente trovare una soluzione per quello. Anzi, facciamo una cosa, per le schermate diciamo che ogni schermata può essere diversa come prima, però cerchiamo di standardizzarla comunque generalmente, ecco, almeno un minimo. Però non per forza devono essere tutti uguali",
-      "rule": "Ogni schermata può avere la sua parte superiore come prima, con una standardizzazione minima; Dashboard senza spazio vuoto.",
-      "conflicts_with": [
-        "TITLES-A-97"
-      ]
     }
   ],
   "history": [

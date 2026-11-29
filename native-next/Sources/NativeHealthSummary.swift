@@ -64,7 +64,6 @@ struct NativeHealthDetail: View {
     @State private var diaryNotice: String?
     @Environment(\.dynamicTypeSize) private var typeSize
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
-    @EnvironmentObject private var router: NativeRouter
 
     @State private var period: NativeHealthTrendPeriod = .three
     @State private var editingGoals = false
@@ -90,7 +89,7 @@ struct NativeHealthDetail: View {
                 if let message = health.nutrientMessage { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                 if health.loading { ProgressView().accessibilityLabel("Lettura Salute") }
                 if let message = health.message { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.large) // top bar at the same height as the others
+            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.large) // TITLES-MIXED-97: first row at the same height as the other screens
         }
             .accessibilityIdentifier("health-detail-scroll")
             .task { await NativeNutritionUIFixture.prepareReview() }
@@ -351,20 +350,28 @@ struct NativeHealthDetail: View {
         let isToday = selectedDate == today
         let title = isToday ? "Oggi" : selectedDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)).capitalized(with: Locale(identifier: "it_IT"))
         return VStack(spacing: NativeDesign.Space.xs) {
-            // TITLES-A-97: settings, ‹ Oggi › (weeks; the day returns to today), Cronologia.
-            LOTopBar {
-                NativeToolbarButton(symbol: "gearshape", label: "Impostazioni") { router.sheet = .settings }
-            } center: {
-                LOTopStepper(title: title, titleIdentifier: isToday ? "health-selected-day" : "health-week-today",
-                             titleLabel: isToday ? "Oggi" : title + ", torna a oggi",
-                             previousLabel: "Settimana precedente", nextLabel: "Settimana successiva",
-                             previousIdentifier: "health-week-previous", nextIdentifier: "health-week-next",
-                             nextDisabled: days.contains(today),
-                             previous: { moveWeek(-1) }, next: { moveWeek(1) },
-                             onTitle: isToday ? nil : { selectedDate = today })
-            } trailing: {
-                NativeToolbarButton(symbol: "list.bullet", label: "Cronologia") { showingHistory = true }
-                    .accessibilityIdentifier("health-top-history")
+            HStack(spacing: NativeDesign.Space.xs) {
+                Button { selectedDate = today } label: {
+                    HStack(spacing: NativeDesign.Space.xs) {
+                        Text(title).font(.title.bold()).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
+                        if !isToday {
+                            Image(systemName: "arrow.uturn.backward").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.secondary)
+                        }
+                    }
+                    .frame(minHeight: NativeDesign.Layout.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(NativePressStyle())
+                .disabled(isToday)
+                .accessibilityLabel(isToday ? "Oggi" : title + ", torna a oggi")
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(isToday ? "health-selected-day" : "health-week-today")
+                Spacer(minLength: NativeDesign.Space.none)
+                NativeIconButton(symbol: "chevron.left", label: "Settimana precedente") { moveWeek(-1) }
+                    .accessibilityIdentifier("health-week-previous")
+                NativeIconButton(symbol: "chevron.right", label: "Settimana successiva") { moveWeek(1) }
+                    .accessibilityIdentifier("health-week-next")
+                    .disabled(days.contains(today))
             }
             HStack(spacing: NativeDesign.Space.xxs) {
                 ForEach(days, id: \.self) { day in

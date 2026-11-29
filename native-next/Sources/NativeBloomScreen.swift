@@ -168,7 +168,7 @@ struct NativeBloomScreen: View {
     /// Libreria / Mappa in the navigation bar, like a native segmented control.
     private var sectionSwitch: some View {
         LOSegmented(options: [("Libreria", "library"), ("Mappa", "map")], selection: $section, identifierPrefix: "bloom-section-")
-            .frame(width: NativeDesign.Layout.topCapsule) // TITLES-A-97: same capsule width on every screen
+            .frame(width: NativeDesign.Layout.bloomSectionSwitch)
     }
     private var mapControls: some View {
         VStack(spacing: NativeDesign.Space.none) {

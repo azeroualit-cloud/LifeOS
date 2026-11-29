@@ -51,7 +51,7 @@ final class NativeNavigationUITests: XCTestCase {
         app.openMainTab("Calendario")
         XCTAssertTrue(app.scrollViews["shift-brush-scroll"].waitForExistence(timeout: 10), "Switching tabs preserves the calendar editing state")
         paint.tap()
-        app.buttons["other-back"].tap()
+        app.openMainTab("Dashboard") // TITLES-MIXED-97: the Calendario tab has no «indietro»
         XCTAssertTrue(app.isMainTabSelected("Dashboard"))
 
         // Finance has no bar entry: it opens from its Dashboard card.
