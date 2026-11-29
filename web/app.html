@@ -10768,11 +10768,10 @@ document.addEventListener("click", (e) => {
 @media (max-width:760px){.adm-grid[data-group] > section{grid-column:1/-1}}
 </style>
 <script id="lifeos-nutrition98">
-/* SITE-NUTRITION-98: Nutrizione a tutta pagina. Vista Giorno in tre colonne (riepilogo, diario per pasti, pannello
-   Aggiungi sempre aperto con alimenti, integratori nelle loro unità e stack) e vista Alimenti come esploratore con
-   ricerca tollerante, filtri e ordinamenti. Riusa diario (fd), alimenti (nb) e salvataggio del sito: l'app legge le
-   voci come prima. */
-const n98 = { view: "giorno", tab: "food", q: "", filter: "freq", fam: "", sel: null, qty: "", unit: "", meal: "", time: "", busy: false, msg: "",
+/* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
+   Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
+   riorganizzano con la larghezza disponibile. Riusa diario (fd), alimenti (nb) e salvataggio del sito: l'app legge le voci come prima. */
+const n98 = { view: "oggi", undo: null, days: null, focusSearch: false, tab: "food", q: "", filter: "freq", fam: "", sel: null, qty: "", unit: "", meal: "", time: "", busy: false, msg: "",
   usage: null, usageLoading: false, stacks: null, stacksLoading: false, skip: {}, xq: "", xsrc: "all", xfam: "", xprot: 0, xkcal: 0, xfibre: false, xmicro: false, xsort: "used", xsel: null, editQty: null, microAll: false };
 const N98_MEALS = [["colazione", "Colazione", 0, 11, "08:00"], ["pranzo", "Pranzo", 11, 15.5, "13:00"], ["spuntino", "Spuntino", 15.5, 18.75, "16:30"], ["cena", "Cena", 18.75, 24, "20:00"]];
 const N98_UNITS = { capsule: ["capsula", "capsule"], tablet: ["compressa", "compresse"], gram: ["g", "g"], millilitre: ["ml", "ml"], legacyServing: ["dose", "dosi"] };
@@ -10826,19 +10825,27 @@ function n98Mark(text, q) {
 }
 /** How often and how recently each food was logged (last 90 days of the shared diary). */
 async function n98LoadUsage() {
-  if (n98.usageLoading || n98.usage) return;
-  n98.usageLoading = true;
+  if (n98.usageLoading || (n98.usage && !n98.usageStale)) return;
+  n98.usageLoading = true; n98.usageStale = false;
   try {
     const to = fdRomeDay(), from = fdShift(to, -90);
     const rows = (await workerRequest("listFoodDiaryDays", [from, to])).entries || [];
-    const use = {};
+    const use = {}, days = {};
     for (const e of rows) {
       const key = e.app?.foodID || "name:" + n98Norm(e.name);
       const u = use[key] || (use[key] = { n: 0, last: "" });
-      u.n++; if (e.at > u.last) u.last = e.at;
+      u.n++;
+      if (e.at > u.last) {
+        u.last = e.at;
+        const s = e.app?.supplementQuantity;
+        u.qty = s ? Number(s) : Number(e.grams ?? e.ml) || 0;
+        u.unit = s ? (e.app.supplementUnit || "legacyServing") : e.ml != null ? "ml" : "g";
+      }
+      const d = fdRomeDay(new Date(e.at)), t = days[d] || (days[d] = { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 });
+      for (const k of ["kcal", "protein", "carbs", "fat", "fibre"]) t[k] += Number(e[k]) || 0;
     }
-    n98.usage = use;
-  } catch (e) { n98.usage = {}; }
+    n98.usage = use; n98.days = days;
+  } catch (e) { n98.usage = {}; n98.days = {}; }
   n98.usageLoading = false;
   if (state.view === "nutrition") renderNutrition();
 }
@@ -10888,20 +10895,21 @@ async function n98SaveEntry(f, qty, unit, time) {
   app = { ...app, id, revision: 0, date: Date.parse(at) / 1000 - 978307200, confirmed: false, protein: nums.protein || 0, carbohydrate: nums.carbs || 0, fat: nums.fat || 0,
     ...(nums.fibre != null ? { fibre: nums.fibre } : {}), ...(nums.kcal != null ? { labelCalories: nums.kcal } : {}) };
   const entry = { id, at, name: f.name, grams, ml, ...nums, revision: 0, modified: Date.now(), app };
-  return workerRequest("saveFoodDiaryEntry", [entry]);
+  const res = await workerRequest("saveFoodDiaryEntry", [entry]);
+  return { ...(res || {}), id };
 }
 async function n98Add() {
   const f = (nb.foods || []).find((x) => x.id === n98.sel), qty = Number(String(n98.qty).replace(",", "."));
   if (!f || !(qty > 0)) { n98.msg = "Scegli un alimento e una quantità."; return renderNutrition(); }
   n98.busy = true; n98.msg = ""; renderNutrition();
   try {
-    await n98SaveEntry(f, qty, n98.unit, n98DefaultTime());
-    n98.msg = f.name + " aggiunto."; n98.sel = null; n98.q = ""; n98.usage = null;
+    const r = await n98SaveEntry(f, qty, n98.unit, n98DefaultTime());
+    n98.msg = f.name + " aggiunto."; n98.undo = r.id; n98.sel = null; n98.q = ""; n98.usageStale = true;
     fd.entries = null; fd.week = null; fdLoad(); n98LoadUsage();
   } catch (e) { n98.msg = String(e.message || e); }
   n98.busy = false; renderNutrition();
 }
-async function n98LogStack(id) {
+async function n98LogStack(id, time) {
   const s = (n98.stacks || []).find((x) => x.id === id); if (!s) return;
   const items = s.items.filter((it) => !n98.skip[s.id + ":" + it.foodID]);
   n98.busy = true; n98.msg = ""; renderNutrition();
@@ -10909,10 +10917,10 @@ async function n98LogStack(id) {
   for (const it of items) {
     const f = (nb.foods || []).find((x) => x.id === it.foodID);
     if (!f) { missing.push(it.name); continue; }
-    try { await n98SaveEntry(f, Number(it.quantity) || 1, n98SupUnit(f), n98DefaultTime()); ok++; } catch (e) { missing.push(it.name); }
+    try { await n98SaveEntry(f, Number(it.quantity) || 1, n98SupUnit(f), time || n98DefaultTime()); ok++; } catch (e) { missing.push(it.name); }
   }
   n98.msg = `${s.name}: registrati ${ok} integratori` + (missing.length ? ` · non trovati: ${missing.join(", ")}` : "") + ".";
-  n98.busy = false; n98.skip = {}; fd.entries = null; fd.week = null; fdLoad();
+  n98.busy = false; n98.undo = null; n98.skip = {}; fd.entries = null; fd.week = null; n98.usageStale = true; fdLoad(); n98LoadUsage();
 }
 /** Inline quantity change of a diary row: values and micronutrients scale with the quantity. */
 async function n98Rescale(e, qty) {
@@ -10933,70 +10941,19 @@ const n98Qty = (e) => {
   return e.ml != null ? fdNum(e.ml) + " ml" : e.grams != null ? fdNum(e.grams) + " g" : "";
 };
 const n98Bar = (v, goal, color) => `<i class="n98-bar"><i style="width:${goal > 0 ? Math.min(100, v / goal * 100) : 0}%;background:${color}"></i></i>`;
+/* ---- SITE-NUTRITION-GRID-98: five tabs, each a 12-column grid of cards sized by content (like Bootstrap). ---- */
+const N98_VIEWS = [["oggi", "Oggi"], ["aggiungi", "Aggiungi"], ["micro", "Micronutrienti"], ["andamento", "Andamento"], ["alimenti", "Alimenti"]];
+/** A card spanning w[0] of 12 columns on wide screens, w[1] on medium and w[2] on narrow ones (one per row on phones). */
+const n98Card = (w, cls, body, label) => `<section class="n98-c ${cls || ""}" style="--w:${w[0]};--wm:${w[1]};--wn:${w[2]}"${label ? ` aria-label="${nbE(label)}"` : ""}>${body}</section>`;
+const n98Head = (title, sub, right) => `<div class="n98-ch"><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}${right ? `<span class="r">${right}</span>` : ""}</div>`;
+const n98DayLabel = (d) => d === fdRomeDay() ? "Oggi" : d === fdShift(fdRomeDay(), -1) ? "Ieri" : new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long" });
+const n98Sum = (rows, k) => rows.reduce((n, e) => n + (Number(e[k]) || 0), 0);
+const n98EntryIsSup = (e) => !!e.app?.supplementQuantity || n98IsSup((nb.foods || []).find((f) => f.id === e.app?.foodID));
+const n98UseLabel = (f, u) => {
+  if (!u.qty) { const d = n98DefaultQty(f); return fdNum(d.qty, 2) + " " + (N98_UNITS[d.unit] ? N98_UNITS[d.unit][d.qty === 1 ? 0 : 1] : d.unit); }
+  return fdNum(u.qty, 2) + " " + (N98_UNITS[u.unit] ? N98_UNITS[u.unit][u.qty === 1 ? 0 : 1] : u.unit);
+};
 
-function n98Header() {
-  const today = fdRomeDay(), from = fdMonday(fd.day || today);
-  if ((!fd.week || fd.week.from !== from) && fd.weekLoading !== from) fdLoadWeek(from);
-  const g = fdGoals(), totals = fd.week?.from === from ? fd.week.totals : {};
-  const days = ["L", "M", "M", "G", "V", "S", "D"].map((l, i) => {
-    const d = fdShift(from, i), v = totals[d] || 0, w = g?.kcal ? Math.min(1, v / g.kcal) : v > 0 ? 1 : 0;
-    return `<button type="button" class="n98-day${d === fd.day ? " on" : ""}" data-fd-goto="${d}" ${d > today ? "disabled" : ""} aria-pressed="${d === fd.day}" aria-label="${nbE(new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }))}">${l}<b>${Number(d.slice(8))}</b><i style="opacity:${w ? 0.35 + w * 0.65 : 0}"></i></button>`;
-  }).join("");
-  const foods = nb.foods || [];
-  const right = n98.view === "giorno"
-    ? `<button type="button" class="n98-round" data-fd-day="-7" aria-label="Settimana precedente">‹</button><div class="n98-days">${days}</div><button type="button" class="n98-round" data-fd-day="7" aria-label="Settimana successiva" ${fdShift(from, 7) > today ? "disabled" : ""}>›</button>${fd.day !== today ? `<button type="button" class="n98-pill" data-fd-goto="${today}">Oggi</button>` : ""}`
-    : `<span class="n98-count">${foods.length} alimenti · ${foods.filter(n98IsSup).length} integratori</span><button type="button" data-nb-act="import-foods">Importa</button><button type="button" class="save" data-nb-act="new-food">+ Nuovo alimento</button>`;
-  return `<div class="n98-top"><div class="n98-seg" role="tablist"><button type="button" role="tab" data-n98-view="giorno" aria-selected="${n98.view === "giorno"}" class="${n98.view === "giorno" ? "on" : ""}">Giorno</button><button type="button" role="tab" data-n98-view="alimenti" aria-selected="${n98.view === "alimenti"}" class="${n98.view === "alimenti" ? "on" : ""}">Alimenti</button></div><div class="n98-right">${right}</div></div>`;
-}
-function n98Summary(list) {
-  const g = fdGoals(), sum = (k) => list.reduce((n, e) => n + (Number(e[k]) || 0), 0), kcal = sum("kcal");
-  fdLoadTargets();
-  const pct = g?.kcal ? Math.min(100, kcal / g.kcal * 100) : 0, over = g?.kcal && kcal > g.kcal * FD_LIMIT.kcal;
-  const ring = `<div class="n98-ring" style="--p:${pct};--c:${over ? "var(--over-94)" : "var(--sec-nutrition)"}"><div><b>${fdNum(kcal)}</b><small>${g?.kcal ? "di " + fdNum(g.kcal) + " kcal" : "kcal"}</small></div></div>`;
-  const left = g?.kcal ? Math.round(g.kcal - kcal) : null;
-  const last = list.length ? fdRomeTime(list[list.length - 1].at) : "";
-  const macro = (label, key, goal, color) => `<div class="n98-mac"><span>${label}</span>${n98Bar(sum(key), goal || sum(key) || 1, color)}<em>${fdNum(sum(key))}${goal ? " / " + fdNum(goal) : ""} g</em></div>`;
-  const keys = [["vitaminC", "Vit. C"], ["vitaminD", "Vit. D"], ["iron", "Ferro"], ["calcium", "Calcio"], ["zinc", "Zinco"], ["magnesium", "Magnesio"], ["potassium", "Potassio"], ["epaDha", "Omega-3"]];
-  const goals = (typeof hub !== "undefined" && hub.goals?.doc?.micro) || {};
-  const micro = keys.map(([k, l]) => {
-    const total = list.reduce((n, e) => n + (k === "epaDha" ? (fdMicroValue(e, "epa")?.amount || 0) + (fdMicroValue(e, "dha")?.amount || 0) : fdMicroValue(e, k)?.amount || 0), 0);
-    const ref = Number(goals[k]) || FD_MICRO_REF[k] || 1, p = Math.round(total / ref * 100);
-    return `<button type="button" class="n98-mr" data-fd-micro="${k === "epaDha" ? "epaDha" : k}" ${total > 0 ? "" : "disabled"} title="${l}: ${p}%"><span style="--p:${Math.min(100, p)};--c:${p >= 50 ? "var(--sec-nutrition)" : "var(--warn-94,#ff9f0a)"}"></span>${l}</button>`;
-  }).join("");
-  const from = fdMonday(fd.day || fdRomeDay()), totals = fd.week?.from === from ? fd.week.totals : {};
-  const vals = Array.from({ length: 7 }, (_, i) => totals[fdShift(from, i)] || 0), max = Math.max(g?.kcal || 0, ...vals, 1);
-  const done = vals.filter((v) => v > 0), avg = done.length ? Math.round(done.reduce((a, b) => a + b, 0) / done.length) : 0;
-  const week = `<div class="n98-week">${vals.map((v, i) => `<i class="${fdShift(from, i) === fd.day ? "on" : ""}" style="height:${Math.max(3, v / max * 100)}%" title="${fdNum(v)} kcal"></i>`).join("")}</div><div class="n98-weekl">${"LMMGVSD".split("").map((l) => `<span>${l}</span>`).join("")}</div>`;
-  return `<section class="n98-col n98-sum" aria-label="Riepilogo del giorno">
-    <div class="n98-ct"><b>${fd.day === fdRomeDay() ? "Oggi" : nbE(new Date(fd.day + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "short" }))}</b><small>${nbE(new Date(fd.day + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short" }))}</small></div>
-    <div class="n98-gauge">${ring}<div class="n98-gs">${left != null ? `<span>${left >= 0 ? "Restano" : "Oltre di"} <b>${fdNum(Math.abs(left))} kcal</b></span>` : `<span>Obiettivo dall'iPhone</span>`}${g?.fromPhone ? "<span>dall'iPhone</span>" : ""}${last ? `<span>Ultimo ${last}</span>` : ""}</div></div>
-    <div class="n98-macs">${macro("Proteine", "protein", g?.protein, "var(--mac-protein)")}${macro("Carboidrati", "carbs", g?.carbs, "var(--mac-carbs)")}${macro("Grassi", "fat", g?.fat, "var(--mac-fat)")}${macro("Fibre", "fibre", fd.fibreGoal || 30, "var(--sec-nutrition)")}</div>
-    <div class="n98-ct"><b>Micronutrienti</b><button type="button" class="n98-link" data-n98-microall>${n98.microAll ? "Chiudi" : "Tutti"}</button></div>
-    <div class="n98-micro">${micro}</div>
-    ${n98.microAll ? fdMicroCard(list) : ""}
-    <div class="n98-ct"><b>Settimana</b><small>${avg ? "media " + fdNum(avg) + " kcal" : ""}</small></div>${week}
-  </section>`;
-}
-function n98Diary(list) {
-  const sup = (e) => !!e.app?.supplementQuantity || n98IsSup((nb.foods || []).find((f) => f.id === e.app?.foodID));
-  const groups = N98_MEALS.map(([k, label]) => ({ k, label, rows: list.filter((e) => !sup(e) && n98MealOf(n98Hour(e.at)) === k) }));
-  const sups = list.filter(sup);
-  const tot = (rows, key) => rows.reduce((n, e) => n + (Number(e[key]) || 0), 0);
-  const head = (label, rows, k) => `<div class="n98-mh"><b>${label}</b>${rows.length ? `<span class="n98-t">${fdRomeTime(rows[0].at)}</span>` : ""}<span class="n98-mm"><i style="color:var(--mac-protein)">P ${fdNum(tot(rows, "protein"))}</i><i style="color:var(--mac-carbs)">C ${fdNum(tot(rows, "carbs"))}</i><i style="color:var(--mac-fat)">G ${fdNum(tot(rows, "fat"))}</i></span><span class="n98-k">${fdNum(tot(rows, "kcal"))} kcal</span>${k ? `<button type="button" class="n98-plus" data-n98-meal="${k}" aria-label="Aggiungi a ${label}">+</button>` : ""}</div>`;
-  const row = (e) => {
-    const q = n98Qty(e), editing = n98.editQty === e.id, val = e.grams ?? e.ml ?? e.app?.supplementQuantity;
-    return `<div class="n98-row"><button type="button" class="n98-name" data-fd-entry="${nbE(e.id)}" title="Modifica">${nbE(e.name || "Pasto")}<small>${fdRomeTime(e.at)}${e.app?.foodID ? "" : " · inserito a mano"}</small></button>
-      ${editing ? `<input class="n98-qin" type="number" inputmode="decimal" min="0" step="any" value="${nbE(val)}" data-n98-qin="${nbE(e.id)}" aria-label="Nuova quantità" autofocus>` : q ? `<button type="button" class="n98-qty" data-n98-qedit="${nbE(e.id)}" title="Cambia quantità">${q}</button>` : "<span></span>"}
-      <span class="n98-kc">${fdNum(e.kcal)}</span></div>`;
-  };
-  const block = (label, rows, k) => `<div class="n98-meal">${head(label, rows, k)}${rows.length ? rows.map(row).join("") : `<button type="button" class="n98-empty" data-n98-meal="${k}">Vuoto · aggiungi a ${label.toLowerCase()}</button>`}</div>`;
-  const supBlock = sups.length ? `<div class="n98-meal">${head("Integratori", sups, "")}${sups.map(row).join("")}</div>` : "";
-  return `<section class="n98-col n98-diary" aria-label="Diario">
-    <div class="n98-ct"><b>Diario</b><small>${list.length ? list.length + (list.length === 1 ? " voce" : " voci") + " · tocca la quantità per cambiarla" : ""}</small></div>
-    ${fd.error ? `<div class="errorbox">${nbE(fd.error)} <button type="button" data-fd-retry>Riprova</button></div>` : ""}
-    ${fd.loading && fd.entries === null ? `<p class="empty">Caricamento…</p>` : block("Colazione", groups[0].rows, "colazione") + supBlock + block("Pranzo", groups[1].rows, "pranzo") + block("Spuntino", groups[2].rows, "spuntino") + block("Cena", groups[3].rows, "cena")}
-  </section>`;
-}
 function n98Results() {
   const foods = nb.foods || [], q = n98.q.trim(), sup = n98.tab === "sup";
   let rows = foods.filter((f) => n98IsSup(f) === sup && (!n98.fam || f.family === n98.fam));
@@ -11006,55 +10963,170 @@ function n98Results() {
   else if (n98.filter === "freq") rows = rows.slice().sort((a, b) => n98Use(b).n - n98Use(a).n || a.name.localeCompare(b.name));
   return rows.slice(0, 40);
 }
-function n98AddPanel() {
+function n98Top() {
+  const today = fdRomeDay(), d = fd.day || today, foods = nb.foods || [];
+  const tabs = N98_VIEWS.map(([k, l]) => `<button type="button" role="tab" data-n98-view="${k}" aria-selected="${n98.view === k}" class="${n98.view === k ? "on" : ""}">${l}</button>`).join("");
+  const right = n98.view === "alimenti"
+    ? `<span class="n98-count">${foods.length} alimenti · ${foods.filter(n98IsSup).length} integratori</span><button type="button" data-nb-act="import-foods">Importa</button><button type="button" class="save" data-nb-act="new-food">+ Nuovo alimento</button>`
+    : n98.view === "andamento" ? `<span class="n98-count">ultimi 90 giorni</span>`
+    : `<button type="button" class="n98-round" data-fd-goto="${fdShift(d, -1)}" aria-label="Giorno precedente">‹</button><span class="n98-date"><b>${nbE(n98DayLabel(d))}</b><small>${nbE(new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long" }))}</small></span><button type="button" class="n98-round" data-fd-goto="${fdShift(d, 1)}" aria-label="Giorno successivo" ${d >= today ? "disabled" : ""}>›</button>${d !== today ? `<button type="button" class="n98-pill" data-fd-goto="${today}">Torna a oggi</button>` : ""}`;
+  return `<div class="n98-top"><div class="n98-seg" role="tablist" aria-label="Sezioni della nutrizione">${tabs}</div><div class="n98-right">${right}</div></div>`;
+}
+function n98Row(e) {
+  const q = n98Qty(e), editing = n98.editQty === e.id, val = e.grams ?? e.ml ?? e.app?.supplementQuantity;
+  return `<div class="n98-row"><button type="button" class="n98-name" data-fd-entry="${nbE(e.id)}" title="Modifica ${nbE(e.name || "")}">${nbE(e.name || "Pasto")}${e.app?.foodID ? "" : "<small>inserito a mano</small>"}</button>
+    ${editing ? `<input class="n98-qin" type="number" inputmode="decimal" min="0" step="any" value="${nbE(val)}" data-n98-qin="${nbE(e.id)}" aria-label="Nuova quantità">` : q ? `<button type="button" class="n98-qty" data-n98-qedit="${nbE(e.id)}" title="Cambia quantità">${q}</button>` : "<span></span>"}
+    <span class="n98-kc">${fdNum(e.kcal)}</span></div>`;
+}
+const N98_MICRO_KEYS = [["vitaminC", "Vit. C"], ["vitaminD", "Vit. D"], ["iron", "Ferro"], ["calcium", "Calcio"], ["zinc", "Zinco"], ["magnesium", "Magnesio"], ["potassium", "Potassio"], ["epaDha", "Omega-3"]];
+function n98MicroPct(list) {
+  const goals = (typeof hub !== "undefined" && hub.goals?.doc?.micro) || {};
+  return N98_MICRO_KEYS.map(([k, l]) => {
+    const total = list.reduce((n, e) => n + (k === "epaDha" ? (fdMicroValue(e, "epa")?.amount || 0) + (fdMicroValue(e, "dha")?.amount || 0) : fdMicroValue(e, k)?.amount || 0), 0);
+    const ref = Number(goals[k]) || FD_MICRO_REF[k] || 1;
+    return { k, l, total, p: Math.round(total / ref * 100) };
+  });
+}
+
+function n98Oggi(list) {
+  const g = fdGoals(), today = fdRomeDay(), kcal = n98Sum(list, "kcal"), cards = [];
+  fdLoadTargets();
+  if (!n98.usage) n98LoadUsage();
+  if (!n98.stacks) n98LoadStacks();
+  // Calories
+  const pct = g?.kcal ? Math.min(100, kcal / g.kcal * 100) : 0, over = g?.kcal && kcal > g.kcal * FD_LIMIT.kcal, left = g?.kcal ? Math.round(g.kcal - kcal) : null;
+  const last = list.length ? fdRomeTime(list[list.length - 1].at) : "";
+  cards.push(n98Card([3, 4, 6], "n98-kcal", `<div class="n98-ring" style="--p:${pct};--c:${over ? "var(--over-94)" : "var(--sec-nutrition)"}"><div><b>${fdNum(kcal)}</b><small>${g?.kcal ? "di " + fdNum(g.kcal) + " kcal" : "kcal"}</small></div></div>
+    <div class="n98-kt">${left != null ? `<span>${left >= 0 ? "Restano" : "Oltre di"}</span><b>${fdNum(Math.abs(left))} kcal</b>` : `<span>Obiettivo</span><b>dall'iPhone</b>`}<span>${last ? "ultimo alle " + last : "nessuna voce"}</span></div>`, "Calorie"));
+  // Macros
+  const mac = (l, k, goal, c) => { const v = n98Sum(list, k); return `<div class="n98-m"><span>${l}</span><b>${fdNum(v)} <small>${goal ? "/ " + fdNum(goal) + " g" : "g"}</small></b>${n98Bar(v, goal || v || 1, fdMacroColor(v, goal, c))}</div>`; };
+  cards.push(n98Card([5, 8, 6], "", `<div class="n98-macs">${mac("Proteine", "protein", g?.protein, "var(--mac-protein)")}${mac("Carboidrati", "carbs", g?.carbs, "var(--mac-carbs)")}${mac("Grassi", "fat", g?.fat, "var(--mac-fat)")}${mac("Fibre", "fibre", fd.fibreGoal || 30, "var(--sec-nutrition)")}</div>`, "Macronutrienti"));
+  // Micronutrients at a glance
+  const micro = n98MicroPct(list), ok = micro.filter((m) => m.p >= 100).length;
+  cards.push(n98Card([4, 4, 12], "", n98Head("Micronutrienti", list.length ? `${ok} su ${micro.length} coperti` : "", `<button type="button" class="n98-link" data-n98-view="micro">Dettagli ›</button>`)
+    + `<div class="n98-micro">${micro.map((m) => `<button type="button" class="n98-mr" data-n98-view="micro" title="${m.l}: ${m.p}%"><span style="--p:${Math.min(100, m.p)};--c:${m.p >= 50 ? "var(--sec-nutrition)" : "var(--warn-94,#ff9f0a)"}"></span>${m.l}</button>`).join("")}</div>`, "Micronutrienti"));
+  // Meals with entries: the more entries, the wider the card
+  if (fd.loading && fd.entries === null) cards.push(n98Card([6, 8, 12], "", `<p class="n98-hint">Caricamento del diario…</p>`));
+  if (fd.error) cards.push(n98Card([12, 12, 12], "", `<div class="errorbox">${nbE(fd.error)} <button type="button" data-fd-retry>Riprova</button></div>`));
+  const size = (n) => n >= 6 ? [6, 8, 12] : n >= 3 ? [4, 6, 12] : [3, 4, 6];
+  const times = (rows) => [...new Set(rows.map((e) => fdRomeTime(e.at)))].slice(0, 3).join(" · ");
+  const mealCard = (label, rows, k) => n98Card(size(rows.length), "n98-mealc", n98Head(label, times(rows), fdNum(n98Sum(rows, "kcal")) + " kcal")
+    + `<div class="n98-mm"><i style="color:var(--mac-protein)">P ${fdNum(n98Sum(rows, "protein"))}</i><i style="color:var(--mac-carbs)">C ${fdNum(n98Sum(rows, "carbs"))}</i><i style="color:var(--mac-fat)">G ${fdNum(n98Sum(rows, "fat"))}</i>${k ? `<button type="button" class="n98-plus" data-n98-meal="${k}" aria-label="Aggiungi a ${label}">+</button>` : `<button type="button" class="n98-plus" data-n98-sup aria-label="Aggiungi un integratore">+</button>`}</div>
+      <div class="n98-items${rows.length >= 6 ? " two" : ""}">${rows.map(n98Row).join("")}</div>`, label);
+  const meals = N98_MEALS.map(([k, label, , end, time]) => ({ k, label, end, time, rows: list.filter((e) => !n98EntryIsSup(e) && n98MealOf(n98Hour(e.at)) === k) }));
+  const sups = list.filter(n98EntryIsSup);
+  meals.forEach((m, i) => { if (m.rows.length) cards.push(mealCard(m.label, m.rows, m.k)); if (i === 0 && sups.length) cards.push(mealCard("Integratori", sups, "")); });
+  // Empty meals become rows of one card instead of empty columns
+  const empty = meals.filter((m) => !m.rows.length), hour = Number(n98Now().slice(0, 2)) + Number(n98Now().slice(3)) / 60;
+  cards.push(n98Card([3, 4, 6], "", n98Head(empty.length ? "Ancora da registrare" : "Aggiungi") + `<button type="button" class="n98-fsearch" data-n98-find>Cerca un alimento…</button>`
+    + (empty.length ? `<div class="n98-todo">${empty.map((m) => `<button type="button" class="n98-tr" data-n98-meal="${m.k}"><b>${m.label}</b><span>${fd.day === today && hour >= m.end ? "saltato?" : m.time}</span><i aria-hidden="true">+</i></button>`).join("")}</div>` : ""), "Da registrare"));
+  // One tap = usual portion
+  const freq = (nb.foods || []).filter((f) => !n98IsSup(f) && n98Use(f).n >= 2).sort((a, b) => n98Use(b).n - n98Use(a).n).slice(0, 10);
+  if (freq.length) cards.push(n98Card([4, 4, 6], "", n98Head("Aggiunti spesso", "un tocco = porzione abituale")
+    + `<div class="n98-chips">${freq.map((f) => `<button type="button" class="n98-qa" data-n98-quick="${nbE(f.id)}" ${n98.busy ? "disabled" : ""} title="Aggiungi ${nbE(f.name)}"><span>${nbE(f.name)}</span><small>${nbE(n98UseLabel(f, n98Use(f)))}</small></button>`).join("")}</div>`, "Aggiunti spesso"));
+  // Stacks: one card each, logged with one tap
+  for (const s of n98.stacks || []) {
+    const ids = new Set(list.map((e) => e.app?.foodID)), done = s.items.length && s.items.every((it) => ids.has(it.foodID));
+    const at = done ? fdRomeTime((list.filter((e) => s.items.some((it) => it.foodID === e.app?.foodID)).pop() || {}).at || "") : "";
+    cards.push(n98Card([4, 6, 6], "", n98Head(nbE(s.name), done ? "registrata alle " + at : s.items.length + " integratori")
+      + `<p class="n98-stk">${s.items.map((it) => nbE(it.name)).join(" · ")}</p><button type="button" class="${done ? "" : "save "}n98-go${done ? " n98-soft" : ""}" data-n98-stackgo="${nbE(s.id)}" ${n98.busy ? "disabled" : ""}>${done ? "Registra di nuovo" : "Registra la stack"}</button>`, s.name));
+  }
+  // Week
+  const from = fdMonday(fd.day || today);
+  if ((!fd.week || fd.week.from !== from) && fd.weekLoading !== from) fdLoadWeek(from);
+  const totals = fd.week?.from === from ? fd.week.totals : {}, vals = Array.from({ length: 7 }, (_, i) => totals[fdShift(from, i)] || 0), max = Math.max(g?.kcal || 0, ...vals, 1);
+  const logged = vals.filter((v) => v > 0), avg = logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : 0;
+  cards.push(n98Card([4, 6, 12], "", n98Head("Settimana", avg ? "media " + fdNum(avg) + " kcal" : "")
+    + `<div class="n98-week">${vals.map((v, i) => { const d = fdShift(from, i); return `<button type="button" class="${d === fd.day ? "on" : ""}" data-fd-goto="${d}" ${d > today ? "disabled" : ""} style="--h:${Math.max(3, v / max * 100)}%" aria-label="${nbE(new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric" }))}: ${fdNum(v)} kcal"><i></i><span>${"LMMGVSD"[i]}</span></button>`; }).join("")}${g?.kcal ? `<b class="n98-goal" style="bottom:calc(${g.kcal / max * 100}% * .78 + 18px)"></b>` : ""}</div>`, "Settimana"));
+  return `<div class="n98-bento">${cards.join("")}</div>`;
+}
+
+function n98Aggiungi(list) {
   const foods = nb.foods || [], sel = foods.find((f) => f.id === n98.sel);
-  const tabs = [["food", "Alimento"], ["sup", "Integratore"], ["stack", "Stack"]].map(([k, l]) => `<button type="button" class="${n98.tab === k ? "on" : ""}" data-n98-tab="${k}" aria-pressed="${n98.tab === k}">${l}</button>`).join("");
+  if (!n98.usage) n98LoadUsage();
+  if (!n98.stacks) n98LoadStacks();
   const time = n98DefaultTime(), meal = n98.meal || n98MealOf(Number(time.slice(0, 2)) + Number(time.slice(3)) / 60);
   const mealLabel = (N98_MEALS.find(([k]) => k === meal) || [, "Pasto"])[1];
-  let body = "";
-  if (n98.tab === "stack") {
-    if (!n98.stacks) n98LoadStacks();
-    const stacks = n98.stacks || [];
-    body = stacks.length ? stacks.map((s) => {
-      const on = s.items.filter((it) => !n98.skip[s.id + ":" + it.foodID]).length;
-      return `<div class="n98-stack"><div class="n98-sh"><b>${nbE(s.name)}</b><small>${s.items.length} integratori</small></div>
-        ${s.items.map((it) => { const f = foods.find((x) => x.id === it.foodID), u = N98_UNITS[n98SupUnit(f)] || N98_UNITS.legacyServing, key = s.id + ":" + it.foodID; return `<label class="n98-cb"><input type="checkbox" data-n98-skip="${nbE(key)}" ${n98.skip[key] ? "" : "checked"}> ${nbE(it.name)} · ${fdNum(it.quantity, 2)} ${Number(it.quantity) === 1 ? u[0] : u[1]}${f ? "" : " <small>(non trovato)</small>"}</label>`; }).join("")}
-        <button type="button" class="save n98-go" data-n98-stack="${nbE(s.id)}" ${on && !n98.busy ? "" : "disabled"}>Registra ${on} ${on === 1 ? "integratore" : "integratori"}</button></div>`;
-    }).join("") + `<p class="n98-hint">Le stack si creano e si modificano nell'app; qui si registrano. Togli la spunta per saltare un integratore solo questa volta.</p>`
-      : `<p class="n98-hint">${n98.stacksLoading ? "Caricamento…" : "Nessuna stack: creala nell'app (Aggiungi alimento › Integratori)."}</p>`;
-  } else {
-    if (!n98.usage) n98LoadUsage();
-    const fams = n98.tab === "food" ? Object.entries(foods.filter((f) => !n98IsSup(f)).reduce((m, f) => ((m[f.family] = (m[f.family] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]) : [];
-    const chips = [["freq", "Frequenti"], ["recent", "Recenti"], ["all", "Tutti"], ...(n98.tab === "food" ? [["protein", "Proteici"]] : [])].map(([k, l]) => `<button type="button" class="n98-chip${n98.filter === k && !n98.q ? " on" : ""}" data-n98-filter="${k}">${l}</button>`).join("")
-      + (fams.length ? `<select class="n98-chip" data-n98-fam aria-label="Famiglia"><option value="">Famiglia</option>${fams.map(([k, n]) => `<option value="${k}" ${n98.fam === k ? "selected" : ""}>${nbE(NB_FAM[k]?.[1] || k)} (${n})</option>`).join("")}</select>` : "");
-    const res = n98Results();
-    const list = res.map((f) => { const v = nbView(f), u = n98Use(f), unit = n98IsSup(f) ? (N98_UNITS[n98SupUnit(f)] || N98_UNITS.legacyServing)[0] : f.basis === "ml" ? "100 ml" : "100 g";
-      return `<button type="button" class="n98-ri${f.id === n98.sel ? " sel" : ""}" data-n98-pick="${nbE(f.id)}"><span>${n98Mark(f.name, n98.q)}<small>${nbE(f.brand || NB_FAM[f.family]?.[1] || "")}${u.n ? " · usato " + u.n + (u.n === 1 ? " volta" : " volte") : ""}</small></span><em>${v.kcal == null ? "—" : fdNum(v.kcal)} kcal<small>/${unit}</small></em></button>`; }).join("");
-    let pick = "";
-    if (sel) {
-      const sup = n98IsSup(sel), v = nbView(sel), qty = Number(String(n98.qty).replace(",", ".")) || 0, a = n98Amount(sel, qty, n98.unit);
-      const units = sup ? (["gram", "millilitre"].includes(n98SupUnit(sel)) ? [[n98SupUnit(sel), N98_UNITS[n98SupUnit(sel)][1]]] : [["capsule", "capsule"], ["tablet", "compresse"], ...(n98SupUnit(sel) === "legacyServing" ? [["legacyServing", "dosi"]] : [])])
-        : [[sel.basis === "ml" ? "ml" : "g", sel.basis === "ml" ? "ml" : "g"], ...(sel.app?.pieces || []).map((p) => [p.name, `${p.name} (${fdNum(p.grams)} g)`])];
-      const g = fdGoals(), dayK = (fd.entries || []).reduce((n, e) => n + (Number(e.kcal) || 0), 0);
-      const p0 = g?.kcal ? Math.round(dayK / g.kcal * 100) : null, p1 = g?.kcal ? Math.round((dayK + (a.kcal || 0)) / g.kcal * 100) : null;
-      const micro = sup ? Object.entries(sel.micro || {}).slice(0, 3).map(([k, val]) => { const m = NB_MICRO.find(([x]) => x === k); return m ? `<span>${nbE(m[1].replace(/^Vitamina /, "Vit. "))} <b>${fdNum(Number(val) * qty / 100, 1)} ${m[2]}</b></span>` : ""; }).join("") : "";
-      pick = `<div class="n98-pick"><div class="n98-ph"><b>${nbE(sel.name)}</b><small>${sup ? "per " + (N98_UNITS[n98SupUnit(sel)] || N98_UNITS.legacyServing)[0] : "per 100 " + (sel.basis === "ml" ? "ml" : "g")}: P ${fdNum(v.protein, 1)} · C ${fdNum(v.carbs, 1)} · G ${fdNum(v.fat, 1)}</small></div>
-        <div class="n98-qrow">${sup ? `<button type="button" class="n98-step" data-n98-step="-1" aria-label="Meno">−</button>` : ""}<input class="n98-num" type="number" inputmode="decimal" min="0" step="any" value="${nbE(n98.qty)}" data-n98-qty aria-label="Quantità">${sup ? `<button type="button" class="n98-step" data-n98-step="1" aria-label="Più">+</button>` : ""}
-          ${units.map(([k, l]) => `<button type="button" class="n98-unit${n98.unit === k ? " on" : ""}" data-n98-unit="${nbE(k)}">${nbE(l)}</button>`).join("")}</div>
-        <div class="n98-qrow">${N98_MEALS.map(([k, l]) => `<button type="button" class="n98-unit${meal === k ? " on" : ""}" data-n98-meal="${k}">${l}</button>`).join("")}<label class="n98-time">Ora <input type="time" value="${time}" data-n98-time></label></div>
-        <div class="n98-prev"><span>+<b>${fdNum(a.kcal)}</b> kcal</span><span style="color:var(--mac-protein)">P +${fdNum(a.protein, 1)}</span><span style="color:var(--mac-carbs)">C +${fdNum(a.carbs, 1)}</span><span style="color:var(--mac-fat)">G +${fdNum(a.fat, 1)}</span>${micro}</div>
-        ${p0 != null ? `<div class="n98-dayline">Giornata<i class="n98-bar"><i style="width:${Math.min(100, p1)}%;background:var(--sec-nutrition);opacity:.45"></i><i style="width:${Math.min(100, p0)}%;background:var(--sec-nutrition);position:absolute;left:0;top:0;bottom:0"></i></i><span>${p0}% → ${p1}%</span></div>` : ""}
-        <button type="button" class="save n98-go" data-n98-add ${n98.busy ? "disabled" : ""}>${sup ? `Aggiungi ${fdNum(qty, 2)} ${(units.find(([k]) => k === n98.unit) || [, ""])[1]}` : "Aggiungi a " + mealLabel}</button></div>`;
-    }
-    body = `<div class="n98-search"><input type="search" placeholder="${n98.tab === "sup" ? "Cerca un integratore" : "Cerca: anche parti del nome, marca, alias o con errori"}" value="${nbE(n98.q)}" data-n98-q aria-label="Cerca"></div>
+  // Search
+  const kind = `<div class="n98-tabs">${[["food", "Alimenti"], ["sup", "Integratori"]].map(([k, l]) => `<button type="button" class="${n98.tab === k ? "on" : ""}" data-n98-tab="${k}" aria-pressed="${n98.tab === k}">${l}</button>`).join("")}</div>`;
+  const fams = n98.tab === "food" ? Object.entries(foods.filter((f) => !n98IsSup(f)).reduce((m, f) => ((m[f.family] = (m[f.family] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]) : [];
+  const chips = [["freq", "Frequenti"], ["recent", "Recenti"], ["all", "Tutti"], ...(n98.tab === "food" ? [["protein", "Proteici"]] : [])].map(([k, l]) => `<button type="button" class="n98-chip${n98.filter === k && !n98.q ? " on" : ""}" data-n98-filter="${k}">${l}</button>`).join("")
+    + (fams.length ? `<select class="n98-chip" data-n98-fam aria-label="Famiglia"><option value="">Famiglia</option>${fams.map(([k, n]) => `<option value="${k}" ${n98.fam === k ? "selected" : ""}>${nbE(NB_FAM[k]?.[1] || k)} (${n})</option>`).join("")}</select>` : "");
+  const res = n98Results().map((f) => { const v = nbView(f), u = n98Use(f), unit = n98IsSup(f) ? (N98_UNITS[n98SupUnit(f)] || N98_UNITS.legacyServing)[0] : f.basis === "ml" ? "100 ml" : "100 g";
+    return `<button type="button" class="n98-ri${f.id === n98.sel ? " sel" : ""}" data-n98-pick="${nbE(f.id)}"><span>${n98Mark(f.name, n98.q)}<small>${nbE(f.brand || NB_FAM[f.family]?.[1] || "")}${u.n ? " · usato " + u.n + (u.n === 1 ? " volta" : " volte") : ""}</small></span><em>${v.kcal == null ? "—" : fdNum(v.kcal)} kcal<small>/${unit}</small></em></button>`; }).join("");
+  const search = n98Card([5, 7, 12], "n98-fill", n98Head("Cerca", "anche parti del nome, marca, alias o con errori") + kind
+    + `<input type="search" class="n98-q" placeholder="${n98.tab === "sup" ? "Cerca un integratore" : "Cerca un alimento"}" value="${nbE(n98.q)}" data-n98-q aria-label="Cerca">
       <div class="n98-chips">${chips}</div>
-      ${pick}
-      <div class="n98-res">${list || `<p class="n98-hint">${foods.length ? "Nessun risultato. Prova con meno lettere o un altro nome." : nb.loading ? "Caricamento…" : "Nessun alimento: creane uno o importali."}</p>`}</div>`;
+      <div class="n98-res n98-scroll">${res || `<p class="n98-hint">${foods.length ? "Nessun risultato. Prova con meno lettere o un altro nome." : nb.loading ? "Caricamento…" : "Nessun alimento: creane uno o importali."}</p>`}</div>`, "Cerca");
+  // Quantity, meal and time of the chosen food
+  let pick;
+  if (sel) {
+    const sup = n98IsSup(sel), v = nbView(sel), qty = Number(String(n98.qty).replace(",", ".")) || 0, a = n98Amount(sel, qty, n98.unit);
+    const units = sup ? (["gram", "millilitre"].includes(n98SupUnit(sel)) ? [[n98SupUnit(sel), N98_UNITS[n98SupUnit(sel)][1]]] : [["capsule", "capsule"], ["tablet", "compresse"], ...(n98SupUnit(sel) === "legacyServing" ? [["legacyServing", "dosi"]] : [])])
+      : [[sel.basis === "ml" ? "ml" : "g", sel.basis === "ml" ? "ml" : "g"], ...(sel.app?.pieces || []).map((p) => [p.name, `${p.name} (${fdNum(p.grams)} g)`])];
+    const g = fdGoals(), dayK = n98Sum(list, "kcal");
+    const p0 = g?.kcal ? Math.round(dayK / g.kcal * 100) : null, p1 = g?.kcal ? Math.round((dayK + (a.kcal || 0)) / g.kcal * 100) : null;
+    const micro = sup ? Object.entries(sel.micro || {}).slice(0, 3).map(([k, val]) => { const m = NB_MICRO.find(([x]) => x === k); return m ? `<span>${nbE(m[1].replace(/^Vitamina /, "Vit. "))} <b>${fdNum(Number(val) * qty / 100, 1)} ${m[2]}</b></span>` : ""; }).join("") : "";
+    pick = n98Card([4, 5, 12], "", n98Head(nbE(sel.name), nbE(sel.brand || NB_FAM[sel.family]?.[1] || ""), `<button type="button" class="n98-link" data-n98-pick="">Cambia</button>`)
+      + `<p class="n98-hint">${sup ? "per " + (N98_UNITS[n98SupUnit(sel)] || N98_UNITS.legacyServing)[0] : "per 100 " + (sel.basis === "ml" ? "ml" : "g")}: ${fdNum(v.kcal)} kcal · P ${fdNum(v.protein, 1)} · C ${fdNum(v.carbs, 1)} · G ${fdNum(v.fat, 1)}</p>
+      <h5 class="n98-lbl">Quantità</h5><div class="n98-qrow">${sup ? `<button type="button" class="n98-step" data-n98-step="-1" aria-label="Meno">−</button>` : ""}<input class="n98-num" type="number" inputmode="decimal" min="0" step="any" value="${nbE(n98.qty)}" data-n98-qty aria-label="Quantità">${sup ? `<button type="button" class="n98-step" data-n98-step="1" aria-label="Più">+</button>` : ""}
+        ${units.map(([k, l]) => `<button type="button" class="n98-unit${n98.unit === k ? " on" : ""}" data-n98-unit="${nbE(k)}">${nbE(l)}</button>`).join("")}</div>
+      <h5 class="n98-lbl">Pasto</h5><div class="n98-qrow">${N98_MEALS.map(([k, l]) => `<button type="button" class="n98-unit${meal === k ? " on" : ""}" data-n98-meal="${k}">${l}</button>`).join("")}<label class="n98-time">Ora <input type="time" value="${time}" data-n98-time></label></div>
+      <div class="n98-prev"><span>+<b>${fdNum(a.kcal)}</b> kcal</span><span style="color:var(--mac-protein)">P +${fdNum(a.protein, 1)}</span><span style="color:var(--mac-carbs)">C +${fdNum(a.carbs, 1)}</span><span style="color:var(--mac-fat)">G +${fdNum(a.fat, 1)}</span>${micro}</div>
+      ${p0 != null ? `<div class="n98-dayline">Giornata<i class="n98-bar"><i style="width:${Math.min(100, p1)}%;background:var(--sec-nutrition);opacity:.45"></i><i style="width:${Math.min(100, p0)}%;background:var(--sec-nutrition);position:absolute;left:0;top:0;bottom:0"></i></i><span>${p0}% → ${p1}%</span></div>` : ""}
+      <button type="button" class="save n98-go" data-n98-add ${n98.busy ? "disabled" : ""}>${sup ? `Aggiungi ${fdNum(qty, 2)} ${(units.find(([k]) => k === n98.unit) || [, ""])[1]}` : "Aggiungi a " + mealLabel.toLowerCase()}</button>`, "Quantità");
+  } else {
+    pick = n98Card([4, 5, 12], "", n98Head("Già nel diario", n98DayLabel(fd.day || fdRomeDay()).toLowerCase(), list.length ? fdNum(n98Sum(list, "kcal")) + " kcal" : "")
+      + (list.length ? `<div class="n98-items">${list.slice(-8).reverse().map(n98Row).join("")}</div>` : `<p class="n98-hint">Nessuna voce. Scegli un alimento dalla lista: qui imposti quantità, pasto e ora.</p>`), "Già nel diario");
   }
-  return `<section class="n98-col n98-add" aria-label="Aggiungi"><div class="n98-ct"><b>Aggiungi</b><small>${fd.day === fdRomeDay() ? "oggi" : nbE(new Date(fd.day + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short" }))} · ${nbE(mealLabel.toLowerCase())} · ${time}</small></div>
-    <div class="n98-tabs">${tabs}</div>${n98.msg ? `<p class="n98-msg" role="status">${nbE(n98.msg)}</p>` : ""}${body}</section>`;
+  // Stacks with per-item skip
+  const stacks = n98.stacks || [];
+  const stack = n98Card([3, 12, 12], "", n98Head("Stack", stacks.length ? stacks.length + (stacks.length === 1 ? " stack" : " stack") : "")
+    + (stacks.length ? stacks.map((s) => {
+      const on = s.items.filter((it) => !n98.skip[s.id + ":" + it.foodID]).length;
+      return `<div class="n98-stack"><b>${nbE(s.name)}</b>${s.items.map((it) => { const f = foods.find((x) => x.id === it.foodID), u = N98_UNITS[n98SupUnit(f)] || N98_UNITS.legacyServing, key = s.id + ":" + it.foodID; return `<label class="n98-cb"><input type="checkbox" data-n98-skip="${nbE(key)}" ${n98.skip[key] ? "" : "checked"}> <span>${nbE(it.name)}</span><small>${fdNum(it.quantity, 2)} ${Number(it.quantity) === 1 ? u[0] : u[1]}${f ? "" : " · non trovato"}</small></label>`; }).join("")}
+        <button type="button" class="save n98-go" data-n98-stack="${nbE(s.id)}" ${on && !n98.busy ? "" : "disabled"}>Registra ${on} ${on === 1 ? "integratore" : "integratori"}</button></div>`;
+    }).join("") + `<p class="n98-hint">Le stack si creano nell'app. Togli la spunta per saltare un integratore solo questa volta.</p>`
+      : `<p class="n98-hint">${n98.stacksLoading ? "Caricamento…" : "Nessuna stack: creala nell'app (Aggiungi alimento › Integratori)."}</p>`), "Stack");
+  return `<div class="n98-bento n98-top-align">${search}${pick}${stack}</div>`;
 }
-function n98Explorer() {
+
+function n98Micro(list) {
+  const card = fdMicroCard(list);
+  return `<div class="n98-bento"><div class="n98-full">${card || n98Card([12, 12, 12], "", n98Head("Micronutrienti") + `<p class="n98-hint">Nessuna voce in questo giorno.</p>`)}</div></div>`;
+}
+
+function n98Andamento() {
+  if (!n98.usage) n98LoadUsage();
+  const g = fdGoals(), today = fdRomeDay(), days = n98.days || {};
+  if (!n98.days) return `<div class="n98-bento">${n98Card([12, 12, 12], "", `<p class="n98-hint">Caricamento degli ultimi 90 giorni…</p>`)}</div>`;
+  const range = (n) => Array.from({ length: n }, (_, i) => fdShift(today, i - n + 1));
+  const d30 = range(30), vals = d30.map((d) => days[d]?.kcal || 0), max = Math.max(g?.kcal || 0, ...vals, 1);
+  const short = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+  const chart = n98Card([8, 12, 12], "", n98Head("Calorie, ultimi 30 giorni", g?.kcal ? "la linea è il tuo obiettivo di " + fdNum(g.kcal) + " kcal" : "")
+    + `<div class="n98-trend">${d30.map((d, i) => { const v = days[d]?.kcal || 0, band = fdBand(v, g?.kcal); return `<button type="button" data-n98-goday="${d}" style="--h:${Math.max(2, v / max * 100)}%;--c:${band === "over" ? "var(--over-94)" : band === "within" ? "var(--sec-nutrition)" : band === "none" ? "var(--surface-3,#2a2a30)" : "color-mix(in srgb,var(--sec-nutrition) 45%,transparent)"}" aria-label="${nbE(short(d))}: ${fdNum(v)} kcal" title="${nbE(short(d))} · ${fdNum(v)} kcal"><i></i><span>${i % 5 === 4 || i === 29 ? nbE(short(d)) : ""}</span></button>`; }).join("")}${g?.kcal ? `<b class="n98-goal" style="bottom:calc(${g.kcal / max * 100}% * .86 + 22px)"></b>` : ""}</div>`, "Calorie degli ultimi 30 giorni");
+  const avg = (list, k) => { const done = list.filter((d) => days[d]?.kcal > 0); return done.length ? done.reduce((n, d) => n + (days[d][k] || 0), 0) / done.length : 0; };
+  const line = (l, k, goal) => `<tr><th>${l}</th><td>${fdNum(avg(range(7), k))}</td><td>${fdNum(avg(range(30), k))}</td><td>${goal ? fdNum(goal) : "—"}</td></tr>`;
+  const means = n98Card([4, 6, 12], "", n98Head("Medie", "sui giorni registrati")
+    + `<table class="n98-tbl"><thead><tr><th></th><th>7 giorni</th><th>30 giorni</th><th>Obiettivo</th></tr></thead><tbody>${line("Calorie", "kcal", g?.kcal)}${line("Proteine g", "protein", g?.protein)}${line("Carboidrati g", "carbs", g?.carbs)}${line("Grassi g", "fat", g?.fat)}${line("Fibre g", "fibre", fd.fibreGoal || 30)}</tbody></table>`, "Medie");
+  const logged = d30.filter((d) => days[d]?.kcal > 0), within = logged.filter((d) => fdBand(days[d].kcal, g?.kcal) === "within").length;
+  let streak = 0; for (let d = days[today]?.kcal > 0 ? today : fdShift(today, -1); days[d]?.kcal > 0; d = fdShift(d, -1)) streak++;
+  const stat = (v, l) => `<div class="n98-stat"><b>${v}</b><span>${l}</span></div>`;
+  const habit = n98Card([4, 6, 12], "", n98Head("Costanza", "ultimi 30 giorni") + `<div class="n98-stats">${stat(logged.length + "/30", "giorni registrati")}${g?.kcal ? stat(within, "giorni nell'obiettivo") : ""}${stat(streak, streak === 1 ? "giorno di fila" : "giorni di fila")}</div>
+    <div class="n98-cal">${d30.map((d) => { const v = days[d]?.kcal || 0, band = fdBand(v, g?.kcal); return `<button type="button" class="${band}" data-n98-goday="${d}" title="${nbE(short(d))} · ${fdNum(v)} kcal">${Number(d.slice(8))}</button>`; }).join("")}</div>
+    <p class="n98-hint">Verde pieno: nell'obiettivo · verde chiaro: sotto · rosso: oltre · grigio: niente registrato.</p>`, "Costanza");
+  const weeks = [];
+  for (let m = fdMonday(today), i = 0; i < 13; i++, m = fdShift(m, -7)) {
+    const ds = Array.from({ length: 7 }, (_, k) => fdShift(m, k)).filter((d) => d <= today), done = ds.filter((d) => days[d]?.kcal > 0);
+    if (!done.length) continue;
+    const a = (k) => done.reduce((n, d) => n + (days[d][k] || 0), 0) / done.length;
+    weeks.push(`<tr><th>${nbE(short(m))}</th><td>${done.length}/${ds.length}</td><td>${fdNum(a("kcal"))}</td><td style="color:var(--mac-protein)">${fdNum(a("protein"))}</td><td style="color:var(--mac-carbs)">${fdNum(a("carbs"))}</td><td style="color:var(--mac-fat)">${fdNum(a("fat"))}</td></tr>`);
+  }
+  const table = n98Card([8, 12, 12], "", n98Head("Settimana per settimana", "medie giornaliere") + `<div class="n98-tw"><table class="n98-tbl"><thead><tr><th>Settimana dal</th><th>Giorni</th><th>kcal</th><th>P g</th><th>C g</th><th>G g</th></tr></thead><tbody>${weeks.join("") || `<tr><td colspan="6">Nessun dato.</td></tr>`}</tbody></table></div>`, "Settimana per settimana");
+  return `<div class="n98-bento">${chart}${means}${habit}${table}</div>`;
+}
+
+function n98Alimenti() {
   const foods = nb.foods || [];
   if (!n98.usage) n98LoadUsage();
   let rows = foods.filter((f) => (n98.xsrc === "all" || (n98.xsrc === "sup" ? n98IsSup(f) : n98.xsrc === "used" ? n98Use(f).n > 0 : n98Use(f).n === 0))
@@ -11064,77 +11136,104 @@ function n98Explorer() {
   if (q) rows = rows.map((f) => [f, n98Score(f, q)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).map(([f]) => f);
   else rows.sort(n98.xsort === "name" ? (a, b) => a.name.localeCompare(b.name) : n98.xsort === "protein" ? (a, b) => (b.protein || 0) / (b.kcal || 1e9) - (a.protein || 0) / (a.kcal || 1e9) : n98.xsort === "recent" ? (a, b) => n98Use(b).last.localeCompare(n98Use(a).last) : (a, b) => n98Use(b).n - n98Use(a).n || a.name.localeCompare(b.name));
   const fams = Object.entries(foods.reduce((m, f) => ((m[f.family] = (m[f.family] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
-  const src = [["all", "Tutti", foods.length], ["sup", "Integratori", foods.filter(n98IsSup).length], ["used", "Usati negli ultimi 90 giorni", foods.filter((f) => n98Use(f).n).length], ["never", "Mai usati", foods.filter((f) => !n98Use(f).n).length]];
+  const src = [["all", "Tutti", foods.length], ["sup", "Integratori", foods.filter(n98IsSup).length], ["used", "Usati (90 giorni)", foods.filter((f) => n98Use(f).n).length], ["never", "Mai usati", foods.filter((f) => !n98Use(f).n).length]];
   const opt = (name, cur, list) => `<select data-n98-x="${name}">${list.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
-  const rail = `<section class="n98-col n98-rail" aria-label="Filtri">
-    <input type="search" class="n98-xs" placeholder="Cerca (anche con errori)" value="${nbE(n98.xq)}" data-n98-xq aria-label="Cerca alimenti">
-    <h5>Fonte</h5>${src.map(([k, l, n]) => `<button type="button" class="n98-fl${n98.xsrc === k ? " on" : ""}" data-n98-xsrc="${k}"><span>${l}</span><span>${n}</span></button>`).join("")}
-    <h5>Famiglia</h5><div class="n98-chips"><button type="button" class="n98-chip${n98.xfam ? "" : " on"}" data-n98-xfam="">Tutte</button>${fams.map(([k, n]) => `<button type="button" class="n98-chip${n98.xfam === k ? " on" : ""}" data-n98-xfam="${k}">${nbE(NB_FAM[k]?.[1] || k)} ${n}</button>`).join("")}</div>
-    <h5>Valori per 100 g</h5><label class="n98-sel">Proteine almeno ${opt("xprot", n98.xprot, [[0, "qualsiasi"], [10, "10 g"], [20, "20 g"], [30, "30 g"]])}</label>
+  const rail = n98Card([3, 4, 12], "n98-rail", `<input type="search" class="n98-q" placeholder="Cerca (anche con errori)" value="${nbE(n98.xq)}" data-n98-xq aria-label="Cerca alimenti">
+    <h5 class="n98-lbl">Fonte</h5><div class="n98-fls">${src.map(([k, l, n]) => `<button type="button" class="n98-fl${n98.xsrc === k ? " on" : ""}" data-n98-xsrc="${k}"><span>${l}</span><span>${n}</span></button>`).join("")}</div>
+    <h5 class="n98-lbl">Famiglia</h5><div class="n98-chips"><button type="button" class="n98-chip${n98.xfam ? "" : " on"}" data-n98-xfam="">Tutte</button>${fams.map(([k, n]) => `<button type="button" class="n98-chip${n98.xfam === k ? " on" : ""}" data-n98-xfam="${k}">${nbE(NB_FAM[k]?.[1] || k)} ${n}</button>`).join("")}</div>
+    <h5 class="n98-lbl">Valori per 100 g</h5><label class="n98-sel">Proteine almeno ${opt("xprot", n98.xprot, [[0, "qualsiasi"], [10, "10 g"], [20, "20 g"], [30, "30 g"]])}</label>
     <label class="n98-sel">Calorie al massimo ${opt("xkcal", n98.xkcal, [[0, "qualsiasi"], [100, "100"], [250, "250"], [400, "400"]])}</label>
     <div class="n98-chips"><button type="button" class="n98-chip${n98.xfibre ? " on" : ""}" data-n98-xtoggle="xfibre">Fibre ≥ 5 g</button><button type="button" class="n98-chip${n98.xmicro ? " on" : ""}" data-n98-xtoggle="xmicro">Con micronutrienti</button></div>
-    <h5>Ordina</h5><div class="n98-chips">${[["used", "Più usati"], ["name", "Nome"], ["protein", "Proteine/kcal"], ["recent", "Recenti"]].map(([k, l]) => `<button type="button" class="n98-chip${n98.xsort === k && !q ? " on" : ""}" data-n98-xsort="${k}">${l}</button>`).join("")}</div>
-  </section>`;
+    <h5 class="n98-lbl">Ordina</h5><div class="n98-chips">${[["used", "Più usati"], ["name", "Nome"], ["protein", "Proteine/kcal"], ["recent", "Recenti"]].map(([k, l]) => `<button type="button" class="n98-chip${n98.xsort === k && !q ? " on" : ""}" data-n98-xsort="${k}">${l}</button>`).join("")}</div>`, "Filtri");
   const sel = foods.find((f) => f.id === n98.xsel) || rows[0];
   const split = (f) => { const p = (f.protein || 0) * 4, c = (f.carbs || 0) * 4, g = (f.fat || 0) * 9, t = p + c + g; return t ? `<span class="n98-split"><i style="flex:${p / t};background:var(--mac-protein)"></i><i style="flex:${c / t};background:var(--mac-carbs)"></i><i style="flex:${g / t};background:var(--mac-fat)"></i></span>` : ""; };
-  const table = `<section class="n98-col n98-table" aria-label="Alimenti">
-    <div class="n98-ct"><b>${rows.length} ${rows.length === 1 ? "alimento" : "alimenti"}${q ? ` per «${nbE(q)}»` : ""}</b><small>${q ? "ordinati per somiglianza" : ""}</small></div>
-    <div class="n98-tw"><table><thead><tr><th>Alimento</th><th>kcal</th><th>P</th><th>C</th><th>G</th><th>P · C · G</th><th>Usato</th></tr></thead><tbody>
+  const table = n98Card([6, 8, 12], "n98-table n98-fill", n98Head(`${rows.length} ${rows.length === 1 ? "alimento" : "alimenti"}${q ? ` per «${nbE(q)}»` : ""}`, q ? "ordinati per somiglianza" : "")
+    + `<div class="n98-tw n98-scroll"><table><thead><tr><th>Alimento</th><th>kcal</th><th>P</th><th>C</th><th>G</th><th>P · C · G</th><th>Usato</th></tr></thead><tbody>
     ${rows.slice(0, 300).map((f) => { const v = nbView(f), u = n98Use(f); return `<tr class="${sel && f.id === sel.id ? "sel" : ""}" data-n98-xsel="${nbE(f.id)}" tabindex="0"><td>${n98Mark(f.name, q)}<small>${nbE([NB_FAM[f.family]?.[1], f.brand].filter(Boolean).join(" · "))}${n98IsSup(f) ? " · per " + (N98_UNITS[n98SupUnit(f)] || N98_UNITS.legacyServing)[0] : ""}</small></td><td>${fdNum(v.kcal)}</td><td>${fdNum(v.protein, 1)}</td><td>${fdNum(v.carbs, 1)}</td><td>${fdNum(v.fat, 1)}</td><td>${split(v)}</td><td>${u.n ? u.n + "×" : "—"}</td></tr>`; }).join("")}
-    </tbody></table>${rows.length > 300 ? `<p class="n98-hint">Mostro i primi 300: restringi con la ricerca o i filtri.</p>` : ""}${rows.length ? "" : `<p class="n98-hint">Nessun alimento con questi filtri.</p>`}</div></section>`;
-  let detail = `<section class="n98-col n98-detail"><p class="n98-hint">Scegli un alimento.</p></section>`;
+    </tbody></table>${rows.length > 300 ? `<p class="n98-hint">Mostro i primi 300: restringi con la ricerca o i filtri.</p>` : ""}${rows.length ? "" : `<p class="n98-hint">Nessun alimento con questi filtri.</p>`}</div>`, "Alimenti");
+  let detail = n98Card([3, 12, 12], "", `<p class="n98-hint">Scegli un alimento.</p>`);
   if (sel) {
     const v = nbView(sel), p = (v.protein || 0) * 4, c = (v.carbs || 0) * 4, g = (v.fat || 0) * 9, t = p + c + g || 1;
     const donut = `conic-gradient(var(--mac-protein) 0 ${p / t * 100}%,var(--mac-carbs) 0 ${(p + c) / t * 100}%,var(--mac-fat) 0 100%)`;
     const per = n98IsSup(sel) ? "per " + (N98_UNITS[n98SupUnit(sel)] || N98_UNITS.legacyServing)[0] : "per 100 " + (sel.basis === "ml" ? "ml" : "g");
-    detail = `<section class="n98-col n98-detail" aria-label="Dettaglio"><div class="n98-ct"><b>${nbE(sel.name)}</b><small>${nbE(sel.brand || NB_FAM[sel.family]?.[1] || "")}</small></div>
-      <div class="n98-donut" style="background:${t > 1 ? donut : "var(--surface-3)"}"><div><b>${fdNum(v.kcal)}</b><small>kcal ${per}</small></div></div>
-      <div class="n98-prev n98-center"><span style="color:var(--mac-protein)">P ${fdNum(v.protein, 1)} g</span><span style="color:var(--mac-carbs)">C ${fdNum(v.carbs, 1)} g</span><span style="color:var(--mac-fat)">G ${fdNum(v.fat, 1)} g</span><span>Fibre ${fdNum(v.fibre, 1)} g</span></div>
+    detail = n98Card([3, 12, 12], "n98-detail", n98Head(nbE(sel.name), nbE(sel.brand || NB_FAM[sel.family]?.[1] || ""))
+      + `<div class="n98-dt"><div class="n98-donut" style="background:${t > 1 ? donut : "var(--surface-3)"}"><div><b>${fdNum(v.kcal)}</b><small>kcal ${per}</small></div></div>
+      <div class="n98-prev"><span style="color:var(--mac-protein)">P ${fdNum(v.protein, 1)} g</span><span style="color:var(--mac-carbs)">C ${fdNum(v.carbs, 1)} g</span><span style="color:var(--mac-fat)">G ${fdNum(v.fat, 1)} g</span><span>Fibre ${fdNum(v.fibre, 1)} g</span></div></div>
       <div class="n98-kvs">${Object.entries(v.micro || {}).map(([k, val]) => { const m = NB_MICRO.find(([x]) => x === k); return m ? `<div class="n98-kv"><span>${nbE(m[1])}</span><b>${fdNum(val, 2)} ${m[2]}</b></div>` : ""; }).join("") || `<p class="n98-hint">Nessun micronutriente registrato.</p>`}</div>
       ${(sel.aliases || []).length ? `<div class="n98-chips">${sel.aliases.map((a) => `<span class="n98-chip">${nbE(a)}</span>`).join("")}</div>` : ""}
-      <button type="button" class="save n98-go" data-n98-addfood="${nbE(sel.id)}">Aggiungi al diario</button><button type="button" data-nb-food="${nbE(sel.id)}">Modifica</button></section>`;
+      <div class="n98-acts"><button type="button" class="save n98-go" data-n98-addfood="${nbE(sel.id)}">Aggiungi al diario</button><button type="button" data-nb-food="${nbE(sel.id)}">Modifica</button></div>`, "Dettaglio");
   }
-  return `<div class="n98-ex">${rail}${table}${detail}</div>`;
+  return `<div class="n98-bento">${rail}${table}${detail}</div>`;
 }
+
+async function n98Quick(id) {
+  const f = (nb.foods || []).find((x) => x.id === id); if (!f) return;
+  const u = n98Use(f), d = n98DefaultQty(f), qty = u.qty || d.qty, unit = u.qty ? u.unit : d.unit;
+  n98.busy = true; renderNutrition();
+  try {
+    const r = await n98SaveEntry(f, qty, unit, fd.day === fdRomeDay() ? n98Now() : "13:00");
+    n98.msg = `${f.name} · ${n98UseLabel(f, { qty, unit })} aggiunto.`; n98.undo = r.id;
+    fd.entries = null; fd.week = null; n98.usageStale = true; fdLoad(); n98LoadUsage();
+  } catch (e) { n98.msg = String(e.message || e); n98.undo = null; }
+  n98.busy = false; renderNutrition();
+}
+async function n98Undo() {
+  const id = n98.undo; if (!id) return;
+  n98.undo = null; n98.msg = "Annullato.";
+  try { await workerRequest("deleteFoodDiaryEntry", [id, Date.now()]); } catch (e) { n98.msg = String(e.message || e); }
+  fd.entries = null; fd.week = null; n98.usageStale = true; fdLoad(); n98LoadUsage();
+}
+
 const renderNutritionClassic = renderNutrition;
 renderNutrition = function () {
   const root = document.getElementById("nutrition");
   if (!root) return;
-  if (!nb.foods && !nb.loading && !nb.error) nbLoad("foods"); // no retry loop after an error: «Riprova» clears it
+  if (!nb.foods && !nb.loading && !nb.error) nbLoad("foods");
   if (!fd.day) fd.day = fdRomeDay();
   if (fd.entries === null && !fd.loading) fdLoad();
   const list = (fd.entries || []).slice().sort((a, b) => a.at.localeCompare(b.at));
   const focus = document.activeElement, fkey = focus?.dataset && Object.keys(focus.dataset)[0], caret = focus?.selectionStart;
-  root.innerHTML = `<div class="n98">${n98Header()}${nb.error ? `<div class="errorbox">${nbE(nb.error)} <button data-nb-act="retry-foods">Riprova</button></div>` : ""}
-    ${n98.view === "giorno" ? `<div class="n98-grid">${n98Summary(list)}${n98Diary(list)}${n98AddPanel()}</div>` : n98Explorer()}</div>`;
-  if (fkey && ["n98Q", "n98Xq", "n98Qty", "n98Qin"].includes(fkey)) {
+  const view = n98.view === "aggiungi" ? n98Aggiungi(list) : n98.view === "micro" ? n98Micro(list) : n98.view === "andamento" ? n98Andamento() : n98.view === "alimenti" ? n98Alimenti() : n98Oggi(list);
+  root.innerHTML = `<div class="n98">${n98Top()}${nb.error ? `<div class="errorbox">${nbE(nb.error)} <button data-nb-act="retry-foods">Riprova</button></div>` : ""}
+    ${n98.msg ? `<p class="n98-msg" role="status">${nbE(n98.msg)}${n98.undo ? ` <button type="button" class="n98-link" data-n98-undo>Annulla</button>` : ""}</p>` : ""}${view}</div>`;
+  if (fkey && ["n98Q", "n98Xq", "n98Qty"].includes(fkey)) {
     const el = root.querySelector(`[data-${fkey.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}]`);
     if (el) { el.focus({ preventScroll: true }); try { if (caret != null) el.setSelectionRange(caret, caret); } catch (e) {} }
   }
+  if (n98.focusSearch) { n98.focusSearch = false; root.querySelector("[data-n98-q]")?.focus({ preventScroll: true }); }
   const qin = root.querySelector("[data-n98-qin]"); if (qin) { qin.focus(); qin.select(); }
 };
 document.addEventListener("click", (e) => {
   const t = e.target; if (!t.closest || !t.closest("#nutrition")) return;
   const d = (sel) => t.closest(sel);
   let x;
-  if ((x = d("[data-n98-view]"))) { n98.view = x.dataset.n98View; return renderNutrition(); }
-  if ((x = d("[data-n98-tab]"))) { n98.tab = x.dataset.n98Tab; n98.sel = null; n98.q = ""; n98.fam = ""; n98.msg = ""; return renderNutrition(); }
+  if ((x = d("[data-n98-view]"))) { n98.view = x.dataset.n98View; n98.msg = ""; n98.undo = null; return renderNutrition(); }
+  if (d("[data-n98-find]")) { n98.view = "aggiungi"; n98.tab = "food"; n98.focusSearch = true; return renderNutrition(); }
+  if (d("[data-n98-sup]")) { n98.view = "aggiungi"; n98.tab = "sup"; n98.sel = null; n98.focusSearch = true; return renderNutrition(); }
+  if ((x = d("[data-n98-tab]"))) { n98.tab = x.dataset.n98Tab; n98.sel = null; n98.q = ""; n98.fam = ""; n98.filter = "freq"; return renderNutrition(); }
   if ((x = d("[data-n98-filter]"))) { n98.filter = x.dataset.n98Filter; n98.q = ""; return renderNutrition(); }
-  if ((x = d("[data-n98-pick]"))) { n98Select(x.dataset.n98Pick); n98.msg = ""; return renderNutrition(); }
+  if ((x = d("[data-n98-pick]"))) { if (x.dataset.n98Pick) n98Select(x.dataset.n98Pick); else n98.sel = null; n98.msg = ""; n98.undo = null; return renderNutrition(); }
   if ((x = d("[data-n98-unit]"))) { const f = (nb.foods || []).find((y) => y.id === n98.sel); const wasPiece = (f?.app?.pieces || []).some((p) => p.name === n98.unit); n98.unit = x.dataset.n98Unit; if (f && !n98IsSup(f)) { const isPiece = (f.app?.pieces || []).some((p) => p.name === n98.unit); if (isPiece !== wasPiece) n98.qty = isPiece ? 1 : 100; } return renderNutrition(); }
   if ((x = d("[data-n98-step]"))) { n98.qty = Math.max(0, (Number(n98.qty) || 0) + Number(x.dataset.n98Step)); return renderNutrition(); }
-  if ((x = d("[data-n98-meal]"))) { n98.meal = x.dataset.n98Meal; n98.time = (N98_MEALS.find(([k]) => k === n98.meal) || [])[4] || ""; if (fd.day === fdRomeDay() && n98MealOf(Number(n98Now().slice(0, 2)) + Number(n98Now().slice(3)) / 60) === n98.meal) n98.time = n98Now(); if (n98.tab === "stack") n98.tab = "food"; return renderNutrition(); }
+  if ((x = d("[data-n98-meal]"))) {
+    n98.meal = x.dataset.n98Meal; n98.time = (N98_MEALS.find(([k]) => k === n98.meal) || [])[4] || "";
+    if (fd.day === fdRomeDay() && n98MealOf(Number(n98Now().slice(0, 2)) + Number(n98Now().slice(3)) / 60) === n98.meal) n98.time = n98Now();
+    if (n98.view !== "aggiungi") { n98.view = "aggiungi"; n98.tab = "food"; n98.sel = null; n98.focusSearch = true; }
+    return renderNutrition();
+  }
   if (d("[data-n98-add]")) return n98Add();
+  if ((x = d("[data-n98-quick]"))) return n98Quick(x.dataset.n98Quick);
+  if (d("[data-n98-undo]")) return n98Undo();
   if ((x = d("[data-n98-stack]"))) return n98LogStack(x.dataset.n98Stack);
+  if ((x = d("[data-n98-stackgo]"))) { n98.skip = {}; return n98LogStack(x.dataset.n98Stackgo, fd.day === fdRomeDay() ? n98Now() : "08:00"); }
+  if ((x = d("[data-n98-goday]"))) { fd.day = x.dataset.n98Goday; fd.entries = null; n98.view = "oggi"; return renderNutrition(); }
   if ((x = d("[data-n98-qedit]"))) { n98.editQty = x.dataset.n98Qedit; return renderNutrition(); }
-  if (d("[data-n98-microall]")) { n98.microAll = !n98.microAll; return renderNutrition(); }
-  if (d(".n98-mr")) { n98.microAll = true; return renderNutrition(); }
   if ((x = d("[data-n98-xsrc]"))) { n98.xsrc = x.dataset.n98Xsrc; return renderNutrition(); }
   if ((x = d("[data-n98-xfam]"))) { n98.xfam = x.dataset.n98Xfam; return renderNutrition(); }
   if ((x = d("[data-n98-xtoggle]"))) { n98[x.dataset.n98Xtoggle] = !n98[x.dataset.n98Xtoggle]; return renderNutrition(); }
   if ((x = d("[data-n98-xsort]"))) { n98.xsort = x.dataset.n98Xsort; n98.xq = ""; return renderNutrition(); }
   if ((x = d("[data-n98-xsel]"))) { n98.xsel = x.dataset.n98Xsel; return renderNutrition(); }
-  if ((x = d("[data-n98-addfood]"))) { n98.view = "giorno"; n98Select(x.dataset.n98Addfood); return renderNutrition(); }
+  if ((x = d("[data-n98-addfood]"))) { n98.view = "aggiungi"; n98Select(x.dataset.n98Addfood); return renderNutrition(); }
 });
 document.addEventListener("input", (e) => {
   const t = e.target; if (!t.closest?.("#nutrition")) return;
@@ -11165,105 +11264,138 @@ document.addEventListener("focusout", (e) => {
 });
 </script>
 <style id="lifeos-nutrition98-css">
-/* SITE-NUTRITION-98: app colours (Fitia green, macro colours) and a full-page layout without page scroll. */
+/* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: app colours and a 12-column grid of cards sized by content, like Bootstrap. */
 :root{--sec-nutrition:#33cc6b;--mac-protein:#33cc6b;--mac-carbs:#f5a13d;--mac-fat:#b58ceb}
 html[data-theme="light"]{--sec-nutrition:#0d7333;--mac-protein:#0d7333;--mac-carbs:#995400;--mac-fat:#7345b3}
-main:has(#nutrition.active){max-width:1680px}
-.n98{display:flex;flex-direction:column;gap:14px;min-width:0}
+main:has(#nutrition.active){max-width:none}
+#nutrition{max-width:none}
+.n98{display:flex;flex-direction:column;gap:16px;min-width:0;container-type:inline-size;container-name:n98}
 .n98-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.n98-seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px}
-.n98-seg button{border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:7px 18px;font-weight:650;min-height:36px}
+.n98-seg{display:inline-flex;flex-wrap:wrap;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px}
+.n98-seg button{border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:7px 16px;font-weight:650;min-height:36px}
 .n98-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0003}
-.n98-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.n98-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .n98-count{color:var(--ink-2);font-size:13px}
-.n98-round{width:34px;height:34px;border-radius:50%;padding:0;display:grid;place-items:center}
-.n98-days{display:flex;gap:4px}
-.n98-day{width:40px;border:0;background:transparent;border-radius:10px;padding:4px 0;color:var(--ink-2);font-size:11px;line-height:1.3;display:grid;justify-items:center}
-.n98-day b{color:var(--ink);font-size:14px}
-.n98-day i{display:block;width:22px;height:3px;border-radius:2px;background:var(--sec-nutrition);margin-top:3px}
-.n98-day.on{background:var(--surface-2)}.n98-day.on b{color:var(--sec-nutrition)}
-.n98-day:disabled{opacity:.35}
+.n98-round{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;font-size:17px}
+.n98-date{display:grid;text-align:center;min-width:110px;line-height:1.2}.n98-date b{font-size:15px;text-transform:capitalize}.n98-date small{color:var(--ink-2);font-size:12px}
 .n98-pill{border-radius:999px}
-.n98-grid{display:grid;grid-template-columns:minmax(260px,300px) minmax(0,1fr) minmax(320px,380px);gap:14px;height:calc(100dvh - 170px);min-height:560px}
-.n98-col{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow:auto}
-.n98-ct{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.n98-ct b{font-size:15px}.n98-ct small{color:var(--ink-2);font-size:12px;text-align:right}
-.n98-link{border:0;background:none;color:var(--sec-nutrition);font-weight:600;padding:4px 0;min-height:0}
-.n98-gauge{display:flex;align-items:center;gap:14px}
+/* the grid */
+.n98-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;grid-auto-flow:row dense;align-items:stretch}
+.n98-c{grid-column:span var(--w);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.n98-full{grid-column:1/-1;min-width:0}.n98-full>.card{margin:0}
+@container n98 (max-width:1400px){.n98-c{grid-column:span var(--wm)}}
+@container n98 (max-width:900px){.n98-c{grid-column:span var(--wn)}}
+@container n98 (max-width:600px){.n98-c{grid-column:1/-1}}
+.n98-ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
+.n98-ch b{font-size:15.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n98-ch span{color:var(--ink-3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n98-ch .r{margin-left:auto;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums;overflow:visible}
+.n98-link{border:0;background:none;color:var(--sec-nutrition);font-weight:600;padding:2px 0;min-height:0}
+.n98-lbl{margin:2px 0 -4px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3)}
+.n98-hint{color:var(--ink-3);font-size:12.5px;margin:0}
+.n98-msg{margin:0;font-size:13px;color:var(--sec-nutrition);display:flex;gap:10px;align-items:center}
+.n98-scroll{overflow:auto;min-height:0;max-height:calc(100dvh - 330px)}
+.n98-fill .n98-scroll{flex:1}
+/* Oggi */
+.n98-kcal{flex-direction:row;align-items:center;gap:18px}
 .n98-ring{width:112px;height:112px;flex:none;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--surface-3,#2a2a30) 0);display:grid;place-items:center}
 .n98-ring>div{width:92px;height:92px;border-radius:50%;background:var(--surface);display:grid;place-items:center;align-content:center;text-align:center;line-height:1.15}
-.n98-ring b{font-size:21px}.n98-ring small{color:var(--ink-2);font-size:11px}
-.n98-gs{display:grid;gap:4px;color:var(--ink-2);font-size:12.5px}.n98-gs b{color:var(--ink)}
-.n98-macs{display:grid;gap:9px}
-.n98-mac{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
-.n98-mac em{font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums}
+.n98-ring b{font-size:22px}.n98-ring small{color:var(--ink-2);font-size:11px}
+.n98-kt{display:grid;gap:3px;color:var(--ink-2);font-size:12.5px;min-width:0}.n98-kt b{font-size:21px;color:var(--ink)}
+.n98-macs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 26px;height:100%;align-content:center}
+.n98-m{display:grid;gap:6px;min-width:0}.n98-m span{color:var(--ink-2);font-size:12.5px}
+.n98-m b{font-size:20px;font-variant-numeric:tabular-nums}.n98-m b small{font-size:12.5px;color:var(--ink-2);font-weight:500}
 .n98-bar{display:block;position:relative;height:7px;border-radius:4px;background:var(--surface-3,#2a2a30);overflow:hidden}
 .n98-bar>i{display:block;height:100%;border-radius:4px}
-.n98-micro{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.n98-mr{border:0;background:none;padding:0;min-height:0;display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--ink-2)}
-.n98-mr span{width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--surface-3,#2a2a30) 0);display:grid;place-items:center}
-.n98-mr span::after{content:"";width:28px;height:28px;border-radius:50%;background:var(--surface)}
-.n98-mr:disabled{opacity:.5}
-.n98-week{display:flex;align-items:flex-end;gap:6px;height:60px}
-.n98-week i{flex:1;border-radius:4px 4px 2px 2px;background:color-mix(in srgb,var(--sec-nutrition) 45%,transparent)}
-.n98-week i.on{background:var(--sec-nutrition)}
-.n98-weekl{display:flex;gap:6px;color:var(--ink-3);font-size:10px;margin-top:-6px}.n98-weekl span{flex:1;text-align:center}
-.n98-meal{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
-.n98-mh{display:flex;align-items:center;gap:8px;padding:6px 2px 4px;color:var(--ink-2);font-size:12px;border-top:1px solid var(--line)}
-.n98-meal:first-of-type .n98-mh{border-top:0}
-.n98-mh b{color:var(--ink);font-size:13.5px}
-.n98-mm{display:flex;gap:6px;white-space:nowrap}.n98-mm i{font-style:normal}
-.n98-k{margin-left:auto;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.n98-plus{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-weight:700}
-.n98-row{display:grid;grid-template-columns:minmax(0,1fr) auto 52px;align-items:center;gap:10px;padding:2px 4px;border-radius:10px}
-.n98-row:hover{background:var(--surface-2)}
-.n98-name{display:block;justify-content:flex-start;border:0;background:none;text-align:left;padding:6px 4px;min-height:0;color:var(--ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.n98-name small{display:block;color:var(--ink-2);font-size:11.5px;font-weight:400}
-.n98-qty{min-height:0;padding:4px 9px;border-radius:8px;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.n98-qin{width:84px;padding:4px 8px;border-radius:8px;border:1.5px solid var(--sec-nutrition);font-size:13px}
+.n98-micro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;flex:1;align-content:center}
+.n98-mr{border:0;background:none;padding:0;min-height:0;display:grid;justify-items:center;gap:5px;font-size:11.5px;color:var(--ink-2)}
+.n98-mr span{width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--surface-3,#2a2a30) 0);display:grid;place-items:center}
+.n98-mr span::after{content:"";width:30px;height:30px;border-radius:50%;background:var(--surface)}
+.n98-mm{display:flex;gap:10px;font-size:12px;align-items:center;margin-top:-6px}.n98-mm i{font-style:normal}
+.n98-plus{margin-left:auto;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--sec-nutrition)}
+.n98-items{display:grid;grid-template-columns:minmax(0,1fr)}
+.n98-items.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));column-gap:26px}
+.n98-row{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:40px}
+.n98-name{border:0;background:none;text-align:left;padding:6px 0;min-height:0;color:var(--ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.n98-name:hover{color:var(--sec-nutrition)}
+.n98-name small{display:block;color:var(--ink-3);font-size:11px;font-weight:400}
+.n98-qty{min-height:0;padding:3px 8px;border-radius:8px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink-2);background:var(--surface-2);border:1px solid transparent}
+.n98-qty:hover{border-color:var(--sec-nutrition);color:var(--ink)}
+.n98-qin{width:84px;padding:3px 8px;border-radius:8px;border:1.5px solid var(--sec-nutrition);font-size:13px}
 .n98-kc{text-align:right;font-variant-numeric:tabular-nums}
-.n98-empty{border:1px dashed var(--line);background:none;color:var(--ink-3);border-radius:10px;padding:8px 10px;text-align:left;font-size:12.5px;min-height:0}
-.n98-empty:hover{color:var(--sec-nutrition);border-color:var(--sec-nutrition)}
+.n98-fsearch{display:flex;justify-content:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-3);border-radius:12px;padding:10px 14px;min-height:0;font-weight:500}
+.n98-fsearch::before{content:"⌕ ";color:var(--ink-2)}
+.n98-fsearch:hover{border-color:var(--sec-nutrition)}
+.n98-todo{display:grid;gap:8px}
+.n98-tr{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid transparent;min-height:0;text-align:left}
+.n98-tr:hover{border-color:var(--sec-nutrition)}
+.n98-tr b{font-weight:600;color:var(--ink)}.n98-tr span{color:var(--ink-3);font-size:12.5px;font-weight:400}
+.n98-tr i{margin-left:auto;font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--surface-3,#2a2a30);display:grid;place-items:center;color:var(--sec-nutrition);font-weight:700}
+.n98-chips{display:flex;gap:6px;flex-wrap:wrap}
+.n98-qa{display:inline-flex;align-items:baseline;gap:6px;max-width:100%;min-height:0;padding:7px 12px;border-radius:999px;background:var(--surface-2);border:1px solid transparent;color:var(--ink);font-size:13px;font-weight:500}
+.n98-qa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}.n98-qa small{color:var(--ink-2);white-space:nowrap}
+.n98-qa:hover{border-color:var(--sec-nutrition)}
+.n98-stk{margin:0;color:var(--ink-2);font-size:13px;line-height:1.5;flex:1}
+.n98-go{width:100%;min-height:42px;background:var(--sec-nutrition)!important;color:#04210f!important;border-color:transparent!important;font-weight:700}
+.n98-go.n98-soft{background:var(--surface-2)!important;color:var(--ink)!important}
+.n98-go:disabled{opacity:.5}
+.n98-week{position:relative;display:flex;align-items:stretch;gap:8px;height:100px;flex:1;min-height:90px}
+.n98-week button,.n98-trend button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:4px;border:0;background:none;padding:0;min-height:0;min-width:0;color:var(--ink-3);font-size:10.5px}
+.n98-week i{display:block;height:calc(var(--h) * .78);border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--sec-nutrition) 40%,transparent)}
+.n98-week button.on i{background:var(--sec-nutrition)}.n98-week button.on span{color:var(--ink);font-weight:700}
+.n98-week button:disabled{opacity:.4}
+.n98-week span,.n98-trend span{height:14px;text-align:center;white-space:nowrap}
+.n98-goal{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink-3);pointer-events:none;height:0}
+/* Aggiungi */
 .n98-tabs{display:flex;background:var(--surface-2);border-radius:11px;padding:3px}
 .n98-tabs button{flex:1;border:0;background:transparent;color:var(--ink-2);border-radius:9px;padding:7px 0;font-weight:650;min-height:0}
 .n98-tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0003}
-.n98-search input,.n98-xs{width:100%}
-.n98-chips{display:flex;gap:6px;flex-wrap:wrap}
+.n98-q{width:100%}
 .n98-chip{min-height:30px;padding:4px 11px;border-radius:999px;font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border:1px solid transparent}
 .n98-chip.on{background:color-mix(in srgb,var(--sec-nutrition) 16%,transparent);color:var(--sec-nutrition);border-color:color-mix(in srgb,var(--sec-nutrition) 40%,transparent)}
 select.n98-chip{padding-right:24px}
-.n98-res{display:grid;gap:2px}
+.n98-res{display:grid;gap:2px;align-content:start}
 .n98-ri{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:7px 9px;min-height:0;color:var(--ink);font-weight:500}
 .n98-ri:hover{background:var(--surface-2)}
 .n98-ri.sel{background:color-mix(in srgb,var(--sec-nutrition) 10%,transparent);border-color:color-mix(in srgb,var(--sec-nutrition) 40%,transparent)}
 .n98-ri small{display:block;color:var(--ink-2);font-size:11.5px;font-weight:400}
 .n98-ri em{font-style:normal;color:var(--ink-2);font-size:12px;text-align:right;white-space:nowrap}
 .n98-ri mark,.n98-table mark{background:none;color:var(--sec-nutrition);font-weight:700}
-.n98-pick{background:var(--surface-2);border-radius:14px;padding:12px;display:grid;gap:10px}
-.n98-ph{display:grid;gap:2px}.n98-ph small{color:var(--ink-2);font-size:12px}
 .n98-qrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.n98-num{width:78px;font-weight:700;font-size:16px;text-align:center}
+.n98-num{width:84px;font-weight:700;font-size:16px;text-align:center}
 .n98-step{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:18px}
-.n98-unit{min-height:30px;padding:4px 10px;border-radius:8px;font-size:12.5px;color:var(--ink-2)}
+.n98-unit{min-height:32px;padding:4px 11px;border-radius:9px;font-size:12.5px;color:var(--ink-2)}
 .n98-unit.on{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:650}
 .n98-time{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2)}.n98-time input{width:auto}
-.n98-prev{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}.n98-prev b{color:var(--ink)}
-.n98-center{justify-content:center}
+.n98-prev{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}.n98-prev b{color:var(--ink)}
 .n98-dayline{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
-.n98-go{width:100%;min-height:42px;background:var(--sec-nutrition)!important;color:#04210f!important;border-color:transparent!important;font-weight:700}
-.n98-go:disabled{opacity:.5}
-.n98-hint{color:var(--ink-3);font-size:12px;margin:0}
-.n98-msg{margin:0;font-size:12.5px;color:var(--sec-nutrition)}
 .n98-stack{background:var(--surface-2);border-radius:14px;padding:12px;display:grid;gap:8px}
-.n98-sh{display:flex;justify-content:space-between;align-items:baseline}.n98-sh small{color:var(--ink-2)}
-.n98-cb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}.n98-cb input{accent-color:var(--sec-nutrition);width:16px;height:16px}
+.n98-cb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.n98-cb small{color:var(--ink-2);white-space:nowrap}.n98-cb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n98-cb input{accent-color:var(--sec-nutrition);width:16px;height:16px}
+/* Andamento */
+.n98-trend{position:relative;display:flex;align-items:stretch;gap:4px;height:230px}
+.n98-trend i{display:block;height:calc(var(--h) * .86);border-radius:4px 4px 1px 1px;background:var(--c)}
+.n98-trend button:hover i{filter:brightness(1.2)}
+.n98-trend span{overflow:visible;font-size:10px;height:18px}
+.n98-tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.n98-tbl th,.n98-tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.n98-tbl th:first-child{text-align:left;font-weight:500;color:var(--ink-2)}
+.n98-tbl thead th{color:var(--ink-3);font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:650}
+.n98-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.n98-stat{background:var(--surface-2);border-radius:14px;padding:14px;display:grid;gap:4px}.n98-stat b{font-size:24px}.n98-stat span{color:var(--ink-2);font-size:12.5px}
+.n98-cal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.n98-cal button{min-height:0;height:26px;padding:0;border-radius:7px;border:0;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-2);background:var(--surface-2)}
+.n98-cal .under{background:color-mix(in srgb,var(--sec-nutrition) 35%,transparent);color:var(--ink)}
+.n98-cal .within{background:var(--sec-nutrition);color:#04210f;font-weight:700}
+.n98-cal .over{background:var(--over-94);color:#fff}
 /* Alimenti */
-.n98-ex{display:grid;grid-template-columns:minmax(210px,240px) minmax(0,1fr) minmax(260px,320px);gap:14px;height:calc(100dvh - 170px);min-height:560px}
-.n98-rail h5{margin:6px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3)}
+.n98-rail{gap:10px}
+.n98-fls{display:grid;gap:2px}
 .n98-fl{display:flex;justify-content:space-between;border:0;background:none;border-radius:9px;padding:6px 9px;min-height:0;color:var(--ink-2);text-align:left;font-weight:500}
 .n98-fl.on{background:color-mix(in srgb,var(--sec-nutrition) 14%,transparent);color:var(--sec-nutrition)}
 .n98-sel{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}.n98-sel select{width:auto}
-.n98-tw{overflow:auto;min-height:0;flex:1}
+.n98-tw{overflow:auto;min-height:0}
 .n98-table table{width:100%;border-collapse:collapse;font-size:13px}
 .n98-table th{position:sticky;top:0;background:var(--surface);color:var(--ink-3);font-weight:650;text-align:right;padding:6px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--line)}
 .n98-table th:first-child,.n98-table td:first-child{text-align:left}
@@ -11272,25 +11404,16 @@ select.n98-chip{padding-right:24px}
 .n98-table tr:hover td{background:var(--surface-2)}
 .n98-table tr.sel td{background:color-mix(in srgb,var(--sec-nutrition) 10%,transparent)}
 .n98-split{display:flex;width:60px;height:6px;border-radius:3px;overflow:hidden;margin-left:auto}.n98-split i{display:block}
-.n98-donut{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;margin:4px auto}
+.n98-dt{display:grid;justify-items:center;gap:10px}
+.n98-donut{width:130px;height:130px;border-radius:50%;display:grid;place-items:center}
 .n98-donut>div{width:94px;height:94px;border-radius:50%;background:var(--surface);display:grid;place-items:center;align-content:center;text-align:center;line-height:1.2}
 .n98-donut b{font-size:20px}.n98-donut small{color:var(--ink-2);font-size:11px;max-width:80px}
-.n98-kvs{display:grid}
+.n98-kvs{display:grid;overflow:auto;min-height:0;max-height:calc(100dvh - 640px)}
 .n98-kv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);padding:4px 0;border-bottom:1px solid var(--line)}.n98-kv b{color:var(--ink);font-weight:500}
-@media (max-width:1180px){
-  .n98-grid{grid-template-columns:minmax(240px,280px) minmax(0,1fr);height:auto}
-  .n98-grid .n98-add{grid-column:1/-1}
-  .n98-grid .n98-col{max-height:calc(100dvh - 170px)}
-  .n98-ex{grid-template-columns:minmax(200px,230px) minmax(0,1fr);height:auto}
-  .n98-ex .n98-detail{grid-column:1/-1}
-  .n98-ex .n98-col{max-height:calc(100dvh - 170px)}
-}
-@media (max-width:760px){
-  .n98-grid,.n98-ex{grid-template-columns:minmax(0,1fr)}
-  .n98-grid .n98-col,.n98-ex .n98-col{max-height:none;overflow:visible}
-  .n98-grid .n98-add{order:1}.n98-grid .n98-diary{order:2}
-  .n98-days{gap:0}.n98-day{width:34px}
-}
+.n98-acts{display:grid;gap:8px;margin-top:auto}
+@container n98 (max-width:900px){.n98-scroll,.n98-kvs{max-height:none}}
+@media (max-width:760px){.n98-seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.n98-seg button{padding:6px 11px;font-size:13px;flex:none}.n98-right{margin-left:0;width:100%;justify-content:space-between}}
+.n98-top-align{align-items:start}
 </style>
 </body>
 </html>
