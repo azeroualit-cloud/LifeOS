@@ -10845,7 +10845,7 @@ async function n98LoadUsage() {
       for (const k of ["kcal", "protein", "carbs", "fat", "fibre"]) t[k] += Number(e[k]) || 0;
     }
     n98.usage = use; n98.days = days;
-  } catch (e) { n98.usage = {}; n98.days = {}; }
+  } catch (e) { n98.usage = {}; n98.days = {}; if (!n98.usageRetried) { n98.usageRetried = true; n98.usageStale = true; setTimeout(n98LoadUsage, 1500); } }
   n98.usageLoading = false;
   if (state.view === "nutrition") renderNutrition();
 }
@@ -10853,7 +10853,7 @@ const n98Use = (f) => (n98.usage || {})[f.id] || (n98.usage || {})["name:" + n98
 async function n98LoadStacks() {
   if (n98.stacksLoading || n98.stacks) return;
   n98.stacksLoading = true;
-  try { n98.stacks = (await workerRequest("getSettings", ["supplement-stacks"]))?.doc?.stacks || []; } catch (e) { n98.stacks = []; }
+  try { n98.stacks = (await workerRequest("getSettings", ["supplement-stacks"]))?.doc?.stacks || []; } catch (e) { if (!n98.stacksRetried) n98.stacksRetried = true; else n98.stacks = []; }
   n98.stacksLoading = false;
   if (state.view === "nutrition") renderNutrition();
 }
@@ -11201,6 +11201,9 @@ renderNutrition = function () {
   if (!nb.foods && !nb.loading && !nb.error) nbLoad("foods");
   if (!fd.day) fd.day = fdRomeDay();
   if (fd.entries === null && !fd.loading) fdLoad();
+  // The first requests after opening the site are sometimes refused by Cloudflare Access: retry once by itself.
+  if (nb.error && !n98.autoFoods) { n98.autoFoods = true; setTimeout(() => { if (nb.error) { nb.error = ""; nbLoad("foods"); } }, 1500); }
+  if (fd.error && !n98.autoDiary) { n98.autoDiary = true; setTimeout(() => { if (fd.error) { fd.entries = null; renderNutrition(); } }, 1500); }
   const list = (fd.entries || []).slice().sort((a, b) => a.at.localeCompare(b.at));
   const focus = document.activeElement, fkey = focus?.dataset && Object.keys(focus.dataset)[0], caret = focus?.selectionStart;
   const view = n98.view === "aggiungi" ? n98Aggiungi(list) : n98.view === "micro" ? n98Micro(list) : n98.view === "andamento" ? n98Andamento() : n98.view === "alimenti" ? n98Alimenti() : n98Oggi(list);
