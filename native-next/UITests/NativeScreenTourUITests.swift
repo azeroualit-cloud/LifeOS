@@ -16,6 +16,13 @@ final class NativeScreenTourUITests: XCTestCase {
         let image = XCTAttachment(screenshot: app.screenshot())
         image.name = name; image.lifetime = .keepAlways; add(image)
     }
+    /// Only the top capsule of the Dashboard, at full resolution.
+    private func capsule(_ name: String, _ app: XCUIApplication) {
+        let element = app.otherElements["home-top-capsule"].firstMatch
+        guard element.waitForExistence(timeout: 5) else { return }
+        let image = XCTAttachment(screenshot: element.screenshot())
+        image.name = name; image.lifetime = .keepAlways; add(image)
+    }
     private func scroll(_ app: XCUIApplication, _ name: String) {
         let view = app.scrollViews.firstMatch.exists ? app.scrollViews.firstMatch : app.collectionViews.firstMatch
         guard view.exists else { return }
@@ -55,8 +62,18 @@ final class NativeScreenTourUITests: XCTestCase {
     private func tour(_ theme: String, _ prefix: String) {
         // SHIFT-IN-CAPSULE-97: the Dashboard during a shift (progress inside the date capsule).
         let shiftApp = launch(theme, ["--active-shift"])
+        Thread.sleep(forTimeInterval: 2.5) // let the entry animation finish
         shot(prefix + " 00 Dashboard turno in corso", shiftApp)
+        capsule(prefix + " 00 Barra attuale", shiftApp)
         shiftApp.terminate()
+        // SHIFT-BAR-DETAIL-98: the three candidate looks, on the same shift and time.
+        for (style, name) in [("A", "A Vetro"), ("B", "B Righello"), ("C", "C Flusso")] {
+            let styled = launch(theme, ["--active-shift", "--shift-bar=" + style])
+            Thread.sleep(forTimeInterval: 2.5)
+            shot(prefix + " 00" + style + " Dashboard barra " + name, styled)
+            capsule(prefix + " 00" + style + " Barra " + name, styled)
+            styled.terminate()
+        }
         let app = launch(theme)
         shot(prefix + " 01 Dashboard", app)
         scroll(app, prefix + " 02 Dashboard sotto")

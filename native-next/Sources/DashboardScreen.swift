@@ -81,6 +81,8 @@ struct DashboardScreen: View {
                 nextTime(now)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-top-capsule")
     }
     /// NAV-E-SLOT-2026-11-25: when Finanza is the fifth tab, Bloom opens from here.
     private var bloomCard: some View {

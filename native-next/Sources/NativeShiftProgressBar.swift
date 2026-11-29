@@ -16,6 +16,11 @@ struct NativeShiftProgressBar: View {
             if let interval = model.workInterval {
                 let tint = model.shift?.color ?? NativeDesign.accent
                 let slots = NativeShiftProgress.slots(interval: interval, now: model.justEnded ? interval.end : now)
+                switch NativeShiftBarStyle.current {
+                case .glass: LOShiftBarGlass(slots: slots, tint: tint, reveal: reveal, step: Self.step, reduceMotion: reduceMotion)
+                case .ruler: LOShiftBarRuler(slots: slots, tint: tint, reveal: reveal, step: Self.step, reduceMotion: reduceMotion)
+                case .flow: LOShiftBarFlow(slots: slots, tint: tint, reveal: reveal, step: Self.step, reduceMotion: reduceMotion)
+                case .classic:
                 ForEach(slots) { slot in
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
@@ -25,6 +30,7 @@ struct NativeShiftProgressBar: View {
                                 .animation(reduceMotion ? nil : .easeOut(duration: Self.step).delay(Double(slot.index) * Self.step), value: reveal)
                         }
                     }
+                }
                 }
             }
         }
