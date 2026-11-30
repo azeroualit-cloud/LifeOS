@@ -2501,6 +2501,16 @@
       "conflicts_with": "LIFE-STATS-2026-11-25 (Statistiche anche nell'app, Dashboard)",
       "note": "Parafrasi: spostare le statistiche sul sito e togliere la schermata dall'app. Domanda META-01 posta il 25/11/2026.",
       "resolution": "Risposta utente 25/11/2026: «anche un minimo di essenzialità di analisi va tenuto [...] l'app come sta per essere prodotta non è male» e «Non c'è bisogno di avere un'opzione analisi nell'app, non la voglio» (riferito alla pagina del sito dentro l'app). Interpretazione: LIFE-STATS resta attiva nell'app; nessuna vista web di Analisi nell'app."
+    },
+    {
+      "id": "CARD-HEADER-GAP-98",
+      "status": "PENDING_CONFIRMATION",
+      "scope": "App iOS, intestazione comune delle schede (LOCardHeader): Micronutrienti, Obiettivi, Settimana, Cose da fare, Nutrizione, Finanza, Bloom",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo screenshot della scheda Micronutrienti e delle altre schede",
+      "original_quote": "Tutte le schede",
+      "rule": "Più spazio tra intestazione e contenuto in tutte le schede con l'intestazione comune (proposta: da 8 a 13 pt).",
+      "conflict": "SPACING-SYSTEM-2026-11-22 fissa 5 pt tra titolo e valore; 13 pt la supererebbe. In attesa di conferma prima di modificare."
     }
   ],
   "history": [
