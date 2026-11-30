@@ -11341,7 +11341,8 @@ function et97Html() {
   if (!d) { osPrivateLoad(); setTimeout(et97Render, 500); return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2></div></div><p class="empty">Caricamento…</p></section>`; }
   const tab = et97.tab || "types";
   const used = (id) => (osPrivate.doc?.entries || []).filter((e) => (e.type || "incontro") === id).length;
-  if (!d.types.some((t) => t.id === et97.open)) et97.open = (d.types.find((t) => !t.archived) || d.types[0])?.id || "";
+  // The editor opens only for the chosen type: Admin stays in one screen until you edit.
+  if (et97.open && !d.types.some((t) => t.id === et97.open)) et97.open = "";
   const row = (t) => `<button type="button" class="et99-row${t.id === et97.open ? " on" : ""}" data-et99-pick="${osSafe(t.id)}"><span class="et99-dot" style="background:${etColor(t.color)}">${etIcon({ icon: t.icon, color: "#fff" })}</span><span class="et99-main"><b>${osSafe(t.name || "Nuovo tipo")}</b><small>${[t.private ? "Privato" : "", t.brush ? "Pennello" : "", (t.fields || []).length + ((t.fields || []).length === 1 ? " campo" : " campi")].filter(Boolean).join(" · ")}</small></span><span class="et99-count">${used(t.id)}</span></button>`;
   const active = d.types.filter((t) => !t.archived), archived = d.types.filter((t) => t.archived);
   const i = d.types.findIndex((t) => t.id === et97.open);
@@ -11351,7 +11352,7 @@ function et97Html() {
   if (tab === "labels") body = `<div class="et99-pane"><p class="hint">Valgono per tutti i tipi, per esempio «weekend», «con amici», «fuori casa».</p><input data-et97-labels value="${osSafe(d.labels.join(", "))}" maxlength="600" placeholder="Etichette separate da virgola" aria-label="Etichette"></div>`;
   else if (tab === "people") body = `<div class="et99-pane"><p class="hint">Rinominare una persona la rinomina anche in tutti i suoi eventi.</p>${people || '<p class="hint">Ancora nessuna persona.</p>'}</div>`;
   else body = `<div class="et99-split"><div class="et99-list">${active.map(row).join("")}<button type="button" class="ghost et99-new" data-et97-tadd>+ Nuovo tipo</button>${archived.length ? `<details class="et99-arch"><summary>Archiviati (${archived.length})</summary>${archived.map(row).join("")}</details>` : ""}</div>
-      <div class="et99-editor">${i >= 0 ? et97TypeHtml(d.types[i], i).replace('<details class="et97-type" ', '<details class="et97-type" open ') : '<p class="hint">Scegli un tipo a sinistra.</p>'}${i >= 0 ? `<p class="hint">${used(d.types[i].id)} eventi di questo tipo.</p>` : ""}</div></div>`;
+      <div class="et99-editor">${i >= 0 ? `<div class="et99-close"><button type="button" class="ghost" data-et99-pick="">Chiudi</button></div>` + et97TypeHtml(d.types[i], i).replace('<details class="et97-type" ', '<details class="et97-type" open ') : '<p class="hint">Scegli un tipo a sinistra per modificarlo: nome, icona, colore, Privato, Pennello e campi.</p>'}${i >= 0 ? `<p class="hint">${used(d.types[i].id)} eventi di questo tipo.</p>` : ""}</div></div>`;
   return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2><small>Valgono nel sito e nell'app. Le modifiche diventano effettive con «Salva».</small></div>
       <div class="et97-actions"><button type="button" class="ghost" data-et97-reset>Annulla</button><button type="button" class="save" data-et97-save ${et97.saving ? "disabled" : ""}>${et97.saving ? "Salvo…" : "Salva"}</button></div></div>
     ${et97.error ? `<div class="errorbox">${osSafe(et97.error)}</div>` : ""}${et97.done ? `<p class="hint">${osSafe(et97.done)}</p>` : ""}
@@ -11383,6 +11384,7 @@ document.addEventListener("click", (e) => {
 #admin #et97 .et99-editor .et97-check input[type=checkbox]:checked{background:#30d158}
 #admin #et97 .et99-editor .et97-check input[type=checkbox]:checked::after{left:18px}
 #admin #et97 .et99-pane{display:grid;gap:8px;max-width:720px}
+#admin #et97 .et99-close{display:flex;justify-content:flex-end}
 #admin #et97 .et97-cols{display:block}
 </style>
 <script id="lifeos-nutrition98">
