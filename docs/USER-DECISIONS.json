@@ -2536,6 +2536,15 @@
       "provenance": "Messaggio utente in chat Claude, 30/11/2026",
       "original_quote": "cmq intanto produci la nuova ipa, al sito ci pensiamo step by step, cmq scelgo open street map",
       "rule": "Produrre subito la nuova IPA con quanto pronto (SPACING-SYSTEM-98, SECTION-ICONS-CENTER-98). Le funzioni in mockup (Micronutrienti, Bloom, Salva su Bloom) non sono incluse: non ancora approvate."
+    },
+    {
+      "id": "MOCKUPS-98B-APPROVED",
+      "status": "ACTIVE",
+      "scope": "App iOS: Micronutrienti pagina completa e dettaglio, Bloom Libreria, Bloom Mappa con pallini personalizzabili, Icone personalizzate, Salva su Bloom; sito: mappa Bloom (OpenStreetMap, passo per passo)",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, sul canvas https://claude.ai/artifact/V5o4nij5aE32dJUy32GffJ",
+      "original_quote": "TE LI HO APPROVATI",
+      "rule": "I mockup del canvas Micronutrienti e Bloom 98 sono approvati: costruirli come disegnati. Non sono nell'IPA 99, già avviata."
     }
   ],
   "pending_confirmations": [
