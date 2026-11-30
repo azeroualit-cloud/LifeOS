@@ -88,7 +88,7 @@ struct DashboardScreen: View {
     private var bloomCard: some View {
         NativeCard(density: .compact) {
             Button { router.open(.bloom) } label: {
-                VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                VStack(alignment: .leading, spacing: NativeDesign.Space.small) { // SPACING-SYSTEM-98: 8 + 5 = 13 under the header
                     LOCardHeader(title: "Bloom", systemImage: "books.vertical", section: .bloom, showsChevron: true)
                     Text("Note, letture e raccolte.").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }.contentShape(Rectangle())
@@ -175,11 +175,12 @@ struct DashboardScreen: View {
         let items = NativeHomeChecklist.rows(events: store.dashboardEvents, routines: store.todayRoutines, today: today)
         return NativeCard(density: .compact) {
             HStack(spacing: NativeDesign.Space.small) {
-                LOCardHeader(title: "Cose da fare", systemImage: "checklist", section: .tasks)
+                LOCardHeader(title: "Cose da fare", systemImage: "checklist", section: .tasks, contentGap: false)
                     .accessibilityIdentifier("home-checklist-heading")
                 smallButton("Attività", identifier: "home-tasks") { router.tab = .tasks }
                 smallButton("Abitudini", identifier: "home-routines") { router.sheet = .routines }
             }
+            .padding(.bottom, NativeDesign.Space.xs) // SPACING-SYSTEM-98: 13 pt under the header row
             if items.isEmpty {
                 Text("Nessun impegno da mostrare").font(.subheadline).foregroundStyle(NativeDesign.secondary)
             } else {

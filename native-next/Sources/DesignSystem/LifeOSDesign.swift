@@ -121,6 +121,8 @@ struct LOCardHeader: View {
     var section: LOSection = .neutral
     var showsChevron = false
     var trailing: String? = nil
+    /// SPACING-SYSTEM-98: false when the header shares a row with other controls (that row takes the gap).
+    var contentGap = true
 
     var body: some View {
         HStack(spacing: NativeDesign.Space.small) {
@@ -140,6 +142,8 @@ struct LOCardHeader: View {
                     .accessibilityHidden(true)
             }
         }
+        // SPACING-SYSTEM-98: 13 pt from the header to the card content (8 from the card stack + 5 here).
+        .padding(.bottom, contentGap ? NativeDesign.Space.xs : NativeDesign.Space.none)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
