@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+**30 novembre notte, sito:** tutte le pagine ristrutturate a tutta larghezza senza scroll a 1920x1080 (Dashboard, Attività a liste affiancate, Calendario con eventi personali in un tocco, Finanza, Nutrizione, Bloom con mappa OpenStreetMap, Avvisi, Statistiche, Trascrivi, Guida, Admin con gestione tipi). Regola di sicurezza della pagina allargata per tessere OpenStreetMap e per Trascrivi (jsDelivr, Hugging Face, worker blob, WebAssembly). Verificato dal vivo lo scroll; Trascrivi non ancora provato con un file audio. App: Micronutrienti, Bloom, Salva su Bloom solo in locale (non compilati), in attesa della fine dell'IPA 99.
+
 **30 novembre sera: IPA 99 in produzione (0.10.37 build 99, IPA-DELIVERY-99).** Workflow `lifeos-candidate99.yml`; contiene 13 pt sotto le intestazioni e icone Obiettivi/Cronologia centrate. Esito da aggiornare qui.
 
 **30 novembre: IPA 98 pubblicata (0.10.36 build 98, IPA-DELIVERY-98).** Release `ios-0.10.36-build98`, `LifeOS-98.ipa` SHA-256 e407c3af767adcd353202b40f0c187f46cdf1bf8b0119a89bb3747763e4eb041, sorgente 8546c6b, run 46419299619 (tentativo 2, due shard rilanciati per mancanza di Mac su GitHub; nessun test fallito). Prove fisiche su iPhone e accettazione dell'utente ancora aperte.
