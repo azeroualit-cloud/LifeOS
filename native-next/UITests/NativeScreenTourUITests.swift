@@ -111,7 +111,7 @@ final class NativeScreenTourUITests: XCTestCase {
         if chips.exists { chips.swipeLeft(velocity: .slow) } // «Spesa» is the fifth chip, off screen
         if tap(app.buttons["task-category-shopping"]) {
             shot(prefix + " 04b Spesa", app)
-            if tap(app.textFields["task-quick-add"]) { app.typeText("Yogurt"); shot(prefix + " 04c Aggiungi", app); app.typeText("\n") }
+            if tap(app.textFields["task-quick-add"]) { app.typeText("Yogurt"); shot(prefix + " 04c Aggiungi", app); app.typeText("\n"); app.typeText("\n") }  // the empty second Invio closes the keyboard, so the tab bar is back
             if tap(app.buttons["task-category-action"]) { shot(prefix + " 04d Attività con In attesa", app) }
         }
 
