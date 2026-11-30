@@ -10478,7 +10478,15 @@ function et97TypeHtml(t, i) {
       <label class="et97-check"><input type="checkbox" data-et97-flag="${i}:brush" ${t.brush ? "checked" : ""}>Pennello nel calendario dell'app</label>
       <label class="et97-check"><input type="checkbox" data-et97-flag="${i}:archived" ${t.archived ? "checked" : ""}>Archiviato · non si usa più, i vecchi eventi restano</label></div>
     <h4>Campi</h4>${fields || '<p class="hint">Nessun campo: l\'evento ha solo persone, etichette e nota.</p>'}
-    <button type="button" class="ghost" data-et97-fadd="${i}">+ Campo</button></details>`;
+    <button type="button" class="ghost" data-et97-fadd="${i}">+ Campo</button>
+    ${et97DeleteHtml(t, i)}</details>`;
+}
+/* ET-DELETE-99: «Elimina tipo» at the bottom of the editor; a second tap confirms and names the events that go with it. */
+function et97DeleteHtml(t, i) {
+  const used = (osPrivate.doc?.entries || []).filter((e) => (e.type || "incontro") === t.id).length;
+  if (et97.confirmDelete !== t.id) return `<div class="et97-delete"><button type="button" class="danger-link" data-et97-tdel="${i}">Elimina tipo</button></div>`;
+  return `<div class="et97-delete on" role="alert"><span>${used ? `Elimina «${osSafe(t.name || "Nuovo tipo")}» e i suoi ${used} ${used === 1 ? "evento" : "eventi"}? Non si possono recuperare.` : `Elimina «${osSafe(t.name || "Nuovo tipo")}»?`} Diventa definitivo con «Salva».</span>
+    <button type="button" class="danger" data-et97-tdel-yes="${i}">Elimina</button><button type="button" class="ghost" data-et97-tdel-no>Annulla</button></div>`;
 }
 function et97Html() {
   const d = et97Draft();
@@ -10518,8 +10526,15 @@ document.addEventListener("click", async (e) => {
   else if (ds.et97Color) { const [i, k] = et97At(ds.et97Color); d.types[i].color = k; et97.open = d.types[i].id; }
   else if (ds.et97Fadd != null) { const i = Number(ds.et97Fadd); d.types[i].fields = [...(d.types[i].fields || []), { id: et97Id("f"), name: "", kind: "text" }]; et97.open = d.types[i].id; }
   else if (ds.et97Fdel) { const [i, j] = et97At(ds.et97Fdel); d.types[i].fields.splice(Number(j), 1); et97.open = d.types[i].id; }
+  else if (ds.et97Tdel != null) { et97.confirmDelete = d.types[Number(ds.et97Tdel)]?.id || ""; et97.open = et97.confirmDelete; }
+  else if (ds.et97TdelNo != null) { et97.confirmDelete = ""; }
+  else if (ds.et97TdelYes != null) {
+    const gone = d.types.splice(Number(ds.et97TdelYes), 1)[0];
+    if (gone) et97.deleted = [...(et97.deleted || []), gone.id];
+    et97.confirmDelete = ""; et97.open = "";
+  }
   else if (ds.et97Tadd != null) { const t = { id: et97Id("t"), name: "", icon: "star.fill", color: "blue", private: false, brush: false, fields: [] }; d.types.push(t); et97.open = t.id; }
-  else if (ds.et97Reset != null) { et97.draft = null; et97.error = ""; et97.done = ""; }
+  else if (ds.et97Reset != null) { et97.draft = null; et97.error = ""; et97.done = ""; et97.deleted = []; et97.confirmDelete = ""; }
   else if (ds.et97Save != null) { await et97Save(); return; }
   else return;
   et97Render();
@@ -10542,10 +10557,13 @@ async function et97Save() {
       });
       await osPrivateSave(entries);
     }
+    // ET-DELETE-99: a deleted type takes its events with it (the user confirmed the count before «Salva»).
+    const deleted = new Set(et97.deleted || []);
+    if (deleted.size) await osPrivateSave((osPrivate.doc?.entries || []).filter((x) => !deleted.has(x.type || "incontro")));
     const doc = { version: 1, types: d.types.map((t) => ({ ...t, name: t.name.trim(), fields: (t.fields || []).map((f) => ({ ...f, name: f.name.trim() })) })),
       labels: [...new Set(d.labels)], people: d.people.map((p) => ({ name: p.name.trim(), ...(p.archived ? { archived: true } : {}) })) };
     await etSaveTypes(doc);
-    et97.draft = null; et97.done = "Salvato" + (renames.size ? ": rinominate " + renames.size + (renames.size === 1 ? " persona" : " persone") + " anche negli eventi." : ".");
+    et97.deleted = []; et97.draft = null; et97.done = "Salvato" + (renames.size ? ": rinominate " + renames.size + (renames.size === 1 ? " persona" : " persone") + " anche negli eventi." : ".");
   } catch (err) { et97.error = String(err.message || err); }
   et97.saving = false; et97Render();
 }
@@ -10558,6 +10576,7 @@ renderAdmin = async function () {
 </script>
 <style id="lifeos-eventtypes97-css">
 #et97 .et97-actions{display:flex;gap:8px}
+#et97 .et97-delete{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:10px;margin-top:4px}#et97 .et97-delete .danger-link{background:none;border:0;color:var(--red,#ff6961);padding:0;min-height:32px;font-weight:600}#et97 .et97-delete.on span{flex:1 1 220px;color:var(--ink)}#et97 .et97-delete .danger{background:var(--red,#ff6961);color:#fff;border:0}
 #et97 .et97-type{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:10px}
 #et97 .et97-type summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}#et97 .et97-type summary small{color:var(--ink-3)}
 #et97 .et97-type summary .et-ic{width:18px;height:18px}
