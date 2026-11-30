@@ -10450,10 +10450,10 @@ function et97Html() {
   return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2><small>Eventi personali: tipi, campi, etichette e persone. Valgono nel sito e nell'app.</small></div>
       <div class="et97-actions"><button type="button" class="ghost" data-et97-reset>Annulla</button><button type="button" class="save" data-et97-save ${et97.saving ? "disabled" : ""}>${et97.saving ? "Salvo…" : "Salva"}</button></div></div>
     ${et97.error ? `<div class="errorbox">${osSafe(et97.error)}</div>` : ""}${et97.done ? `<p class="hint">${osSafe(et97.done)}</p>` : ""}
-    ${d.types.map(et97TypeHtml).join("")}<button type="button" class="ghost" data-et97-tadd>+ Nuovo tipo</button>
-    <h3>Etichette</h3><p class="hint">Valgono per tutti i tipi, per esempio «weekend», «con amici», «fuori casa».</p>
-    <input data-et97-labels value="${osSafe(d.labels.join(", "))}" maxlength="600" placeholder="Etichette separate da virgola" aria-label="Etichette">
-    <h3>Persone</h3><p class="hint">Rinominare una persona la rinomina anche in tutti i suoi eventi.</p>${people || '<p class="hint">Ancora nessuna persona.</p>'}</section>`;
+    <div class="et97-cols"><div class="et97-main">${d.types.map(et97TypeHtml).join("")}<button type="button" class="ghost" data-et97-tadd>+ Nuovo tipo</button></div>
+    <div class="et97-side"><div class="et97-group"><h3>Etichette</h3><p class="hint">Valgono per tutti i tipi, per esempio «weekend», «con amici», «fuori casa».</p>
+    <input data-et97-labels value="${osSafe(d.labels.join(", "))}" maxlength="600" placeholder="Etichette separate da virgola" aria-label="Etichette"></div>
+    <div class="et97-group"><h3>Persone</h3><p class="hint">Rinominare una persona la rinomina anche in tutti i suoi eventi.</p>${people || '<p class="hint">Ancora nessuna persona.</p>'}</div></div></div></section>`;
 }
 function et97Render() { const host = document.getElementById("et97"); if (host) host.outerHTML = et97Html(); }
 function et97At(v) { const [i, j] = String(v).split(":"); return [Number(i), j]; }
@@ -10766,6 +10766,49 @@ document.addEventListener("click", (e) => {
 .adm-grid[data-group="generale"] > #dc97{grid-column:auto}
 
 @media (max-width:760px){.adm-grid[data-group] > section{grid-column:1/-1}}
+</style>
+<style id="lifeos-admin99-css">
+/* SITE-ADMIN-ONE-SCREEN-99 (approved live preview): Admin in one screen on the whole width, no groups to switch,
+   a 12-column grid of cards that fits 1920x1080 without page scroll; round colour swatches in «Tipi di evento». */
+main:has(#admin.active),#admin{max-width:none}
+main:has(#admin.active){padding-bottom:24px}
+#adm98-nav{display:none}
+#admin .adm-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch}
+#admin .adm-grid > section#app-layout95,#admin .adm-grid > section#dc97,#admin .adm-grid > section#adm-status,#admin .adm-grid > section#adm-space,#admin .adm-grid > section#adm-backup,#admin .adm-grid > section#adm-tables,#admin .adm-grid > section#et97{display:block}
+#admin .adm-grid > section#cat95{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-content:start}
+#admin .adm-grid > *{grid-column:1/-1}
+#admin .adm-grid > #app-layout95{grid-column:span 4;order:1}
+#admin .adm-grid > #dc97{grid-column:span 3;order:2}
+#admin .adm-grid > #adm-status{grid-column:span 2;order:3}
+#admin .adm-grid > #adm-space{grid-column:span 3;order:4}
+#admin .adm-grid > #cat95{grid-column:1/-1;order:5}
+#admin .adm-grid > #et97{grid-column:span 6;order:6}
+#admin .adm-grid > #adm-tables{grid-column:span 3;order:7}
+#admin .adm-grid > #adm-backup{grid-column:span 3;order:8}
+#admin .card.pad{padding:16px}
+#adm-tables .adm-tables{grid-template-columns:minmax(0,1fr);max-height:170px;overflow:auto}
+#cat95 .cat-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+#cat95 > .card-title,#cat95 > .cat-grid,#cat95 > .errorbox,#cat95 > .hint{grid-column:1/-1}
+#cat95 > .cat-inactive{grid-column:1;grid-row:3;margin:0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#cat95 > .cat-inactive > *{margin:0}
+#cat95 > .form-actions{grid-column:2;grid-row:3;margin:0;align-self:start}
+#et97 .et97-cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.7fr);gap:24px;align-items:start}
+#et97 .et97-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-content:start}
+#et97 .et97-group{display:grid;gap:6px;align-content:start}
+#et97 .et97-group h3,#et97 .et97-group p{margin:0}
+#et97 .et97-color{flex:none;width:30px;height:30px;min-width:30px;min-height:30px;max-height:30px;aspect-ratio:1;border-radius:50%}
+#et97 input[type=checkbox]{accent-color:var(--ink);width:18px;height:18px}
+@media (max-width:1400px){
+  #admin .adm-grid > #app-layout95,#admin .adm-grid > #dc97{grid-column:span 6}
+  #admin .adm-grid > #adm-status,#admin .adm-grid > #adm-space{grid-column:span 6}
+  #admin .adm-grid > #et97{grid-column:1/-1}
+  #admin .adm-grid > #adm-tables,#admin .adm-grid > #adm-backup{grid-column:span 6}
+}
+@media (max-width:900px){
+  #admin .adm-grid > section{grid-column:1/-1 !important}
+  #et97 .et97-cols,#et97 .et97-side{grid-template-columns:minmax(0,1fr)}
+  #admin .adm-grid > section#cat95{display:block}
+}
 </style>
 <script id="lifeos-nutrition98">
 /* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
