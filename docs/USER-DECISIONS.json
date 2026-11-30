@@ -2507,6 +2507,15 @@
       "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo IPA 98",
       "original_quote": "ancora non mi risulta che i margini sono ok, e che la lista estesa dei micronutrienti sia visualizzabile non come una lista infinita, le icone obiettivi e cronologia non sono centrate, poi pensiamo a una visualizzazione migliore e più uix per mappa e bloom visto che è stata abbastanza ignorata, inoltre mi serve il \"Salva su Bloom\" come shortcut condividi da qualsiasi social",
       "rule": "«Salva su Bloom» nel foglio Condividi di iOS, utilizzabile da qualsiasi app social. Mockup e piano prima del codice."
+    },
+    {
+      "id": "BLOOM-MAP-PINS-98",
+      "status": "ACTIVE",
+      "scope": "App iOS, Bloom Mappa",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, sul mockup https://claude.ai/artifact/V5o4nij5aE32dJUy32GffJ",
+      "original_quote": "più info sulla mappa, io voglio che le icone siano più stile google maps anche più dettagliata graficamente, con icone personalizzabili",
+      "rule": "Mappa di Bloom con più informazioni sul luogo e grafica più dettagliata; segnaposto a goccia con simbolo e colore (stile Google Maps), personalizzabili per categoria e per singolo luogo. Precisa BLOOM-UX-98."
     }
   ],
   "pending_confirmations": [
