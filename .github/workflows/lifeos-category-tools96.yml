@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 23: event types can be deleted (ET-DELETE-99)
+# Attempt 24: Bloom and Avvisi on the whole width, OpenStreetMap map (SITE-BLOOM-ALERTS-99)
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: e5394d7e052742b9de20fa27a57b75b8ab0b4bf5
+  SITE_COMMIT: 940f18d2e7ba315079d05ef1774e8fe8d90b7262
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'

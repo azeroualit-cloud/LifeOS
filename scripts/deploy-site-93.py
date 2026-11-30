@@ -58,7 +58,21 @@ def replace_app_html(source, html):
     return source[:start] + json.dumps(html, ensure_ascii=True) + source[i + 1:]
 
 
+CSP_OLD = "img-src 'self' data:; connect-src 'self' https://api.open-meteo.com"
+CSP_NEW = "img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com"
+
+
+def allow_map_tiles(source):
+    """SITE-BLOOM-ALERTS-99: the Bloom map shows OpenStreetMap tiles (images only; no scripts or data leave the site)."""
+    if CSP_NEW in source:
+        return source
+    if source.count(CSP_OLD) != 1:
+        raise RuntimeError('Regola di sicurezza della pagina non riconosciuta; nessuna scrittura.')
+    return source.replace(CSP_OLD, CSP_NEW, 1)
+
+
 def transform(source):
+    source = allow_map_tiles(source)
     html = Path('site/app.html').read_text(encoding='utf-8')
     if '<html' not in html or 'fdSection' not in html:
         raise RuntimeError('Interfaccia del sito non riconosciuta; nessuna scrittura.')
