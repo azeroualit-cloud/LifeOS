@@ -11210,6 +11210,129 @@ main:has(#overview.active){padding-bottom:24px}
   #transcribe .tr-wrap > .tr-all,#transcribe .tr-wrap > .tr-list{grid-column:2}
 }
 </style>
+<script id="lifeos-tasks99">
+/* SITE-RESTRUCTURE-REST-99 (approved mockup «Sito · Attività»): every list side by side on the whole width. Each column has an
+   inline «+ Aggiungi» field (Invio saves), the open items, «In attesa» folded and the completed count. Rows keep their usual actions. */
+function osTasks() {
+  const d = life.data;
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date());
+  const dayAfter = (n) => new Date(Date.parse(today + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const tomorrow = dayAfter(1), last = dayAfter(7);
+  const ready = (t) => !t.scheduled_date || t.scheduled_date <= today;
+  const seen = new Set();
+  const events = [...(d.activityEvents || []), ...d.events, ...(d.upcomingEvents || [])].filter((e) => {
+    const key = e.id + ":" + e.day;
+    if (seen.has(key) || e.day < today || e.day > last || (e.occurrence_status || "open") !== "open") return false;
+    seen.add(key); return true;
+  }).sort((a, b) => a.day.localeCompare(b.day) || (a.start_time || "").localeCompare(b.start_time || "") || a.id - b.id);
+  const eventRow = (e) => `<div class="os-task os-task-event"><span aria-hidden="true"></span><button class="os-check" data-life-occurrence="${e.id}:${e.day}:done" aria-label="Completa ${osSafe(e.title)}"></button><button class="os-task-title" data-life-event="${e.id}">${osSafe(e.title)}<small>${osDate(e.day)}${e.start_time ? " · " + osSafe(e.start_time) : ""}</small></button></div>`;
+  const later = d.tasks.filter((t) => t.status !== "done" && t.scheduled_date && t.scheduled_date > today).sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date));
+  const column = (c) => {
+    const items = d.tasks.filter((t) => t.list_kind === c.key);
+    const todo = items.filter((t) => t.status === "todo" && ready(t));
+    const waiting = items.filter((t) => t.status === "waiting" && ready(t));
+    const done = items.filter((t) => t.status === "done");
+    const evs = c.key === "action" ? events.filter((e) => e.day <= tomorrow) : [];
+    return `<section class="card t99-col" data-t99-col="${osSafe(c.key)}"><div class="t99-head"><h2>${osSafe(c.label)}</h2><small>${todo.length + evs.length ? todo.length + evs.length + " aperte" : "niente da fare"}</small></div>
+      <form class="t99-add" data-t99-add="${osSafe(c.key)}" autocomplete="off"><input name="title" maxlength="160" placeholder="+ Aggiungi a ${osSafe(c.label)}…" aria-label="Nuova voce in ${osSafe(c.label)}"></form>
+      <div class="t99-list os-category-page ${life.reorder ? "is-reordering" : ""}">${evs.map(eventRow).join("")}${todo.map(osTaskRow).join("")}${!todo.length && !evs.length ? '<p class="os-task-empty">Nessuna attività aperta</p>' : ""}
+      ${waiting.length ? `<details class="t99-fold"><summary>In attesa · ${waiting.length}</summary>${waiting.map(osTaskRow).join("")}</details>` : ""}
+      ${done.length ? `<details class="os-completed t99-fold"><summary>Completate · ${done.length}</summary>${done.map(osTaskRow).join("")}</details>` : ""}</div></section>`;
+  };
+  return `<div class="t99"><div class="t99-top"><p>Tutte le liste affiancate: scrivi e premi Invio per aggiungere, spunta per completare.</p><div class="actions"><button data-life-reorder aria-pressed="${life.reorder}">${life.reorder ? "Fine" : "Riordina"}</button><button data-life-category aria-label="Gestisci categorie" title="Gestisci categorie">Liste</button></div></div>
+    <div class="t99-board">${d.categories.map(column).join("")}</div>
+    ${later.length ? `<section class="card t99-later"><h2>Con una data</h2><div>${later.slice(0, 8).map((t) => `<button class="t99-dated" data-life-task="${t.id}">${osSafe(t.title)}<small>${osDate(t.scheduled_date)}</small></button>`).join("")}</div></section>` : ""}</div>`;
+}
+document.addEventListener("submit", async (e) => {
+  const f = e.target.closest?.("form[data-t99-add]"); if (!f) return;
+  e.preventDefault(); e.stopPropagation();
+  const title = f.elements.title.value.trim(); if (!title) return;
+  life.category = f.dataset.t99Add;
+  const saved = await osWrite("saveTask", { title, list_kind: f.dataset.t99Add, scheduled_date: "", due_date: "" });
+  if (saved) { renderLifeOS(); document.querySelector(`form[data-t99-add="${CSS.escape(f.dataset.t99Add)}"] input`)?.focus(); }
+}, true);
+/* Reordering and the other row actions work on the list of the column being used. */
+document.addEventListener("pointerdown", (e) => { const col = e.target.closest?.("[data-t99-col]"); if (col && typeof life !== "undefined") life.category = col.dataset.t99Col; }, true);
+</script>
+<style id="lifeos-tasks99-css">
+main:has(#tasks.active),#tasks{max-width:none}
+.t99{display:flex;flex-direction:column;gap:14px}
+.t99-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.t99-top p{margin:0;color:var(--ink-2);font-size:13px}
+.t99-top .actions{display:flex;gap:8px}
+.t99-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start}
+.t99-col{display:flex;flex-direction:column;gap:8px;padding:14px;max-height:calc(100dvh - 210px);min-height:0}
+.t99-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.t99-head h2{margin:0;font-size:17px;color:var(--sec-tasks,#f3c84b)}.t99-head small{color:var(--ink-3)}
+.t99-add input{width:100%;box-sizing:border-box}
+.t99-list{overflow:auto;min-height:0;display:flex;flex-direction:column}
+.t99-fold summary{cursor:pointer;color:var(--ink-2);font-size:13px;min-height:34px;display:flex;align-items:center}
+.t99-later{padding:14px;display:grid;gap:8px}.t99-later h2{margin:0;font-size:15px}
+.t99-later > div{display:flex;flex-wrap:wrap;gap:8px}
+.t99-dated{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:8px 12px;height:auto}
+.t99-dated small{color:var(--ink-3)}
+</style>
+<script id="lifeos-calendar99">
+/* SITE-RESTRUCTURE-REST-99 (approved mockup «Sito · Calendario ed eventi personali»): the month on the whole width, the brushes
+   always visible above it, and in the day panel the personal events of that day with × to remove (Annulla for 5 s) and
+   one-tap «+ Incontro · persona» to add. Details (note, fields, labels) stay in «Altro…». */
+const p99 = { undo: null, timer: 0 };
+function osDayPersonal(day) {
+  if (!day) return "";
+  osPrivateLoad();
+  const entries = (osPrivate.doc?.entries || []).filter((e) => e.day === day);
+  const types = etActiveTypes().filter((t) => t.brush);
+  const people = etKnownPeople().slice(0, 3);
+  const add = [];
+  for (const t of types) for (const p of people) {
+    if (!entries.some((e) => (e.type || "incontro") === t.id && etPeople(e).includes(p))) add.push(`<button type="button" class="p99-add" data-p99-add="${osSafe(t.id)}|${osSafe(p)}">${etIcon(t)}+ ${osSafe(t.name)} · ${osSafe(p)}</button>`);
+  }
+  return `<div class="p99" aria-label="Eventi personali del giorno"><div class="os-section-label">Eventi personali</div>
+    ${entries.length ? entries.map((e) => { const t = etType(e.type); return `<div class="p99-row">${etIcon(t)}<span>${osSafe(t.name)}${etPeople(e).length ? " · " + osSafe(etPeople(e).join(", ")) : ""}${e.time ? " · " + osSafe(e.time) : ""}</span><button type="button" class="p99-del" data-p99-del="${osSafe(e.id)}" aria-label="Togli ${osSafe(t.name)}">×</button></div>`; }).join("") : '<p class="hint">Nessuno in questo giorno.</p>'}
+    ${p99.undo ? `<button type="button" class="p99-undo" data-p99-undo>Tolto · Annulla</button>` : ""}
+    <div class="p99-adds">${add.join("")}<button type="button" class="p99-add ghost" data-private-day="${osSafe(day)}">Altro…</button></div></div>`;
+}
+const p99NextDays = osNextDays;
+osNextDays = function () { return osDayPersonal(life.selected) + p99NextDays(); };
+async function p99Save(list) { try { await osPrivateSave(list); } catch (err) { alert(String(err.message || err)); } renderLifeOS(); }
+document.addEventListener("click", async (e) => {
+  const t = e.target; if (!t.closest) return;
+  const add = t.closest("[data-p99-add]");
+  if (add) {
+    const [type, person] = add.dataset.p99Add.split("|"), day = life.selected; if (!day) return;
+    add.disabled = true;
+    return p99Save([...(osPrivate.doc?.entries || []), { id: crypto.randomUUID?.() || String(Date.now()), day, type, people: [person], person }]);
+  }
+  const del = t.closest("[data-p99-del]");
+  if (del) {
+    const list = osPrivate.doc?.entries || [], gone = list.find((x) => x.id === del.dataset.p99Del); if (!gone) return;
+    p99.undo = gone; clearTimeout(p99.timer); p99.timer = setTimeout(() => { p99.undo = null; renderLifeOS(); }, 5000);
+    return p99Save(list.filter((x) => x.id !== gone.id));
+  }
+  if (t.closest("[data-p99-undo]") && p99.undo) {
+    const back = p99.undo; p99.undo = null; clearTimeout(p99.timer);
+    return p99Save([...(osPrivate.doc?.entries || []), back]);
+  }
+});
+</script>
+<style id="lifeos-calendar99-css">
+main:has(#calendar.active),#calendar{max-width:none}
+@media (min-width:1101px){
+  #calendar{display:flex;flex-direction:column;gap:12px}
+  #calendar > .os-palette-wrap{order:-1;margin:0}
+  #calendar > .os-palette-wrap > summary{display:none}
+  #calendar > .os-palette-wrap:not([open]) > :not(summary){display:block}
+  #calendar > .os-palette-wrap .os-palette{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #calendar .os-card{grid-template-columns:minmax(0,1fr) 380px}
+  #calendar .os-card > .os-month-header,#calendar .os-card > .os-weekdays,#calendar .os-card > .os-days{width:auto}
+}
+.p99{display:grid;gap:6px;margin:6px 0 10px}
+.p99-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--surface-2)}
+.p99-row span{flex:1;min-width:0;font-size:14px}.p99-row .et-ic{width:16px;height:16px}
+.p99-del{width:30px;height:30px;min-height:30px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);padding:0;font-size:16px}
+.p99-adds{display:flex;flex-wrap:wrap;gap:6px}
+.p99-add{display:inline-flex;align-items:center;gap:5px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:4px 12px;min-height:32px;height:auto;font-size:13px;font-weight:600}
+.p99-add .et-ic{width:14px;height:14px}
+.p99-undo{justify-self:start;border-radius:999px;border:0;background:var(--ink);color:var(--surface);padding:4px 12px;min-height:30px;font-weight:600}
+</style>
 <script id="lifeos-nutrition98">
 /* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
    Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
