@@ -14,8 +14,9 @@ struct NativeBloomClusteredPlacesMap: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView {
         let map = NativeBloomPlaceMapCanvas()
         map.delegate = context.coordinator
-        map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        map.pointOfInterestFilter = .excludingAll
+        // SITE/APP BLOOM-MAP-PINS-98: a detailed map with every business of Apple Maps under the saved places.
+        map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .default)
+        map.pointOfInterestFilter = .includingAll
         map.showsCompass = true
         map.showsScale = false // the scale overlapped the place filter (22/11/2026)
         map.register(NativeBloomPlacePinView.self, forAnnotationViewWithReuseIdentifier: "place")
@@ -25,6 +26,7 @@ struct NativeBloomClusteredPlacesMap: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
+        coordinator.map = map
         map.isHidden = !isVisible
         guard isVisible else { return }
         if coordinator.updateAnnotations(map, places: places) {
@@ -45,7 +47,17 @@ struct NativeBloomClusteredPlacesMap: UIViewRepresentable {
         var parent: NativeBloomClusteredPlacesMap
         var signature: [String] = []
         var lastFitRequest = 0
-        init(_ parent: NativeBloomClusteredPlacesMap) { self.parent = parent }
+        weak var map: MKMapView?
+        init(_ parent: NativeBloomClusteredPlacesMap) {
+            self.parent = parent
+            super.init()
+            NotificationCenter.default.addObserver(self, selector: #selector(stylesChanged), name: NativeBloomPinStyles.changed, object: nil)
+        }
+        /// A new colour, symbol or the names switch repaints the pins in place.
+        @objc func stylesChanged() {
+            guard let map else { return }
+            for case let place as NativeBloomPlaceMapAnnotation in map.annotations { (map.view(for: place) as? NativeBloomPlacePinView)?.configure(place) }
+        }
         /// Metadata refreshes must not reset a camera the user has moved.
         func updateAnnotations(_ map: MKMapView, places: [NativeBloomPlaceMapAnnotation]) -> Bool {
             let geometry = places.map { "\($0.id):\($0.coordinate.latitude):\($0.coordinate.longitude)" }
@@ -195,60 +207,70 @@ final class NativeBloomPlaceClusterView: NativeBloomPlaceAnnotationView {
     }
 }
 
-/// Google-Maps-like pin (user, 23/11/2026): a coloured drop with the place-type icon whose tip
-/// sits on the place; every place always shows, never grouped into a numbered cluster.
+/// BLOOM-MAP-PINS-98 (approved mockup, user screenshot of a Google Maps saved list): a round pin, coloured disc
+/// with white ring and white centre (or a white symbol), the place name beside it; never grouped.
 @MainActor
 final class NativeBloomPlacePinView: NativeBloomPlaceAnnotationView {
-    private let drop = CAShapeLayer()
+    private let disc = UIView()
+    private let centre = UIView()
     private let glyph = UIImageView()
-    private static let size = CGSize(width: 34, height: 44)
+    private let name = UILabel()
+    private static let side: CGFloat = 24
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        frame = CGRect(origin: .zero, size: Self.size)
+        frame = CGRect(x: 0, y: 0, width: Self.side, height: Self.side)
         clusteringIdentifier = nil
         displayPriority = .required
-        collisionMode = .rectangle
-        // The tip of the drop is the coordinate.
-        centerOffset = CGPoint(x: 0, y: -Self.size.height / 2)
-        drop.path = Self.dropPath(in: CGRect(origin: .zero, size: Self.size)).cgPath
-        drop.lineWidth = 2
-        drop.strokeColor = UIColor.white.cgColor
-        drop.shadowColor = UIColor.black.cgColor
-        drop.shadowOpacity = 0.3
-        drop.shadowRadius = 2
-        drop.shadowOffset = CGSize(width: 0, height: 1)
-        layer.addSublayer(drop)
-        glyph.frame = CGRect(x: (Self.size.width - 18) / 2, y: 8, width: 18, height: 18)
+        collisionMode = .circle
+        clipsToBounds = false
+        disc.frame = bounds
+        disc.layer.cornerRadius = Self.side / 2
+        disc.layer.borderWidth = 2
+        disc.layer.borderColor = UIColor.white.cgColor
+        disc.layer.shadowColor = UIColor.black.cgColor
+        disc.layer.shadowOpacity = 0.35
+        disc.layer.shadowRadius = 1.5
+        disc.layer.shadowOffset = CGSize(width: 0, height: 1)
+        addSubview(disc)
+        centre.frame = CGRect(x: (Self.side - 8) / 2, y: (Self.side - 8) / 2, width: 8, height: 8)
+        centre.layer.cornerRadius = 4
+        centre.backgroundColor = .white
+        disc.addSubview(centre)
+        glyph.frame = bounds.insetBy(dx: 5, dy: 5)
         glyph.contentMode = .scaleAspectFit
         glyph.tintColor = .white
-        addSubview(glyph)
+        disc.addSubview(glyph)
+        name.font = .systemFont(ofSize: 12, weight: .semibold)
+        name.textColor = UIColor { $0.userInterfaceStyle == .dark ? .white : UIColor(white: 0.24, alpha: 1) }
+        name.layer.shadowColor = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }.cgColor
+        name.layer.shadowOpacity = 1
+        name.layer.shadowRadius = 2
+        name.layer.shadowOffset = .zero
+        name.numberOfLines = 2
+        addSubview(name)
         isAccessibilityElement = true; accessibilityTraits = .button
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    /// Circle on top, narrowing to a point at the bottom centre.
-    private static func dropPath(in rect: CGRect) -> UIBezierPath {
-        let inset = rect.insetBy(dx: 2, dy: 2)
-        let radius = inset.width / 2
-        let centre = CGPoint(x: inset.midX, y: inset.minY + radius)
-        let tip = CGPoint(x: inset.midX, y: inset.maxY)
-        let path = UIBezierPath()
-        let angle = CGFloat.pi / 5
-        path.move(to: tip)
-        path.addLine(to: CGPoint(x: centre.x - radius * sin(angle), y: centre.y + radius * cos(angle)))
-        path.addArc(withCenter: centre, radius: radius, startAngle: .pi / 2 + angle, endAngle: .pi / 2 - angle, clockwise: true)
-        path.close()
-        return path
-    }
     override func setSelected(_ selected: Bool, animated: Bool) {
         super.setSelected(selected, animated: animated)
-        let scale: CGFloat = selected ? 1.25 : 1
-        let change = { self.transform = CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: 0, y: selected ? -Self.size.height * 0.1 : 0) }
+        let scale: CGFloat = selected ? 1.35 : 1
+        let change = { self.disc.transform = CGAffineTransform(scaleX: scale, y: scale) }
         if animated && !UIAccessibility.isReduceMotionEnabled { UIView.animate(withDuration: 0.15, animations: change) } else { change() }
         layer.zPosition = selected ? 1 : 0
     }
     func configure(_ place: NativeBloomPlaceMapAnnotation) {
-        drop.fillColor = NativeDesign.placeColor(place.kind).cgColor
-        glyph.image = UIImage(systemName: place.kind.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
+        let style = NativeBloomPinStyles.style(kind: place.kind, placeID: place.id)
+        disc.backgroundColor = NativeBloomPinStyles.uiColor(style.color)
+        if let symbol = style.symbol {
+            glyph.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+            glyph.isHidden = false; centre.isHidden = true
+        } else {
+            glyph.isHidden = true; centre.isHidden = false
+        }
+        name.text = place.title
+        name.isHidden = !NativeBloomPinStyles.showsNames
+        let size = name.sizeThatFits(CGSize(width: 130, height: 40))
+        name.frame = CGRect(x: Self.side + 4, y: (Self.side - size.height) / 2, width: min(130, size.width), height: size.height)
         accessibilityIdentifier = "map-marker-\(place.id)"
         accessibilityLabel = "\(place.title ?? "Luogo"), \(place.kind.label), \(NativeBloomMapLabels.noteCount(place.count))"
         accessibilityHint = "Mostra le note salvate in questo luogo"

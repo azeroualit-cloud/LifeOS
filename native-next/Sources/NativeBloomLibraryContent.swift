@@ -59,8 +59,8 @@ struct NativeBloomLibraryContent: View {
     let rediscovery: Bool
     let newRound: () -> Void
     let goToLibrary: () -> Void
-    // Build 92: a list is the default (mockup approved), the grid stays one tap away.
-    @AppStorage("lifeos.bloom.library.layout") private var layoutChoice = "list"
+    // BLOOM-UX-98 (approved mockup): the grid of previews is the default, the list stays one tap away.
+    @AppStorage("lifeos.bloom.library.layout") private var layoutChoice = "grid"
     @State private var selecting = false
     @State private var selected = Set<String>()
     @State private var showingCategories = false
@@ -83,6 +83,10 @@ struct NativeBloomLibraryContent: View {
                     let gap = NativeDesign.Space.medium
                     let width = max(1, (geometry.size.width - inset * 2 - gap) / 2)
                     ScrollView {
+                        if !rediscovery, !selecting, let old = rediscoverPick {
+                            rediscoverCard(old, width: geometry.size.width - inset * 2)
+                                .padding(.horizontal, inset).padding(.bottom, gap)
+                        }
                         HStack(alignment: .top, spacing: gap) {
                             ForEach(0..<2, id: \.self) { column in
                                 LazyVStack(spacing: gap) {
@@ -223,10 +227,54 @@ struct NativeBloomLibraryContent: View {
                 Text(NativeBloomRow(row).displayTitle).font(.headline).lineLimit(3).multilineTextAlignment(.leading)
             }
             if !row.text("text").isEmpty { Text(row.text("text")).font(.subheadline).foregroundStyle(.secondary).lineLimit(4).multilineTextAlignment(.leading) }
+            Text(meta(row)).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(NativeDesign.Space.medium)
             .frame(width: width, alignment: .leading).clipped()
             .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
             .contentShape(Rectangle())
+    }
+    /// «Fonte · Categoria · Luogo» under each preview (approved mockup).
+    private func meta(_ row: Record) -> String {
+        let source = NativeBloomAutoFilter.allCases.first { $0 != .all && $0.matches(row) }?.title ?? "Nota"
+        let categories = store.archive.collections.filter { NativeBloomRow.categories(of: row).contains($0.text("id")) }.map { $0.text("name") }
+        let place = row.record("place").text("name")
+        return ([source] + categories + (place.isEmpty ? [] : [place])).joined(separator: " · ")
+    }
+    /// «Riscopri» on top of the Libreria: something saved at least a month ago, a different one each day.
+    private var rediscoverPick: Record? {
+        guard category.isEmpty, filter == .all, !showTrash else { return nil }
+        let limit = Date().addingTimeInterval(-30 * 86_400).timeIntervalSinceReferenceDate
+        let old = notes.filter { $0.amount("capturedAt") > 0 && $0.amount("capturedAt") < limit }
+            .sorted { $0.text("id") < $1.text("id") }
+        guard !old.isEmpty else { return nil }
+        let day = CivilDate.calendar.ordinality(of: .day, in: .era, for: Date()) ?? 0
+        return old[day % old.count]
+    }
+    private func rediscoverCard(_ row: Record, width: CGFloat) -> some View {
+        let months = max(1, Int((Date().timeIntervalSinceReferenceDate - row.amount("capturedAt")) / (30 * 86_400)))
+        return NavigationLink { NativeBloomDetail(store: store, id: row.text("id")) } label: {
+            VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                HStack {
+                    Text("Riscopri").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.bloomTitle)
+                    Spacer()
+                    Text(months == 1 ? "Salvato 1 mese fa" : "Salvato \(months) mesi fa").font(.caption).foregroundStyle(NativeDesign.secondary)
+                }
+                HStack(spacing: NativeDesign.Space.medium) {
+                    NativeBloomRowThumbnail(fileURL: store.primaryFileURL(row), linkURL: NativeBloomRow(row).previewURL)
+                    VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                        Text(NativeBloomRow(row).displayTitle).font(.headline).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(meta(row)).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(NativeDesign.Space.medium)
+            .frame(width: max(1, width), alignment: .leading)
+            .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("bloom-rediscover-card")
     }
     private func perform(_ operation: () throws -> Void) { do { try operation(); selected = [] } catch { store.error = error.localizedDescription } }
 }

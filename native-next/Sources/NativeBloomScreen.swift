@@ -50,6 +50,9 @@ struct NativeBloomScreen: View {
     @State private var hasOpenedMap = false
     @State private var hasOpenedRediscovery = false
     @State private var mapFitRequest = 0
+    /// BLOOM-MAP-PINS-98: the pin editor for a place type or for one place.
+    @State private var pinEditor: PinEditorTarget?
+    private struct PinEditorTarget: Identifiable { let id: String; let kind: NativeBloomPlaceKind; let placeID: String?; let name: String?; let count: Int }
     private var notes: [Record] {
         store.archive.items.filter { item in
             item.flag("archived") == showTrash && filter.matches(item) && (category.isEmpty || NativeBloomRow.categories(of: item).contains(category)) && (search.isEmpty || [item.text("title"), item.text("text"), item.text("notes"), item.text("urlString")].joined(separator: " ").localizedCaseInsensitiveContains(search))
@@ -67,18 +70,7 @@ struct NativeBloomScreen: View {
             // Filter and sort the archive once per render; the panes below share it.
             let current = notes
             let filters = NativeBloomAutoFilter.available(in: store.archive.items.filter { $0.flag("archived") == showTrash })
-            if store.archive.items.isEmpty && section == "Libreria" {
-                VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                    Text("Hai già contenuti in Bloom?").font(.headline)
-                    Text("Importa il backup esportato dall’app Bloom. Note, raccolte e allegati verranno conservati su questo iPhone.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button { startImport() } label: {
-                        LOActionLabel(title: "Importa backup Bloom", systemImage: "square.and.arrow.down")
-                    }.buttonStyle(LOGlassButtonStyle())
-                        .accessibilityIdentifier("bloom.importBackup")
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(NativeDesign.Layout.screenInset)
-            }
+            // BLOOM-UX-98 (approved mockup): «Importa backup Bloom» lives in the «…» menu, not above the Libreria.
             if preparingImport { ProgressView("Preparazione backup…") }
             if let notice, section == "Libreria" { Text(notice).font(.footnote).foregroundStyle(.secondary) }
             if let error = store.error { Text(error).foregroundStyle(.red) }
@@ -148,6 +140,7 @@ struct NativeBloomScreen: View {
             }
             .toolbar { bloomToolbar }
             .sheet(isPresented: $showingCaptures) { capturesSheet }
+            .sheet(item: $pinEditor) { target in NativeBloomPinEditor(kind: target.kind, placeID: target.placeID, placeName: target.name, placeCount: target.count) }
             .sheet(isPresented: $showingReport) { reportSheet }
             .sheet(isPresented: $composing) { NavigationStack { NativeBloomComposer(store: store, initial: captureRecord) } }
             .sheet(isPresented: $importing, onDismiss: {
@@ -368,7 +361,8 @@ struct NativeBloomScreen: View {
         if section == "Mappa", let id = selectedPlaceNote, let index = groups.firstIndex(where: { $0.id == id }) {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
                 placeHeader(groups, index: index)
-                placeDirections(groups[index])
+                placeInfo(groups[index])
+                placeDirections(groups[index], all: groups)
             }
             .padding(NativeDesign.Space.medium)
             .modifier(LOGlassPanel())
@@ -382,6 +376,8 @@ struct NativeBloomScreen: View {
                     .accessibilityIdentifier("bloom-maps-apple")
                 Button("Google Maps") { openGoogleMaps(place) }
                     .accessibilityIdentifier("bloom-maps-google")
+                Button("Waze") { if let url = NativeBloomDirections.waze(latitude: place.latitude, longitude: place.longitude) { openURL(url) } }
+                    .accessibilityIdentifier("bloom-maps-waze")
                 Button("Annulla", role: .cancel) { mapsDestination = nil }
             }
         }
@@ -418,12 +414,8 @@ struct NativeBloomScreen: View {
     }
     private func placeTitle(_ group: MapGroup, subtitle: String) -> some View {
         let kind = group.place.resolvedKind
-        let tint = Color(uiColor: NativeDesign.placeColor(kind))
         return HStack(spacing: NativeDesign.Space.medium) {
-            Image(systemName: kind.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                .frame(width: NativeDesign.Layout.iconTile, height: NativeDesign.Layout.iconTile)
-                .background { Circle().fill(tint) }
-                .accessibilityHidden(true)
+            NativeBloomPinBadge(style: NativeBloomPinStyles.style(kind: kind, placeID: group.id), size: NativeDesign.Layout.iconTile)
             VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
                 Text(group.place.name).font(.headline).foregroundStyle(.primary).lineLimit(2)
                 Text(subtitle).font(.footnote).foregroundStyle(NativeDesign.secondary)
@@ -433,21 +425,46 @@ struct NativeBloomScreen: View {
         .frame(minHeight: NativeDesign.Layout.touchTarget)
         .contentShape(Rectangle())
     }
-    private func placeDirections(_ group: MapGroup) -> some View {
+    /// Approved mockup: where it was saved from and when, the address, the first note.
+    private func placeInfo(_ group: MapGroup) -> some View {
+        let first = group.notes.max { $0.amount("capturedAt") < $1.amount("capturedAt") }
+        let source = first.flatMap { row in NativeBloomAutoFilter.allCases.first { $0 != .all && $0.matches(row) }?.title } ?? "Nota"
+        let date = first.map { Date(timeIntervalSinceReferenceDate: $0.amount("capturedAt")).formatted(.dateTime.day().month(.wide).year()) } ?? ""
+        let note = first.map { $0.text("text").isEmpty ? $0.text("notes") : $0.text("text") }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+            Text("Salvato da " + source + (date.isEmpty ? "" : " il " + date)).font(.footnote).foregroundStyle(NativeDesign.secondary)
+            NativeBloomPlaceAddress(latitude: group.place.latitude, longitude: group.place.longitude)
+            if !note.isEmpty { Text(note).font(.footnote).lineLimit(2) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("bloom-place-info")
+    }
+    private func placeDirections(_ group: MapGroup, all groups: [MapGroup]) -> some View {
         let latitude = group.place.latitude, longitude = group.place.longitude, name = group.place.name
+        let link = group.notes.compactMap { URL(string: $0.text("urlString")) }.first { ["http", "https"].contains($0.scheme?.lowercased() ?? "") }
+        let sameKind = groups.filter { $0.place.resolvedKind == group.place.resolvedKind }.count
         return HStack(spacing: NativeDesign.Space.small) {
             Button {
                 mapsDestination = NativeBloomDestination(name: name, latitude: latitude, longitude: longitude)
-            } label: { LOActionLabel(title: "Mappe", systemImage: "map") }
+            } label: { LOActionLabel(title: "Indicazioni", systemImage: "arrow.triangle.turn.up.right.diamond") }
             .buttonStyle(LOGlassButtonStyle(fillsWidth: true, compact: true))
-            .accessibilityLabel("Apri in Mappe, scegli l'app")
+            .accessibilityLabel("Indicazioni, scegli l'app")
             .accessibilityIdentifier("bloom-place-maps")
             Button {
-                if let url = NativeBloomDirections.waze(latitude: latitude, longitude: longitude) { openURL(url) }
-            } label: { LOActionLabel(title: "Waze", systemImage: "car") }
+                if let link { openURL(link) } else { openedPlace = group.id }
+            } label: { LOActionLabel(title: link == nil ? "Note" : "Apri post", systemImage: link == nil ? "note.text" : "safari") }
             .buttonStyle(LOGlassButtonStyle(fillsWidth: true, compact: true))
-            .accessibilityLabel("Apri in Waze")
-            .accessibilityIdentifier("bloom-place-waze")
+            .accessibilityIdentifier("bloom-place-post")
+            Menu {
+                Button("Icona di «\(group.place.resolvedKind.label)»") {
+                    pinEditor = PinEditorTarget(id: "kind:" + group.place.resolvedKind.rawValue, kind: group.place.resolvedKind, placeID: nil, name: nil, count: sameKind)
+                }
+                Button("Solo questo luogo") {
+                    pinEditor = PinEditorTarget(id: "place:" + group.id, kind: group.place.resolvedKind, placeID: group.id, name: name, count: 1)
+                }
+            } label: { LOActionLabel(title: "Icona", systemImage: "paintpalette") }
+            .buttonStyle(LOGlassButtonStyle(fillsWidth: true, compact: true))
+            .accessibilityIdentifier("bloom-place-icon")
         }
     }
     private func ordered(_ notes: [Record]) -> [Record] {
