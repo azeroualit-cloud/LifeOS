@@ -2537,7 +2537,8 @@
       "recorded_on": "2026-11-30",
       "provenance": "Messaggio utente in chat Claude, 30/11/2026",
       "original_quote": "cmq intanto produci la nuova ipa, al sito ci pensiamo step by step, cmq scelgo open street map",
-      "rule": "Produrre subito la nuova IPA con quanto pronto (SPACING-SYSTEM-98, SECTION-ICONS-CENTER-98). Le funzioni in mockup (Micronutrienti, Bloom, Salva su Bloom) non sono incluse: non ancora approvate."
+      "rule": "IPA 0.10.37 build 99 con 13 pt sotto le intestazioni, icone Obiettivi/Cronologia centrate, Micronutrienti a griglia, Bloom (Libreria, Mappa con pallini personalizzabili) e «Salva su Bloom» (estensione del foglio Condividi).",
+      "clarification_2026_11_30": "la cosa di micronutrienti e salva su Bloom deve venire con l'IP a 99."
     },
     {
       "id": "MOCKUPS-98B-APPROVED",

@@ -1,4 +1,5 @@
 name: LifeOS candidate 99 validation and authorized IPA
+# Start 2: includes Micronutrienti, Bloom and «Salva su Bloom» (user, 30/11).
 # targeted check, six test shards and the Release launches all start at once; packaging waits for every gate.
 on:
   workflow_dispatch:
@@ -350,7 +351,7 @@ jobs:
           assert proof['backendDeployment'] is False and proof['physicalAcceptance'] is False
           PY
           cat > RELEASE-NOTES.md <<EOF
-          Build 99: 13 pt tra intestazione e contenuto in tutte le schede con intestazione comune (Micronutrienti, Obiettivi, Settimana, Cose da fare, Nutrizione, Finanza, Bloom), icone di Obiettivi e Cronologia centrate sul testo, test di interfaccia allineati alle Liste. Resto invariato rispetto alla 98.
+          Build 99: pagina Micronutrienti a griglia di anelli per gruppi con dettaglio; Bloom con Libreria a griglia e «Riscopri», Mappa con tutti i locali e pallini tondi personalizzabili (colore e simbolo), pannello del luogo con indirizzo e fonte; «Salva su Bloom» nel foglio Condividi di qualsiasi app (nuova estensione, da firmare con Signulous insieme all'app e al widget); 13 pt tra intestazione e contenuto delle schede; icone di Obiettivi e Cronologia centrate.
 
           Sorgente: $GITHUB_SHA. Collaudo mirato, restante suite e quattro avvii Release: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.
 
