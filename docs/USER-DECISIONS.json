@@ -2565,6 +2565,15 @@
       "provenance": "Messaggio utente in chat Claude, 30/11/2026",
       "original_quote": "quando aggiungo un incontro mi riapre il nuovo popup anche se lo salvo, cmq dovrebbe essere su dipingi turni e non in alto sull'agenda",
       "rule": "Sul sito gli eventi personali (Incontro e gli altri tipi con Pennello) si aggiungono da «Dipingi turni» scegliendo tipo e persona e toccando i giorni, come nell'app; niente pulsante «Personali» sopra l'agenda; salvare un evento personale chiude il popup."
+    },
+    {
+      "id": "ET-DELETE-99",
+      "status": "ACTIVE",
+      "scope": "Sito Admin, Tipi di evento",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, con screenshot di Nuovo tipo",
+      "original_quote": "un tipo devo poterlo eliminare se voglio (oltre all'archivio), cmq la gestione deve essere migliore",
+      "rule": "Un tipo di evento si può eliminare oltre che archiviare (eliminato con i suoi eventi, dopo conferma che dice quanti). La gestione dei tipi va migliorata: mockup prima del codice."
     }
   ],
   "pending_confirmations": [
