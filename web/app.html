@@ -10932,7 +10932,7 @@ function b99Meta(i, cname) {
 function b99Card(i, cname) {
   const s = b99Source(i);
   return `<button type="button" class="b99-card" data-nb-item="${nbE(i.id)}"><span class="b99-thumb" style="background:${B99_TONE[s]}"><span class="b99-badge">${nbE(B99_SRC.find(([k]) => k === s)[1])}</span>${i.place ? '<span class="b99-pinmark" aria-label="Ha un luogo">●</span>' : ""}</span>
-    <span class="b99-body"><b>${nbE(b99Title(i))}</b><small>${nbE(b99Meta(i, cname))}</small><small class="b99-date">${nbE(nbDate(i.modifiedAt))}</small></span></button>`;
+    <span class="b99-text"><b>${nbE(b99Title(i))}</b><small>${nbE(b99Meta(i, cname))}</small><small class="b99-date">${nbE(nbDate(i.modifiedAt))}</small></span></button>`;
 }
 function b99Rediscover(items, n) {
   if (!items.length) return [];
@@ -10969,7 +10969,7 @@ function renderBloom() {
   const shown = v.shown.filter((i) => !b99.src || b99Source(i) === b99.src);
   const live = v.live.filter((i) => !i.archived);
   const seg = (k, l) => `<button type="button" class="${b99.view === k ? "on" : ""}" data-b99-view="${k}" aria-pressed="${b99.view === k}">${l}</button>`;
-  const head = `<div class="b99-head"><h2 class="b99-title">Bloom</h2><div class="b99-seg" role="group" aria-label="Vista">${seg("lib", "Libreria")}${seg("map", "Mappa")}${seg("rediscover", "Riscopri")}</div>
+  const head = `<div class="b99-head"><div class="b99-seg" role="group" aria-label="Vista">${seg("lib", "Libreria")}${seg("map", "Mappa")}${seg("rediscover", "Riscopri")}</div>
     <label class="b99-search"><input type="search" placeholder="Cerca in ${live.length} elementi: titoli, link, testi, luoghi" value="${nbE(nb.bq)}" data-nb-q="bloom" aria-label="Cerca in Bloom"></label>
     <button type="button" data-nb-act="import-bloom">Importa dall'app</button><button type="button" class="save" data-nb-act="new-item">+ Aggiungi</button></div>`;
   let main;
@@ -11111,7 +11111,7 @@ window.addEventListener("resize", () => { if (b99.view === "map" && state.view =
 main:has(#bloom.active),#bloom{max-width:none}
 main:has(#bloom.active){padding-bottom:16px}
 main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
-.b99{display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 120px);min-height:560px}
+.b99{display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 150px);min-height:560px}
 .b99-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .b99-title{margin:0;font-size:26px}
 .b99-seg{display:inline-grid;grid-auto-flow:column;padding:3px;border-radius:999px;background:var(--surface-2)}
@@ -11119,7 +11119,7 @@ main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
 .b99-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0003}
 .b99-search{flex:1 1 300px;display:flex}.b99-search input{flex:1;min-width:0}
 .b99-body{display:flex;gap:16px;flex:1;min-height:0}
-.b99-side{flex:0 0 250px;display:flex;flex-direction:column;gap:2px;padding:12px;overflow:auto}
+.b99-side{flex:0 0 250px;width:250px;max-width:250px;position:static;height:auto;display:flex;flex-direction:column;gap:2px;padding:12px;overflow:auto}
 .b99-label{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);padding:6px 10px 4px}
 .b99-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:transparent;color:var(--ink-2);border-radius:10px;padding:0 10px;min-height:34px;font-weight:500;text-align:left}
 .b99-row span:last-child{color:var(--ink-3);font-variant-numeric:tabular-nums}
@@ -11133,16 +11133,16 @@ main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
 .b99-bar{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.b99-bar small{color:var(--ink-3)}
 .b99-bar button{border:0;background:transparent;color:var(--ink-2);font-weight:600}
 .b99-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:max-content;gap:14px;padding-bottom:8px}
-.b99-card{display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--surface);color:var(--ink)}
+.b99-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;height:auto;text-align:left;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--surface);color:var(--ink)}
 .b99-card:hover{outline:2px solid var(--line)}
 .b99-thumb{position:relative;display:flex;align-items:flex-end;height:110px;padding:8px;box-sizing:border-box}
 .b99-thumb.small{width:110px;height:72px;border-radius:12px;flex:none}
 .b99-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#0008;color:#fff}
 .b99-pinmark{position:absolute;top:8px;right:10px;color:#fff;font-size:12px}
-.b99-body{display:grid;gap:3px;padding:10px 12px 12px;min-width:0}
-.b99-body b{font-size:14px;line-height:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.b99-body small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b99-body .b99-date{color:var(--ink-3)}
+.b99-text{display:grid;gap:3px;padding:10px 12px 12px;min-width:0}
+.b99-text b{font-size:14px;line-height:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.b99-text small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b99-text .b99-date{color:var(--ink-3)}
 .b99-mapwrap{flex-direction:row}
 .b99-map{position:relative;flex:1;min-width:0;overflow:hidden;padding:0;cursor:grab;touch-action:none;background:#e9e5dc}
 .b99-map.drag{cursor:grabbing}
@@ -11171,6 +11171,13 @@ main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
 .b99-plist span{display:grid;gap:2px;min-width:0}.b99-plist small{color:var(--ink-2)}
 .b99-empty{text-align:center;color:var(--ink-2)}
 .b99-item-extra{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+/* Global button looks (height, background) must not reach the map pins, zoom and lists. */
+#bloom .b99-pin{background:none!important;min-height:0!important;height:auto!important;width:auto!important;border-radius:0!important;box-shadow:none!important}
+#bloom .b99-zoom button{background:#fff!important;color:#1c1c1e!important;min-height:40px!important;height:40px!important;padding:0!important}
+#bloom .b99-plist button,#bloom .b99-row,#bloom .b99-card{height:auto!important}
+#bloom .b99-plist button{min-height:48px!important;padding:8px!important;background:transparent}
+#bloom .b99-plist button:hover{background:var(--surface-2)}
+#bloom .b99-card{background:var(--surface)!important;padding:0!important;border-radius:16px!important;min-height:0!important}
 @media (max-width:900px){
   .b99{height:auto}
   .b99-body,.b99-mapwrap{flex-direction:column}
