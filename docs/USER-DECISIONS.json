@@ -2556,6 +2556,15 @@
       "provenance": "Messaggi utente in chat Claude, 30/11/2026, con screenshot di Tipi di evento; approvata l'anteprima dal vivo",
       "original_quote": "fix this shit and the whole admin page mf / riesci a mettere tutto in una schermata invece che 4 divise? / Sì, pubblica",
       "rule": "Admin in una sola schermata a tutta larghezza (niente gruppi Generale/Finanza/Calendario/Sistema da alternare), griglia a 12 colonne senza scroll a 1920x1080; pallini colore tondi in Tipi di evento; Tabelle scorrono dentro la scheda. Applica SITE-NO-SCROLL-98."
+    },
+    {
+      "id": "SITE-PAINT-PERSONAL-99",
+      "status": "ACTIVE",
+      "scope": "Sito, Calendario",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026",
+      "original_quote": "quando aggiungo un incontro mi riapre il nuovo popup anche se lo salvo, cmq dovrebbe essere su dipingi turni e non in alto sull'agenda",
+      "rule": "Sul sito gli eventi personali (Incontro e gli altri tipi con Pennello) si aggiungono da «Dipingi turni» scegliendo tipo e persona e toccando i giorni, come nell'app; niente pulsante «Personali» sopra l'agenda; salvare un evento personale chiude il popup."
     }
   ],
   "pending_confirmations": [

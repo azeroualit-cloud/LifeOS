@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 21: event-type field name on its own line
+# Attempt 22: personal events in «Dipingi turni» (SITE-PAINT-PERSONAL-99)
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: 1c961aaac5fe5c8faf2bae0e419c7f67a81b036d
+  SITE_COMMIT: 0d412d86b73290d70051bb12ac9f2ac4e3b91e4f
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
