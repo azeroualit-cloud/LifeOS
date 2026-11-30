@@ -241,8 +241,8 @@ final class NativeBloomPlacePinView: NativeBloomPlaceAnnotationView {
         glyph.tintColor = .white
         disc.addSubview(glyph)
         name.font = .systemFont(ofSize: 12, weight: .semibold)
-        name.textColor = UIColor { $0.userInterfaceStyle == .dark ? .white : UIColor(white: 0.24, alpha: 1) }
-        name.layer.shadowColor = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }.cgColor
+        name.textColor = .label
+        name.layer.shadowColor = UIColor.systemBackground.cgColor
         name.layer.shadowOpacity = 1
         name.layer.shadowRadius = 2
         name.layer.shadowOffset = .zero

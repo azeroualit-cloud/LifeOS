@@ -60,6 +60,8 @@ targets:
       - sdk: HealthKit.framework
       - target: LifeOSWidget
         embed: true
+      - target: LifeOSShare
+        embed: true
   LifeOSWidget:
     type: app-extension
     platform: iOS
@@ -76,6 +78,34 @@ targets:
       base:
         CODE_SIGN_ENTITLEMENTS: Widget.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: com.nas.lifeos.probe.quickactions
+        MARKETING_VERSION: '0.10.31'
+        CURRENT_PROJECT_VERSION: '93'
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+  # BLOOM-SHARE-98: «Salva su Bloom» in the iOS share sheet of any app.
+  LifeOSShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - Shared/LifeOSBloomShareInbox.swift
+    info:
+      path: ShareInfo.plist
+      properties:
+        CFBundleDisplayName: Salva su Bloom
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Share.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.nas.lifeos.probe.share
         MARKETING_VERSION: '0.10.31'
         CURRENT_PROJECT_VERSION: '93'
         SKIP_INSTALL: YES

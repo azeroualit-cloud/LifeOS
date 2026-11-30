@@ -45,7 +45,10 @@ def weak_date_imports(binary):
 
 def verify_ipa(path):
     with zipfile.ZipFile(path) as archive:
-        for prefix in ['Payload/LifeOSProbe.app/', 'Payload/LifeOSProbe.app/PlugIns/LifeOSWidget.appex/']:
+        prefixes = ['Payload/LifeOSProbe.app/', 'Payload/LifeOSProbe.app/PlugIns/LifeOSWidget.appex/']
+        if 'Payload/LifeOSProbe.app/PlugIns/LifeOSShare.appex/Info.plist' in archive.namelist():
+            prefixes.append('Payload/LifeOSProbe.app/PlugIns/LifeOSShare.appex/')
+        for prefix in prefixes:
             info = plistlib.loads(archive.read(prefix + 'Info.plist'))
             missing = weak_date_imports(archive.read(prefix + info['CFBundleExecutable']))
             if missing:

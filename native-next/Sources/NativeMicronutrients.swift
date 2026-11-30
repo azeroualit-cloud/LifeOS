@@ -374,7 +374,7 @@ struct NativeMicronutrientScreen: View {
                                 ForEach(warnings, id: \.0) { item in
                                     VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
                                         Text(item.0.title).font(.footnote.weight(.semibold))
-                                        Text("Apporto registrato basso · " + item.1).font(.caption).foregroundStyle(NativeDesign.financialRed)
+                                        Text("Apporto registrato basso · " + item.1).font(.caption2).foregroundStyle(NativeDesign.financialRed)
                                     }
                                 }
                             }
@@ -430,11 +430,11 @@ struct NativeMicronutrientScreen: View {
                         .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: width, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Text(String(Int((min(fraction, 9.99) * 100).rounded())) + "%")
-                        .font(large ? .subheadline.weight(.bold) : .caption.weight(.bold)).monospacedDigit()
+                        .font(large ? .subheadline.weight(.bold) : .caption2.weight(.bold)).monospacedDigit()
                         .minimumScaleFactor(0.7)
                 }
                 .frame(width: large ? 68 : 50, height: large ? 68 : 50)
-                Text(title).font(large ? .footnote : .caption).foregroundStyle(large ? NativeDesign.secondary : Color.primary)
+                Text(title).font(large ? .footnote : .caption2).foregroundStyle(large ? NativeDesign.secondary : Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
@@ -484,7 +484,7 @@ struct NativeNutrientDetailSheet: View {
                                     .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                                     .rotationEffect(.degrees(-90))
                                 VStack(spacing: 0) {
-                                    Text(String(Int((fraction * 100).rounded())) + "%").font(.title3.weight(.bold)).monospacedDigit()
+                                    Text(String(Int((fraction * 100).rounded())) + "%").font(.title.weight(.bold)).monospacedDigit()
                                     Text("oggi").font(.caption2).foregroundStyle(NativeDesign.secondary)
                                 }
                             }
@@ -508,7 +508,7 @@ struct NativeNutrientDetailSheet: View {
                                     Capsule()
                                         .fill(bar.value == nil ? NativeDesign.nutritionTrack : ((bar.value ?? 0) < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill))
                                         .frame(height: max(4, CGFloat(min(bar.value ?? 0, 1.3)) * 90))
-                                    Text(bar.id.formatted(.dateTime.weekday(.narrow))).font(.caption).foregroundStyle(NativeDesign.secondary)
+                                    Text(bar.id.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(NativeDesign.secondary)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .accessibilityElement(children: .ignore)
@@ -517,7 +517,7 @@ struct NativeNutrientDetailSheet: View {
                             }
                         }
                         .frame(height: 124, alignment: .bottom)
-                        Text("Riferimento giornaliero: " + Self.format(reference) + " " + nutrient.unit + ".").font(.caption).foregroundStyle(NativeDesign.secondary)
+                        Text("Riferimento giornaliero: " + Self.format(reference) + " " + nutrient.unit + ".").font(.caption2).foregroundStyle(NativeDesign.secondary)
                     }
                     NativeCard {
                         Text("Da dove arriva oggi").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)

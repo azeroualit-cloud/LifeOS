@@ -121,6 +121,7 @@ struct NativeBloomScreen: View {
                 }
             }
             .task { prepareImportFixture() }
+            .task { await NativeBloomShareImport.run() } // BLOOM-SHARE-98: items saved from the share sheet
             .onAppear { category = store.archive.collections.contains(where: { $0.text("id") == savedCategory }) ? savedCategory : "" }
             .onChange(of: store.archive.collections.map { $0.text("id") }) { _, ids in if !category.isEmpty && !ids.contains(category) { category = "" } }
             .onChange(of: router.bloomCaptureURL, initial: true) { _, raw in

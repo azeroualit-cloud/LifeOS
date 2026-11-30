@@ -15,7 +15,12 @@ def verify(path: Path, version: str, build: str):
         assert archive.testzip() is None, 'Corrupt IPA archive'
         app = 'Payload/LifeOSProbe.app/'
         extension = app + 'PlugIns/LifeOSWidget.appex/'
-        for prefix, identifier in [(app, 'com.nas.lifeos.probe'), (extension, 'com.nas.lifeos.probe.quickactions')]:
+        share = app + 'PlugIns/LifeOSShare.appex/'
+        targets = [(app, 'com.nas.lifeos.probe'), (extension, 'com.nas.lifeos.probe.quickactions')]
+        # BLOOM-SHARE-98: from build 100 the «Salva su Bloom» share extension ships inside the app.
+        if share + 'Info.plist' in archive.namelist():
+            targets.append((share, 'com.nas.lifeos.probe.share'))
+        for prefix, identifier in targets:
             info = plistlib.loads(archive.read(prefix + 'Info.plist'))
             assert info['CFBundleIdentifier'] == identifier
             assert info['CFBundleShortVersionString'] == version
@@ -36,6 +41,9 @@ def verify(path: Path, version: str, build: str):
             if prefix == app:
                 assert info.get('NSAlarmKitUsageDescription'), 'Missing alarm authorization purpose'
                 assert any('lifeos' in item.get('CFBundleURLSchemes', []) for item in info.get('CFBundleURLTypes', []))
+            elif prefix == share:
+                assert info['NSExtension']['NSExtensionPointIdentifier'] == 'com.apple.share-services'
+                assert info.get('CFBundleDisplayName') == 'Salva su Bloom'
             else:
                 # Swift may inline a short String into instructions. The runtime
                 # type name is longer and remains in widget reflection metadata.

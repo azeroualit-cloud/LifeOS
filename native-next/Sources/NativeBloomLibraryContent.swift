@@ -227,7 +227,7 @@ struct NativeBloomLibraryContent: View {
                 Text(NativeBloomRow(row).displayTitle).font(.headline).lineLimit(3).multilineTextAlignment(.leading)
             }
             if !row.text("text").isEmpty { Text(row.text("text")).font(.subheadline).foregroundStyle(.secondary).lineLimit(4).multilineTextAlignment(.leading) }
-            Text(meta(row)).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+            Text(meta(row)).font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(NativeDesign.Space.medium)
             .frame(width: width, alignment: .leading).clipped()
             .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
@@ -257,7 +257,7 @@ struct NativeBloomLibraryContent: View {
                 HStack {
                     Text("Riscopri").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.bloomTitle)
                     Spacer()
-                    Text(months == 1 ? "Salvato 1 mese fa" : "Salvato \(months) mesi fa").font(.caption).foregroundStyle(NativeDesign.secondary)
+                    Text(months == 1 ? "Salvato 1 mese fa" : "Salvato \(months) mesi fa").font(.caption2).foregroundStyle(NativeDesign.secondary)
                 }
                 HStack(spacing: NativeDesign.Space.medium) {
                     NativeBloomRowThumbnail(fileURL: store.primaryFileURL(row), linkURL: NativeBloomRow(row).previewURL)
@@ -270,7 +270,7 @@ struct NativeBloomLibraryContent: View {
             }
             .padding(NativeDesign.Space.medium)
             .frame(width: max(1, width), alignment: .leading)
-            .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+            .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous)) // DS-EXCEPTION: same surface as the grid cards beside it
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -196,7 +196,9 @@ struct NativeRoot: View {
                 if returnedFromBackground {
                     returnedFromBackground = false; router.activationDate = Date()
                 }
-                currentDay = CivilDate.day(); store.rollover(); Task { await store.sync(automatic: true) } }
+                currentDay = CivilDate.day(); store.rollover(); Task { await store.sync(automatic: true) }
+                Task { await NativeBloomShareImport.run() } // BLOOM-SHARE-98
+            }
         }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
             let day = CivilDate.day()

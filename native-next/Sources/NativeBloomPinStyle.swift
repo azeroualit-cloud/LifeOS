@@ -66,7 +66,7 @@ enum NativeBloomPinStyles {
     static func uiColor(_ hex: String) -> UIColor {
         let clean = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         guard clean.count == 6, let value = UInt32(clean, radix: 16) else { return .systemRed }
-        return UIColor(red: CGFloat((value >> 16) & 0xff) / 255, green: CGFloat((value >> 8) & 0xff) / 255, blue: CGFloat(value & 0xff) / 255, alpha: 1)
+        return UIColor(red: CGFloat((value >> 16) & 0xff) / 255, green: CGFloat((value >> 8) & 0xff) / 255, blue: CGFloat(value & 0xff) / 255, alpha: 1) // DS-EXCEPTION: pin colour chosen by the user
     }
 }
 
