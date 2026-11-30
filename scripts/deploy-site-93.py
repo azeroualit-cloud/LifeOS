@@ -58,17 +58,26 @@ def replace_app_html(source, html):
     return source[:start] + json.dumps(html, ensure_ascii=True) + source[i + 1:]
 
 
-CSP_OLD = "img-src 'self' data:; connect-src 'self' https://api.open-meteo.com"
-CSP_NEW = "img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com"
+CSP_FINAL = ("default-src 'self' data:; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'unsafe-inline'; "
+             "img-src 'self' data: https://tile.openstreetmap.org; "
+             "connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; "
+             "worker-src blob:")
+CSP_KNOWN = [
+    "default-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.open-meteo.com",
+    "default-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com",
+]
 
 
 def allow_map_tiles(source):
-    """SITE-BLOOM-ALERTS-99: the Bloom map shows OpenStreetMap tiles (images only; no scripts or data leave the site)."""
-    if CSP_NEW in source:
+    """SITE-BLOOM-ALERTS-99: OpenStreetMap tiles for the Bloom map. SITE-RESTRUCTURE-REST-99 (user: «implementa tutto»):
+    Trascrivi runs Whisper in the browser, so the page may start a blob worker, load transformers.js from jsDelivr,
+    compile WebAssembly and download the model from Hugging Face. Audio never leaves the browser."""
+    if CSP_FINAL in source:
         return source
-    if source.count(CSP_OLD) != 1:
-        raise RuntimeError('Regola di sicurezza della pagina non riconosciuta; nessuna scrittura.')
-    return source.replace(CSP_OLD, CSP_NEW, 1)
+    for known in CSP_KNOWN:
+        if source.count(known) == 1:
+            return source.replace(known, CSP_FINAL, 1)
+    raise RuntimeError('Regola di sicurezza della pagina non riconosciuta; nessuna scrittura.')
 
 
 def transform(source):

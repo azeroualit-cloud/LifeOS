@@ -2592,6 +2592,15 @@
       "provenance": "Messaggio utente in chat Claude, 30/11/2026",
       "original_quote": "calendario: gestire gli eventi speciali tipo incontri è palloso, l'aggiunta è semi complicata e la rimozione troppo complicata / sezione attività, ristrutturale come le altre, anzi fallo con tutte le schede che ancora non sono state ristrutturate",
       "rule": "Ristrutturare come le altre pagine (tutta larghezza, griglia, senza scroll) tutte le schede del sito non ancora ristrutturate; rendere semplice aggiungere e togliere gli eventi personali (incontri) nel Calendario. Mockup prima del codice (SITE-NO-SCROLL-98)."
+    },
+    {
+      "id": "SITE-ALL-99-APPROVED",
+      "status": "ACTIVE",
+      "scope": "Sito: Attività, Calendario, Finanza, Statistiche, Trascrivi, Guida, Admin tipi di evento; regola di sicurezza per Trascrivi",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo i mockup «Sito · le pagine rimaste» e la domanda su Trascrivi",
+      "original_quote": "implementa tutto",
+      "rule": "Implementare tutti i mockup in attesa (pagine rimaste del sito, gestione tipi di evento) e allargare la regola di sicurezza della pagina perché Trascrivi funzioni (worker blob, transformers.js da jsDelivr, modello da Hugging Face, WebAssembly)."
     }
   ],
   "pending_confirmations": [
