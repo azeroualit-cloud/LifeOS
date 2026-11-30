@@ -11186,6 +11186,30 @@ main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
   .b99-grid{overflow:visible}
 }
 </style>
+<style id="lifeos-pages99-css">
+/* SITE-RESTRUCTURE-REST-99 (approved mockups): Finanza, Statistiche, Guida and Trascrivi on the whole width, no page scroll at 1920x1080. */
+main:has(#overview.active),#overview,main:has(#stats.active),#stats,main:has(#guide.active),#guide,main:has(#transcribe.active),#transcribe{max-width:none}
+main:has(#overview.active){padding-bottom:24px}
+@media (min-width:1101px){
+  #overview .finance-open{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+  #overview .finance-open > *{grid-column:1/-1;margin:0}
+  #overview .finance-actions{grid-row:1}
+  #overview .fin-hero{display:contents}
+  #overview .fin-hero > :nth-child(1){grid-column:1/4;grid-row:2}
+  #overview .fin-hero > :nth-child(2){grid-column:1/4;grid-row:3}
+  #overview .finance-open > .sankey{grid-column:4/10;grid-row:2/5}
+  #overview .finance-open > .finance-recent{grid-column:10/13;grid-row:2/4}
+  #overview .finance-charts{display:contents}
+  #overview .finance-charts > :nth-child(1){grid-column:1/4;grid-row:4}
+  #overview .finance-charts > :nth-child(2){grid-column:10/13;grid-row:4}
+  #stats .st-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+  #stats .st-grid > .st-wide{grid-column:auto}
+  #guide .gd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #transcribe .tr-wrap{max-width:none;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+  #transcribe .tr-wrap > .card{grid-column:1;grid-row:1/4}
+  #transcribe .tr-wrap > .tr-all,#transcribe .tr-wrap > .tr-list{grid-column:2}
+}
+</style>
 <script id="lifeos-nutrition98">
 /* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
    Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
