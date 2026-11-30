@@ -1,6 +1,6 @@
 # LifeOS — stato corrente
 
-**30 novembre: IPA 98 in produzione (0.10.36 build 98, IPA-DELIVERY-98).** Workflow `lifeos-candidate98.yml`, run 46419299619 su 8546c6b (tentativo 2: test UI allineati alle Liste). Nessun test fallito finora; due shard rilanciati più volte perché GitHub non trovava Mac liberi. Esito da aggiornare qui.
+**30 novembre: IPA 98 pubblicata (0.10.36 build 98, IPA-DELIVERY-98).** Release `ios-0.10.36-build98`, `LifeOS-98.ipa` SHA-256 e407c3af767adcd353202b40f0c187f46cdf1bf8b0119a89bb3747763e4eb041, sorgente 8546c6b, run 46419299619 (tentativo 2, due shard rilanciati per mancanza di Mac su GitHub; nessun test fallito). Prove fisiche su iPhone e accettazione dell'utente ancora aperte.
 
 **30 novembre, dopo l'IPA 98 (non incluso):** 13 pt tra intestazione e contenuto in tutte le schede con intestazione comune (SPACING-SYSTEM-98, confermato dall'utente dopo mockup 1:1). Da verificare in CI e negli screenshot; entra nella prossima IPA.
 
