@@ -2443,6 +2443,15 @@
       "original_quote": "wtf is this shit fix it. E poi perché c'è scritto pranzo su alimenti? oglio solo gli alimenti Oggi senza divisione pasti",
       "rule": "Oggi elenca gli alimenti del giorno in un'unica scheda ordinata per ora, senza gruppi per pasto; l'aggiunta chiede l'ora, non il pasto. Integratori in una scheda a parte.",
       "note": "Non contraddice regole dell'utente: i gruppi per pasto erano una proposta dell'assistente nel mockup SITE-NUTRITION-98."
+    },
+    {
+      "id": "SITE-DASHBOARD-GRID-98",
+      "status": "ACTIVE",
+      "scope": "Sito, Dashboard (layout)",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggi utente in chat Claude: «passa alla prossima pagina» e «Sì, costruisci» sul mockup https://claude.ai/artifact/57ve8J18EFcBtu7RmCvFGg",
+      "original_quote": "Sì, costruisci",
+      "rule": "Dashboard su griglia a 12 colonne a tutta larghezza con gli stessi contenuti; righe piene; responsiva a 1400, 900 e 600 px."
     }
   ],
   "pending_confirmations": [
