@@ -2574,6 +2574,15 @@
       "provenance": "Messaggio utente in chat Claude, 30/11/2026, con screenshot di Nuovo tipo",
       "original_quote": "un tipo devo poterlo eliminare se voglio (oltre all'archivio), cmq la gestione deve essere migliore",
       "rule": "Un tipo di evento si può eliminare oltre che archiviare (eliminato con i suoi eventi, dopo conferma che dice quanti). La gestione dei tipi va migliorata: mockup prima del codice."
+    },
+    {
+      "id": "SITE-BLOOM-ALERTS-99",
+      "status": "ACTIVE",
+      "scope": "Sito, Bloom (Libreria, Riscopri, Mappa) e Avvisi",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, sui mockup «Sito · Bloom e Avvisi in una schermata» e «Sito · Mappa di Bloom» (https://claude.ai/artifact/V5o4nij5aE32dJUy32GffJ)",
+      "original_quote": "si e anche la mappa che non l'hai messa",
+      "rule": "Costruire Bloom e Avvisi del sito come nei mockup (tutta larghezza, senza scroll di pagina) e la mappa di Bloom sul sito con OpenStreetMap (tutti i locali della mappa di base, luoghi salvati con pallini tondi), come da SITE-BLOOM-MAP-98."
     }
   ],
   "pending_confirmations": [
