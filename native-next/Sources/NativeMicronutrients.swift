@@ -292,54 +292,119 @@ struct NativePinnedNutrientRings: View {
     }
 }
 
+/// MICRO-FULL-NO-LIST-98 (approved mockup MOCKUPS-98B-APPROVED): the full page is a grid of small rings in
+/// Vitamine, Minerali and Omega-3, with Oggi / Media 7 giorni, the starred ones on top and the low ones in one card.
+/// A tap on a ring opens its detail (week bars and the foods behind it); «Riordina» orders the starred ones.
 struct NativeMicronutrientScreen: View {
     @Environment(\.nativeReduceMotion) private var reduceMotion
     @ObservedObject var nutrition: NativeNutritionStore
     var selectedDate = Date()
     @AppStorage(NativeNutrientOrdering.storageKey) private var favorites = NativeNutrientOrdering.defaultFavorites
-    @AppStorage(NativeNutrientOrdering.orderKey) private var order = ""
     @State private var editMode: EditMode = .inactive
-    @State private var sources: NativeTrackedNutrient?
+    @State private var weekly = false
+    @State private var detail: NativeTrackedNutrient?
+
+    static let groups: [(String, [NativeTrackedNutrient])] = [
+        ("Vitamine", [.vitaminC, .vitaminA, .vitaminD, .vitaminE, .vitaminK, .vitaminB1, .vitaminB2, .vitaminB3, .vitaminB5, .vitaminB6, .folate, .vitaminB12]),
+        ("Minerali", [.calcium, .chloride, .copper, .iron, .iodine, .magnesium, .manganese, .phosphorus, .potassium, .selenium, .sodium, .zinc]),
+        ("Omega-3", [.ala, .epaDha])
+    ]
 
     var body: some View {
         let pinned = NativeNutrientOrdering.keys(favorites)
-        let others = NativeNutrientOrdering.remaining(favorites: pinned, order: order)
         let days = NativeHealthWeek.days(containing: selectedDate)
         let last = days.last ?? selectedDate
         let weekHasEnded = last < Calendar.current.startOfDay(for: .now)
-        let weekly = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 7, now: last)
-        let daily = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 1, now: selectedDate)
-        List {
-            Section("In evidenza") {
-                if pinned.isEmpty { Text("Usa la stella per aggiungere un nutriente.").font(.footnote) }
-                ForEach(pinned) { row($0, pinned: true, daily: daily, weekly: weekly, weekHasEnded: weekHasEnded) }
-                    .onMove { offsets, destination in
-                        var updated = pinned
-                        updated.move(fromOffsets: offsets, toOffset: destination)
-                        favorites = NativeNutrientOrdering.encode(updated)
+        let weekDays = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 7, now: last)
+        let dayDays = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 1, now: selectedDate)
+        let periods = Dictionary(uniqueKeysWithValues: NativeTrackedNutrient.tracked.map { ($0, NativeNutrientPeriod($0, days: weekly ? weekDays : dayDays)) })
+        let fractions = Dictionary(uniqueKeysWithValues: NativeTrackedNutrient.tracked.map { nutrient -> (NativeTrackedNutrient, Double) in
+            guard let amount = periods[nutrient]?.amount, nutrient.dailyReference > 0 else { return (nutrient, 0) }
+            return (nutrient, NSDecimalNumber(decimal: amount / nutrient.dailyReference).doubleValue)
+        })
+        let warnings: [(NativeTrackedNutrient, String)] = weekHasEnded ? NativeTrackedNutrient.tracked.compactMap { nutrient in
+            NativeNutrientPeriod(nutrient, days: weekDays).lowIntakeWarning(for: nutrient).map { (nutrient, $0) }
+        } : []
+        let low = NativeTrackedNutrient.tracked.filter { periods[$0]?.amount != nil && (fractions[$0] ?? 0) < 0.4 }
+        let good = NativeTrackedNutrient.tracked.filter { (fractions[$0] ?? 0) >= 0.7 }.count
+        Group {
+            if editMode.isEditing {
+                List {
+                    Section {
+                        ForEach(pinned) { Text($0.title) }
+                            .onMove { offsets, destination in
+                                var updated = pinned
+                                updated.move(fromOffsets: offsets, toOffset: destination)
+                                favorites = NativeNutrientOrdering.encode(updated)
+                            }
+                    } header: { Text("In evidenza") } footer: { Text("Trascina per cambiare l’ordine. La stella nel dettaglio aggiunge o toglie un nutriente.") }
+                }
+                .environment(\.editMode, $editMode)
+                .listStyle(.insetGrouped)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
+                        Picker("Periodo", selection: $weekly) {
+                            Text("Oggi").tag(false)
+                            Text("Media 7 giorni").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("micronutrient-period")
+                        if !pinned.isEmpty {
+                            NativeCard {
+                                HStack {
+                                    Text("In evidenza").font(.headline).foregroundStyle(NativeDesign.nutritionTitle)
+                                    Spacer()
+                                    Text("\(good) su \(NativeTrackedNutrient.tracked.count) a buon punto").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                }
+                                .padding(.bottom, NativeDesign.Space.xs) // SPACING-SYSTEM-98
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.small), count: 3), spacing: NativeDesign.Space.medium) {
+                                    ForEach(pinned) { nutrient in ring(nutrient, title: nutrient.title, fraction: fractions[nutrient] ?? 0, large: true) }
+                                }
+                            }
+                        }
+                        if !low.isEmpty || !warnings.isEmpty {
+                            NativeCard {
+                                Label { Text("\(max(low.count, warnings.count)) da tenere d’occhio").font(.subheadline.weight(.semibold)) } icon: {
+                                    Image(systemName: "exclamationmark.triangle").foregroundStyle(NativeDesign.nutritionUnder)
+                                }
+                                if !low.isEmpty {
+                                    Text(low.map { Self.shortTitle($0) }.joined(separator: " · ")).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                }
+                                ForEach(warnings, id: \.0) { item in
+                                    VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                                        Text(item.0.title).font(.footnote.weight(.semibold))
+                                        Text("Apporto registrato basso · " + item.1).font(.caption).foregroundStyle(NativeDesign.financialRed)
+                                    }
+                                }
+                            }
+                        }
+                        ForEach(Self.groups, id: \.0) { group in
+                            NativeCard {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(group.0).font(.headline)
+                                    Spacer()
+                                    Text("\(group.1.count) nutrienti").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                }
+                                .padding(.bottom, NativeDesign.Space.xs) // SPACING-SYSTEM-98
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.xs), count: 4), spacing: NativeDesign.Space.medium) {
+                                    ForEach(group.1) { nutrient in ring(nutrient, title: Self.shortTitle(nutrient), fraction: fractions[nutrient] ?? 0, large: false) }
+                                }
+                            }
+                        }
+                        Text("Tocca un anello per vedere da quali alimenti arriva e l’andamento della settimana. Riferimenti per uomini adulti; le medie usano i giorni con dati. Vitamina B1 e ALA usano basi energetiche di 2500 e 2250 kcal.")
+                            .font(.footnote).foregroundStyle(NativeDesign.secondary)
                     }
-            }
-            Section {
-                ForEach(others) { row($0, pinned: false, daily: daily, weekly: weekly, weekHasEnded: weekHasEnded) }
-                    .onMove { offsets, destination in
-                        var updated = others
-                        updated.move(fromOffsets: offsets, toOffset: destination)
-                        order = NativeNutrientOrdering.encode(updated)
-                    }
-            } header: {
-                Text("Micronutrienti")
-            } footer: {
-                Text("Riferimenti per uomini adulti. Le medie usano i giorni con dati. Vitamina B1 e ALA usano basi energetiche di 2500 e 2250 kcal rispettivamente.")
+                    .padding(.horizontal, NativeDesign.Space.large)
+                    .padding(.vertical, NativeDesign.Space.medium)
+                }
+                .accessibilityIdentifier("micronutrient-scroll")
             }
         }
-        .environment(\.editMode, $editMode)
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
         .background(NativeDesign.canvas)
-        .environment(\.defaultMinListRowHeight, NativeDesign.Layout.touchTarget)
         .navigationTitle("Micronutrienti")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $sources) { nutrient in NativeNutrientSourcesSheet(nutrient: nutrient, entries: nutrition.entries, day: selectedDate) }
+        .sheet(item: $detail) { nutrient in NativeNutrientDetailSheet(nutrient: nutrient, entries: nutrition.entries, day: selectedDate) }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(editMode.isEditing ? "Fine" : "Riordina") {
@@ -349,40 +414,149 @@ struct NativeMicronutrientScreen: View {
         }
     }
 
-    private func row(_ nutrient: NativeTrackedNutrient, pinned: Bool, daily: [[NativeNutritionEntry]], weekly: [[NativeNutritionEntry]], weekHasEnded: Bool) -> some View {
-        let day = NativeNutrientPeriod(nutrient, days: daily)
-        let week = NativeNutrientPeriod(nutrient, days: weekly)
-        let warning = weekHasEnded ? week.lowIntakeWarning(for: nutrient) : nil
-        return VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-            HStack {
-                Text(nutrient.title).font(.subheadline.weight(.semibold))
-                Spacer()
-                Button {
-                    var current = NativeNutrientOrdering.keys(favorites)
-                    if pinned { current.removeAll { $0 == nutrient } }
-                    else { current.append(nutrient) }
-                    favorites = NativeNutrientOrdering.encode(current)
-                } label: {
-                    Image(systemName: pinned ? "star.fill" : "star")
-                        .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+    static func shortTitle(_ nutrient: NativeTrackedNutrient) -> String {
+        if nutrient == .epaDha { return "EPA+DHA" }
+        let title = nutrient.title
+        return title.hasPrefix("Vitamina ") ? String(title.dropFirst(9)) : title
+    }
+
+    private func ring(_ nutrient: NativeTrackedNutrient, title: String, fraction: Double, large: Bool) -> some View {
+        let width: CGFloat = large ? 7 : 5
+        return Button { detail = nutrient } label: {
+            VStack(spacing: NativeDesign.Space.xs) {
+                ZStack {
+                    Circle().stroke(NativeDesign.nutritionTrack, lineWidth: width)
+                    Circle().trim(from: 0, to: max(0, min(fraction, 1)))
+                        .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text(String(Int((min(fraction, 9.99) * 100).rounded())) + "%")
+                        .font(large ? .subheadline.weight(.bold) : .caption.weight(.bold)).monospacedDigit()
+                        .minimumScaleFactor(0.7)
                 }
-                .buttonStyle(.borderless)
-                .disabled(editMode.isEditing)
-                .accessibilityLabel(pinned ? "Rimuovi \(nutrient.title) dai preferiti" : "Metti \(nutrient.title) in evidenza")
-                .accessibilityIdentifier("micronutrient-star-" + nutrient.rawValue)
+                .frame(width: large ? 68 : 50, height: large ? 68 : 50)
+                Text(title).font(large ? .footnote : .caption).foregroundStyle(large ? NativeDesign.secondary : Color.primary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
-            NativeNutrientProgress(nutrient: nutrient, period: day, caption: "Giorno")
-                .contentShape(Rectangle())
-                .onTapGesture { if !editMode.isEditing { sources = nutrient } }
-                .accessibilityAddTraits(.isButton).accessibilityHint("Mostra da quali alimenti arriva")
-            NativeNutrientProgress(nutrient: nutrient, period: week, caption: "Media sett.", warning: warning != nil)
-            if let warning {
-                Text("Apporto registrato basso · \(warning)").font(.caption2).foregroundStyle(NativeDesign.financialRed)
-            }
-            Text("\(week.daysWithValues)/7 giorni con dati" + (week.partial ? " · parziali" : "") + (week.estimated ? " · con stime" : ""))
-                .font(.caption2).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+            .contentShape(Rectangle())
         }
-        .listRowInsets(EdgeInsets(top: NativeDesign.Space.xxs, leading: NativeDesign.Space.medium, bottom: NativeDesign.Space.xs, trailing: NativeDesign.Space.small))
+        .buttonStyle(NativePressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(nutrient.title)
+        .accessibilityValue(String(Int((fraction * 100).rounded())) + " per cento")
+        .accessibilityHint("Mostra il dettaglio")
         .accessibilityIdentifier("micronutrient-" + nutrient.rawValue)
+    }
+}
+
+/// Detail of one nutrient (approved mockup): today against the reference, the week as bars, the foods of the day.
+struct NativeNutrientDetailSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(NativeNutrientOrdering.storageKey) private var favorites = NativeNutrientOrdering.defaultFavorites
+    let nutrient: NativeTrackedNutrient
+    let entries: [NativeNutritionEntry]
+    let day: Date
+
+    private struct Bar: Identifiable { let id: Date; let value: Double? }
+
+    var body: some View {
+        let reference = nutrient.dailyReference
+        let today = NativeNutrientPeriod(nutrient, days: NativeNutrientPeriod.recordedDays(entries, count: 1, now: day))
+        let week = NativeNutrientPeriod(nutrient, days: NativeNutrientPeriod.recordedDays(entries, count: 7, now: day))
+        let start = Calendar.current.startOfDay(for: day)
+        let bars: [Bar] = (0..<7).reversed().compactMap { offset in
+            guard let date = Calendar.current.date(byAdding: .day, value: -offset, to: start) else { return nil }
+            let period = NativeNutrientPeriod(nutrient, days: NativeNutrientPeriod.recordedDays(entries, count: 1, now: date))
+            return Bar(id: date, value: period.amount.map { NSDecimalNumber(decimal: $0 / reference).doubleValue })
+        }
+        let rows = NativeNutrientSources.rows(nutrient, entries: entries, on: day)
+        let fraction = today.amount.map { NSDecimalNumber(decimal: $0 / reference).doubleValue } ?? 0
+        let weekText = week.amount.map { String(Int((NSDecimalNumber(decimal: $0 / reference).doubleValue * 100).rounded())) + "%" } ?? "—"
+        let pinned = NativeNutrientOrdering.keys(favorites).contains(nutrient)
+        return NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
+                    NativeCard {
+                        HStack(spacing: NativeDesign.Space.xLarge) {
+                            ZStack {
+                                Circle().stroke(NativeDesign.nutritionTrack, lineWidth: 9)
+                                Circle().trim(from: 0, to: max(0, min(fraction, 1)))
+                                    .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                                    .rotationEffect(.degrees(-90))
+                                VStack(spacing: 0) {
+                                    Text(String(Int((fraction * 100).rounded())) + "%").font(.title3.weight(.bold)).monospacedDigit()
+                                    Text("oggi").font(.caption2).foregroundStyle(NativeDesign.secondary)
+                                }
+                            }
+                            .frame(width: 96, height: 96)
+                            .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                                HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xxs) {
+                                    Text(today.amount.map { (today.estimated ? "≈" : "") + Self.format($0) } ?? "—").font(.title.weight(.bold)).monospacedDigit()
+                                    Text("/ " + Self.format(reference) + " " + nutrient.unit).font(.subheadline).foregroundStyle(NativeDesign.secondary).monospacedDigit()
+                                }
+                                Text("Media 7 giorni: " + weekText + " · \(week.daysWithValues)/7 giorni con dati")
+                                    .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                            }
+                        }
+                    }
+                    NativeCard {
+                        Text("Settimana").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)
+                        HStack(alignment: .bottom, spacing: NativeDesign.Space.small) {
+                            ForEach(bars) { bar in
+                                VStack(spacing: NativeDesign.Space.xs) {
+                                    Capsule()
+                                        .fill(bar.value == nil ? NativeDesign.nutritionTrack : ((bar.value ?? 0) < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill))
+                                        .frame(height: max(4, CGFloat(min(bar.value ?? 0, 1.3)) * 90))
+                                    Text(bar.id.formatted(.dateTime.weekday(.narrow))).font(.caption).foregroundStyle(NativeDesign.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(bar.id.formatted(.dateTime.weekday(.wide)))
+                                .accessibilityValue(bar.value.map { String(Int(($0 * 100).rounded())) + " per cento" } ?? "nessun dato")
+                            }
+                        }
+                        .frame(height: 124, alignment: .bottom)
+                        Text("Riferimento giornaliero: " + Self.format(reference) + " " + nutrient.unit + ".").font(.caption).foregroundStyle(NativeDesign.secondary)
+                    }
+                    NativeCard {
+                        Text("Da dove arriva oggi").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)
+                        if rows.isEmpty { Text("Nessun alimento del giorno contiene questo nutriente.").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
+                        ForEach(rows) { row in
+                            HStack(spacing: NativeDesign.Space.medium) {
+                                Text(row.name).font(.subheadline).lineLimit(2)
+                                Spacer(minLength: NativeDesign.Space.small)
+                                ProgressView(value: row.share).tint(NativeDesign.nutritionFill).frame(width: 72).accessibilityHidden(true)
+                                Text((row.estimated ? "≈" : "") + Self.format(row.amount) + " " + nutrient.unit).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                    .frame(minWidth: 64, alignment: .trailing)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("nutrient-source-" + row.id.uuidString)
+                        }
+                    }
+                }
+                .padding(.horizontal, NativeDesign.Space.large)
+                .padding(.vertical, NativeDesign.Space.medium)
+            }
+            .background(NativeDesign.canvas)
+            .navigationTitle(nutrient.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        var current = NativeNutrientOrdering.keys(favorites)
+                        if pinned { current.removeAll { $0 == nutrient } } else { current.append(nutrient) }
+                        favorites = NativeNutrientOrdering.encode(current)
+                    } label: { Image(systemName: pinned ? "star.fill" : "star") }
+                    .accessibilityLabel(pinned ? "Rimuovi \(nutrient.title) dai preferiti" : "Metti \(nutrient.title) in evidenza")
+                    .accessibilityIdentifier("micronutrient-star-" + nutrient.rawValue)
+                }
+                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(title: "Fine") { dismiss() } }
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    static func format(_ amount: Decimal) -> String {
+        amount.formatted(Decimal.FormatStyle().precision(.fractionLength(0...1)))
     }
 }

@@ -164,6 +164,16 @@ final class NativeScreenTourUITests: XCTestCase {
             diaryRow.tap()
         }
         scroll(app, prefix + " 09 Salute andamento")
+        // MICRO-FULL-NO-LIST-98: the full micronutrient page (ring grid) and one detail.
+        if tap(app.buttons["health-micronutrients"]) {
+            shot(prefix + " 09b Micronutrienti", app)
+            scroll(app, prefix + " 09c Micronutrienti sotto")
+            if tap(app.buttons["micronutrient-magnesium"]) {
+                shot(prefix + " 09d Dettaglio micronutriente", app)
+                if app.buttons["Fine"].waitForExistence(timeout: 3) { app.buttons["Fine"].firstMatch.tap() } else { dismissSheet(app) }
+            }
+            if app.navigationBars.buttons.firstMatch.exists { app.navigationBars.buttons.firstMatch.tap() }
+        }
 
         app.openMainTab("Bloom")
         shot(prefix + " 10 Bloom libreria", app)

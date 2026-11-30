@@ -153,8 +153,10 @@ final class NativeRevision78UITests: XCTestCase {
         XCTAssertTrue(open.isHittable)
         open.tap()
         XCTAssertTrue(app.navigationBars["Micronutrienti"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Vitamina C"].exists)
-        XCTAssertTrue(app.staticTexts["Zinco"].exists)
+        // MICRO-FULL-NO-LIST-98: starred nutrients are rings at the top of the grid.
+        XCTAssertTrue(app.buttons["micronutrient-vitaminC"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["micronutrient-zinc"].exists)
+        XCTAssertTrue(app.buttons["micronutrient-magnesium"].exists)
         XCTAssertTrue(app.staticTexts["Micronutrienti"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Tutti i micronutrienti"].exists)
         XCTAssertTrue(app.buttons["micronutrient-reorder"].exists)
