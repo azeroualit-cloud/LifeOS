@@ -2515,7 +2515,17 @@
       "recorded_on": "2026-11-30",
       "provenance": "Messaggio utente in chat Claude, 30/11/2026, sul mockup https://claude.ai/artifact/V5o4nij5aE32dJUy32GffJ",
       "original_quote": "più info sulla mappa, io voglio che le icone siano più stile google maps anche più dettagliata graficamente, con icone personalizzabili",
-      "rule": "Mappa di Bloom con più informazioni sul luogo e grafica più dettagliata; segnaposto a goccia con simbolo e colore (stile Google Maps), personalizzabili per categoria e per singolo luogo. Precisa BLOOM-UX-98."
+      "rule": "Mappa di Bloom con più informazioni sul luogo e grafica più dettagliata; segnaposto tondi come gli elenchi salvati di Google Maps (pallino colorato, bordo e centro bianchi, nome accanto), colore e simbolo personalizzabili per categoria e per singolo luogo. Precisa BLOOM-UX-98.",
+      "clarification_2026_11_30": "pensavo più a icone così [screenshot elenco «Da visitare» di Google Maps: pallini rossi con centro bianco e nome accanto], e anche apertura di mappe dal sito (non so se c'è modo di sincronizzarle eventualmente con google maps ecc, te che dici."
+    },
+    {
+      "id": "SITE-BLOOM-MAP-98",
+      "status": "ACTIVE",
+      "scope": "Sito, Bloom",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026",
+      "original_quote": "pensavo più a icone così [screenshot elenco «Da visitare» di Google Maps: pallini rossi con centro bianco e nome accanto], e anche apertura di mappe dal sito (non so se c'è modo di sincronizzarle eventualmente con google maps ecc, te che dici.",
+      "rule": "Mappa di Bloom apribile anche dal sito. Sincronizzazione con Google Maps: domanda aperta (l'utente chiede un parere), nessuna decisione presa."
     }
   ],
   "pending_confirmations": [
