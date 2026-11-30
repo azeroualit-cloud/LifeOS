@@ -113,14 +113,19 @@ final class NativeRevision71UITests: XCTestCase {
     }
     func testTaskAndEventOpenTheSameBottomEditorWithoutInlineChips() {
         let app = launch(["--activity-agenda"])
-        app.openMainTab("Attività")
-        app.buttons["Evento oggi"].tap()
+        // TASKS-LISTS-98: events live in the Calendar day list, tasks in the Attività lists.
+        app.openOtherDestination("Calendario")
+        let today = app.buttons["calendar-day-" + day()]
+        reveal(today, in: app.scrollViews["calendar-scroll"], app: app); today.tap(); app.openCalendarAgenda()
+        let event = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "calendar-timeline-event:", "Evento oggi")).firstMatch
+        XCTAssertTrue(exists(event, app: app)); event.tap()
         XCTAssertTrue(app.navigationBars["Modifica attività"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.textFields["activity-title"].exists)
         XCTAssertTrue(app.buttons["activity-date-Inizio"].exists)
         XCTAssertFalse(app.buttons["inline-event-time"].exists)
         capture("71-event-editor-bottom-sheet")
         app.buttons["Annulla"].tap()
+        app.openMainTab("Attività")
         let task = app.buttons["task-open-101"]
         reveal(task, in: app.collectionViews.firstMatch, app: app); task.tap()
         XCTAssertTrue(app.navigationBars["Modifica attività"].waitForExistence(timeout: 10))
@@ -264,15 +269,14 @@ final class NativeRevision71UITests: XCTestCase {
         waitForExpectations(timeout: 10)
         XCTAssertGreaterThanOrEqual(clock.frame.height.rounded(), 44)
         clock.tap(); app.buttons["Salva"].tap()
-        let complete = app.buttons["Cambia completamento evento Slot completato test"]
-        // The list refreshes after the editor closes: wait for the new row before scrolling to it.
-        XCTAssertTrue(complete.waitForExistence(timeout: 15), "Saved activity must appear in the list")
-        reveal(complete, in: app.collectionViews.firstMatch, app: app); complete.tap()
+        // TASKS-LISTS-98: a timed activity is an event, shown in the Calendar day list, not in the Attività lists.
+        XCTAssertTrue(app.textFields["task-quick-add"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Cambia completamento evento Slot completato test"].exists)
         app.openOtherDestination("Calendario")
         let today = app.buttons["calendar-day-" + day()]
         reveal(today, in: app.scrollViews["calendar-scroll"], app: app); today.tap(); app.openCalendarAgenda()
         let slot = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "calendar-timeline-event:", "Slot completato test")).firstMatch
-        // The build 95 day list shows the activity at its time; completion is kept in Attività (checked above).
+        // The build 95 day list shows the activity at its time.
         XCTAssertTrue(exists(slot, app: app)); XCTAssertTrue(slot.label.contains("Slot completato test"))
         capture("71-completed-timed-activity")
     }

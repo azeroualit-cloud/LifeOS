@@ -797,7 +797,7 @@ final class NativeInterfaceTests: XCTestCase {
     }
     func testLongTaskOpensAfterScrollingWithoutTriggeringCompletion() {
         let app = launch(["--stress-content"])
-        app.buttons["Attività"].tap()
+        app.openMainTab("Attività")
         let title = "Attività lunga di verifica 1: pianificare e organizzare gli impegni della settimana"
         let open = app.buttons["task-open-1"]
         revealChecklistButton(open, in: app); open.tap()
@@ -864,7 +864,7 @@ final class NativeInterfaceTests: XCTestCase {
         for _ in 0..<5 { if assets.isHittable { break }; app.collectionViews.firstMatch.swipeUp() }
         XCTAssertTrue(assets.exists)
         capture("savings-breakdown")
-        app.buttons["Attività"].tap()
+        app.openMainTab("Attività")
         XCTAssertTrue(app.textFields["task-quick-add"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["reorder-tasks"].exists)
         capture("task-lists")
