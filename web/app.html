@@ -11333,6 +11333,58 @@ main:has(#calendar.active),#calendar{max-width:none}
 .p99-add .et-ic{width:14px;height:14px}
 .p99-undo{justify-self:start;border-radius:999px;border:0;background:var(--ink);color:var(--surface);padding:4px 12px;min-height:30px;font-weight:600}
 </style>
+<script id="lifeos-eventtypes99">
+/* SITE-ALL-99-APPROVED (approved mockup «Admin · gestione dei tipi di evento»): Tipi / Etichette / Persone as tabs; on the left the
+   types with their events count (archived ones folded), on the right the editor of the chosen type with switches and fields in a table. */
+function et97Html() {
+  const d = et97Draft();
+  if (!d) { osPrivateLoad(); setTimeout(et97Render, 500); return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2></div></div><p class="empty">Caricamento…</p></section>`; }
+  const tab = et97.tab || "types";
+  const used = (id) => (osPrivate.doc?.entries || []).filter((e) => (e.type || "incontro") === id).length;
+  if (!d.types.some((t) => t.id === et97.open)) et97.open = (d.types.find((t) => !t.archived) || d.types[0])?.id || "";
+  const row = (t) => `<button type="button" class="et99-row${t.id === et97.open ? " on" : ""}" data-et99-pick="${osSafe(t.id)}"><span class="et99-dot" style="background:${etColor(t.color)}">${etIcon({ icon: t.icon, color: "#fff" })}</span><span class="et99-main"><b>${osSafe(t.name || "Nuovo tipo")}</b><small>${[t.private ? "Privato" : "", t.brush ? "Pennello" : "", (t.fields || []).length + ((t.fields || []).length === 1 ? " campo" : " campi")].filter(Boolean).join(" · ")}</small></span><span class="et99-count">${used(t.id)}</span></button>`;
+  const active = d.types.filter((t) => !t.archived), archived = d.types.filter((t) => t.archived);
+  const i = d.types.findIndex((t) => t.id === et97.open);
+  const people = d.people.map((p, k) => `<div class="et97-person"><input data-et97-pname="${k}" value="${osSafe(p.name)}" maxlength="60" aria-label="Nome"><label class="et97-check"><input type="checkbox" data-et97-parch="${k}" ${p.archived ? "checked" : ""}>Archiviata</label></div>`).join("");
+  const seg = (k, l) => `<button type="button" class="${tab === k ? "on" : ""}" data-et99-tab="${k}" aria-pressed="${tab === k}">${l}</button>`;
+  let body;
+  if (tab === "labels") body = `<div class="et99-pane"><p class="hint">Valgono per tutti i tipi, per esempio «weekend», «con amici», «fuori casa».</p><input data-et97-labels value="${osSafe(d.labels.join(", "))}" maxlength="600" placeholder="Etichette separate da virgola" aria-label="Etichette"></div>`;
+  else if (tab === "people") body = `<div class="et99-pane"><p class="hint">Rinominare una persona la rinomina anche in tutti i suoi eventi.</p>${people || '<p class="hint">Ancora nessuna persona.</p>'}</div>`;
+  else body = `<div class="et99-split"><div class="et99-list">${active.map(row).join("")}<button type="button" class="ghost et99-new" data-et97-tadd>+ Nuovo tipo</button>${archived.length ? `<details class="et99-arch"><summary>Archiviati (${archived.length})</summary>${archived.map(row).join("")}</details>` : ""}</div>
+      <div class="et99-editor">${i >= 0 ? et97TypeHtml(d.types[i], i).replace('<details class="et97-type" ', '<details class="et97-type" open ') : '<p class="hint">Scegli un tipo a sinistra.</p>'}${i >= 0 ? `<p class="hint">${used(d.types[i].id)} eventi di questo tipo.</p>` : ""}</div></div>`;
+  return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2><small>Valgono nel sito e nell'app. Le modifiche diventano effettive con «Salva».</small></div>
+      <div class="et97-actions"><button type="button" class="ghost" data-et97-reset>Annulla</button><button type="button" class="save" data-et97-save ${et97.saving ? "disabled" : ""}>${et97.saving ? "Salvo…" : "Salva"}</button></div></div>
+    ${et97.error ? `<div class="errorbox">${osSafe(et97.error)}</div>` : ""}${et97.done ? `<p class="hint">${osSafe(et97.done)}</p>` : ""}
+    <div class="et99-seg" role="group" aria-label="Sezione">${seg("types", "Tipi")}${seg("labels", "Etichette")}${seg("people", "Persone")}</div>${body}</section>`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!t.closest) return;
+  const tb = t.closest("[data-et99-tab]"); if (tb) { et97.tab = tb.dataset.et99Tab; et97Render(); return; }
+  const pk = t.closest("[data-et99-pick]"); if (pk) { et97.open = pk.dataset.et99Pick; et97.confirmDelete = ""; et97Render(); return; }
+});
+</script>
+<style id="lifeos-eventtypes99-css">
+#admin #et97 .et99-seg{display:inline-grid;grid-auto-flow:column;padding:3px;border-radius:999px;background:var(--surface-2);margin:4px 0 12px}
+#admin #et97 .et99-seg button{border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:0 16px;min-height:32px;font-weight:600}
+#admin #et97 .et99-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0003}
+#admin #et97 .et99-split{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}
+#admin #et97 .et99-list{display:grid;gap:4px}
+#admin #et97 .et99-row{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--ink);border-radius:12px;padding:8px;height:auto;min-height:48px;text-align:left}
+#admin #et97 .et99-row.on{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+#admin #et97 .et99-dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none}#admin #et97 .et99-dot .et-ic{width:16px;height:16px;color:#fff}
+#admin #et97 .et99-main{flex:1;min-width:0;display:grid;gap:2px}#admin #et97 .et99-main small{color:var(--ink-2);font-size:12px}
+#admin #et97 .et99-count{color:var(--ink-3);font-size:12px;font-variant-numeric:tabular-nums}
+#admin #et97 .et99-arch summary{cursor:pointer;color:var(--ink-3);font-size:12px;padding:6px 8px}
+#admin #et97 .et99-editor .et97-type{border:0;padding:0;margin:0}
+#admin #et97 .et99-editor .et97-type > summary{display:none}
+#admin #et97 .et99-editor .et97-row .et97-check{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 10px;border-radius:10px;background:var(--surface-2);margin:0 0 6px}
+#admin #et97 .et99-editor .et97-check input[type=checkbox]{appearance:none;-webkit-appearance:none;order:2;width:42px;height:26px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;margin:0}
+#admin #et97 .et99-editor .et97-check input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+#admin #et97 .et99-editor .et97-check input[type=checkbox]:checked{background:#30d158}
+#admin #et97 .et99-editor .et97-check input[type=checkbox]:checked::after{left:18px}
+#admin #et97 .et99-pane{display:grid;gap:8px;max-width:720px}
+#admin #et97 .et97-cols{display:block}
+</style>
 <script id="lifeos-nutrition98">
 /* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
    Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
