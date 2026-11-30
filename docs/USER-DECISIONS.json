@@ -2525,8 +2525,17 @@
       "recorded_on": "2026-11-30",
       "provenance": "Messaggio utente in chat Claude, 30/11/2026",
       "original_quote": "pensavo più a icone così [screenshot elenco «Da visitare» di Google Maps: pallini rossi con centro bianco e nome accanto], e anche apertura di mappe dal sito (non so se c'è modo di sincronizzarle eventualmente con google maps ecc, te che dici.",
-      "rule": "Mappa di Bloom apribile anche dal sito, super dettagliata, con tutti i locali e punti d'interesse della mappa di base (non solo i luoghi salvati dall'utente), sopra i quali stanno i luoghi di Bloom. Fornitore della mappa sul sito: da scegliere con l'utente. Sincronizzazione con Google Maps: domanda aperta.",
+      "rule": "Mappa di Bloom apribile anche dal sito, super dettagliata, con tutti i locali e punti d'interesse della mappa di base (non solo i luoghi salvati dall'utente), sopra i quali stanno i luoghi di Bloom. Fornitore della mappa sul sito: da scegliere con l'utente. Sincronizzazione con Google Maps: domanda aperta. Scelta utente 30/11: OpenStreetMap per il sito («scelgo open street map»); il sito si fa passo per passo.",
       "clarification_2026_11_30b": "la mappa deve essere super dettagliata con anche tutti i locali sul sito, e non solo quelli salvati da me ecc, capito?"
+    },
+    {
+      "id": "IPA-DELIVERY-99-2026-11-30",
+      "status": "ACTIVE",
+      "scope": "IPA 0.10.37 build 99",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026",
+      "original_quote": "cmq intanto produci la nuova ipa, al sito ci pensiamo step by step, cmq scelgo open street map",
+      "rule": "Produrre subito la nuova IPA con quanto pronto (SPACING-SYSTEM-98, SECTION-ICONS-CENTER-98). Le funzioni in mockup (Micronutrienti, Bloom, Salva su Bloom) non sono incluse: non ancora approvate."
     }
   ],
   "pending_confirmations": [
