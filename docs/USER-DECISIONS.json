@@ -2471,6 +2471,42 @@
       "provenance": "Conferma META-01 dell'utente in chat Claude, 30/11/2026, dopo mockup 1:1 prima/dopo (CARD-HEADER-GAP-98)",
       "original_quote": "Tutte le schede / Sì, 13 pt",
       "rule": "Come SPACING-SYSTEM-2026-11-23, ma sotto l'intestazione comune delle schede (LOCardHeader: Micronutrienti, Obiettivi, Settimana, Cose da fare, Nutrizione, Finanza, Bloom) ci sono 13 pt prima del contenuto, al posto di 8. Il resto della scala resta invariato."
+    },
+    {
+      "id": "MICRO-FULL-NO-LIST-98",
+      "status": "ACTIVE",
+      "scope": "App iOS, pagina completa Micronutrienti",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo IPA 98",
+      "original_quote": "ancora non mi risulta che i margini sono ok, e che la lista estesa dei micronutrienti sia visualizzabile non come una lista infinita, le icone obiettivi e cronologia non sono centrate, poi pensiamo a una visualizzazione migliore e più uix per mappa e bloom visto che è stata abbastanza ignorata, inoltre mi serve il \"Salva su Bloom\" come shortcut condividi da qualsiasi social",
+      "rule": "La pagina estesa dei micronutrienti non deve essere una lista infinita (applica MICRO-VIEW-97 anche alla pagina completa). Mockup prima del codice."
+    },
+    {
+      "id": "SECTION-ICONS-CENTER-98",
+      "status": "ACTIVE",
+      "scope": "App iOS, Salute, righe Obiettivi e statistiche e Cronologia",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo IPA 98",
+      "original_quote": "ancora non mi risulta che i margini sono ok, e che la lista estesa dei micronutrienti sia visualizzabile non come una lista infinita, le icone obiettivi e cronologia non sono centrate, poi pensiamo a una visualizzazione migliore e più uix per mappa e bloom visto che è stata abbastanza ignorata, inoltre mi serve il \"Salva su Bloom\" come shortcut condividi da qualsiasi social",
+      "rule": "Le icone delle righe Obiettivi e Cronologia vanno centrate verticalmente rispetto al testo."
+    },
+    {
+      "id": "BLOOM-UX-98",
+      "status": "ACTIVE",
+      "scope": "App iOS, Bloom (Libreria e Mappa)",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo IPA 98",
+      "original_quote": "ancora non mi risulta che i margini sono ok, e che la lista estesa dei micronutrienti sia visualizzabile non come una lista infinita, le icone obiettivi e cronologia non sono centrate, poi pensiamo a una visualizzazione migliore e più uix per mappa e bloom visto che è stata abbastanza ignorata, inoltre mi serve il \"Salva su Bloom\" come shortcut condividi da qualsiasi social",
+      "rule": "Ripensare Libreria e Mappa di Bloom con una visualizzazione migliore e più curata; mockup prima del codice."
+    },
+    {
+      "id": "BLOOM-SHARE-98",
+      "status": "ACTIVE",
+      "scope": "App iOS, estensione di condivisione",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo IPA 98",
+      "original_quote": "ancora non mi risulta che i margini sono ok, e che la lista estesa dei micronutrienti sia visualizzabile non come una lista infinita, le icone obiettivi e cronologia non sono centrate, poi pensiamo a una visualizzazione migliore e più uix per mappa e bloom visto che è stata abbastanza ignorata, inoltre mi serve il \"Salva su Bloom\" come shortcut condividi da qualsiasi social",
+      "rule": "«Salva su Bloom» nel foglio Condividi di iOS, utilizzabile da qualsiasi app social. Mockup e piano prima del codice."
     }
   ],
   "pending_confirmations": [

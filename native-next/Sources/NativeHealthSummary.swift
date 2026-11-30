@@ -217,14 +217,17 @@ struct NativeHealthDetail: View {
     private func sectionRow(_ title: String, detail: String, symbol: String, identifier: String, isLast: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             LOListRow(isLast: isLast) {
-                Label { VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                    Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(2)
-                }.padding(.vertical, NativeDesign.Space.small) } icon: { // 16 pt above and below, like the cards (user 28/11)
+                // SECTION-ICONS-CENTER-98: icon centred on the whole text block (a Label aligns it to the first line).
+                HStack(alignment: .center, spacing: NativeDesign.Space.medium) {
                     // SECTIONS-ICONS-97: one fixed column, so symbols of different widths line up.
                     Image(systemName: symbol).font(.headline).foregroundStyle(NativeDesign.nutritionFill)
-                        .frame(width: NativeDesign.Layout.touchTarget * 0.6, alignment: .leading)
-                }
+                        .frame(width: NativeDesign.Layout.touchTarget * 0.6, alignment: .center)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(2)
+                    }
+                }.padding(.vertical, NativeDesign.Space.small) // 16 pt above and below, like the cards (user 28/11)
                 Spacer(minLength: NativeDesign.Space.small)
                 NativeDisclosureIndicator()
             }.contentShape(Rectangle())
