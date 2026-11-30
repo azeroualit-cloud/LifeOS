@@ -10907,6 +10907,278 @@ main:has(#alerts.active){padding-bottom:24px}
   #alerts #hub-fin .hub-rules,#alerts .hub-alerts > #hub-how .hub-facts{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<script id="lifeos-bloom99">
+/* SITE-BLOOM-ALERTS-99 (approved mockups «Sito · Bloom» and «Sito · Mappa di Bloom»): Bloom on the whole width without page
+   scroll. Left: categories, source, archive and trash. Right: Libreria (Riscopri card + grid of previews that scrolls inside),
+   Mappa (OpenStreetMap with every business of the base map, saved places as round pins) or Riscopri. Same data and dialogs. */
+const b99 = { view: "lib", src: "", sel: "", map: null, seed: 0 };
+const B99_SRC = [["instagram", "Instagram", /(^|\.)instagram\.com$/], ["tiktok", "TikTok", /(^|\.)tiktok\.com$/], ["youtube", "YouTube", /(^|\.)(youtube\.com|youtu\.be)$/], ["web", "Siti web", /./], ["note", "Note", null]];
+const B99_TONE = { instagram: "#7a5a6b", tiktok: "#4d5f6e", youtube: "#7a4f4f", web: "#5a6b5a", note: "#3a3a3c" };
+const B99_PIN = { restaurant: "#c5221f", cafe: "#8a5a00", shop: "#8430ce", mountain: "#137333", nature: "#137333", beach: "#0b6e69", culture: "#1a5fc9", city: "#1a5fc9", stay: "#4b4fc9", sport: "#b54708", other: "#c5221f" };
+const B99_KIND = { restaurant: "Ristoranti", cafe: "Bar e caffè", shop: "Negozi", mountain: "Montagna", nature: "Natura e parchi", beach: "Spiagge", culture: "Arte e cultura", city: "Città e borghi", stay: "Dove dormire", sport: "Sport", other: "Altri luoghi" };
+function b99Source(i) {
+  let host = ""; try { host = new URL(i.url).host.replace(/^www\./, ""); } catch (e) {}
+  if (!host) return "note";
+  for (const [k, , re] of B99_SRC) if (re && k !== "web" && re.test(host)) return k;
+  return "web";
+}
+function b99Title(i) { return i.title || nbHost(i.url) || String(i.body || i.notes || "Nota").replace(/[*#_>`]/g, "").trim().slice(0, 70) || "Nota"; }
+function b99Meta(i, cname) {
+  const src = B99_SRC.find(([k]) => k === b99Source(i))[1];
+  const cats = (i.tags || []).map((t) => cname.get(t)).filter(Boolean).slice(0, 2);
+  const place = i.place && typeof i.place === "object" && i.place.name ? i.place.name : "";
+  return [src, ...cats, place].filter(Boolean).join(" · ");
+}
+function b99Card(i, cname) {
+  const s = b99Source(i);
+  return `<button type="button" class="b99-card" data-nb-item="${nbE(i.id)}"><span class="b99-thumb" style="background:${B99_TONE[s]}"><span class="b99-badge">${nbE(B99_SRC.find(([k]) => k === s)[1])}</span>${i.place ? '<span class="b99-pinmark" aria-label="Ha un luogo">●</span>' : ""}</span>
+    <span class="b99-body"><b>${nbE(b99Title(i))}</b><small>${nbE(b99Meta(i, cname))}</small><small class="b99-date">${nbE(nbDate(i.modifiedAt))}</small></span></button>`;
+}
+function b99Rediscover(items, n) {
+  if (!items.length) return [];
+  const day = Math.floor(Date.now() / 86400000) + b99.seed * 7;
+  const month = Date.now() / 1000 - 30 * 86400;
+  const old = items.filter((i) => Number(i.modifiedAt) && Number(i.modifiedAt) < month);
+  const pool = (old.length >= n ? old : items).slice().sort((a, z) => a.id.localeCompare(z.id));
+  const out = []; for (let k = 0; k < Math.min(n, pool.length); k++) out.push(pool[(day * 7 + k * 13) % pool.length]);
+  return [...new Set(out)];
+}
+function b99Side(v) {
+  const live = v.live.filter((i) => !i.archived);
+  const row = (attrs, label, count, on) => `<button type="button" class="b99-row${on ? " on" : ""}" ${attrs}><span>${label}</span><span>${count}</span></button>`;
+  const cats = v.b.collections.map((c) => ({ c, n: v.counts.get(c.id) || 0 })).sort((a, z) => z.n - a.n || a.c.name.localeCompare(z.c.name, "it"));
+  const srcCount = (k) => live.filter((i) => b99Source(i) === k).length;
+  return `<aside class="card b99-side" aria-label="Filtri di Bloom">
+    <div class="b99-label">CATEGORIE</div>
+    ${row('data-nb-mode="all"', "Tutti", live.length, nb.bmode === "all" && !nb.btag)}
+    ${cats.map(({ c, n }) => row(`data-nb-tag="${nbE(c.id)}"`, nbE(c.name), n, nb.btag === c.id)).join("")}
+    <div class="b99-links"><button type="button" data-nb-act="new-collection">+ Categoria</button>${v.b.collections.length ? '<button type="button" data-nb-act="manage-collections">Gestisci</button>' : ""}</div>
+    <div class="b99-sep"></div><div class="b99-label">FONTE</div>
+    ${B99_SRC.map(([k, l]) => srcCount(k) ? row(`data-b99-src="${k}"`, l, srcCount(k), b99.src === k) : "").join("")}
+    <div class="b99-sep"></div>
+    ${row('data-nb-mode="archive"', "Archivio", v.archive, nb.bmode === "archive")}
+    ${row('data-nb-mode="trash"', "Cestino", v.trash, nb.bmode === "trash")}
+  </aside>`;
+}
+function renderBloom() {
+  const root = document.getElementById("bloom");
+  if (!root) return;
+  if (!nb.bloom && !nb.loading) nbLoad("bloom");
+  if (nb.bmode === "places") { nb.bmode = "all"; b99.view = "map"; }
+  const v = nbBloomView();
+  const shown = v.shown.filter((i) => !b99.src || b99Source(i) === b99.src);
+  const live = v.live.filter((i) => !i.archived);
+  const seg = (k, l) => `<button type="button" class="${b99.view === k ? "on" : ""}" data-b99-view="${k}" aria-pressed="${b99.view === k}">${l}</button>`;
+  const head = `<div class="b99-head"><h2 class="b99-title">Bloom</h2><div class="b99-seg" role="group" aria-label="Vista">${seg("lib", "Libreria")}${seg("map", "Mappa")}${seg("rediscover", "Riscopri")}</div>
+    <label class="b99-search"><input type="search" placeholder="Cerca in ${live.length} elementi: titoli, link, testi, luoghi" value="${nbE(nb.bq)}" data-nb-q="bloom" aria-label="Cerca in Bloom"></label>
+    <button type="button" data-nb-act="import-bloom">Importa dall'app</button><button type="button" class="save" data-nb-act="new-item">+ Aggiungi</button></div>`;
+  let main;
+  if (b99.view === "map") main = b99MapHtml(live, v.cname);
+  else if (b99.view === "rediscover") {
+    const pick = b99Rediscover(live, 12);
+    main = `<div class="b99-main"><div class="b99-bar"><b>Riscopri · ${pick.length} cose salvate tempo fa</b><button type="button" data-b99-again>Un altro giro</button></div><div class="b99-grid">${pick.map((i) => b99Card(i, v.cname)).join("")}</div></div>`;
+  } else {
+    const r = nb.bmode === "all" && !nb.btag && !b99.src && !nb.bq ? b99Rediscover(live, 1)[0] : null;
+    const label = nb.bmode === "trash" ? "Cestino" : nb.bmode === "archive" ? "Archivio" : nb.btag ? v.cname.get(nb.btag) || "Categoria" : "Tutti";
+    main = `<div class="b99-main">
+      ${r ? `<div class="card b99-rediscover"><span class="b99-thumb small" style="background:${B99_TONE[b99Source(r)]}"></span><div><small class="b99-kicker">RISCOPRI · salvato il ${nbE(nbDate(r.modifiedAt))}</small><b>${nbE(b99Title(r))}</b><small>${nbE(b99Meta(r, v.cname))}</small></div><button type="button" data-nb-item="${nbE(r.id)}">Apri</button><button type="button" class="ghost" data-b99-again>Un altro</button></div>` : ""}
+      <div class="b99-bar"><b>${nbE(label)}${b99.src ? " · " + nbE(B99_SRC.find(([k]) => k === b99.src)[1]) : ""} · ${shown.length}</b><small>più recenti</small></div>
+      ${shown.length ? `<div class="b99-grid">${shown.map((i) => b99Card(i, v.cname)).join("")}</div>` : `<div class="card pad b99-empty">${v.live.length || v.trash ? "Niente da mostrare con questi filtri." : nb.loading ? "Caricamento…" : "Importa la copia di Bloom dall'app oppure aggiungi il primo elemento."}</div>`}
+    </div>`;
+  }
+  root.innerHTML = `<div class="b99">${nb.error ? `<div class="errorbox">${nbE(nb.error)} <button data-nb-act="retry-bloom">Riprova</button></div>` : ""}${head}<div class="b99-body">${b99Side(v)}${main}</div></div>`;
+  if (b99.view === "map") b99MapMount(live, v.cname);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!t.closest) return;
+  const vw = t.closest("[data-b99-view]"); if (vw) { b99.view = vw.dataset.b99View; b99.sel = ""; return renderBloom(); }
+  const src = t.closest("[data-b99-src]"); if (src) { b99.src = b99.src === src.dataset.b99Src ? "" : src.dataset.b99Src; if (nb.bmode !== "all") nb.bmode = "all"; return renderBloom(); }
+  if (t.closest("[data-b99-again]")) { b99.seed++; return renderBloom(); }
+  const pin = t.closest("[data-b99-pin]"); if (pin) { b99.sel = pin.dataset.b99Pin; b99MapPanel(); b99MapDraw(); return; }
+});
+
+/* ---------- Mappa: OpenStreetMap tiles (every business of the base map) with round pins for the saved places ---------- */
+const B99_TILE = 256;
+function b99Project(lat, lon, z) {
+  const s = B99_TILE * Math.pow(2, z), r = Math.sin(lat * Math.PI / 180);
+  return [(lon + 180) / 360 * s, (0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)) * s];
+}
+function b99MapHtml(live, cname) {
+  const places = nbPlaces(live.filter((i) => !b99.src || b99Source(i) === b99.src));
+  const kinds = [...new Set(places.map((p) => p.kind || "other"))];
+  return `<div class="b99-main b99-mapwrap"><div class="card b99-map" id="b99-map" tabindex="0" aria-label="Mappa dei luoghi salvati: trascina per spostarti, rotella per lo zoom">
+      <div class="b99-tiles"></div><div class="b99-pins"></div>
+      <div class="b99-zoom"><button type="button" data-b99-zoom="1" aria-label="Ingrandisci">+</button><button type="button" data-b99-zoom="-1" aria-label="Riduci">−</button><button type="button" data-b99-fit aria-label="Mostra tutti i luoghi">⤢</button></div>
+      <div class="b99-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+      <div class="b99-legend">${kinds.map((k) => `<span><i style="background:${B99_PIN[k] || B99_PIN.other}"></i>${nbE(B99_KIND[k] || "Luoghi")}</span>`).join("")}</div>
+    </div><div class="card b99-panel" id="b99-panel"></div></div>`;
+}
+function b99MapMount(live, cname) {
+  const el = document.getElementById("b99-map"); if (!el) return;
+  const places = nbPlaces(live.filter((i) => !b99.src || b99Source(i) === b99.src));
+  const m = b99.map && b99.map.el === el ? b99.map : { el, z: 12, cx: 0, cy: 0, fitted: false };
+  m.el = el; m.places = places; m.cname = cname; b99.map = m;
+  if (!m.fitted || m.count !== places.length) { b99MapFit(); m.count = places.length; m.fitted = true; }
+  if (!el.dataset.bound) {
+    el.dataset.bound = "1";
+    let drag = null;
+    el.addEventListener("pointerdown", (e) => { if (e.target.closest("button,a")) return; drag = { x: e.clientX, y: e.clientY, cx: m.cx, cy: m.cy }; el.setPointerCapture(e.pointerId); el.classList.add("drag"); });
+    el.addEventListener("pointermove", (e) => { if (!drag) return; m.cx = drag.cx - (e.clientX - drag.x); m.cy = drag.cy - (e.clientY - drag.y); b99MapDraw(); });
+    const end = () => { drag = null; el.classList.remove("drag"); };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("wheel", (e) => { e.preventDefault(); const r = el.getBoundingClientRect(); b99MapZoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    el.addEventListener("click", (e) => {
+      const zb = e.target.closest("[data-b99-zoom]"); if (zb) { const r = el.getBoundingClientRect(); b99MapZoom(Number(zb.dataset.b99Zoom), r.width / 2, r.height / 2); }
+      if (e.target.closest("[data-b99-fit]")) { b99MapFit(); b99MapDraw(); }
+    });
+    el.addEventListener("keydown", (e) => {
+      const step = 80, k = e.key;
+      if (k === "ArrowLeft") m.cx -= step; else if (k === "ArrowRight") m.cx += step; else if (k === "ArrowUp") m.cy -= step; else if (k === "ArrowDown") m.cy += step;
+      else if (k === "+" || k === "=") { const r = el.getBoundingClientRect(); return b99MapZoom(1, r.width / 2, r.height / 2); }
+      else if (k === "-") { const r = el.getBoundingClientRect(); return b99MapZoom(-1, r.width / 2, r.height / 2); } else return;
+      e.preventDefault(); b99MapDraw();
+    });
+  }
+  b99MapDraw(); b99MapPanel();
+}
+function b99MapFit() {
+  const m = b99.map; if (!m) return;
+  const r = m.el.getBoundingClientRect(), w = Math.max(200, r.width), h = Math.max(200, r.height);
+  const ps = m.places.length ? m.places : [{ lat: 43.72, lon: 10.95 }];
+  let z = 17;
+  for (; z > 3; z--) {
+    const pts = ps.map((p) => b99Project(p.lat, p.lon, z));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    if (Math.max(...xs) - Math.min(...xs) < w - 120 && Math.max(...ys) - Math.min(...ys) < h - 120) break;
+  }
+  const pts = ps.map((p) => b99Project(p.lat, p.lon, z));
+  m.z = z; m.cx = (Math.min(...pts.map((p) => p[0])) + Math.max(...pts.map((p) => p[0]))) / 2; m.cy = (Math.min(...pts.map((p) => p[1])) + Math.max(...pts.map((p) => p[1]))) / 2;
+}
+function b99MapZoom(dir, ax, ay) {
+  const m = b99.map; if (!m) return;
+  const z = Math.max(3, Math.min(19, m.z + dir)); if (z === m.z) return;
+  const r = m.el.getBoundingClientRect(), k = Math.pow(2, z - m.z);
+  const wx = m.cx - r.width / 2 + ax, wy = m.cy - r.height / 2 + ay;
+  m.cx = wx * k - ax + r.width / 2; m.cy = wy * k - ay + r.height / 2; m.z = z; b99MapDraw();
+}
+function b99MapDraw() {
+  const m = b99.map; if (!m || !document.body.contains(m.el)) return;
+  const r = m.el.getBoundingClientRect(), w = r.width, h = r.height, n = Math.pow(2, m.z);
+  const left = m.cx - w / 2, top = m.cy - h / 2;
+  const x0 = Math.floor(left / B99_TILE), x1 = Math.floor((left + w) / B99_TILE), y0 = Math.max(0, Math.floor(top / B99_TILE)), y1 = Math.min(n - 1, Math.floor((top + h) / B99_TILE));
+  let tiles = "";
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    const tx = ((x % n) + n) % n;
+    tiles += `<img alt="" draggable="false" src="https://tile.openstreetmap.org/${m.z}/${tx}/${y}.png" style="left:${Math.round(x * B99_TILE - left)}px;top:${Math.round(y * B99_TILE - top)}px">`;
+  }
+  m.el.querySelector(".b99-tiles").innerHTML = tiles;
+  const showNames = m.z >= 11;
+  m.el.querySelector(".b99-pins").innerHTML = m.places.map((p, i) => {
+    const [px, py] = b99Project(p.lat, p.lon, m.z), x = px - left, y = py - top;
+    if (x < -40 || y < -40 || x > w + 40 || y > h + 40) return "";
+    const id = p.lat.toFixed(5) + "," + p.lon.toFixed(5), on = b99.sel === id;
+    return `<button type="button" class="b99-pin${on ? " on" : ""}" data-b99-pin="${id}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;--pin:${B99_PIN[p.kind] || B99_PIN.other}" aria-label="${nbE(p.name)}"><i></i>${showNames || on ? `<span>${nbE(p.name)}</span>` : ""}</button>`;
+  }).join("");
+}
+function b99MapPanel() {
+  const m = b99.map, host = document.getElementById("b99-panel"); if (!m || !host) return;
+  const g = m.places.find((p) => p.lat.toFixed(5) + "," + p.lon.toFixed(5) === b99.sel);
+  if (!g) {
+    host.innerHTML = `<div class="b99-panel-head"><b>${m.places.length} luoghi salvati</b><small>Tocca un pallino. La mappa mostra anche tutti i locali di OpenStreetMap: ingrandisci per vederli.</small></div>
+      <div class="b99-plist">${m.places.slice(0, 60).map((p) => `<button type="button" data-b99-pin="${p.lat.toFixed(5) + "," + p.lon.toFixed(5)}"><i style="background:${B99_PIN[p.kind] || B99_PIN.other}"></i><span><b>${nbE(p.name)}</b><small>${nbE(B99_KIND[p.kind] || "Luogo")} · ${p.items.length === 1 ? "1 nota" : p.items.length + " note"}</small></span></button>`).join("")}</div>`;
+    return;
+  }
+  const ll = g.lat.toFixed(6) + "," + g.lon.toFixed(6);
+  host.innerHTML = `<div class="b99-panel-head"><span class="b99-dot" style="background:${B99_PIN[g.kind] || B99_PIN.other}"></span><div><b>${nbE(g.name)}</b><small>${nbE(B99_KIND[g.kind] || "Luogo")} · ${g.items.length === 1 ? "1 nota" : g.items.length + " note"}</small></div><button type="button" class="ghost" data-b99-pin="" aria-label="Chiudi">×</button></div>
+    <div class="b99-actions"><a class="nb-chip" href="https://www.google.com/maps/search/?api=1&query=${ll}" target="_blank" rel="noopener">Google Maps</a><a class="nb-chip" href="https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Apple Mappe</a><a class="nb-chip" href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>
+    <div class="b99-plist">${g.items.map((i) => `<button type="button" data-nb-item="${nbE(i.id)}"><span><b>${nbE(b99Title(i))}</b><small>${nbE(b99Meta(i, m.cname))}</small></span></button>`).join("")}</div>`;
+}
+/* Detail dialog: Archivia / Cestino next to Salva (they were under every card). */
+const b99ItemForm = nbItemForm;
+nbItemForm = function (i, full) {
+  const html = b99ItemForm(i, full);
+  if (!full || !full.id) return html;
+  const id = nbE(full.id);
+  const extra = full.trashedAt ? `<button type="button" data-nb-act="restore" data-id="${id}">Ripristina</button><button type="button" class="danger" data-nb-act="purge" data-id="${id}">Elimina per sempre</button>`
+    : `${full.url ? `<a class="nb-chip" href="${nbE(full.url)}" target="_blank" rel="noopener">Apri link</a>` : ""}<button type="button" data-nb-act="${full.archived ? "unarchive" : "archive"}" data-id="${id}">${full.archived ? "Togli dall'archivio" : "Archivia"}</button><button type="button" class="danger" data-nb-act="trash" data-id="${id}">Cestino</button>`;
+  return html.replace('<div class="form-actions">', '<div class="form-actions"><span class="b99-item-extra">' + extra + "</span>");
+};
+const b99ItemAction = nbItemAction;
+nbItemAction = async function (act, id) { if (typeof nbClose === "function") nbClose(); return b99ItemAction(act, id); };
+window.addEventListener("resize", () => { if (b99.view === "map" && state.view === "bloom") b99MapDraw(); });
+</script>
+<style id="lifeos-bloom99-css">
+main:has(#bloom.active),#bloom{max-width:none}
+main:has(#bloom.active){padding-bottom:16px}
+main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
+.b99{display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 120px);min-height:560px}
+.b99-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.b99-title{margin:0;font-size:26px}
+.b99-seg{display:inline-grid;grid-auto-flow:column;padding:3px;border-radius:999px;background:var(--surface-2)}
+.b99-seg button{border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:0 18px;min-height:34px;font-weight:600}
+.b99-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0003}
+.b99-search{flex:1 1 300px;display:flex}.b99-search input{flex:1;min-width:0}
+.b99-body{display:flex;gap:16px;flex:1;min-height:0}
+.b99-side{flex:0 0 250px;display:flex;flex-direction:column;gap:2px;padding:12px;overflow:auto}
+.b99-label{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);padding:6px 10px 4px}
+.b99-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:transparent;color:var(--ink-2);border-radius:10px;padding:0 10px;min-height:34px;font-weight:500;text-align:left}
+.b99-row span:last-child{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.b99-row.on{background:var(--surface-2);color:var(--ink);font-weight:600}
+.b99-links{display:flex;gap:6px;padding:2px 4px}.b99-links button{border:0;background:transparent;color:var(--ink-2);font-weight:600;min-height:30px;padding:0 6px}
+.b99-sep{height:1px;background:var(--line-soft);margin:6px 4px}
+.b99-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;min-height:0}
+.b99-rediscover{display:flex;align-items:center;gap:14px;padding:12px}
+.b99-rediscover > div{flex:1;min-width:0;display:grid;gap:2px}.b99-rediscover small{color:var(--ink-2)}
+.b99-kicker{color:var(--sec-bloom,#8f95ff)!important;font-weight:700;letter-spacing:.03em}
+.b99-bar{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.b99-bar small{color:var(--ink-3)}
+.b99-bar button{border:0;background:transparent;color:var(--ink-2);font-weight:600}
+.b99-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:max-content;gap:14px;padding-bottom:8px}
+.b99-card{display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--surface);color:var(--ink)}
+.b99-card:hover{outline:2px solid var(--line)}
+.b99-thumb{position:relative;display:flex;align-items:flex-end;height:110px;padding:8px;box-sizing:border-box}
+.b99-thumb.small{width:110px;height:72px;border-radius:12px;flex:none}
+.b99-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#0008;color:#fff}
+.b99-pinmark{position:absolute;top:8px;right:10px;color:#fff;font-size:12px}
+.b99-body{display:grid;gap:3px;padding:10px 12px 12px;min-width:0}
+.b99-body b{font-size:14px;line-height:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.b99-body small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b99-body .b99-date{color:var(--ink-3)}
+.b99-mapwrap{flex-direction:row}
+.b99-map{position:relative;flex:1;min-width:0;overflow:hidden;padding:0;cursor:grab;touch-action:none;background:#e9e5dc}
+.b99-map.drag{cursor:grabbing}
+.b99-tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
+.b99-pins{position:absolute;inset:0;pointer-events:none}
+.b99-pin{position:absolute;transform:translate(-11px,-11px);display:flex;align-items:center;gap:4px;border:0;background:none;padding:0;pointer-events:auto;cursor:pointer}
+.b99-pin i{width:22px;height:22px;border-radius:50%;background:var(--pin);border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 3px #0006;display:grid;place-items:center;flex:none}
+.b99-pin i::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+.b99-pin span{font-size:12px;font-weight:600;color:#3c4043;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.b99-pin.on{z-index:2}.b99-pin.on i{transform:scale(1.35)}
+.b99-zoom{position:absolute;right:12px;bottom:28px;display:grid;gap:6px}
+.b99-zoom button{width:40px;height:40px;border-radius:12px;border:0;background:#fff;color:#1c1c1e;font-size:20px;box-shadow:0 1px 4px #0004}
+.b99-attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:#fffc;color:#333;padding:1px 6px;border-radius:6px}.b99-attr a{color:#333}
+.b99-legend{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:70%}
+.b99-legend span{display:inline-flex;align-items:center;gap:6px;background:#fffe;color:#1c1c1e;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;box-shadow:0 1px 3px #0003}
+.b99-legend i{width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0002}
+.b99-panel{flex:0 0 320px;display:flex;flex-direction:column;gap:10px;padding:14px;overflow:hidden}
+.b99-panel-head{display:flex;align-items:flex-start;gap:10px}.b99-panel-head > div,.b99-panel-head > b{flex:1;min-width:0;display:grid;gap:2px}
+.b99-panel-head small{color:var(--ink-2)}
+.b99-dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;flex:none;margin-top:2px}
+.b99-actions{display:flex;flex-wrap:wrap;gap:6px}
+.b99-plist{flex:1;min-height:0;overflow:auto;display:grid;gap:4px;align-content:start}
+.b99-plist button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;color:var(--ink);border-radius:10px;padding:8px}
+.b99-plist button:hover{background:var(--surface-2)}
+.b99-plist i{width:14px;height:14px;border-radius:50%;flex:none;border:1.5px solid #fff}
+.b99-plist span{display:grid;gap:2px;min-width:0}.b99-plist small{color:var(--ink-2)}
+.b99-empty{text-align:center;color:var(--ink-2)}
+.b99-item-extra{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+@media (max-width:900px){
+  .b99{height:auto}
+  .b99-body,.b99-mapwrap{flex-direction:column}
+  .b99-side{flex:none;max-height:none}
+  .b99-map{min-height:420px}.b99-panel{flex:none}
+  .b99-grid{overflow:visible}
+}
+</style>
 <script id="lifeos-nutrition98">
 /* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
    Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
