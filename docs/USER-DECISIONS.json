@@ -2395,13 +2395,15 @@
     },
     {
       "id": "ADMIN-GROUPS-98",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "Sito, Admin",
       "recorded_on": "2026-11-29",
       "provenance": "Messaggio utente in chat Claude, 29/11/2026",
       "original_quote": "il prompt deve essere poter copiato da Alimenti eprsonali su nutrizione invece che admin. Da admin togliamo obiettivi nutrizione, quello meglio lasciarlo solo al tel. anche la stack togliamola da admin. Riordina la scheda admin sfruttando meglio lo spazio per renderlo meno uno scroll infinito",
       "rule": "Admin in quattro gruppi mostrati uno alla volta (Generale: barra dell'iPhone e Controllo dati; Finanza: categorie; Calendario: tipi di evento; Sistema: stato, spazio, backup, tabelle), schede piccole affiancate. Il testo per l'AI si copia da Nutrizione › Alimenti personali › Importa.",
-      "approval": "Riordino senza mockup su richiesta («Vai diretto»)."
+      "approval": "Riordino senza mockup su richiesta («Vai diretto»).",
+      "superseded_by": "SITE-ADMIN-ONE-SCREEN-99",
+      "superseded_note": "Solo la disposizione in quattro gruppi; lo spostamento del testo per l'AI (FOOD-PROMPT-98) resta valido. Confermato dall'utente: «riesci a mettere tutto in una schermata invece che 4 divise?» e «Sì, pubblica»."
     },
     {
       "id": "SITE-NUTRITION-98",
@@ -2738,6 +2740,12 @@
       "status": "CONFIRMED",
       "date": "2026-11-30",
       "by": "SPACING-SYSTEM-98"
+    },
+    {
+      "id": "ADMIN-GROUPS-98",
+      "status": "SUPERSEDED",
+      "date": "2026-11-30",
+      "by": "SITE-ADMIN-ONE-SCREEN-99"
     }
   ],
   "historical_inventory": "decision-history/2026-11-04-inventory.json",
