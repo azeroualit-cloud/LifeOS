@@ -2545,6 +2545,15 @@
       "provenance": "Messaggio utente in chat Claude, 30/11/2026, sul canvas https://claude.ai/artifact/V5o4nij5aE32dJUy32GffJ",
       "original_quote": "TE LI HO APPROVATI",
       "rule": "I mockup del canvas Micronutrienti e Bloom 98 sono approvati: costruirli come disegnati. Non sono nell'IPA 99, già avviata."
+    },
+    {
+      "id": "SITE-ADMIN-ONE-SCREEN-99",
+      "status": "ACTIVE",
+      "scope": "Sito, Admin",
+      "recorded_on": "2026-11-30",
+      "provenance": "Messaggi utente in chat Claude, 30/11/2026, con screenshot di Tipi di evento; approvata l'anteprima dal vivo",
+      "original_quote": "fix this shit and the whole admin page mf / riesci a mettere tutto in una schermata invece che 4 divise? / Sì, pubblica",
+      "rule": "Admin in una sola schermata a tutta larghezza (niente gruppi Generale/Finanza/Calendario/Sistema da alternare), griglia a 12 colonne senza scroll a 1920x1080; pallini colore tondi in Tipi di evento; Tabelle scorrono dentro la scheda. Applica SITE-NO-SCROLL-98."
     }
   ],
   "pending_confirmations": [

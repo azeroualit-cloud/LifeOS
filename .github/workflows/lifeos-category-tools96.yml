@@ -4,7 +4,7 @@ name: LifeOS site category tools 96 (audit, deploy)
 # commit, one after the other in the same job so the two uploads never overwrite each other. Both start from the
 # live module, write nothing if their anchors are not found exactly once, verify the upload and roll back on failure.
 # A push that changes this file is the deliberate start.
-# Attempt 19: Dashboard grid (SITE-DASHBOARD-GRID-98)
+# Attempt 20: Admin in one screen (SITE-ADMIN-ONE-SCREEN-99)
 on:
   push:
     branches: ['codex/build93']
@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 env:
-  SITE_COMMIT: 5fa9c2163289c9515444bbbc0348f32bed93b9bb
+  SITE_COMMIT: b2b4e7fa777c5f8d3015192f16dbb41944f254d1
 jobs:
   deploy:
     if: github.repository == 'azeroualit-cloud/LifeOS' && github.ref == 'refs/heads/codex/build93'
