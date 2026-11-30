@@ -1894,7 +1894,7 @@ main:has(#calendar.active){--section:var(--cal-accent)}
 .st-note{color:var(--ink-2);font-size:13px;margin-top:16px;max-width:70ch}
 
 /* INCONTRI-2026-11-25 */
-.os-private-open{display:inline-flex;align-items:center;gap:5px}.os-spark{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.os-private-open{display:inline-flex;align-items:center;gap:5px}.os-palette button.os-paint-personal{display:inline-flex;align-items:center;gap:5px}.os-paint-personal .et-ic{width:16px;height:16px}.os-paint-people{display:grid;gap:8px;margin-top:10px}.os-paint-chips{display:flex;flex-wrap:wrap;gap:6px}.os-paint-chips button{border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);padding:4px 12px;min-height:32px}.os-paint-chips button.active{background:var(--ink);color:var(--surface);border-color:var(--ink)}.os-paint-people .hint{margin:0}.os-spark{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 
 /* NAV-E-SLOT-2026-11-25: barra dell'iPhone in Admin */
 .al-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s2,8px);padding:var(--s2,8px);border-radius:var(--r-lg,16px);background:var(--surface-2);font-size:13px;text-align:center}
@@ -3536,6 +3536,42 @@ document.addEventListener("keydown", (e) => {
           <details class="os-private-summary" ${osPrivate.shown ? "open" : ""}><summary data-private-toggle>Mostra il riepilogo</summary>${typeSummary ? `<p class="et-types">${typeSummary}</p>` : ""}${summary ? `<table><thead><tr><th>Con chi</th><th>${year}</th><th>Totale</th><th>Ultimo</th></tr></thead><tbody>${summary}</tbody></table>` : '<p class="hint">Ancora nessun evento personale.</p>'}</details>
           <p class="hint">Visibile solo a te: nel calendario restano solo le icone dei tipi. Tipi, campi, etichette e persone si gestiscono in Admin.</p></div>`;
       }
+      /* SITE-PAINT-PERSONAL-99: «Dipingi turni» also paints personal events (types with «Pennello»), one person as the brush. */
+      function osPaintPersonalButtons() {
+        osPrivateLoad();
+        return etActiveTypes().filter((t) => t.brush).map((t) => `<button data-life-tool="pt:${osSafe(t.id)}" class="os-paint-personal${life.tool === "pt:" + t.id ? " active" : ""}" aria-pressed="${life.tool === "pt:" + t.id}">${etIcon(t)}${osSafe(t.name)}</button>`).join("");
+      }
+      function osPaintPersonalPanel() {
+        if (!String(life.tool || "").startsWith("pt:")) return "";
+        const t = etType(life.tool.slice(3)), who = life.paintPerson || "";
+        const chips = etKnownPeople().map((n) => `<button type="button" class="${n === who ? "active" : ""}" data-paint-person="${osSafe(n)}" aria-pressed="${n === who}">${osSafe(n)}</button>`).join("");
+        return `<div class="os-paint-people"><div class="os-paint-chips">${chips}</div>
+          <input type="text" data-paint-person-input value="${osSafe(who)}" placeholder="Con chi" aria-label="Con chi" maxlength="60">
+          <p class="hint">${who.trim() ? `Tocca un giorno per aggiungere o togliere «${osSafe(t.name)}» con ${osSafe(who)}.` : "Scegli o scrivi con chi, poi tocca i giorni."}</p>
+          ${life.selected ? `<button type="button" class="ghost" data-private-day="${life.selected}">Dettagli di ${osSafe(osDate(life.selected))}</button>` : ""}</div>`;
+      }
+      async function osPaintPersonal(day, typeId) {
+        const person = (life.paintPerson || "").trim();
+        if (!person || osPrivate.busy) { renderLifeOS(); return; }
+        osPrivate.busy = true;
+        const list = [...(osPrivate.doc?.entries || [])];
+        const i = list.findIndex((e) => e.day === day && (e.type || "incontro") === typeId && etPeople(e).includes(person));
+        if (i >= 0) list.splice(i, 1);
+        else list.push({ id: crypto.randomUUID?.() || String(Date.now()), day, type: typeId, people: [person], person });
+        try {
+          await osPrivateSave(list);
+          if (!etDoc().people.some((p) => p.name === person)) { const d = etDoc(); await etSaveTypes({ ...d, people: [...d.people, { name: person }] }).catch(() => {}); }
+        } catch (err) { alert(String(err.message || err)); }
+        osPrivate.busy = false; renderLifeOS();
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest?.("[data-paint-person]"); if (!b) return;
+        life.paintPerson = life.paintPerson === b.dataset.paintPerson ? "" : b.dataset.paintPerson; renderLifeOS();
+      });
+      document.addEventListener("change", (e) => {
+        const f = e.target.closest?.("[data-paint-person-input]"); if (!f) return;
+        life.paintPerson = f.value.trim(); renderLifeOS();
+      });
       function osPrivateOpen(day) {
         const host = document.getElementById("dialog");
         if (!host) return;
@@ -3571,7 +3607,7 @@ document.addEventListener("keydown", (e) => {
           await osPrivateSave([...(osPrivate.doc?.entries || []), entry]);
           const known = new Set(etDoc().people.map((p) => p.name)), fresh = people.filter((n) => !known.has(n));
           if (fresh.length) { const d = etDoc(); await etSaveTypes({ ...d, people: [...d.people, ...fresh.map((name) => ({ name }))] }).catch(() => {}); }
-          osPrivateOpen(day); renderLifeOS();
+          document.getElementById("dialog")?.classList.add("hidden"); renderLifeOS();
         } catch (err) { if (button) button.disabled = false; alert(String(err.message || err)); }
       });
 
@@ -4069,7 +4105,7 @@ document.addEventListener("keydown", (e) => {
           "--calendar-rows",
           Math.ceil((offset + days) / 7),
         );
-        return `<div class="os-card"><div class="os-month-header"><button data-life-month="-1" aria-label="Mese precedente">‹</button><h2>${first.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" })}</h2><button data-life-month="1" aria-label="Mese successivo">›</button><button type="button" class="ghost os-times-month-open" data-times-month="${life.month}">Orari del mese</button></div><div class="os-weekdays">${["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map((x) => `<span>${x}</span>`).join("")}</div><div class="os-days">${cells}</div>${life.selected ? `<div class="os-calendar-details">` : ""}${life.selected ? `<button type="button" class="ghost os-private-open" data-private-day="${life.selected}" aria-label="Eventi personali"><svg class="os-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.6 3.8 3.2 6.4 7 7-3.8.6-6.4 3.2-7 7-.6-3.8-3.2-6.4-7-7 3.8-.6 6.4-3.2 7-7zM18 2.5c.3 1.5 1 2.2 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.3 2.2-1 2.5-2.5zM19 16c.3 1.2.8 1.7 2 2-1.2.3-1.7.8-2 2-.3-1.2-.8-1.7-2-2 1.2-.3 1.7-.8 2-2z"/></svg>Personali${osPrivateDays().has(life.selected) ? " ●" : ""}</button><h3>${osDate(life.selected)}${shift ? `<span class="os-day-shift" data-kind="${shift}" title="${osShiftAbbr[shift] || ""}">${osShiftInitial[shift] || ""}</span>` : ""}</h3>${events.length ? events.map((e) => `<div class="os-mini${e.start_time ? " timed" : ""}${e.occurrence_status === "done" ? " done" : ""}"><i class="tl" aria-hidden="true"></i><div><strong>${osSafe(e.title)}</strong><small>${e.start_time || "Tutto il giorno"}${e.end_time ? "–" + e.end_time : ""}${e.location ? " · " + osSafe(e.location) : ""}${e.occurrence_status === "done" ? " · Fatto" : ""}</small></div><button class="os-row-action" ${e.day < life.data.today ? `data-life-event="${e.id}"` : `data-life-occurrence="${e.id}:${e.day}:${e.occurrence_status === "done" ? "open" : "done"}"`}>${e.day < life.data.today ? "Riprogramma" : e.occurrence_status === "done" ? "Riapri" : "Fatto"}</button><details class="os-event-options"><summary aria-label="Opzioni evento">Opzioni</summary><button class="os-row-action" data-life-occurrence="${e.id}:${e.day}:skipped" aria-label="Elimina questa occorrenza">Elimina questa</button>${e.frequency && e.frequency !== "none" ? `<button class="os-row-action" data-life-split-event="${e.id}:${e.day}">Modifica da qui</button>` : ""}<button class="os-row-action" data-life-event="${e.id}" aria-label="Modifica serie">Modifica</button></details></div>`).join("") : '<p class="os-empty">Nessun evento.</p>'}${tasks.length ? '<div class="os-section-label">Attività</div>' + tasks.map((t) => `<div class="os-mini"><strong>${osSafe(t.title)}</strong><button class="os-row-action" data-life-task="${t.id}" aria-label="Modifica attività">···</button></div>`).join("") : ""}` : ""}${life.selected ? osNextDays() + "</div>" : ""}${osEventForm()}</div><details class="os-palette-wrap os-tools-drawer" ${life.paletteOpen || life.tool ? "open" : ""}><summary>Dipingi turni${life.tool ? " · " + osSafe(osShiftAbbr[life.tool] || life.tool) : ""}</summary><div class="os-palette-state" role="status">${life.tool ? `Pennello attivo: <strong>${osSafe(osShiftAbbr[life.tool] || (life.tool === "event" ? "Evento" : "Cancella"))}</strong>` : "Scegli un turno, poi tocca i giorni."}</div><div class="os-palette" aria-label="Pennello calendario">${Object.entries(
+        return `<div class="os-card"><div class="os-month-header"><button data-life-month="-1" aria-label="Mese precedente">‹</button><h2>${first.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" })}</h2><button data-life-month="1" aria-label="Mese successivo">›</button><button type="button" class="ghost os-times-month-open" data-times-month="${life.month}">Orari del mese</button></div><div class="os-weekdays">${["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map((x) => `<span>${x}</span>`).join("")}</div><div class="os-days">${cells}</div>${life.selected ? `<div class="os-calendar-details">` : ""}${life.selected ? `<h3>${osDate(life.selected)}${shift ? `<span class="os-day-shift" data-kind="${shift}" title="${osShiftAbbr[shift] || ""}">${osShiftInitial[shift] || ""}</span>` : ""}</h3>${events.length ? events.map((e) => `<div class="os-mini${e.start_time ? " timed" : ""}${e.occurrence_status === "done" ? " done" : ""}"><i class="tl" aria-hidden="true"></i><div><strong>${osSafe(e.title)}</strong><small>${e.start_time || "Tutto il giorno"}${e.end_time ? "–" + e.end_time : ""}${e.location ? " · " + osSafe(e.location) : ""}${e.occurrence_status === "done" ? " · Fatto" : ""}</small></div><button class="os-row-action" ${e.day < life.data.today ? `data-life-event="${e.id}"` : `data-life-occurrence="${e.id}:${e.day}:${e.occurrence_status === "done" ? "open" : "done"}"`}>${e.day < life.data.today ? "Riprogramma" : e.occurrence_status === "done" ? "Riapri" : "Fatto"}</button><details class="os-event-options"><summary aria-label="Opzioni evento">Opzioni</summary><button class="os-row-action" data-life-occurrence="${e.id}:${e.day}:skipped" aria-label="Elimina questa occorrenza">Elimina questa</button>${e.frequency && e.frequency !== "none" ? `<button class="os-row-action" data-life-split-event="${e.id}:${e.day}">Modifica da qui</button>` : ""}<button class="os-row-action" data-life-event="${e.id}" aria-label="Modifica serie">Modifica</button></details></div>`).join("") : '<p class="os-empty">Nessun evento.</p>'}${tasks.length ? '<div class="os-section-label">Attività</div>' + tasks.map((t) => `<div class="os-mini"><strong>${osSafe(t.title)}</strong><button class="os-row-action" data-life-task="${t.id}" aria-label="Modifica attività">···</button></div>`).join("") : ""}` : ""}${life.selected ? osNextDays() + "</div>" : ""}${osEventForm()}</div><details class="os-palette-wrap os-tools-drawer" ${life.paletteOpen || life.tool ? "open" : ""}><summary>Dipingi turni${life.tool ? " · " + osSafe(String(life.tool).startsWith("pt:") ? etType(life.tool.slice(3)).name : (osShiftAbbr[life.tool] || life.tool)) : ""}</summary><div class="os-palette-state" role="status">${life.tool ? `Pennello attivo: <strong>${osSafe(String(life.tool).startsWith("pt:") ? etType(life.tool.slice(3)).name : (osShiftAbbr[life.tool] || (life.tool === "event" ? "Evento" : "Cancella")))}</strong>` : "Scegli un turno, poi tocca i giorni."}</div><div class="os-palette" aria-label="Pennello calendario">${Object.entries(
           osShift,
         )
           .map(
@@ -4078,7 +4114,7 @@ document.addEventListener("keydown", (e) => {
           )
           .join(
             "",
-          )}<button data-life-tool="event" class="${life.tool === "event" ? "active" : ""}" aria-pressed="${life.tool === "event"}">+ Evento</button><button data-life-tool="erase" class="${life.tool === "erase" ? "active" : ""}" aria-pressed="${life.tool === "erase"}">Cancella</button>${life.tool ? '<button class="os-palette-stop" data-life-tool="none" aria-label="Disattiva pennello">Fine</button>' : ""}${life.undo ? '<button data-life-undo aria-label="Annulla ultimo turno">↶</button>' : ""}</div></details>`;
+          )}<button data-life-tool="event" class="${life.tool === "event" ? "active" : ""}" aria-pressed="${life.tool === "event"}">+ Evento</button><button data-life-tool="erase" class="${life.tool === "erase" ? "active" : ""}" aria-pressed="${life.tool === "erase"}">Cancella</button>${osPaintPersonalButtons()}${life.tool ? '<button class="os-palette-stop" data-life-tool="none" aria-label="Disattiva pennello">Fine</button>' : ""}${life.undo ? '<button data-life-undo aria-label="Annulla ultimo turno">↶</button>' : ""}</div>${osPaintPersonalPanel()}</details>`;
       }
 
       /** Accetta solo l’ultima lettura del mese corrente; scarta risposte tardive. */
@@ -4478,6 +4514,7 @@ document.addEventListener("keydown", (e) => {
               ?.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
+          if (String(life.tool).startsWith("pt:")) return osPaintPersonal(day, life.tool.slice(3));
           life.undo = { day, kind: old };
           return osPaint(day, life.tool);
         }
