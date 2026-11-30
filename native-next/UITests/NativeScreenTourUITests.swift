@@ -6,7 +6,7 @@ final class NativeScreenTourUITests: XCTestCase {
     private func launch(_ theme: String, _ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["--visual-test", "--busy-home", "--expense-routing", theme, "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"] + extra
+        app.launchArguments = ["--visual-test", "--busy-home", "--expense-routing", "--demo-diary", theme, "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"] + extra
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         return app

@@ -74,6 +74,7 @@ struct NativeHealthFoodEntry: Identifiable {
         if demo {
             #if DEBUG
             if !ProcessInfo.processInfo.arguments.contains("--empty-home") { days = NativeHealthMath.demo() }
+            NativeNutritionStore.shared.showDemoDiary()
             if ProcessInfo.processInfo.arguments.contains("--health-week-review") {
                 nutrientsByDay = Dictionary(uniqueKeysWithValues: days.enumerated().map { index, day in
                     (day.date, [.dietaryProtein: Double(115 + index % 7), .dietaryCarbohydrates: 220, .dietaryFatTotal: 65, .dietaryFiber: 25])

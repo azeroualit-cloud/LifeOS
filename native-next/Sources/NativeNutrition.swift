@@ -243,6 +243,20 @@ extension NativeNutritionWriting {
             loaded = true
         } catch { self.error = "Archivio nutrizione non disponibile: " + error.localizedDescription }
     }
+    #if DEBUG
+    /// Screen tour only (`--demo-diary`): sample rows kept in memory, never saved, synced or sent to Health.
+    func showDemoDiary() {
+        guard ProcessInfo.processInfo.arguments.contains("--demo-diary"), entries.isEmpty else { return }
+        let day = Calendar.current.startOfDay(for: Date())
+        func at(_ hour: Int, _ minute: Int) -> Date { Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day }
+        entries = [
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(7, 40), protein: 7.8, carbohydrate: 36, fat: 4.2, confirmed: true, fibre: 6, labelCalories: 223, portionGrams: 60, foodName: "Avena"),
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(7, 42), protein: 6.6, carbohydrate: 9.8, fat: 3.2, confirmed: true, labelCalories: 92, portionMillilitres: 200, foodName: "Latte parzialmente scremato"),
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(13, 10), protein: 62, carbohydrate: 0, fat: 7.2, confirmed: true, labelCalories: 330, portionGrams: 200, foodName: "Petto di pollo alla piastra"),
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(13, 12), protein: 8, carbohydrate: 78, fat: 1, confirmed: true, fibre: 1.3, labelCalories: 354, portionGrams: 100, foodName: "Riso basmati")
+        ]
+    }
+    #endif
     private func persist(_ rows: [NativeNutritionEntry]) throws {
         try JSONEncoder().encode(rows).write(to: file, options: [.atomic, .completeFileProtection])
         entries = rows
