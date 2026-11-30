@@ -11429,5 +11429,40 @@ select.n98-chip{padding-right:24px}
 @media (max-width:760px){.n98-seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.n98-seg button{padding:6px 11px;font-size:13px;flex:none}.n98-right{margin-left:0;width:100%;justify-content:space-between}}
 .n98-top-align{align-items:start}
 </style>
+<style id="lifeos-dashboard98-css">
+/* SITE-DASHBOARD-GRID-98: Dashboard on a 12-column grid of cards (approved mockup), same content, whole width. */
+main:has(#today.active){max-width:none}
+#today{container:dash / inline-size}
+#today .home-native{max-width:none;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;grid-auto-flow:row dense}
+#today .home-native>*{grid-column:span 12;order:8}
+#today .home-native>.home-head{grid-column:1/-1;order:0}
+#today .home-native>.dash-kpis{display:contents}
+#today .dash-kpis>*{grid-column:span 3;order:1}
+#today .home-native>.home-todo{grid-column:span 3;order:2}
+#today .home-native>.home-week{grid-column:span 6;order:3}
+#today .home-native>.hf-card{grid-column:span 3;order:4}
+#today .home-native>.home-habits{grid-column:span 3;order:5;grid-template-columns:minmax(0,1fr)}
+#today .home-native>.fa-card{grid-column:1/-1;order:6}
+#today .home-native:not(:has(>.hf-card))>.home-week{grid-column:span 9}
+#today .hw-strip{grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible}
+#today .fa-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}
+#today .fa-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+@container dash (max-width:1400px){
+  #today .home-native>.home-week,#today .home-native:not(:has(>.hf-card))>.home-week{grid-column:1/-1}
+  #today .home-native>.hf-card{grid-column:span 5}
+  #today .home-native>.fa-card{grid-column:span 7;order:4}
+  #today .home-native:not(:has(>.hf-card))>.fa-card{grid-column:1/-1}
+  #today .home-native>.home-habits{grid-column:1/-1;order:7;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr))}
+}
+@container dash (max-width:900px){
+  #today .dash-kpis>*{grid-column:span 4}
+  #today .home-native>.home-todo,#today .home-native>.hf-card,#today .home-native>.fa-card{grid-column:1/-1}
+  #today .hw-strip{grid-template-columns:repeat(7,minmax(112px,1fr));overflow-x:auto}
+}
+@container dash (max-width:600px){
+  #today .home-native{gap:var(--s3)}
+  #today .hw-strip{grid-template-columns:repeat(7,minmax(112px,42%))}
+}
+</style>
 </body>
 </html>
