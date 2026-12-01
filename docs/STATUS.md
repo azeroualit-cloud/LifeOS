@@ -1,4 +1,5 @@
 # LifeOS — stato corrente
+n**1 dicembre: piano per il feedback su sito e app in [PLAN-2026-12-04.md](PLAN-2026-12-04.md)** (nessun codice fino al via; 4 conflitti META-01 in attesa; notifica abitudine nella 100).
 
 **30 novembre notte, sito:** tutte le pagine ristrutturate a tutta larghezza senza scroll a 1920x1080 (Dashboard, Attività a liste affiancate, Calendario con eventi personali in un tocco, Finanza, Nutrizione, Bloom con mappa OpenStreetMap, Avvisi, Statistiche, Trascrivi, Guida, Admin con gestione tipi). Regola di sicurezza della pagina allargata per tessere OpenStreetMap e per Trascrivi (jsDelivr, Hugging Face, worker blob, WebAssembly). Verificato dal vivo lo scroll; Trascrivi non ancora provato con un file audio. App: Micronutrienti, Bloom e Salva su Bloom nell'IPA 99 (vedi sotto).
 
