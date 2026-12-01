@@ -2677,6 +2677,15 @@
       "original_quote": "Qui servirebbero più pop info nelle schede che se voglio capire come funziona vado li, e non troppo testo sempre a schermo",
       "rule": "Proposta P2 del piano: testo esplicativo dietro ⓘ. In conflitto con SITE-ADMIN-HUB-2026-11-23 («istruzioni di importazione sempre visibili»).",
       "confirmation": "«ti do si a tutte le domande» (1/12/2026)"
+    },
+    {
+      "id": "SITE-STYLE-HEALTH-2026-12-01",
+      "status": "ACTIVE",
+      "scope": "Sito, tutte le pagine",
+      "recorded_on": "2026-12-01",
+      "provenance": "Messaggio utente in chat Claude, 1/12/2026, con screenshot di Admin tipi, Avvisi Finanza, Finanza, Attività, Dashboard",
+      "original_quote": "ancora bug. Ancora troppo testo, poca gerarchia e pilastri del UI e UX rispettati. Ancora il svuota cestino e archivio è buggato. Ancora non si vedono le anteprima dei link social dal sito. La vena stilistica del sito deve essere quella dell'app o della sezione Salute attuale del sito",
+      "rule": "Lo stile del sito segue quello dell'app o della sezione Salute/Nutrizione attuale del sito (gerarchia, poco testo, colore per sezione). Il primo passaggio del 1/12 non basta: restano bug (Svuota Cestino e Archivio, anteprime dei link social assenti, editor dei tipi vuoto con un tipo presente, Avvisi Finanza con interruttori sovrapposti al testo, buchi nella griglia di Finanza e Dashboard)."
     }
   ],
   "pending_confirmations": [
