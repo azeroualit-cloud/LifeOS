@@ -12217,5 +12217,41 @@ main:has(#today.active){max-width:none}
   #today .hw-strip{grid-template-columns:repeat(7,minmax(112px,42%))}
 }
 </style>
+<style id="lifeos-style-health1201">
+/* SITE-STYLE-HEALTH-2026-12-01: il linguaggio della pagina Nutrizione su tutto il sito. Colore della sezione su titoli delle
+   schede, link e pulsante principale; schede a raggio 18 con bordo sottile e senza ombra; titolo 15.5/650 con sottotitolo grigio;
+   pulsanti a pillola; meno testo. */
+#today{--acc:var(--sec-finance)}#tasks{--acc:var(--sec-tasks)}#calendar{--acc:var(--sec-calendar)}
+#overview,#movements,#budget,#analysis{--acc:var(--sec-finance)}#bloom{--acc:#8f95ff}#alerts{--acc:#ff9f0a}
+#admin{--acc:#a1a1a8}#stats{--acc:#5ac8fa}#transcribe{--acc:#ff6482}#nutrition{--acc:var(--sec-nutrition)}
+.view:not(#nutrition) :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col){border-radius:18px!important;border:.8px solid var(--line)!important;box-shadow:none!important;background:var(--surface)}
+.view:not(#nutrition) :is(.card.pad,.os-card,.fh-card,.finance-chart){padding:16px 18px!important}
+.view:not(#nutrition) :is(.card-title,.os-card-head,.t99-head){display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.view:not(#nutrition) :is(.card-title h2,.card-title h3,.os-card h2,.t99-head h2,.finance-chart h2,.finance-chart h3){font-size:15.5px!important;font-weight:650!important;color:var(--acc)!important;letter-spacing:0;margin:0}
+.view:not(#nutrition) :is(.card-title small,.card-title .hint,.t99-head small){font-size:12.5px!important;color:var(--ink-3)!important;font-weight:400}
+.view:not(#nutrition) .card-title > div{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+/* Pulsanti: principale pieno nel colore della sezione, gli altri neutri a pillola, link colorati */
+.view:not(#nutrition) button.save,.view:not(#nutrition) .finance-actions button:first-child{background:var(--acc)!important;color:#0b0b0d!important;border:0!important;border-radius:999px!important;font-weight:650}
+.view:not(#nutrition) :is(button.ghost,.finance-actions button,.b99-seg button,.et99-seg button,.hub-origin){border-radius:999px!important}
+.view:not(#nutrition) :is(.card-title a,.card-title button.link,.os-card-head a,.n98-link,.t99-top .actions button){color:var(--acc)}
+/* Etichette in maiuscolo come nell'app */
+.view:not(#nutrition) :is(.dash-kpi small,.b99-label,.os-section-label){font-size:11px!important;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)!important}
+.view:not(#nutrition) .dash-kpi strong{color:var(--ink)}
+.dash-kpi.k-money{border-top:0!important;box-shadow:inset 3px 0 0 var(--sec-finance)!important}
+.dash-kpi.k-sun{border-top:0!important;box-shadow:inset 3px 0 0 var(--sec-calendar)!important}
+.dash-kpi.k-weather{border-top:0!important;box-shadow:inset 3px 0 0 #5ac8fa!important}
+/* Titolo della pagina nel colore della sezione, come i titoli dell'app */
+.top h1{letter-spacing:-.01em}
+body:has(#tasks.active) .top h1{color:var(--sec-tasks)}body:has(#calendar.active) .top h1{color:var(--sec-calendar)}
+body:has(#overview.active) .top h1{color:var(--sec-finance)}body:has(#bloom.active) .top h1{color:#8f95ff}
+body:has(#alerts.active) .top h1{color:#ff9f0a}body:has(#nutrition.active) .top h1{color:var(--sec-nutrition)}
+/* Meno testo: le righe di spiegazione restano dietro «i» */
+.view:not(#nutrition) .card > p.hint:not([data-fb-done]){font-size:12.5px;color:var(--ink-3)}
+.t99-top > p{display:none}
+/* Righe delle liste come nell'app: separatore sottile, niente riquadro per ogni voce */
+#tasks .os-task-title{background:transparent!important;border:0!important}
+#tasks .t99-list .os-task{border-bottom:.8px solid var(--line);padding:4px 0}
+#tasks .t99-list .os-task:last-child{border-bottom:0}
+</style>
 </body>
 </html>
