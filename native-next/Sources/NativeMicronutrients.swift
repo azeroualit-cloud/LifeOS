@@ -476,64 +476,9 @@ struct NativeNutrientDetailSheet: View {
         return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
-                    NativeCard {
-                        HStack(spacing: NativeDesign.Space.xLarge) {
-                            ZStack {
-                                Circle().stroke(NativeDesign.nutritionTrack, lineWidth: 9)
-                                Circle().trim(from: 0, to: max(0, min(fraction, 1)))
-                                    .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                                    .rotationEffect(.degrees(-90))
-                                VStack(spacing: NativeDesign.Space.none) {
-                                    Text(String(Int((fraction * 100).rounded())) + "%").font(.title.weight(.bold)).monospacedDigit()
-                                    Text("oggi").font(.caption2).foregroundStyle(NativeDesign.secondary)
-                                }
-                            }
-                            .frame(width: 96, height: 96)
-                            .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                                HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xxs) {
-                                    Text(today.amount.map { (today.estimated ? "≈" : "") + Self.format($0) } ?? "—").font(.title.weight(.bold)).monospacedDigit()
-                                    Text("/ " + Self.format(reference) + " " + nutrient.unit).font(.subheadline).foregroundStyle(NativeDesign.secondary).monospacedDigit()
-                                }
-                                Text("Media 7 giorni: " + weekText + " · \(week.daysWithValues)/7 giorni con dati")
-                                    .font(.footnote).foregroundStyle(NativeDesign.secondary)
-                            }
-                        }
-                    }
-                    NativeCard {
-                        Text("Settimana").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)
-                        HStack(alignment: .bottom, spacing: NativeDesign.Space.small) {
-                            ForEach(bars) { bar in
-                                VStack(spacing: NativeDesign.Space.xs) {
-                                    Capsule()
-                                        .fill(bar.value == nil ? NativeDesign.nutritionTrack : ((bar.value ?? 0) < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill))
-                                        .frame(height: max(4, CGFloat(min(bar.value ?? 0, 1.3)) * 90))
-                                    Text(bar.id.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(NativeDesign.secondary)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(bar.id.formatted(.dateTime.weekday(.wide)))
-                                .accessibilityValue(bar.value.map { String(Int(($0 * 100).rounded())) + " per cento" } ?? "nessun dato")
-                            }
-                        }
-                        .frame(height: 124, alignment: .bottom)
-                        Text("Riferimento giornaliero: " + Self.format(reference) + " " + nutrient.unit + ".").font(.caption2).foregroundStyle(NativeDesign.secondary)
-                    }
-                    NativeCard {
-                        Text("Da dove arriva oggi").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)
-                        if rows.isEmpty { Text("Nessun alimento del giorno contiene questo nutriente.").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
-                        ForEach(rows) { row in
-                            HStack(spacing: NativeDesign.Space.medium) {
-                                Text(row.name).font(.subheadline).lineLimit(2)
-                                Spacer(minLength: NativeDesign.Space.small)
-                                ProgressView(value: row.share).tint(NativeDesign.nutritionFill).frame(width: 72).accessibilityHidden(true)
-                                Text((row.estimated ? "≈" : "") + Self.format(row.amount) + " " + nutrient.unit).font(.subheadline.weight(.semibold)).monospacedDigit()
-                                    .frame(minWidth: 64, alignment: .trailing)
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("nutrient-source-" + row.id.uuidString)
-                        }
-                    }
+                    todayCard(today: today, week: week, reference: reference, fraction: fraction, weekText: weekText)
+                    weekCard(bars: bars, reference: reference)
+                    sourcesCard(rows: rows)
                 }
                 .padding(.horizontal, NativeDesign.Space.large)
                 .padding(.vertical, NativeDesign.Space.medium)
@@ -554,6 +499,79 @@ struct NativeNutrientDetailSheet: View {
             }
         }
         .presentationDetents([.large])
+    }
+
+    // Split out of body so the compiler type-checks each card on its own.
+    @ViewBuilder private func todayCard(today: NativeNutrientPeriod, week: NativeNutrientPeriod, reference: Decimal, fraction: Double, weekText: String) -> some View {
+        NativeCard {
+            HStack(spacing: NativeDesign.Space.xLarge) {
+                ZStack {
+                    Circle().stroke(NativeDesign.nutritionTrack, lineWidth: 9)
+                    Circle().trim(from: 0, to: max(0, min(fraction, 1)))
+                        .stroke(Self.barColor(fraction), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: NativeDesign.Space.none) {
+                        Text(String(Int((fraction * 100).rounded())) + "%").font(.title.weight(.bold)).monospacedDigit()
+                        Text("oggi").font(.caption2).foregroundStyle(NativeDesign.secondary)
+                    }
+                }
+                .frame(width: 96, height: 96)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xxs) {
+                        Text(today.amount.map { (today.estimated ? "≈" : "") + Self.format($0) } ?? "—").font(.title.weight(.bold)).monospacedDigit()
+                        Text("/ " + Self.format(reference) + " " + nutrient.unit).font(.subheadline).foregroundStyle(NativeDesign.secondary).monospacedDigit()
+                    }
+                    Text("Media 7 giorni: " + weekText + " · \(week.daysWithValues)/7 giorni con dati")
+                        .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func weekCard(bars: [Bar], reference: Decimal) -> some View {
+        NativeCard {
+            Text("Settimana").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)
+            HStack(alignment: .bottom, spacing: NativeDesign.Space.small) {
+                ForEach(bars) { bar in
+                    VStack(spacing: NativeDesign.Space.xs) {
+                        Capsule()
+                            .fill(Self.barColor(bar.value))
+                            .frame(height: max(4, CGFloat(min(bar.value ?? 0, 1.3)) * 90))
+                        Text(bar.id.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(NativeDesign.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(bar.id.formatted(.dateTime.weekday(.wide)))
+                    .accessibilityValue(bar.value.map { String(Int(($0 * 100).rounded())) + " per cento" } ?? "nessun dato")
+                }
+            }
+            .frame(height: 124, alignment: .bottom)
+            Text("Riferimento giornaliero: " + Self.format(reference) + " " + nutrient.unit + ".").font(.caption2).foregroundStyle(NativeDesign.secondary)
+        }
+    }
+
+    @ViewBuilder private func sourcesCard(rows: [NativeNutrientSources.Row]) -> some View {
+        NativeCard {
+            Text("Da dove arriva oggi").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).padding(.bottom, NativeDesign.Space.xs)
+            if rows.isEmpty { Text("Nessun alimento del giorno contiene questo nutriente.").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
+            ForEach(rows) { row in
+                HStack(spacing: NativeDesign.Space.medium) {
+                    Text(row.name).font(.subheadline).lineLimit(2)
+                    Spacer(minLength: NativeDesign.Space.small)
+                    ProgressView(value: row.share).tint(NativeDesign.nutritionFill).frame(width: 72).accessibilityHidden(true)
+                    Text((row.estimated ? "≈" : "") + Self.format(row.amount) + " " + nutrient.unit).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        .frame(minWidth: 64, alignment: .trailing)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("nutrient-source-" + row.id.uuidString)
+            }
+        }
+    }
+
+    private static func barColor(_ value: Double?) -> Color {
+        guard let value else { return NativeDesign.nutritionTrack }
+        return value < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill
     }
 
     static func format(_ amount: Decimal) -> String {

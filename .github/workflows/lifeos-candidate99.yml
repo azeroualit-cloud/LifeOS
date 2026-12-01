@@ -1,5 +1,5 @@
 name: LifeOS candidate 99 validation and authorized IPA
-# Start 4: Share extension image load via completion handler. Start 2 included Micronutrienti, Bloom and «Salva su Bloom» (user, 30/11).
+# Start 5: nutrient detail split into cards for the type checker (start 4: share image load). Start 2 included Micronutrienti, Bloom and «Salva su Bloom» (user, 30/11).
 # targeted check, six test shards and the Release launches all start at once; packaging waits for every gate.
 on:
   workflow_dispatch:
