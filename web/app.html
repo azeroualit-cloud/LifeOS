@@ -11407,7 +11407,8 @@ b99Side = function (v) {
   const row = `<button type="button" class="b99-row${b99.uncat ? " on" : ""}" data-fb-uncat><span>Non categorizzate</span><span>${none}</span></button>`;
   h = h.replace(/(data-nb-mode="all"[\s\S]*?<\/button>)/, "$1" + row);
   const n = v.trash + v.archive;
-  return n ? h.replace(/<\/aside>\s*$/, `<button type="button" class="b99-purge" data-fb-purge>Svuota Cestino e Archivio (${n})</button></aside>`) : h;
+  const k = h.lastIndexOf("</aside>");
+  return n && k >= 0 ? h.slice(0, k) + `<button type="button" class="b99-purge" data-fb-purge>Svuota Cestino e Archivio (${n})</button>` + h.slice(k) : h;
 };
 const fbCard = b99Card;
 b99Card = function (i, cname) {
