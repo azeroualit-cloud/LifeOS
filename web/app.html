@@ -11388,6 +11388,74 @@ document.addEventListener("click", (e) => {
 #admin #et97 .et99-close{display:flex;justify-content:flex-end}
 #admin #et97 .et97-cols{display:block}
 </style>
+<script id="lifeos-feedback1201">
+/* Feedback 1/12 (PLAN-2026-12-04, confermato «ti do si a tutte le domande»): Bloom senza Fonte e senza Mappa, «Non categorizzate»,
+   nota con solo titolo come citazione, svuota Cestino e Archivio insieme; Guida tolta. */
+b99.uncat = false; b99.src = "";
+b99Source = function () { return ""; };
+const fbView = nbBloomView;
+nbBloomView = function () {
+  const v = fbView();
+  if (b99.uncat && nb.bmode === "all" && !nb.btag) v.shown = v.shown.filter((i) => !(i.tags || []).length);
+  return v;
+};
+const fbSide = b99Side;
+b99Side = function (v) {
+  const live = v.live.filter((i) => !i.archived), none = live.filter((i) => !(i.tags || []).length).length;
+  let h = fbSide(v).replace(/<div class="b99-sep"><\/div><div class="b99-label">FONTE<\/div>[\s\S]*?(?=<div class="b99-sep">)/, "");
+  if (b99.uncat) h = h.replace('class="b99-row on" data-nb-mode="all"', 'class="b99-row" data-nb-mode="all"');
+  const row = `<button type="button" class="b99-row${b99.uncat ? " on" : ""}" data-fb-uncat><span>Non categorizzate</span><span>${none}</span></button>`;
+  h = h.replace(/(data-nb-mode="all"[\s\S]*?<\/button>)/, "$1" + row);
+  const n = v.trash + v.archive;
+  return n ? h.replace(/<\/aside>\s*$/, `<button type="button" class="b99-purge" data-fb-purge>Svuota Cestino e Archivio (${n})</button></aside>`) : h;
+};
+const fbCard = b99Card;
+b99Card = function (i, cname) {
+  const h = fbCard(i, cname);
+  const quote = !i.url && !String(i.body || "").trim() && !(i.files || []).length && String(i.title || "").trim();
+  return quote ? h.replace('class="', 'class="b99-quote ') : h;
+};
+const fbRender = renderBloom;
+renderBloom = function () {
+  if (b99.view === "map") b99.view = "lib";
+  fbRender();
+  document.querySelectorAll('#bloom [data-b99-view="map"]').forEach((b) => b.remove());
+};
+document.addEventListener("click", async (e) => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest("[data-fb-uncat]")) { e.stopPropagation(); b99.uncat = !b99.uncat; nb.bmode = "all"; nb.btag = ""; return renderBloom(); }
+  if (t.closest("#bloom [data-nb-mode],#bloom [data-nb-tag]")) b99.uncat = false;
+  const p = t.closest("[data-fb-purge]");
+  if (p) {
+    e.stopPropagation();
+    const items = (nb.bloom?.items || []).filter((i) => i.trashedAt || i.archived);
+    if (!items.length || !confirm(`Eliminare per sempre ${items.length} elementi di Cestino e Archivio? Non si può annullare.`)) return;
+    p.disabled = true; p.textContent = "Elimino…";
+    try { for (const i of items) await workerRequest("deleteBloomItem", [i.id]); } catch (err) { nb.error = String(err.message || err); }
+    nb.bloom = null; renderBloom();
+  }
+}, true);
+</script>
+<style id="lifeos-feedback1201-css">
+/* Guida tolta dal sito */
+[data-view="guide"],#guide{display:none!important}
+/* Bloom */
+#bloom .b99-purge{margin-top:8px;width:100%;border:1px solid #ff453a55!important;background:transparent!important;color:#ff453a!important;border-radius:10px;min-height:34px;font-weight:600}
+#bloom .b99-quote{background:linear-gradient(135deg,#8f95ff22,transparent)!important}
+#bloom .b99-quote h3,#bloom .b99-quote b,#bloom .b99-quote strong{font-style:italic;font-size:17px;line-height:1.35}
+#bloom .b99-quote h3::before,#bloom .b99-quote b::before{content:"“";color:#8f95ff;font-size:28px;line-height:0;vertical-align:-10px;margin-right:2px}
+/* Dashboard: Budget, Prossimo orario e Meteo compatti */
+#home .dash-kpi.k-money,#home .dash-kpi.k-sun,#home .dash-kpi.k-weather,.dash-kpi.k-money,.dash-kpi.k-sun,.dash-kpi.k-weather{min-height:0!important;padding:10px 14px!important;gap:2px!important;align-self:start!important}
+.dash-kpi.k-money strong,.dash-kpi.k-sun strong,.dash-kpi.k-weather strong{font-size:22px!important}
+/* Calendario: mese a larghezza misurata, agenda allineata in alto */
+@media (min-width:1101px){
+  #calendar .os-card{grid-template-columns:minmax(0,840px) minmax(380px,1fr)!important;align-items:start!important}
+  #calendar .os-day{height:84px!important;min-height:84px!important}
+}
+/* Nutrizione: settimana con barre strette */
+.n98-week{display:flex!important;gap:10px!important;justify-content:flex-start!important;align-items:flex-end!important;max-height:140px}
+.n98-week > button{flex:0 0 40px!important;width:40px!important;aspect-ratio:auto!important}
+</style>
 <script id="lifeos-nutrition98">
 /* SITE-NUTRITION-98 + SITE-NUTRITION-GRID-98: Nutrizione a tutta pagina in cinque schede (Oggi, Aggiungi, Micronutrienti,
    Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
