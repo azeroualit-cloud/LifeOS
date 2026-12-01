@@ -1133,7 +1133,7 @@
     },
     {
       "id": "BLOOM-CATEGORIES-92",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED (parziale)",
       "scope": "Bloom",
       "recorded_on": "2026-11-17",
       "provenance": "Richiesta diretta utente in chat Claude",
@@ -1141,7 +1141,8 @@
       "rule": "Categorie di nuovo visibili come filtro accanto alla fonte, con creazione, rinomina, eliminazione e assegnazione. Mappa a tutto schermo, ricerca non coperta dalla barra.",
       "supersedes": [
         "BLOOM-REDESIGN-2026-11-16 (variante B senza categorie)"
-      ]
+      ],
+      "superseded_by": "BLOOM-NO-SOURCE-2026-12-01 (solo il filtro Fonte), «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "FOOD-CATALOG-92",
@@ -1388,7 +1389,7 @@
     },
     {
       "id": "SITE-ADMIN-HUB-2026-11-23",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED (parziale)",
       "scope": "Sito (pannello Admin e Avvisi) e app solo per l'essenziale",
       "recorded_on": "2026-11-23",
       "provenance": "Richiesta diretta utente in chat",
@@ -1402,7 +1403,8 @@
           "note": "Gli obiettivi di nutrizione si gestiscono solo dall'iPhone; il resto della regola resta ACTIVE.",
           "confirmation": "META-01 (AskUserQuestion) 29/11/2026: «Sì, sostituisci»"
         }
-      ]
+      ],
+      "superseded_by": "TEXT-ON-DEMAND-P2 (solo istruzioni sempre visibili), «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "SPACING-SYSTEM-2026-11-23",
@@ -1426,12 +1428,13 @@
     },
     {
       "id": "SALARY-MAP-COLORS-2026-11-23",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED (parziale)",
       "scope": "Solo la mappa «Dove va lo stipendio» (app e sito); eccezione a FINANCE-PALETTE-2026-11-21, che resta attiva per il resto di Finanza",
       "recorded_on": "2026-11-23",
       "provenance": "PDF di revisione + conferma META-01 in chat: «Colori diversi solo nella mappa»",
       "original_quote": "hope when i click this it shows me a second map of the category, like how it works on the website. Because as for now graphically neither the color nor the render nor the method chosen gives me and suddivisione utile per capire a colpo d’occhio",
-      "rule": "La mappa dello stipendio usa 4 colori distinti per gruppo (Impegni viola, Messo da parte ambra, Speso rosso, Libero verde); toccando un gruppo o un riquadro si apre la mappa della categoria con le sue voci, come sul sito."
+      "rule": "La mappa dello stipendio usa 4 colori distinti per gruppo (Impegni viola, Messo da parte ambra, Speso rosso, Libero verde); toccando un gruppo o un riquadro si apre la mappa della categoria con le sue voci, come sul sito.",
+      "superseded_by": "SALARY-GROUPS-2026-12-01 (gruppi), «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "ACCOUNT-ROW-2026-11-23",
@@ -1791,13 +1794,14 @@
     },
     {
       "id": "SALARY-MAP-PLAN-KIND-2026-11-26",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "Grafico «Dove va lo stipendio» nell'app",
       "recorded_on": "2026-11-26",
       "provenance": "Messaggio utente in chat Claude, 26/11/2026",
       "original_quote": "la logica tra app e sito è diversa tipo per il coloramento del grafico, sul sito assicurazione è messo da parte (giustamente). Sull'app invece va negli impegni del mese, come mai? → «Yes, align it»",
       "rule": "L'app usa la regola del sito: quota di un piano tra gli Impegni del mese se pagata ogni mese (stima, anticipo, recupero, spesa fissa non ripartita); altrimenti Messo da parte (es. assicurazione annuale, obiettivi, fondi). Righe senza piano per nome; differenza non spiegata come «Altri impegni del mese».",
-      "relation": "Build 96. Allinea l'app al sito, nessun conflitto."
+      "relation": "Build 96. Allinea l'app al sito, nessun conflitto.",
+      "superseded_by": "SALARY-GROUPS-2026-12-01, «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "APP-LAG-2026-11-26",
@@ -2449,12 +2453,13 @@
     },
     {
       "id": "SITE-DASHBOARD-GRID-98",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED (parziale)",
       "scope": "Sito, Dashboard (layout)",
       "recorded_on": "2026-11-30",
       "provenance": "Messaggi utente in chat Claude: «passa alla prossima pagina» e «Sì, costruisci» sul mockup https://claude.ai/artifact/57ve8J18EFcBtu7RmCvFGg",
       "original_quote": "Sì, costruisci",
-      "rule": "Dashboard su griglia a 12 colonne a tutta larghezza con gli stessi contenuti; righe piene; responsiva a 1400, 900 e 600 px."
+      "rule": "Dashboard su griglia a 12 colonne a tutta larghezza con gli stessi contenuti; righe piene; responsiva a 1400, 900 e 600 px.",
+      "superseded_by": "SITE-DASHBOARD-COMPACT-2026-12-01 (solo riga 1), «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "IPA-DELIVERY-98-2026-11-30",
@@ -2512,23 +2517,25 @@
     },
     {
       "id": "BLOOM-MAP-PINS-98",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "App iOS, Bloom Mappa",
       "recorded_on": "2026-11-30",
       "provenance": "Messaggio utente in chat Claude, 30/11/2026, sul mockup https://claude.ai/artifact/V5o4nij5aE32dJUy32GffJ",
       "original_quote": "più info sulla mappa, io voglio che le icone siano più stile google maps anche più dettagliata graficamente, con icone personalizzabili",
       "rule": "Mappa di Bloom con più informazioni sul luogo e grafica più dettagliata; segnaposto tondi come gli elenchi salvati di Google Maps (pallino colorato, bordo e centro bianchi, nome accanto), colore e simbolo personalizzabili per categoria e per singolo luogo. Precisa BLOOM-UX-98.",
-      "clarification_2026_11_30": "pensavo più a icone così [screenshot elenco «Da visitare» di Google Maps: pallini rossi con centro bianco e nome accanto], e anche apertura di mappe dal sito (non so se c'è modo di sincronizzarle eventualmente con google maps ecc, te che dici."
+      "clarification_2026_11_30": "pensavo più a icone così [screenshot elenco «Da visitare» di Google Maps: pallini rossi con centro bianco e nome accanto], e anche apertura di mappe dal sito (non so se c'è modo di sincronizzarle eventualmente con google maps ecc, te che dici.",
+      "superseded_by": "BLOOM-NO-MAP-100, «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "SITE-BLOOM-MAP-98",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "Sito, Bloom",
       "recorded_on": "2026-11-30",
       "provenance": "Messaggio utente in chat Claude, 30/11/2026",
       "original_quote": "pensavo più a icone così [screenshot elenco «Da visitare» di Google Maps: pallini rossi con centro bianco e nome accanto], e anche apertura di mappe dal sito (non so se c'è modo di sincronizzarle eventualmente con google maps ecc, te che dici.",
       "rule": "Mappa di Bloom apribile anche dal sito, super dettagliata, con tutti i locali e punti d'interesse della mappa di base (non solo i luoghi salvati dall'utente), sopra i quali stanno i luoghi di Bloom. Fornitore della mappa sul sito: da scegliere con l'utente. Sincronizzazione con Google Maps: domanda aperta. Scelta utente 30/11: OpenStreetMap per il sito («scelgo open street map»); il sito si fa passo per passo.",
-      "clarification_2026_11_30b": "la mappa deve essere super dettagliata con anche tutti i locali sul sito, e non solo quelli salvati da me ecc, capito?"
+      "clarification_2026_11_30b": "la mappa deve essere super dettagliata con anche tutti i locali sul sito, e non solo quelli salvati da me ecc, capito?",
+      "superseded_by": "BLOOM-NO-MAP-100, «ti do si a tutte le domande» (1/12/2026)"
     },
     {
       "id": "IPA-DELIVERY-99-2026-11-30",
@@ -2620,6 +2627,56 @@
       "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
       "original_quote": "Non implementare ne mockup ne niente [...] per adesso stila solo il piano d'azione",
       "rule": "Correzioni richieste (parafrasi): Bloom sito (anteprime, Testo/Appunti chiari, nota con solo titolo = citazione, dettaglio veloce e moderno, Apri link migliore, svuota cestino e archivio insieme, categoria Non categorizzate); Admin (avvisi colorati per stato, spazio database leggibile, icona tipo evento, meno testo, più colore); Guida tolta dal sito; Avvisi (meno testo, info in popup, colore, scheda finanza ordinata); Nutrizione (grafico settimana compatto); Finanza (schede ordinate, Analisi Ritmo da verificare, stipendio di riferimento visibile sul sito, margine Stima patrimonio); Calendario sito (celle compatte, allineato all'agenda); Attività sito (grafica moderna); Bloom app (sincronizzazione, eliminazione, cestino, link non come carosello, testo, modifica foto dalla miniatura); Attività app (In attesa tutte, trascinamento anche in attesa, meno margini); popup Abitudini ripensato; Calendario app allineato al sito (aggiunta eventi personali semplice, niente frecce mese). Niente codice né mockup fino al via; sessione prevista venerdì 4/12 ore 19."
+    },
+    {
+      "id": "BLOOM-NO-MAP-100",
+      "status": "ACTIVE",
+      "scope": "App e sito Bloom",
+      "recorded_on": "2026-12-01",
+      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
+      "original_quote": "La categoria luoghi è quella più complicata [...] tanto vale usare google maps (magari importanto già tutti i luoghi che ho io su lifeos), e ci segniamo un promemoria per togliere la mappa dal prossimo IPA (non ora, nella versione finale n. 100)",
+      "rule": "Togliere mappa e categoria Luoghi nella 100 ed esportare i luoghi verso Google Maps. In conflitto con BLOOM-MAP-PINS-98, SITE-BLOOM-MAP-98, SITE-BLOOM-ALERTS-99 (mappa), BLOOM-UX-98 (Mappa).",
+      "confirmation": "«ti do si a tutte le domande» (1/12/2026)"
+    },
+    {
+      "id": "BLOOM-NO-SOURCE-2026-12-01",
+      "status": "ACTIVE",
+      "scope": "App e sito Bloom",
+      "recorded_on": "2026-12-01",
+      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
+      "original_quote": "togli il \"Fonte\" da insta o tiktok che non mi interessa / Anche sull'app non voglio il tasto fonte come categoria",
+      "rule": "Nessun filtro Fonte. In conflitto con BLOOM-CATEGORIES-92 («filtro accanto alla fonte»).",
+      "confirmation": "«ti do si a tutte le domande» (1/12/2026)"
+    },
+    {
+      "id": "SITE-DASHBOARD-COMPACT-2026-12-01",
+      "status": "ACTIVE",
+      "scope": "Sito, Dashboard",
+      "recorded_on": "2026-12-01",
+      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
+      "original_quote": "Dashboard: budget prossimo orario e meteo enormi per 3 info minuscole.",
+      "rule": "Riquadri Budget, Prossimo orario, Meteo più piccoli. In conflitto con SITE-DASHBOARD-GRID-98 (riga 1, 3 colonne ciascuno).",
+      "confirmation": "«ti do si a tutte le domande» (1/12/2026)"
+    },
+    {
+      "id": "SALARY-GROUPS-2026-12-01",
+      "status": "ACTIVE",
+      "scope": "App e sito, Dove va lo stipendio",
+      "recorded_on": "2026-12-01",
+      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
+      "original_quote": "vorrei fossero divisi per utenze (compreso piano abbonamento), spese rateizzate (quindi recuperi spese), che dentro impegni del mese non siano raggruppati in altre voci",
+      "rule": "Gruppi Utenze (con abbonamenti), Spese rateizzate, Impegni del mese senza «Altre». In conflitto con SALARY-MAP-PLAN-KIND-2026-11-26 e SALARY-MAP-COLORS-2026-11-23 (4 gruppi).",
+      "confirmation": "«ti do si a tutte le domande» (1/12/2026)"
+    },
+    {
+      "id": "TEXT-ON-DEMAND-P2",
+      "status": "ACTIVE",
+      "scope": "Sito, tutte le pagine",
+      "recorded_on": "2026-12-01",
+      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
+      "original_quote": "Qui servirebbero più pop info nelle schede che se voglio capire come funziona vado li, e non troppo testo sempre a schermo",
+      "rule": "Proposta P2 del piano: testo esplicativo dietro ⓘ. In conflitto con SITE-ADMIN-HUB-2026-11-23 («istruzioni di importazione sempre visibili»).",
+      "confirmation": "«ti do si a tutte le domande» (1/12/2026)"
     }
   ],
   "pending_confirmations": [
@@ -2660,51 +2717,6 @@
       "conflicts_with": "LIFE-STATS-2026-11-25 (Statistiche anche nell'app, Dashboard)",
       "note": "Parafrasi: spostare le statistiche sul sito e togliere la schermata dall'app. Domanda META-01 posta il 25/11/2026.",
       "resolution": "Risposta utente 25/11/2026: «anche un minimo di essenzialità di analisi va tenuto [...] l'app come sta per essere prodotta non è male» e «Non c'è bisogno di avere un'opzione analisi nell'app, non la voglio» (riferito alla pagina del sito dentro l'app). Interpretazione: LIFE-STATS resta attiva nell'app; nessuna vista web di Analisi nell'app."
-    },
-    {
-      "id": "BLOOM-NO-MAP-100",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "App e sito Bloom",
-      "recorded_on": "2026-12-01",
-      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
-      "original_quote": "La categoria luoghi è quella più complicata [...] tanto vale usare google maps (magari importanto già tutti i luoghi che ho io su lifeos), e ci segniamo un promemoria per togliere la mappa dal prossimo IPA (non ora, nella versione finale n. 100)",
-      "rule": "Togliere mappa e categoria Luoghi nella 100 ed esportare i luoghi verso Google Maps. In conflitto con BLOOM-MAP-PINS-98, SITE-BLOOM-MAP-98, SITE-BLOOM-ALERTS-99 (mappa), BLOOM-UX-98 (Mappa)."
-    },
-    {
-      "id": "BLOOM-NO-SOURCE-2026-12-01",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "App e sito Bloom",
-      "recorded_on": "2026-12-01",
-      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
-      "original_quote": "togli il \"Fonte\" da insta o tiktok che non mi interessa / Anche sull'app non voglio il tasto fonte come categoria",
-      "rule": "Nessun filtro Fonte. In conflitto con BLOOM-CATEGORIES-92 («filtro accanto alla fonte»)."
-    },
-    {
-      "id": "SITE-DASHBOARD-COMPACT-2026-12-01",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "Sito, Dashboard",
-      "recorded_on": "2026-12-01",
-      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
-      "original_quote": "Dashboard: budget prossimo orario e meteo enormi per 3 info minuscole.",
-      "rule": "Riquadri Budget, Prossimo orario, Meteo più piccoli. In conflitto con SITE-DASHBOARD-GRID-98 (riga 1, 3 colonne ciascuno)."
-    },
-    {
-      "id": "SALARY-GROUPS-2026-12-01",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "App e sito, Dove va lo stipendio",
-      "recorded_on": "2026-12-01",
-      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
-      "original_quote": "vorrei fossero divisi per utenze (compreso piano abbonamento), spese rateizzate (quindi recuperi spese), che dentro impegni del mese non siano raggruppati in altre voci",
-      "rule": "Gruppi Utenze (con abbonamenti), Spese rateizzate, Impegni del mese senza «Altre». In conflitto con SALARY-MAP-PLAN-KIND-2026-11-26 e SALARY-MAP-COLORS-2026-11-23 (4 gruppi)."
-    },
-    {
-      "id": "TEXT-ON-DEMAND-P2",
-      "status": "PENDING_CONFIRMATION",
-      "scope": "Sito, tutte le pagine",
-      "recorded_on": "2026-12-01",
-      "provenance": "Messaggio utente in chat Claude, 1/12/2026 (feedback su sito, app e IPA 99)",
-      "original_quote": "Qui servirebbero più pop info nelle schede che se voglio capire come funziona vado li, e non troppo testo sempre a schermo",
-      "rule": "Proposta P2 del piano: testo esplicativo dietro ⓘ. In conflitto con SITE-ADMIN-HUB-2026-11-23 («istruzioni di importazione sempre visibili»)."
     }
   ],
   "history": [
