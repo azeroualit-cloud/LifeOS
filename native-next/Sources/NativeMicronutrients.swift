@@ -442,6 +442,7 @@ struct NativeMicronutrientScreen: View {
         }
         .buttonStyle(NativePressStyle())
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton) // .ignore drops the button trait; UI tests and VoiceOver need it
         .accessibilityLabel(nutrient.title)
         .accessibilityValue(String(Int((fraction * 100).rounded())) + " per cento")
         .accessibilityHint("Mostra il dettaglio")
