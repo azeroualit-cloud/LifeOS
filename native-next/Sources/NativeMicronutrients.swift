@@ -483,7 +483,7 @@ struct NativeNutrientDetailSheet: View {
                                 Circle().trim(from: 0, to: max(0, min(fraction, 1)))
                                     .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                                     .rotationEffect(.degrees(-90))
-                                VStack(spacing: 0) {
+                                VStack(spacing: NativeDesign.Space.none) {
                                     Text(String(Int((fraction * 100).rounded())) + "%").font(.title.weight(.bold)).monospacedDigit()
                                     Text("oggi").font(.caption2).foregroundStyle(NativeDesign.secondary)
                                 }

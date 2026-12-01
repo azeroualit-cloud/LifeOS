@@ -79,7 +79,7 @@ struct NativeBloomPinBadge: View {
             Circle().fill(Color(uiColor: NativeBloomPinStyles.uiColor(style.color)))
             Circle().strokeBorder(.white, lineWidth: max(2, size / 12))
             if let symbol = style.symbol {
-                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(.white) // DS-EXCEPTION: glyph sized to the pin
+                Image(systemName: symbol).resizable().scaledToFit().frame(width: size * 0.42, height: size * 0.42).foregroundStyle(.white)
             } else {
                 Circle().fill(.white).frame(width: size * 0.3, height: size * 0.3)
             }
@@ -181,7 +181,7 @@ struct NativeBloomPinEditor: View {
         let selected = style.symbol == symbol
         return Button { style.symbol = symbol } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous) // DS-EXCEPTION: selectable tile in a picker
+                RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous)
                     .fill(selected ? Color(uiColor: NativeBloomPinStyles.uiColor(style.color)) : NativeDesign.inset)
                 if let symbol {
                     Image(systemName: symbol).font(.headline).foregroundStyle(selected ? Color.white : Color.primary)
