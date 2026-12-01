@@ -1107,8 +1107,8 @@ final class NativeInterfaceTests: XCTestCase {
             // The bar can disappear between exists and frame while scrolling (snapshot error, candidate 97).
             // Read the bar through firstMatch only when it exists right now: a bar vanishing between the
             // query and frame failed the snapshot again in candidate 99.
-            let bar = app.navigationBars.firstMatch
-            let barBottom = bar.exists ? bar.frame.maxY : visible.minY
+            // snapshot() throws instead of failing the test when the bar vanishes mid-query (candidate 99 start 8).
+            let barBottom = (try? app.navigationBars.firstMatch.snapshot())?.frame.maxY ?? visible.minY
             let top = max(visible.minY, barBottom)
             // Finance pins Add expense above the tab bar; content behind it is not reachable.
             let pinned = app.buttons["primary-add"]

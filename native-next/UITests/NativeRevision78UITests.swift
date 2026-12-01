@@ -263,7 +263,8 @@ final class NativeRevision78UITests: XCTestCase {
     func testSafeAreaLastContentLargeText() { checkSafeAreaLastContent(large: true) }
     private func checkSafeAreaLastContent(large: Bool) {
         executionTimeAllowance = 600
-        let app = launch(["--bloom-grid-fixture"] + (large ? ["--large-text"] : []))
+        // The Bloom list layout, which this test was written for; the grid (the default since BLOOM-UX-98) has NativeBloomGridUITests.
+        let app = launch(["--bloom-grid-fixture", "-lifeos.bloom.library.layout", "list"] + (large ? ["--large-text"] : []))
         let tabBar = app.mainTabBar
         let dashboard = app.scrollViews["dashboard-scroll"]
         let quick = app.buttons["quick-nutrition-open"]
