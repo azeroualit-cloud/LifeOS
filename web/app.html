@@ -11392,7 +11392,11 @@ document.addEventListener("click", (e) => {
 /* Feedback 1/12 (PLAN-2026-12-04, confermato «ti do si a tutte le domande»): Bloom senza Fonte e senza Mappa, «Non categorizzate»,
    nota con solo titolo come citazione, svuota Cestino e Archivio insieme; Guida tolta. */
 b99.uncat = false; b99.src = "";
-b99Source = function () { return ""; };
+b99Meta = function (i, cname) { /* senza la Fonte */
+  const cats = (i.tags || []).map((t) => cname.get(t)).filter(Boolean).slice(0, 2);
+  const place = i.place && typeof i.place === "object" && i.place.name ? i.place.name : "";
+  return [...cats, place].filter(Boolean).join(" · ");
+};
 const fbView = nbBloomView;
 nbBloomView = function () {
   const v = fbView();
