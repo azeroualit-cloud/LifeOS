@@ -251,7 +251,9 @@ final class NativeRevision78UITests: XCTestCase {
         for _ in 0..<5 where !micronutrients.isHittable { scroll.swipeDown(velocity: .slow) }
         micronutrients.tap()
         XCTAssertTrue(app.navigationBars["Micronutrienti"].waitForExistence(timeout: 10))
-        let omega = app.staticTexts["Omega-3 (EPA + DHA)"]
+        // MICRO-FULL-NO-LIST-98: EPA + DHA is a ring in the Omega-3 group of the grid.
+        let omega = app.buttons["micronutrient-epaDha"].firstMatch
+        XCTAssertTrue(omega.waitForExistence(timeout: 10))
         for _ in 0..<12 where !omega.isHittable { app.swipeUp() }
         XCTAssertTrue(omega.isHittable)
         capture("Review 11 Omega-3 in Micronutrients", app)
