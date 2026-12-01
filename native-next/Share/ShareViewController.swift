@@ -65,9 +65,11 @@ final class LifeOSShareModel: ObservableObject {
         provider.timeout = 6
         guard let metadata = try? await provider.startFetchingMetadata(for: url) else { return }
         if let pageTitle = metadata.title, !pageTitle.isEmpty { title = pageTitle }
-        if let imageProvider = metadata.imageProvider ?? metadata.iconProvider,
-           let loaded = try? await imageProvider.loadObject(ofClass: UIImage.self) as? UIImage {
-            image = loaded
+        if let imageProvider = metadata.imageProvider ?? metadata.iconProvider {
+            let loaded: UIImage? = await withCheckedContinuation { continuation in
+                imageProvider.loadObject(ofClass: UIImage.self) { object, _ in continuation.resume(returning: object as? UIImage) }
+            }
+            if let loaded { image = loaded }
         }
     }
 
