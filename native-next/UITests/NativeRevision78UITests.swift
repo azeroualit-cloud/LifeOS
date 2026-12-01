@@ -252,9 +252,9 @@ final class NativeRevision78UITests: XCTestCase {
         micronutrients.tap()
         XCTAssertTrue(app.navigationBars["Micronutrienti"].waitForExistence(timeout: 10))
         // MICRO-FULL-NO-LIST-98: EPA + DHA is a ring in the Omega-3 group of the grid.
+        // The grid is lazy: the ring exists only once it scrolls into view.
         let omega = app.buttons["micronutrient-epaDha"].firstMatch
-        XCTAssertTrue(omega.waitForExistence(timeout: 10))
-        for _ in 0..<12 where !omega.isHittable { app.swipeUp() }
+        for _ in 0..<12 where !(omega.exists && omega.isHittable) { app.swipeUp() }
         XCTAssertTrue(omega.isHittable)
         capture("Review 11 Omega-3 in Micronutrients", app)
     }
