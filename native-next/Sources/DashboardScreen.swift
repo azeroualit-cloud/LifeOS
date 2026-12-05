@@ -278,12 +278,9 @@ struct DashboardScreen: View {
                         financeDaily(daily, overview: overview)
                     }
                 }
-                if let fraction, !hiddenMoney {
-                    // DASHBOARD-TODO-BUTTONS-97: one bar in the Finanza blue (spent on the track), no recent movements.
-                    LOSplitBar(segments: [LOSegment(id: "spent", value: fraction, color: NativeDesign.financeGroups[0]),
-                                          LOSegment(id: "left", value: 1 - fraction, color: NativeDesign.barTrack)],
-                               scale: 1, height: NativeDesign.Space.small,
-                               accessibilityText: "Speso \(Int((fraction * 100).rounded())) per cento, rimane \(Int(((1 - fraction) * 100).rounded())) per cento")
+                if fraction != nil, !hiddenMoney {
+                    // BUDGET-BAR-100: same bar as Finanza (spent, days gone by, rest).
+                    NativeBudgetBar(spent: spent, total: spent + max(overview.remaining ?? 0, 0), month: store.financeMonth, hidden: hiddenMoney)
                     financeLegend(spent: spent, remaining: overview.remaining, days: overview.days)
                 }
             }
@@ -299,10 +296,12 @@ struct DashboardScreen: View {
     /// Spent and month budget under the bar, with the days left.
     private func financeLegend(spent: Double, remaining: Double?, days: Int) -> some View {
         HStack(spacing: NativeDesign.Space.xs) {
-            Circle().fill(NativeDesign.financeGroups[0]).frame(width: NativeDesign.Space.small, height: NativeDesign.Space.small)
-            Text("Speso " + spent.euro).monospacedDigit()
+            Text("speso " + spent.euro + (remaining.map { " di " + (spent + $0).euro } ?? "")).monospacedDigit()
             Spacer(minLength: NativeDesign.Space.small)
-            if let remaining { Text("Budget " + (spent + remaining).euro + (days > 0 ? " · \(days) gg" : "")).monospacedDigit() }
+            if NativeBudgetBar.dayShare(month: store.financeMonth) != nil {
+                Capsule().fill(NativeDesign.financePace).frame(width: NativeDesign.Space.medium, height: NativeDesign.Space.small).accessibilityHidden(true)
+            }
+            Text(NativeBudgetBar.dayLabel(month: store.financeMonth)).monospacedDigit()
         }
         .font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)

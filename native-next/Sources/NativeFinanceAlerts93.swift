@@ -12,7 +12,11 @@ struct NativeFinanceAlertSettings: Codable, Equatable {
     var weeklyOn = true
     var weeklyHour = 9              // 6...21
     var frequency = 1               // 0 week, 1 per item a month, 2 a month overall
-    static let frequencies = ["1 a settimana", "1 per voce al mese", "1 al mese in tutto"]
+    static let frequencies = ["1 a settimana", "1 al mese per voce", "1 al mese in tutto"]
+    /// ALERTS-LIMIT-100: one plain sentence per choice, shown under the row.
+    static let frequencyHelp = ["Al massimo una notifica a settimana, qualunque sia la voce.",
+                                "Ogni voce (per esempio una bolletta) avvisa al massimo una volta al mese.",
+                                "Al massimo una notifica al mese, in totale."]
     static let quietStart = 22, quietEnd = 8
     var activeCount: Int { [rhythmOn, recurringOn, weeklyOn].filter { $0 }.count }
     var clamped: NativeFinanceAlertSettings {
@@ -235,13 +239,18 @@ struct NativeFinanceAlertsScreen: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                    LOSectionLabel(title: "Limiti")
+                    LOSectionLabel(title: "Quanti avvisi")
                     LOListCard {
                         LOListRow {
-                            LOStepperRow(title: "Al massimo", value: NativeFinanceAlertSettings.frequencies[alerts.settings.frequency],
+                            LOStepperRow(title: "Frequenza", value: NativeFinanceAlertSettings.frequencies[alerts.settings.frequency],
                                          decrement: alerts.settings.frequency > 0 ? { alerts.settings.frequency -= 1 } : nil,
                                          increment: alerts.settings.frequency < 2 ? { alerts.settings.frequency += 1 } : nil,
                                          identifier: "alerts-frequency")
+                        }
+                        LOListRow {
+                            Text(NativeFinanceAlertSettings.frequencyHelp[alerts.settings.frequency])
+                                .font(.footnote).foregroundStyle(NativeDesign.secondary).fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("alerts-frequency-help")
                         }
                         LOListRow(isLast: true) {
                             Text("Silenzio")

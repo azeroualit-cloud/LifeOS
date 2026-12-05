@@ -178,6 +178,53 @@ enum NativeSalaryMap {
     }
 }
 
+/// BUDGET-BAR-100: one bar for the month budget, shared by Finanza and the Dashboard card:
+/// the spent part solid, the days gone by as a soft band, the rest on the track.
+struct NativeBudgetBar: View {
+    let spent: Double
+    let total: Double
+    let month: String
+    let hidden: Bool
+
+    static func dayShare(month: String) -> Double? {
+        let today = CivilDate.day()
+        guard String(today.prefix(7)) == month else { return nil }
+        let count = CivilDate.calendar.range(of: .day, in: .month, for: CivilDate.date(month + "-01"))?.count ?? 30
+        return Double(Int(today.suffix(2)) ?? 1) / Double(count)
+    }
+    static func dayLabel(month: String) -> String {
+        let today = CivilDate.day()
+        guard String(today.prefix(7)) == month else { return CivilDate.monthTitle(month) }
+        let count = CivilDate.calendar.range(of: .day, in: .month, for: CivilDate.date(month + "-01"))?.count ?? 30
+        return "giorno " + String(Int(today.suffix(2)) ?? 1) + " di " + String(count)
+    }
+
+    var body: some View {
+        let scale = max(total, 0.01)
+        let marker = Self.dayShare(month: month)
+        return GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(NativeDesign.barTrack)
+                if let marker {
+                    Capsule().fill(NativeDesign.financePace)
+                        .frame(width: max(NativeDesign.Space.medium, width * CGFloat(min(max(marker, 0), 1))))
+                        .accessibilityHidden(true)
+                }
+                if spent > 0 {
+                    Rectangle().fill(NativeDesign.financeBudget[0])
+                        .frame(width: max(0, width * CGFloat(min(spent, scale) / scale)))
+                        .frame(width: width, alignment: .leading)
+                        .clipShape(Capsule())
+                }
+            }
+        }
+        .frame(height: NativeDesign.Space.medium)
+        .accessibilityElement()
+        .accessibilityLabel(hidden ? "Budget del mese" : "Budget del mese " + total.euro + ": speso " + spent.euro)
+    }
+}
+
 /// Budget hero: remaining, per day, spent split by category, month progress.
 struct NativeBudgetHero93: View {
     let summary: Record
@@ -189,21 +236,8 @@ struct NativeBudgetHero93: View {
     private var overview: NativeFinanceOverview { NativeFinanceOverview(summary: summary, month: month) }
     private var spent: Double { max(0, summary.amount("monthlySpent")) }
     private var total: Double { spent + max(0, summary.amount("monthlyRemaining")) }
-    /// BUDGET-BAR-100: what was spent is one solid light-blue bar, no split by category.
-    private var parts: [Double] { spent > 0 ? [spent] : [] }
-    /// Today's share of the month, for the marker on the bar (nil outside the current month).
-    private var dayShare: Double? {
-        let today = CivilDate.day()
-        guard String(today.prefix(7)) == month else { return nil }
-        let count = CivilDate.calendar.range(of: .day, in: .month, for: CivilDate.date(month + "-01"))?.count ?? 30
-        return Double(Int(today.suffix(2)) ?? 1) / Double(count)
-    }
-    private var dayLabel: String {
-        let today = CivilDate.day()
-        guard String(today.prefix(7)) == month else { return CivilDate.monthTitle(month) }
-        let count = CivilDate.calendar.range(of: .day, in: .month, for: CivilDate.date(month + "-01"))?.count ?? 30
-        return "giorno " + String(Int(today.suffix(2)) ?? 1) + " di " + String(count)
-    }
+    private var dayShare: Double? { NativeBudgetBar.dayShare(month: month) }
+    private var dayLabel: String { NativeBudgetBar.dayLabel(month: month) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
@@ -212,7 +246,7 @@ struct NativeBudgetHero93: View {
                 HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.medium) { amount; Spacer(minLength: 0); daily }
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) { amount; daily }
             }
-            bar
+            NativeBudgetBar(spent: spent, total: total, month: month, hidden: hidden)
             HStack {
                 Text(hidden ? "speso ••••" : "speso " + spent.euro + " di " + total.euro)
                 Spacer(minLength: NativeDesign.Space.small)
@@ -244,36 +278,6 @@ struct NativeBudgetHero93: View {
         if !hidden, overview.remaining != nil, overview.days > 0 {
             Text(overview.daily.euro + " al giorno").font(.subheadline.weight(.semibold)).monospacedDigit()
         }
-    }
-    private var bar: some View {
-        let values = parts
-        let scale = max(total, 0.01)
-        let marker = dayShare
-        return GeometryReader { proxy in
-            let width = proxy.size.width
-            let gap = NativeDesign.Space.xxs
-            ZStack(alignment: .leading) {
-                Capsule().fill(NativeDesign.barTrack)
-                // REVIEW-95C: the month gone by as a soft band under the spending, instead of a hairline marker:
-                // spending past the band = ahead of the month, inside it = behind.
-                if let marker {
-                    Capsule().fill(NativeDesign.financePace)
-                        .frame(width: max(NativeDesign.Space.medium, width * CGFloat(min(max(marker, 0), 1))))
-                        .accessibilityHidden(true)
-                }
-                HStack(spacing: gap) {
-                    ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                        Rectangle().fill(NativeDesign.financeBudget[min(index, NativeDesign.financeBudget.count - 1)])
-                            .frame(width: max(0, (width - gap * CGFloat(values.count)) * CGFloat(min(value, scale) / scale)))
-                    }
-                }
-                .frame(width: width, alignment: .leading)
-                .clipShape(Capsule())
-            }
-        }
-        .frame(height: NativeDesign.Space.medium)
-        .accessibilityElement()
-        .accessibilityLabel(hidden ? "Budget del mese" : "Budget del mese " + total.euro + ": speso " + spent.euro)
     }
 }
 
