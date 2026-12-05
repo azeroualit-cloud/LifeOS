@@ -15,6 +15,10 @@ final class NativeProductionShotsUITests: XCTestCase {
         let image = XCTAttachment(screenshot: app.screenshot())
         image.name = name; image.lifetime = .keepAlways; add(image)
     }
+    private func dump(_ name: String, _ app: XCUIApplication) {
+        let ids = app.descendants(matching: .any).allElementsBoundByIndex.prefix(400).map { "\($0.elementType.rawValue)|\($0.identifier)|\($0.label)" }
+        print("DUMP " + name + "\n" + ids.joined(separator: "\n") + "\nENDDUMP")
+    }
     @discardableResult private func tap(_ query: XCUIElement) -> Bool {
         let element = query.firstMatch
         guard element.waitForExistence(timeout: 6) else { return false }
@@ -62,10 +66,16 @@ final class NativeProductionShotsUITests: XCTestCase {
         if tap(row) { shot("A02 Attività modifica", app); scroll(app, "A02b Attività modifica sotto"); close(app) }
         else if tap(app.cells.firstMatch) { shot("A02 Attività modifica", app); scroll(app, "A02b Attività modifica sotto"); close(app) }
         visit(app, "task-category-manage", "A03 Gestisci categorie")
+        dump("A01", app)
+        if tap(app.buttons["Abitudini"]) { shot("A03b Abitudini", app); dump("A03b", app) }
         for _ in 0..<3 where !app.buttons["habit-add"].isHittable { app.swipeUp(velocity: .slow) }
         visit(app, "habit-add", "A04 Nuova abitudine", scrolled: true)
         visit(app, "habit-open-", "A05 Modifica abitudine", byPrefix: true)
-        visit(app, "task-waiting-more", "A06 In attesa altro")
+        if tap(app.buttons["Da fare"]) {
+            visit(app, "task-waiting-more", "A06 In attesa altro")
+        }
+        // the + in the header
+        if tap(app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Aggiungi' OR label == 'Nuova attività' OR label == 'Nuovo'")).firstMatch) { shot("A06b Nuova attività", app); scroll(app, "A06c Nuova attività sotto"); close(app) }
         visit(app, "task-cart", "A07 Carrello")
         shot("A08 Attività fondo", app)
     }
@@ -74,12 +84,14 @@ final class NativeProductionShotsUITests: XCTestCase {
         let app = launch()
         app.openMainTab("Calendario")
         shot("B01 Calendario mese", app)
-        visit(app, "calendar-add-event", "B02 Nuovo evento", scrolled: true)
+        dump("B01", app)
+        visit(app, "Aggiungi evento", "B02 Nuovo evento", scrolled: true)
         visit(app, "toggle-shift-paint", "B03 Pennello turni")
         visit(app, "shift-export-settings", "B04 Esporta turni")
         visit(app, "calendar-hijri", "B05 Calendario hijri")
         if tap(app.buttons["calendar-view-agenda"]) {
-            shot("B06 Agenda", app)
+            shot("B06 Agenda", app); dump("B06", app)
+            visit(app, "Aggiungi evento", "B06a Nuovo evento da agenda", scrolled: true)
             // open the first event of the agenda
             let event = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-event-' OR identifier BEGINSWITH 'agenda-event-'")).firstMatch
             if tap(event) { shot("B07 Modifica evento", app); scroll(app, "B07b Modifica evento sotto"); close(app) }
@@ -96,11 +108,12 @@ final class NativeProductionShotsUITests: XCTestCase {
     func testSalute() {
         let app = launch()
         app.openMainTab("Salute")
-        shot("C01 Salute", app)
+        shot("C01 Salute", app); dump("C01", app)
         visit(app, "health-add-weight", "C02 Aggiungi peso", scrolled: true)
         visit(app, "quick-nutrition-open", "C03 Aggiunta rapida", scrolled: true)
         for _ in 0..<4 where !app.buttons["health-edit-goals"].isHittable { app.swipeUp(velocity: .slow) }
         visit(app, "health-edit-goals", "C04 Modifica obiettivi", scrolled: true)
+        dump("C04", app)
         visit(app, "health-calories-goals", "C05 Obiettivi calorie")
         visit(app, "health-method-disclosure", "C06 Metodo")
         visit(app, "health-diary-copy-yesterday", "C07 Copia ieri")
@@ -125,7 +138,7 @@ final class NativeProductionShotsUITests: XCTestCase {
     func testBloom() {
         let app = launch()
         app.openMainTab("Bloom")
-        shot("D01 Bloom", app)
+        shot("D01 Bloom", app); dump("D01", app)
         visit(app, "Nuova nota", "D02 Nuova nota", scrolled: true)
         visit(app, "bloom-filters", "D03 Filtri Bloom")
         visit(app, "bloom-layout", "D04 Vista Bloom")
@@ -148,7 +161,7 @@ final class NativeProductionShotsUITests: XCTestCase {
     func testFinanza() {
         let app = launch()
         app.openOtherDestination("Finanza")
-        shot("E01 Finanza", app)
+        shot("E01 Finanza", app); dump("E01", app)
         visit(app, "finance-hide-amounts", "E02 Importi nascosti")
         visit(app, "finance-hide-amounts", "E02b Importi mostrati")
         visit(app, "finance-trade-republic-toggle", "E03 Trade Republic")
@@ -156,15 +169,16 @@ final class NativeProductionShotsUITests: XCTestCase {
         visit(app, "finance-salary-map", "E05 Mappa stipendio", scrolled: true)
         visit(app, "finance-month", "E06 Mese")
         if tap(app.buttons["all-movements"]) {
-            shot("E07 Movimenti", app)
+            shot("E07 Movimenti", app); dump("E07", app)
             let m = idPrefix(app, "movement-row-")
             if tap(m) { shot("E08 Modifica movimento", app); scroll(app, "E08b Modifica movimento sotto"); close(app) }
             else if tap(app.cells.element(boundBy: 2)) { shot("E08 Modifica movimento", app); scroll(app, "E08b Modifica movimento sotto"); close(app) }
             visit(app, "movements-search", "E09 Cerca movimenti")
             close(app)
         }
+        if tap(app.buttons["Piani"]) { shot("E09b Piani", app); dump("E09b", app); visit(app, "plans-add", "E09c Nuovo piano da Piani", scrolled: true); close(app) }
         if tap(app.buttons["finance-budget"]) {
-            shot("E10 Budget", app)
+            shot("E10 Budget", app); dump("E10", app)
             visit(app, "plans-add", "E11 Nuovo piano", scrolled: true)
             visit(app, "plans-info", "E12 Info piani")
             visit(app, "plans-map-add", "E13 Aggiungi dalla mappa")
@@ -181,23 +195,22 @@ final class NativeProductionShotsUITests: XCTestCase {
 
     func testDashboardImpostazioni() {
         let app = launch()
-        shot("F01 Dashboard", app)
-        for key in ["home-health-detail", "home-nutrition", "home-focus", "home-checklist", "home-today", "home-bloom", "home-finance", "home-calendar", "home-next-shift"] {
-            for _ in 0..<12 where !app.buttons[key].isHittable { app.scrollViews["dashboard-scroll"].swipeUp(velocity: .slow) }
-            if app.buttons[key].isHittable {
-                app.buttons[key].tap(); shot("F02 " + key, app); scroll(app, "F02 " + key + " sotto")
-                for _ in 0..<4 where !app.scrollViews["dashboard-scroll"].exists || !app.tabBars.firstMatch.isHittable { close(app) }
-                for _ in 0..<12 { app.scrollViews["dashboard-scroll"].swipeDown(velocity: .fast) }
-            }
-        }
-        for _ in 0..<6 { app.swipeDown(velocity: .fast) }
-        if tap(app.buttons["Impostazioni"].firstMatch) {
-            shot("F10 Impostazioni", app)
+        shot("F01 Dashboard", app); dump("F01", app)
+        if tap(app.buttons["Impostazioni"]) {
+            shot("F10 Impostazioni", app); dump("F10", app)
             scroll(app, "F11 Impostazioni sotto"); scroll(app, "F12 Impostazioni fondo")
-            for _ in 0..<3 { app.swipeDown(velocity: .fast) }
             visit(app, "settings-online-data", "F13 Dati online", scrolled: true)
             visit(app, "settings-full-backup", "F14 Backup completo")
-            visit(app, "settings-guide", "F15 Guida")
+            close(app)
+        }
+        for key in ["home-health-detail", "home-nutrition", "home-focus", "home-checklist", "home-today", "home-bloom", "home-calendar", "home-next-shift", "home-health-add-weight"] {
+            app.terminate(); app.launch()
+            _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
+            let scrollView = app.scrollViews["dashboard-scroll"]
+            for _ in 0..<10 where !app.buttons[key].isHittable && scrollView.exists { scrollView.swipeUp(velocity: .slow) }
+            if app.buttons[key].isHittable {
+                app.buttons[key].tap(); shot("F02 " + key, app); scroll(app, "F02 " + key + " sotto")
+            }
         }
     }
 }

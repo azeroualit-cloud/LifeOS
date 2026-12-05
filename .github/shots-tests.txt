@@ -1,1 +1,1 @@
-NativeScreenTourUITests/testTourDark,NativeScreenTourUITests/testTourFinanceSlot,NativeProductionShotsUITests
+NativeProductionShotsUITests
