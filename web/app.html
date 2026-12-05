@@ -14542,6 +14542,190 @@ renderAdmin = async function () {
 #sal100 .sal100-now b{color:var(--ink)}
 @media(max-width:620px){#sal100 .sal100-opts{grid-template-columns:minmax(0,1fr)}}
 </style>
+<script id="lifeos-micro100">
+/* MICRO-100 (5/12): micronutrienti nel periodo (Oggi, 7, 30 giorni) con effetti della carenza.
+   Riferimenti: gli stessi del sito (FD_MICRO_REF: LARN 2014 per adulto maschio; potassio ed EPA+DHA EFSA).
+   Regole di onestà: un valore basso nel diario non è una carenza; gli alimenti senza dati micro contano zero;
+   i giorni senza diario non entrano nella media. Le «certezze» dicono quanto è solido l'effetto di una carenza VERA. */
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (n) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n);
+  const SKIP = new Set(["vitaminK1", "vitaminK2", "epa", "dha", "caffeine", "sodium"]);
+  const LABELS = { vitaminK: "Vitamina K", epaDha: "EPA + DHA", chloride: "Cloruro" };
+  const UNITS = { epaDha: "mg", vitaminK: "µg" };
+  /* Effetti di una carenza VERA (non di un diario basso). cert = solidità nell'uomo. */
+  const FX = {
+    vitaminD: ["dimostrato", "Carenza vera e prolungata: ossa molli (osteomalacia, rachitismo nei bambini) e debolezza muscolare. La pelle ne produce col sole, quindi il diario non basta a dirlo.", "Pesce grasso, uova, sole. Il dubbio si chiude con le analisi (25-OH-D), non col diario."],
+    calcium: ["probabile", "Per mesi o anni: meno densità ossea e più rischio di fratture. In pochi giorni non succede nulla di misurabile.", "Latticini, sardine con lisca, cavoli, acque calciche. L'integratore serve solo se il cibo non basta."],
+    iron: ["dimostrato", "Anemia da carenza di ferro: stanchezza, meno resa fisica, concentrazione ridotta. Negli uomini adulti è rara e di solito viene da perdite di sangue.", "Carne, legumi, con vitamina C. Si controlla con emocromo e ferritina, non col diario."],
+    zinc: ["dimostrato", "Carenza marcata: difese immunitarie ridotte, perdita di gusto, ferite lente a guarire. Con carenze lievi gli effetti sono meno chiari.", "Carne, formaggi, legumi, semi. I cereali integrali ne assorbono meno (fitati)."],
+    magnesium: ["plausibile", "Con una dieta normale la carenza vera è rara. Se grave: crampi, formicolii, disturbi del ritmo del cuore. Un diario basso di solito non basta a causarla.", "Legumi, frutta secca, cereali integrali, verdure a foglia."],
+    folate: ["dimostrato", "Anemia megaloblastica (globuli rossi grandi e pochi), stanchezza. Il rischio principale è in gravidanza.", "Verdure a foglia, legumi, agrumi."],
+    vitaminB12: ["dimostrato", "Anemia megaloblastica e danni ai nervi (formicolii, equilibrio) che possono restare se trascurati. Rischio alto con dieta vegana, età avanzata, metformina e antiacidi.", "Carne, pesce, uova, latticini; senza prodotti animali serve integratore. Si misura con B12 e acido metilmalonico."],
+    vitaminC: ["dimostrato", "Scorbuto (gengive che sanguinano, ferite lente) ma solo con meno di circa 10 mg al giorno per settimane. Sotto la dose raccomandata ma sopra quella soglia non succede.", "Agrumi, kiwi, peperoni, broccoli."],
+    vitaminA: ["dimostrato", "Cecità notturna, occhi secchi, più infezioni. In Italia la carenza da dieta è rara.", "Fegato, uova, carote, zucca, verdure verdi."],
+    vitaminE: ["dimostrato", "Solo in carenza grave (di solito da malassorbimento): danni ai nervi. Da dieta è rarissima.", "Olio d'oliva, frutta secca, semi."],
+    vitaminK: ["dimostrato", "Sanguinamenti per coagulazione ridotta. Negli adulti sani la carenza da dieta è rara.", "Verdure a foglia verde, olio di soia e di colza."],
+    vitaminB1: ["dimostrato", "Beriberi e danni al cervello (Wernicke), soprattutto con alcol in eccesso o malnutrizione.", "Cereali integrali, legumi, carne di maiale."],
+    vitaminB2: ["dimostrato", "Labbra screpolate, lingua infiammata, lesioni agli angoli della bocca.", "Latte, uova, carne, mandorle."],
+    vitaminB3: ["dimostrato", "Pellagra (dermatite, diarrea, confusione) in diete molto povere. Da noi è rara.", "Carne, pesce, cereali integrali, arachidi."],
+    vitaminB5: ["plausibile", "Carenza isolata quasi mai descritta: è in quasi tutti gli alimenti.", "Uova, carne, legumi, avocado."],
+    vitaminB6: ["dimostrato", "Dermatite, formicolii, anemia, irritabilità.", "Pollo, pesce, patate, banane."],
+    potassium: ["probabile", "Un'assunzione bassa si associa a pressione più alta e più rischio di ictus. Non è una «carenza» con sintomi: è un fattore di rischio nel tempo.", "Frutta, verdura, legumi, patate."],
+    iodine: ["dimostrato", "Gozzo e ipotiroidismo. In Italia il rischio cresce se si usa poco sale iodato.", "Sale iodato, pesce, latte."],
+    selenium: ["dimostrato", "Cardiomiopatia di Keshan e problemi alla tiroide, ma solo in zone con suoli molto poveri. In Italia è rara.", "Pesce, uova, noci del Brasile (1-2 al giorno bastano)."],
+    copper: ["dimostrato", "Anemia e pochi globuli bianchi, ma la carenza da dieta è rarissima.", "Frutta secca, cioccolato fondente, frattaglie."],
+    manganese: ["plausibile", "Carenza da dieta praticamente non descritta.", "Cereali integrali, frutta secca, tè."],
+    phosphorus: ["dimostrato", "Debolezza e dolori alle ossa, ma da dieta la carenza è rarissima: il fosforo è ovunque.", "Latticini, carne, pesce, legumi."],
+    chloride: ["dimostrato", "Da dieta la carenza non si vede: il cloro arriva col sale.", "Sale da cucina."],
+    ala: ["incerto", "Nessuna sindrome da carenza ben definita negli adulti sani.", "Semi di lino, noci, olio di colza."],
+    epaDha: ["incerto", "Nessuna sindrome da carenza. Mangiarne poco si associa a trigliceridi un po' più alti; i benefici sul cuore da integratori sono discussi.", "Pesce azzurro e salmone, 2 volte a settimana."],
+  };
+  const mic = { period: "oggi", days: null, key: "", loading: false, error: "", open: {} };
+  const microOld = n98Micro;
+  const goals = () => (typeof hub !== "undefined" && hub.goals?.doc?.micro) || {};
+  const label = (k) => (LABELS[k] || (NB_MICRO.find(([x]) => x === k) || [k, k])[1]).replace(/^Vitamina /, "Vit. ");
+  const unit = (k) => UNITS[k] || (NB_MICRO.find(([x]) => x === k) || [])[2] || "mg";
+  const pair = (e, x, y) => { const a = fdMicroValue(e, x), b = fdMicroValue(e, y); return a || b ? (a?.amount || 0) + (b?.amount || 0) : null; };
+  const val = (e, k) => k === "vitaminK" ? (fdMicroValue(e, "vitaminK")?.amount ?? pair(e, "vitaminK1", "vitaminK2")) : k === "epaDha" ? pair(e, "epa", "dha") : (fdMicroValue(e, k)?.amount ?? null);
+  const keys = () => [...NB_MICRO.map(([k]) => k).filter((k) => !SKIP.has(k) && k !== "vitaminK"), "vitaminK", "epaDha"];
+  const hasMicro = (e) => Object.keys(e.app?.nutrientValues || {}).some((k) => fdMicroValue(e, k));
+  const span = () => { const n = mic.period === "30" ? 30 : 7, to = fd.day || fdRomeDay(); return { from: fdShift(to, -(n - 1)), to, n }; };
+
+  function compute(entries, n) {
+    const byDay = {};
+    for (const e of entries) (byDay[fdRomeDay(new Date(e.at))] ||= []).push(e);
+    const days = Object.keys(byDay).sort(), logged = days.length;
+    const meals = entries.length, withData = entries.filter(hasMicro).length;
+    const g = goals();
+    const rows = keys().map((k) => {
+      const ref = Number(g[k]) || FD_MICRO_REF[k] || 0;
+      const perDay = days.map((d) => byDay[d].reduce((s, e) => s + (val(e, k) || 0), 0));
+      const known = entries.some((e) => val(e, k) != null);
+      const avg = logged ? perDay.reduce((a, b) => a + b, 0) / logged : 0;
+      return { k, ref, known, avg, pct: ref ? Math.round(avg / ref * 100) : 0, below: perDay.filter((v) => v < ref).length };
+    }).filter((r) => r.ref);
+    return { rows, logged, n, coverage: meals ? Math.round(withData / meals * 100) : 0, meals };
+  }
+  async function load() {
+    const { from, to } = span(), key = from + ":" + to;
+    if (mic.key === key && (mic.days || mic.loading)) return;
+    mic.key = key; mic.loading = true; mic.error = ""; mic.days = null;
+    try { mic.days = (await workerRequest("listFoodDiaryDays", [from, to])).entries || []; }
+    catch (e) { mic.error = String(e.message || e); }
+    mic.loading = false;
+    if (state.view === "nutrition" && n98.view === "micro") renderNutrition();
+  }
+  const tone = (p) => p >= 100 ? "ok" : p >= 80 ? "mid" : p >= 50 ? "warn" : "low";
+  function row(r, i) {
+    const fx = FX[r.k], isOpen = mic.open[r.k] ?? (i < 3 && r.pct < 50);
+    const head = `<span class="mc-n">${esc(label(r.k))}</span><i class="mc-bar ${tone(r.pct)}"><i style="width:${Math.min(100, r.pct)}%"></i></i>
+      <span class="mc-v"><b>${fmt(r.avg)} / ${fmt(r.ref)} ${esc(unit(r.k))}</b><small>media al giorno · ${r.pct}%</small></span>
+      <span class="mc-d ${tone(r.pct)}">${r.below} su ${mic.res.logged} giorni sotto</span>
+      <span class="mc-c" title="Quanto è solido l'effetto di una carenza vera, nell'uomo">${fx ? esc(fx[0]) : ""}</span>`;
+    if (!fx || r.pct >= 80) return `<div class="mc-row"><div class="mc-h">${head}</div></div>`;
+    return `<details class="mc-row" data-mc-k="${r.k}"${isOpen ? " open" : ""}><summary class="mc-h">${head}</summary>
+      <div class="mc-fx"><div><em>Se la carenza è vera e dura nel tempo</em>${esc(fx[1])}</div><div><em>Cosa fare</em>${esc(fx[2])}</div></div></details>`;
+  }
+  function view() {
+    const { n } = span();
+    const seg = `<div class="mc-seg" role="group" aria-label="Periodo">${[["oggi", "Oggi"], ["7", "7 giorni"], ["30", "30 giorni"]].map(([v, t]) => `<button type="button" class="${mic.period === v ? "on" : ""}" data-mc-p="${v}">${t}</button>`).join("")}</div>`;
+    let body;
+    if (mic.loading || (!mic.days && !mic.error)) body = `<p class="n98-hint">Caricamento del diario…</p>`;
+    else if (mic.error) body = `<div class="errorbox">${esc(mic.error)} <button type="button" data-mc-retry>Riprova</button></div>`;
+    else {
+      const res = mic.res = compute(mic.days, n), known = res.rows.filter((r) => r.known);
+      if (!res.logged) body = `<p class="n98-hint">Nessun pasto registrato in questi ${n} giorni.</p>`;
+      else if (!known.length) body = `<p class="n98-hint">Nei pasti di questo periodo non c'è nessun dato sui micronutrienti.</p>`;
+      else {
+        const sorted = [...known].sort((a, b) => a.pct - b.pct), low = sorted.filter((r) => r.pct < 50).length, mid = sorted.filter((r) => r.pct >= 50 && r.pct < 80).length, ok = sorted.filter((r) => r.pct >= 80).length;
+        const unknown = res.rows.filter((r) => !r.known).map((r) => label(r.k));
+        body = `<div class="mc-sum"><span><b class="low">${low}</b> sotto il 50%</span><span><b class="warn">${mid}</b> tra 50 e 80%</span><span><b class="ok">${ok}</b> sopra l'80%</span><span>media su ${res.logged} ${res.logged === 1 ? "giorno" : "giorni"} con diario su ${n}</span></div>
+          ${res.coverage < 80 ? `<p class="mc-cov">Dati micronutrienti presenti nel ${res.coverage}% dei pasti. Gli alimenti senza dati contano zero: dove il dato manca, il valore reale è più alto di quello mostrato.</p>` : ""}
+          <div class="mc-list">${sorted.map((r, i) => row(r, i)).join("")}</div>
+          ${unknown.length ? `<p class="n98-hint">Nessun dato in questo periodo: ${esc(unknown.join(", "))}.</p>` : ""}
+          <p class="n98-hint">Riferimenti LARN per adulto (potassio ed EPA + DHA: EFSA)${Object.keys(goals()).length ? "; dove hai un obiettivo tuo vale il tuo" : ""}. Un valore basso nel diario non è una carenza: lo sono solo mesi di apporto basso, e si conferma con le analisi. L'etichetta dice quanto è solido l'effetto di una carenza vera: dimostrato, probabile, plausibile, incerto.</p>
+          <div class="mc-alert"><span>Avviso: micronutriente sotto una soglia per più giorni di fila, notifica sull'iPhone.</span><button type="button" class="primary" data-mc-alert>Crea avviso</button></div>`;
+      }
+    }
+    return `<div class="n98-bento"><div class="n98-full"><section class="n98-c mc" style="--w:12;--wm:12;--wn:12" aria-label="Micronutrienti nel periodo">
+      <div class="mc-top"><b>Micronutrienti${mic.period === "oggi" ? "" : " nel periodo"}</b>${seg}</div>${body}</section></div></div>`;
+  }
+  /* Il selettore sta anche nella vista «Oggi», sopra la scheda del giorno. */
+  n98Micro = function (list) {
+    if (mic.period !== "oggi") { load(); return view(); }
+    const seg = `<div class="mc-seg mc-seg-top" role="group" aria-label="Periodo">${[["oggi", "Oggi"], ["7", "7 giorni"], ["30", "30 giorni"]].map(([v, t]) => `<button type="button" class="${mic.period === v ? "on" : ""}" data-mc-p="${v}">${t}</button>`).join("")}</div>`;
+    return `<div class="mc-wrap">${seg}${microOld(list)}</div>`;
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target; if (!t.closest || !t.closest("#nutrition")) return;
+    let x;
+    if ((x = t.closest("[data-mc-p]"))) { mic.period = x.dataset.mcP; mic.days = null; mic.key = ""; return renderNutrition(); }
+    if (t.closest("[data-mc-retry]")) { mic.key = ""; mic.error = ""; return renderNutrition(); }
+    if (t.closest("[data-mc-alert]")) return openAlert();
+  });
+  document.addEventListener("toggle", (e) => { const d = e.target; if (d?.dataset?.mcK) mic.open[d.dataset.mcK] = d.open; }, true);
+  window.lifeosMicro100 = { compute, FX, mic, val };
+  // Avviso (regola «micronutrientBelow»): definito in un secondo strato, vedi lifeos-micro100-alert.
+  function openAlert() { if (window.lifeosMicroAlert100) window.lifeosMicroAlert100(); }
+})();
+/* Regola «micronutrientBelow»: si crea come ogni altra da Avvisi. La valuta il Worker (il telefono riceve il messaggio già pronto). */
+(() => {
+  const NUT = [["any", "Uno qualsiasi"], ["vitaminD", "Vitamina D"], ["calcium", "Calcio"], ["iron", "Ferro"], ["magnesium", "Magnesio"], ["zinc", "Zinco"], ["vitaminB12", "Vitamina B12"], ["folate", "Folati"], ["vitaminC", "Vitamina C"], ["potassium", "Potassio"], ["epaDha", "EPA + DHA"]];
+  HUB_TYPES.micronutrientBelow = { label: "Micronutriente sotto soglia per più giorni di fila", params: [["nutrient", "Quale", "select:" + NUT.map(([k, l]) => k + "=" + l).join(","), "any"], ["percent", "Sotto il % del riferimento", "number", 50], ["days", "Per quanti giorni di fila", "number", 5]] };
+  HUB_TEMPLATES.push(["Micronutriente basso per 5 giorni", { type: "micronutrientBelow", time: "20:00", params: { nutrient: "any", percent: 50, days: 5 } }]);
+  window.lifeosMicroAlert100 = () => {
+    const [label, base] = HUB_TEMPLATES[HUB_TEMPLATES.length - 1];
+    hub.editing = ""; hub.draft = { id: "", name: label, enabled: true, days: [1, 2, 3, 4, 5, 6, 7], params: {}, delivery: "sound", ...structuredClone(base) };
+    setView("alerts"); renderAlerts();
+  };
+})();
+</script>
+<style id="lifeos-micro100-css">
+/* MICRO-100: micronutrienti nel periodo. Stile Grafite: filo sottile, numeri bianchi, un solo accento blu. */
+.mc-wrap{display:grid;gap:12px}
+.mc-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.mc-h::before,.mc-h::after,.mc-row>summary::before,.mc-row>summary::after{content:none!important}
+.mc-seg button{white-space:nowrap;border:0;background:none;color:var(--ink-2);padding:8px 16px;min-height:36px;font:inherit;cursor:pointer}
+.mc-seg button.on{background:#3d8bff;color:#fff}
+.mc-seg-top{justify-self:end}
+.mc{padding:18px}
+.mc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.mc-top>b{font-size:16px}
+.mc-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.mc-sum span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--ink-2)}
+.mc-sum b{color:var(--ink)}
+.mc .low,.mc-d.low{color:#ff6b5e}.mc .warn,.mc-d.warn{color:#f5a03c}.mc .ok,.mc-d.ok{color:#4ccf6e}.mc-d.mid{color:#e8c46a}
+.mc-cov{border:1px solid #3a3320;background:#14110a;color:#e8c46a;border-radius:10px;padding:9px 12px;margin:0 0 12px;font-size:13px}
+.mc-row{border-top:1px solid var(--line-soft,var(--line));padding:10px 0}
+.mc-h{display:grid;grid-template-columns:130px minmax(80px,1fr) 190px 130px 90px;gap:14px;align-items:center;list-style:none;cursor:default}
+details.mc-row>summary.mc-h{cursor:pointer}
+.mc-h::-webkit-details-marker{display:none}
+.mc-n{font-weight:600}
+.mc-v small{display:block;color:var(--ink-2);font-size:12px}
+.mc-bar{display:block;height:6px;border-radius:4px;background:var(--surface-3,#1d1d21);position:relative;overflow:hidden}
+.mc-bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#4ccf6e}
+.mc-bar.mid>i{background:#e8c46a}.mc-bar.warn>i{background:#f5a03c}.mc-bar.low>i{background:#ff6b5e}
+.mc-c{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--ink-2);text-align:center}
+.mc-c:empty{visibility:hidden}
+.mc-fx{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin:10px 0 2px 144px;color:var(--ink);line-height:1.5}
+.mc-fx em{display:block;color:var(--ink-2);font-style:normal;font-size:12px}
+.mc-alert{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink-2)}
+@media(max-width:760px){
+ #nutrition{padding-bottom:96px}
+ .mc-h{grid-template-columns:1fr auto;gap:4px 10px}
+ .mc-h .mc-bar{grid-column:1/-1;order:3}
+ .mc-v{text-align:right}
+ .mc-d{grid-column:1;order:4}.mc-c{order:5;justify-self:end}
+ .mc-fx{grid-template-columns:1fr;margin-left:0}
+ .mc-alert{flex-direction:column;align-items:stretch}
+ .mc-seg-top{justify-self:stretch}.mc-h::before,.mc-h::after,.mc-row>summary::before,.mc-row>summary::after{content:none!important}
+.mc-seg button{white-space:nowrap;flex:1}
+}
+
+details.mc-row>summary .mc-n::after{content:" ›";color:var(--ink-2);font-weight:400}
+details.mc-row[open]>summary .mc-n::after{content:" ⌄"}
+</style>
 <style id="lifeos-bauhaus100-css">
 /* Bauhaus (solo Dashboard). Valori dalla scala aurea GOLDEN-01; il taglio d'angolo usa il token spazio 26. */
 :root{--ff-b:"Jost","Futura","Century Gothic","Avenir Next",var(--font)}
