@@ -4,7 +4,7 @@ name: LifeOS personal events 100 check (shards in parallel + unsigned IPA artifa
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/project-thread-dil1ed-app']
+    branches: ['claude/project-thread-twb5hc']
     paths: ['.github/workflows/lifeos-personal100-check.yml']
 permissions:
   contents: read
