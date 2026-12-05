@@ -108,7 +108,7 @@ struct NativeTimesMonthScreen: View {
         HStack(spacing: NativeDesign.Space.xs) {
             Color.clear.frame(width: 38, height: 1)
             ForEach(NativeTimesGrid.labels, id: \.self) { label in
-                Text(label).font(.system(size: 9, weight: .medium)).foregroundStyle(NativeDesign.secondary)
+                Text(label).font(.caption2.weight(.medium)).foregroundStyle(NativeDesign.secondary)
                     .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
             }
         }.textCase(nil)
@@ -124,7 +124,7 @@ struct NativeTimesMonthScreen: View {
                     .foregroundStyle(day == today ? NativeDesign.calendarTitle : .primary)
             }.frame(width: 38)
             ForEach(Array(times.enumerated()), id: \.offset) { _, time in
-                Text(time).font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+                Text(time).font(.caption.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
             }
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
