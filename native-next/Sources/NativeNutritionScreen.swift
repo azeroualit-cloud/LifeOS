@@ -55,7 +55,7 @@ struct NativeNutritionScreen: View {
         let weeks = NativeHistoryDays.weeks(macros, start: span.start, end: span.end)
         let meals = NativeNutritionHistory.days(nutrition.entries).filter { NativeHealthWeek.calendar.isDate($0.date, inSameDayAs: day) }
         let pending = nutrition.entries.filter { !$0.confirmed && $0.deletionPending != true }
-        Form {
+        LOForm {
             Section {
                 LOSegmented(options: NativeHistoryRange.allCases.map { (title: $0.title, id: String($0.rawValue)) }, selection: Binding(
                     get: { range.title }, set: { title in range = NativeHistoryRange.allCases.first { $0.title == title } ?? .month; selectedDay = nil; selectedWeek = nil }),

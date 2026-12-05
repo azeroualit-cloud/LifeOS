@@ -250,7 +250,7 @@ struct DashboardScreen: View {
                             }
                             Section { Text("Empoli · Europe/Rome").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                         }.modifier(NativeListAppearance()).navigationTitle("Orari").navigationBarTitleDisplayMode(.inline).toolbar { DoneButton() }
-                    }.presentationDetents([.medium, .large])
+                    }.presentationDetents([.medium, .large]).loSheet()
                 }
         }
     }

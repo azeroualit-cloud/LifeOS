@@ -49,7 +49,7 @@ struct NativePersonalFoodEditor: View {
     }
 
     var body: some View {
-        Form {
+        LOForm {
             Section("Alimento") {
                 TextField("Nome", text: $name).accessibilityIdentifier("personal-food-name")
                 TextField("Marca, facoltativa", text: $brand).accessibilityIdentifier("personal-food-brand")

@@ -162,7 +162,7 @@ struct NativeRoot: View {
                 case .planning: PlanningEditor()
                 }
             }.modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
-                .presentationDragIndicator(.visible)
+                .loSheet()
         }
         .alert("Operazione non riuscita", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button("OK") { store.error = nil }

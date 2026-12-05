@@ -230,7 +230,7 @@ struct NativeExpenseDestinationEditor: View {
     @State private var issue: String?
     private var amount: Int { Int((abs(record.amount("amount")) * 100).rounded()) }
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 LabeledContent(record.text("description", fallback: record.text("name")), value: (Double(amount) / 100).euro)
                 Text("Modifica il periodo o la provenienza del pagamento. Il movimento bancario rimane unico.").font(NativeDesign.metadata).foregroundStyle(NativeDesign.secondary)

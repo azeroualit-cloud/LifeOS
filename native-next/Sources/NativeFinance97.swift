@@ -267,7 +267,7 @@ struct NativeFundEndSheet: View {
     private var unchanged: Bool { hasEnd ? end == current : current.isEmpty }
 
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 Toggle("Con una fine", isOn: $hasEnd).accessibilityIdentifier("fund-end-toggle")
                 if hasEnd { NativeMonthPicker(title: "Ultimo mese", selection: $end) }

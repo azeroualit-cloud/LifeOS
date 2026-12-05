@@ -268,7 +268,7 @@ struct NativeEventTypeEditor: View {
     @Binding var type: NativeEventType
     private let grid = [GridItem(.adaptive(minimum: NativeDesign.Layout.touchTarget), spacing: NativeDesign.Space.small)]
     var body: some View {
-        Form {
+        LOForm {
             Section { TextField("Nome", text: $type.name).accessibilityIdentifier("event-type-name") }
             Section("Icona") {
                 LazyVGrid(columns: grid, spacing: NativeDesign.Space.small) {

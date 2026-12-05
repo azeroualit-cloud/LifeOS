@@ -33,7 +33,7 @@ struct NativeActivityEditor: View {
     @State private var deleteSeries = false
     @State private var identity = UUID().uuidString
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 TextField("Titolo", text: $title).focused($focusedField, equals: .title).accessibilityIdentifier("activity-title")
                 VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
@@ -118,7 +118,7 @@ struct NativeActivityEditor: View {
             .onChange(of: hasTime) { _, enabled in if !enabled { hasEnd = false } }
         .onChange(of: fromHere) { _, value in date = CivilDate.date(value ? record.text("day") : record.text("series_day", fallback: record.text("day"))) }
             .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
+            .loSheet()
             .confirmationDialog("Eliminare questa attività?", isPresented: $deleteTask, titleVisibility: .visible) {
                 Button("Elimina attività", role: .destructive) { Task { await store.run("deleteTask", args: [.int(record.integer("id"))]); if store.error == nil { cancelAlarmAndDismiss() } } }
             }
@@ -167,7 +167,7 @@ struct NativeActivityEditor: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { presented.wrappedValue = false } } }
             }.tint(NativeDesign.calendarAccent)
                 .presentationDetents([.height(NativeDesign.Layout.datePickerSheetHeight), .large])
-                .presentationDragIndicator(.visible)
+                .loSheet()
         }
     }
 

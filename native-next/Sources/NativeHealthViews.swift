@@ -39,7 +39,7 @@ struct NativeHealthCard: View {
                 .accessibilityLabel(accessibilitySummary(estimate))
                 .accessibilityHint("Apre grafici, simulazione e impostazioni Apple Health")
         }.sheet(isPresented: $addingWeight) {
-            NativeAddWeightSheet(health: health)
+            NativeAddWeightSheet(health: health).loSheet()
         }
     }
     @ViewBuilder private func metrics(_ estimate: HealthEstimate?) -> some View {
@@ -116,7 +116,7 @@ struct NativeAddWeightSheet: View {
     }
     var body: some View {
         NavigationStack {
-            Form {
+            LOForm {
                 Section {
                     VStack(spacing: NativeDesign.Space.xs) {
                         HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {

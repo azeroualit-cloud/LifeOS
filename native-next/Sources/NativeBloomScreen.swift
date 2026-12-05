@@ -140,10 +140,10 @@ struct NativeBloomScreen: View {
                 if value == "Mappa" { hasOpenedMap = true }
             }
             .toolbar { bloomToolbar }
-            .sheet(isPresented: $showingCaptures) { capturesSheet }
+            .sheet(isPresented: $showingCaptures) { capturesSheet.loSheet() }
             .sheet(item: $pinEditor) { target in NativeBloomPinEditor(kind: target.kind, placeID: target.placeID, placeName: target.name, placeCount: target.count) }
-            .sheet(isPresented: $showingReport) { reportSheet }
-            .sheet(isPresented: $composing) { NavigationStack { NativeBloomComposer(store: store, initial: captureRecord) } }
+            .sheet(isPresented: $showingReport) { reportSheet.loSheet() }
+            .sheet(isPresented: $composing) { NavigationStack { NativeBloomComposer(store: store, initial: captureRecord) }.loSheet() }
             .sheet(isPresented: $importing, onDismiss: {
                 pickerHandoff.didDismiss(); prepareSelectedBackup()
             }) {
@@ -156,7 +156,7 @@ struct NativeBloomScreen: View {
                     prepareSelectedBackup()
                 }, onCancel: { pickerHandoff.cancel(); importing = false })
             }
-            .sheet(isPresented: Binding(get: { pendingData != nil }, set: { if !$0 { pendingData = nil } })) { importSheet }
+            .sheet(isPresented: Binding(get: { pendingData != nil }, set: { if !$0 { pendingData = nil } })) { importSheet.loSheet() }
             .fileExporter(isPresented: $exporting, document: NativeBloomDocument(data: exportData), contentType: .json, defaultFilename: "LifeOS-Bloom-backup") { result in if case .failure(let error) = result { store.error = error.localizedDescription } }
     }
     /// Libreria / Mappa in the navigation bar, like a native segmented control.
@@ -256,7 +256,7 @@ struct NativeBloomScreen: View {
 
     private var reportSheet: some View {
                 NavigationStack {
-                    Form {
+                    LOForm {
                         if let report = store.archive.lifeosImportReports?.last {
                             LabeledContent("Data", value: report.date.formatted())
                             LabeledContent("Aggiunte", value: String(report.added))
@@ -275,7 +275,7 @@ struct NativeBloomScreen: View {
 
     private var importSheet: some View {
                 NavigationStack {
-                    Form {
+                    LOForm {
                         Section { Text(pendingSummary) }
                         ForEach(importConflicts) { conflict in
                             Section(conflict.title) {
@@ -508,7 +508,7 @@ struct NativeBloomDetail: View {
                     do { try store.trash(item, restore: item.flag("archived")); dismiss() } catch { store.error = error.localizedDescription }
                 }
             }
-            .sheet(isPresented: $editing) { NavigationStack { NativeBloomComposer(store: store, initial: item) } }
+            .sheet(isPresented: $editing) { NavigationStack { NativeBloomComposer(store: store, initial: item) }.loSheet() }
             .quickLookPreview($file)
             .confirmationDialog("Eliminare definitivamente la nota dalla Libreria? Restano eventuali copie nei backup.", isPresented: $confirmingDeletion) {
                 Button("Elimina definitivamente", role: .destructive) { do { try store.deleteArchivedNote(id); dismiss() } catch { store.error = error.localizedDescription } }
@@ -553,7 +553,7 @@ private struct NativeBloomComposer: View {
     @State private var primaryFraming = NativeBloomImageFraming().record
     @State private var error: String?
     var body: some View {
-        Form {
+        LOForm {
             TextField("Titolo", text: $title).accessibilityIdentifier("bloom-note-title")
             TextEditor(text: $text).accessibilityIdentifier("bloom-note-text").frame(minHeight: NativeDesign.Layout.activityDescriptionHeight)
             TextField("Link web", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()

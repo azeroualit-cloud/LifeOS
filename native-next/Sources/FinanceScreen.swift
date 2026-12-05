@@ -376,7 +376,7 @@ struct MovementEditor: View {
     }
     private var snapshotChoice: Bool { NativeValidation.canIncludeInSnapshot(store.summary, account: account, type: type, day: CivilDate.day(date), editing: editing) }
     private var editorForm: some View {
-        Form {
+        LOForm {
             if linkedPayment {
                 Section {
                     Text("Questo movimento appartiene a un piano.")

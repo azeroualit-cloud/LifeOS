@@ -400,7 +400,7 @@ struct RoutinesEditor: View {
     private var supported: Bool { store.isDemo || store.life.integer("routineScheduleVersion") == 1 }
     private var schedule: NativeRoutineSchedule? { try? NativeRoutineSchedule(.object(["mode": .string(mode), "intervalDays": .int(interval), "weekdays": .array(weekdays.sorted().map(JSONValue.int)), "startDate": .string(mode == "daily" ? "" : CivilDate.day(startDate))])) }
     var body: some View {
-        Form {
+        LOForm {
             Section("Tutte le abitudini") {
                 ForEach(store.routines.map { DisplayRecord($0) }) { item in
                     Button { edit(item.value) } label: {

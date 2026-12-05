@@ -120,7 +120,7 @@ struct NativeBloomLibraryContent: View {
             }
         }
             .overlay(alignment: .bottomTrailing) { if !rediscovery { floatingTools } }
-            .sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) } }
+            .sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) }.loSheet() }
             .onChange(of: notes.map { $0.text("id") }) { _, ids in selected.formIntersection(ids) }
     }
     /// One row of glass pills: source and category open native menus
@@ -280,7 +280,7 @@ private struct NativeBloomCategories: View {
     @State private var editing: String?
     @State private var deleting: String?
     var body: some View {
-        Form {
+        LOForm {
             Section(editing == nil ? "Nuova categoria" : "Rinomina categoria") {
                 TextField("Nome", text: $name)
                 Button("Salva") {

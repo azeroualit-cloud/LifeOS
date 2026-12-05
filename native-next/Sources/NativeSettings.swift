@@ -16,7 +16,7 @@ struct NativeSettings: View {
     @ObservedObject private var online = NativeOnlineSync.shared
     @ObservedObject private var alerts = NativeFinanceAlerts.shared
     var body: some View {
-        Form {
+        LOForm {
             Section("Dati") {
                 NavigationLink { NativeOnlineDataScreen() } label: {
                     LabeledContent("Dati sul server", value: online.online ? (online.lastError == nil ? "Sincronizzati" : "Da riprovare") : "Sul telefono")
@@ -86,7 +86,7 @@ struct NativeSettings: View {
                     login = false
                     Task { await store.sync() }
                 }
-            }
+            }.loSheet()
         }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .json, defaultFilename: "LifeOS-backup-" + CivilDate.day()) { result in
             switch result { case .success: message = "Backup esportato."; case .failure(let error): message = error.localizedDescription }
@@ -140,7 +140,7 @@ struct PasteJSONScreen: View {
     @State private var text = ""
     @State private var message: String?
     var body: some View {
-        Form {
+        LOForm {
             Section("Contenuto dello snapshot") { TextEditor(text: $text).font(.system(.caption, design: .monospaced)).frame(minHeight: 250).autocorrectionDisabled().textInputAutocapitalization(.never) }
             Button("Importa") { do { try store.importFinance(Data(text.utf8)); dismiss() } catch { message = error.localizedDescription } }.disabled(text.isEmpty)
             if let message { Text(message).foregroundStyle(NativeDesign.danger) }
@@ -160,7 +160,7 @@ struct NativeOnlineDataScreen: View {
         bloom.archive.items.reduce(0) { total, item in total + ([item] + item.records("noteFiles")).reduce(0) { $0 + $1.integer("lifeosFileBytes") } }
     }
     var body: some View {
-        Form {
+        LOForm {
             Section("Fonte dei dati") {
                 LabeledContent("Bloom", value: bloom.archive.lifeosTransferred93 == true ? "Server · \(bloom.archive.items.count)" : "Telefono · \(bloom.archive.items.count)")
                 LabeledContent("Alimenti personali", value: (UserDefaults.standard.bool(forKey: NativeOnlineSync.foodsTransferredKey) ? "Server · " : "Telefono · ") + String(foodCount))

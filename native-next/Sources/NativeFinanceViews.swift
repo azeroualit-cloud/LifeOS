@@ -99,7 +99,7 @@ struct NativeForecastCard: View {
                         Text("Nuovi acquisti non pianificati, variazioni di stipendio e date effettive di pagamento possono cambiare il risultato. I pagamenti Extra non collegati restano nei flussi storici.")
                     }
                 }.modifier(NativeListAppearance()).navigationTitle("Previsione").navigationBarTitleDisplayMode(.inline).toolbar { DoneButton() }
-            }
+            }.loSheet()
         }
     }
 }

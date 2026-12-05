@@ -175,6 +175,7 @@ struct NativeBloomPinEditor: View {
             }
         }
         .presentationDetents([.large])
+        .loSheet()
     }
 
     private func choice(symbol: String?, name: String) -> some View {

@@ -91,7 +91,7 @@ struct NativeFoodLogEditSheet: View {
     private var changed: Bool { draft.map { $0 != original } ?? false }
 
     var body: some View {
-        Form {
+        LOForm {
             if let quantity {
                 Section(quantity.title) {
                     HStack {

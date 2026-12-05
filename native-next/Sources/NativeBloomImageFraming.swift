@@ -43,7 +43,7 @@ struct NativeBloomFramingEditor: View {
     let data: Data
     @Binding var framing: Record
     var body: some View {
-        Form {
+        LOForm {
             NativeBloomFramedImage(data: data, framing: framing)
             Section("Nascondi i bordi") {
                 edge("Alto", key: "top", opposite: "bottom")

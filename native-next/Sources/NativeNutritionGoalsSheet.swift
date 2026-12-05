@@ -42,6 +42,7 @@ struct NativeNutritionGoalsSheet: View {
             }
         }
         .presentationDetents([.large])
+        .loSheet()
         .accessibilityIdentifier("nutrition-goals-sheet")
     }
 

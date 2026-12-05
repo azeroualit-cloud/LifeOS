@@ -75,7 +75,7 @@ struct NativePlanRenameSheet: View {
     private var cleaned: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        Form {
+        LOForm {
             Section("Nome del piano") {
                 TextField("Nome", text: $name).focused($focused).submitLabel(.done)
                     .accessibilityIdentifier("plan-rename-field")

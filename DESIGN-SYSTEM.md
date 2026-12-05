@@ -11,6 +11,10 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Palette sezioni (Nas 5/12): Dashboard bianco, Attività giallo #f3c84b, Calendario sabbia #f2ba87, Finanza blu #a8c7ff, Salute verde Fitia (titoli schede bianchi, colore solo sull'icona; peso viola), Bloom indaco #8f95ff. Un colore, un significato. Colori d'accento: restano quelli con significato. Titoli e icone per sezione (LOSection), colori dei turni, rosso spese e verde entrate solo per la direzione dei soldi, arancio per stati di attenzione. Nessun accento unico: interazione e selezione restano neutre.
 - Dashboard: Grafite come le altre pagine (Nas 5/12 sera). L'ambiente nativeHybridStyle resta disponibile ma non è usato.
 
+## Popup e fogli (5/12 sera)
+
+Ogni popup è Grafite: sfondo nero puro, righe quasi nere, grabber visibile, angoli 21. Due strumenti condivisi in DesignSystem/LifeOSDesign.swift: `.loSheet()` sulla radice di ogni sheet (dentro il NavigationStack) e `LOForm` al posto di `Form`. Nessuno sheet nuovo senza uno dei due. Salute usa gli stessi token (healthCanvas = canvas, healthSurface = surface).
+
 ## Barra in basso
 
 Massimo 5 voci. Dashboard, Attività, Calendario, Salute sono fisse; Finanza e Bloom si alternano nell'ultimo posto secondo NativeAppLayout. Le azioni vivono in una pillola flottante sopra la barra.

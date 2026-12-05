@@ -401,3 +401,32 @@ struct LOGlassPanel: ViewModifier {
         else { content.background(.regularMaterial, in: shape) }
     }
 }
+
+// GRAFITE-SHEETS-100 (Nas 5/12): every popup is Grafite like the pages: pure black canvas, near-black rows,
+// grabber visible, same corner radius. Apple HIG: sheets keep system behaviour (detents, grabber, dismiss).
+struct LOSheetStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .presentationBackground(NativeDesign.canvas)
+            .presentationCornerRadius(NativeDesign.cardRadius + NativeDesign.Space.small)
+            .presentationDragIndicator(.visible)
+            .toolbarBackground(NativeDesign.canvas, for: .navigationBar)
+    }
+}
+extension View {
+    /// Grafite look for any sheet: put it on the sheet's root view (inside the NavigationStack if there is one).
+    func loSheet() -> some View { modifier(LOSheetStyle()) }
+}
+
+/// Form with Grafite rows (near-black fill on the black canvas). Use instead of `Form`.
+struct LOForm<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        Form {
+            Group { content() }.listRowBackground(NativeDesign.surface)
+        }
+        .scrollContentBackground(.hidden)
+        .background(NativeDesign.canvas)
+        .loSheet()
+    }
+}

@@ -30,7 +30,7 @@ struct NativeBloomConflictComparison: View {
         }
     }
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 Text(conflict.title).font(.headline)
                 Text("Confronta le differenze prima di scegliere quale versione conservare. Nessun dato viene modificato in questa schermata.").font(.subheadline).foregroundStyle(.secondary)

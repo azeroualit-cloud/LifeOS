@@ -26,12 +26,12 @@ struct NativeFoodQuickAddSheet: View {
         }
         .sheet(item: $detail) { food in
             NavigationStack { NativeNutritionQuickSheet(initialDate: initialDate, initialFood: food) { onSaved(); dismiss() } }
-                .environmentObject(health)
+                .environmentObject(health).loSheet()
         }
-        .sheet(item: $newStack) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) } }
+        .sheet(item: $newStack) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) }.loSheet() }
         .sheet(isPresented: $manual) {
             NavigationStack { NativeNutritionQuickSheet(initialDate: initialDate) { onSaved(); dismiss() } }
-                .environmentObject(health)
+                .environmentObject(health).loSheet()
         }
     }
 

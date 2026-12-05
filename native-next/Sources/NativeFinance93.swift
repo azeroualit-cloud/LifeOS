@@ -405,6 +405,7 @@ struct NativeSalaryGroupSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+        .loSheet()
     }
     private func row(_ item: NativeSalaryItem, isLast: Bool) -> some View {
         let open = selected == item.id

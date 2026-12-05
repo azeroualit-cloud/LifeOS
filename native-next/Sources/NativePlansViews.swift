@@ -123,7 +123,7 @@ struct NativePlansScreen: View {
                     NativeIconButton(symbol: "plus", label: "Nuovo piano") { router.sheet = .financePlan }.accessibilityIdentifier("plans-add")
                 }
             }
-            .sheet(isPresented: $info) { NavigationStack { NativePlansInfo() } }
+            .sheet(isPresented: $info) { NavigationStack { NativePlansInfo() }.loSheet() }
             .task(id: store.financeGeneration.description + store.financeMonth) { await store.loadFinancePlans() }
             .refreshable { await store.sync(scope: .finance); await store.loadFinancePlans() }
             .onAppear { router.financeSection = "Budget" }
@@ -191,7 +191,7 @@ struct NativePlanEditor: View {
         do { _ = try budgetDraft.payload(requestID: requestID); return nil } catch { return error.localizedDescription }
     }
     var body: some View {
-        Form {
+        LOForm {
             // PLAN-KINDS-97: four kinds. Anticipa budget, Fondo (optional end, pays from savings), Utenza stimata, Rateizza.
             Section("Cosa vuoi fare?") {
                 ForEach([NativePlanKind.advance, .fund, .estimated, .recovery]) { kind in
@@ -392,10 +392,10 @@ struct NativePlanDetail: View {
             if let error { Section { NativeInlineMessage(text: error) } }
         }.modifier(NativeListAppearance()).navigationTitle("Dettagli piano").navigationBarTitleDisplayMode(.inline)
             .onAppear { router.financeSection = "Budget" }
-            .sheet(isPresented: $editingPlan) { NavigationStack { NativePlanQuotaEditor(plan: plan) } }
-            .sheet(isPresented: $renaming) { NavigationStack { NativePlanRenameSheet(planID: planID, current: plan.text("name")) } }
-            .sheet(isPresented: $editingEnd) { NavigationStack { NativeFundEndSheet(planID: planID, start: plan.text("startMonth"), current: plan.text("endMonth")) } }
-            .sheet(isPresented: $paying) { NavigationStack { NativePlanPaymentEditor(plan: plan) } }
+            .sheet(isPresented: $editingPlan) { NavigationStack { NativePlanQuotaEditor(plan: plan) }.loSheet() }
+            .sheet(isPresented: $renaming) { NavigationStack { NativePlanRenameSheet(planID: planID, current: plan.text("name")) }.loSheet() }
+            .sheet(isPresented: $editingEnd) { NavigationStack { NativeFundEndSheet(planID: planID, start: plan.text("startMonth"), current: plan.text("endMonth")) }.loSheet() }
+            .sheet(isPresented: $paying) { NavigationStack { NativePlanPaymentEditor(plan: plan) }.loSheet() }
             .confirmationDialog("Interrompere il piano? Le quote già maturate e i pagamenti rimangono nello storico. Un anticipo già usato in un mese chiuso non può essere cancellato.", isPresented: $stopping, titleVisibility: .visible) {
                 Button("Conferma", role: .destructive) { Task { await run("stopFinancePlan", ["requestId": .string(stopID), "planId": .string(planID)]) } }
             }
@@ -430,7 +430,7 @@ struct NativePlanPaymentEditor: View {
     private var expectedCents: Int { plan.text("kind") == "goal" && plan["outstandingCents"] != nil ? plan.integer("outstandingCents") : NativePlanRules.rate(plan, month: CivilDate.month()) }
     private var extra: Int { max(0, (amountCents ?? 0) - expectedCents) }
     var body: some View {
-        Form {
+        LOForm {
             Section("Importo effettivo") {
                 Text(plan.text("name")).font(.headline)
                 TextField("Pagato €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-payment-amount").disabled(usesExisting)
@@ -604,7 +604,7 @@ private struct NativePlanQuotaEditor: View {
     @State private var requestID = UUID().uuidString
     @FocusState private var editing: Bool
     var body: some View {
-        Form {
+        LOForm {
             Section("Quote future") {
                 Text(plan.text("name")).font(.headline)
                 TextField(plan.text("kind") == "goal" ? "Nuovo totale previsto €" : plan.text("kind") == "fixed" ? "Importo per scadenza €" : plan.text("kind") == "estimated" ? "Accantonamento mensile €" : "Quota mensile €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-edit-amount")

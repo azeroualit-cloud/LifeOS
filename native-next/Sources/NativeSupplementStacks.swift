@@ -121,7 +121,7 @@ struct NativeSupplementStackStrip: View {
             }
             .padding(.horizontal, NativeDesign.Layout.screenInset)
         }
-        .sheet(item: $editing) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) } }
+        .sheet(item: $editing) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) }.loSheet() }
     }
 }
 
@@ -132,7 +132,7 @@ struct NativeSupplementStackEditor: View {
     @State private var doses: [String: String] = [:]
     private let foods = NativeSupplementStackStore.supplements()
     var body: some View {
-        Form {
+        LOForm {
             Section { TextField("es. Stack mattina", text: $stack.name).accessibilityIdentifier("supplement-stack-name") }
             Section("Integratori e dose") {
                 ForEach(foods) { food in
