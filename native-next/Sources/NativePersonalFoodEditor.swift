@@ -59,10 +59,10 @@ struct NativePersonalFoodEditor: View {
                     }
                 }
                 .accessibilityIdentifier("personal-food-family")
-            }.listRowBackground(NativeDesign.surface)
+            }
             Section {
                 Toggle("Energia e macro non dichiarati", isOn: $nutritionNotDeclared)
-            }.listRowBackground(NativeDesign.surface)
+            }
             if family == .supplement {
                 Section("Formato integratore") {
                     Picker("Unità", selection: $unit) {
@@ -81,7 +81,7 @@ struct NativePersonalFoodEditor: View {
                         Text("Questa voce precedente conserva i valori per dose. Scegli capsule, compresse o grammi e verifica i valori prima di salvare.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
             Section(family == .supplement ? "Valori per " + unit.basisTitle : "Valori per " + (original?.cocktail != nil ? "bicchiere" : original?.measurementBasis == "ml" ? "100 ml" : "100 g")) {
                 if nutritionNotDeclared {
@@ -94,9 +94,9 @@ struct NativePersonalFoodEditor: View {
                 amount("Fibre (g), facoltative", text: $fibre)
                 }
                 if family == .supplement { amount("Caffeina (mg), facoltativa", text: $caffeine) }
-            }.listRowBackground(NativeDesign.surface)
+            }
             if let note = original?.dataNote {
-                Section { Text(note).font(.footnote).foregroundStyle(.secondary) }.listRowBackground(NativeDesign.surface)
+                Section { Text(note).font(.footnote).foregroundStyle(.secondary) }
             }
             Section {
                 DisclosureGroup("Micronutrienti e omega-3, facoltativi") {
@@ -107,7 +107,7 @@ struct NativePersonalFoodEditor: View {
                         ))
                     }
                 }
-            }.listRowBackground(NativeDesign.surface) footer: {
+            } footer: {
                 Text("I valori facoltativi vuoti restano non disponibili.")
             }
         }

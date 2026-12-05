@@ -136,10 +136,10 @@ struct NativeAddWeightSheet: View {
                     .padding(.vertical, NativeDesign.Space.small)
                     DatePicker("Data", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                         .accessibilityIdentifier("health-weight-date")
-                }.listRowBackground(NativeDesign.surface) footer: {
+                } footer: {
                     Text("Salvato in Apple Salute.")
                 }.disabled(saving || (requestID != nil && submitted))
-                if let error { Section { Text(error).foregroundStyle(NativeDesign.warning) }.listRowBackground(NativeDesign.surface) }
+                if let error { Section { Text(error).foregroundStyle(NativeDesign.warning) } }
             }.modifier(NativeListAppearance()).navigationTitle("Aggiungi peso").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

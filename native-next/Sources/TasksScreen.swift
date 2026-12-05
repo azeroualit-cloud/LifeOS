@@ -45,7 +45,7 @@ struct TasksScreen: View {
                         Task { await store.run("reorderTasks", ["category": .string(category), "ids": .array(ids.map(JSONValue.int))]) }
                     }
                     addRow(first: open.isEmpty)
-                }.listRowBackground(NativeDesign.surface)
+                }
                 if !waiting.isEmpty {
                     Section {
                         let visible = waitingExpanded ? waiting : Array(waiting.prefix(3))
@@ -61,7 +61,7 @@ struct TasksScreen: View {
                             .modifier(NativeChecklistListRow(first: false, last: true))
                             .accessibilityIdentifier("task-waiting-more")
                         }
-                    }.listRowBackground(NativeDesign.surface) header: {
+                    } header: {
                         if waiting.count > 3 { foldHeading("In attesa", count: waiting.count, expanded: $waitingExpanded, identifier: "toggle-waiting-tasks") }
                         else { checklistHeading("In attesa") }
                     }
@@ -71,7 +71,7 @@ struct TasksScreen: View {
                         ForEach(Array(cart.enumerated()), id: \.element.id) { index, record in
                             taskRow(record.value, first: index == 0, last: index == cart.count - 1)
                         }
-                    }.listRowBackground(NativeDesign.surface) header: {
+                    } header: {
                         HStack {
                             Label("Nel carrello " + String(cart.count), systemImage: "cart").font(.subheadline)
                             Spacer()
@@ -88,14 +88,14 @@ struct TasksScreen: View {
                     Section {
                         againChips(again)
                             .listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
-                    }.listRowBackground(NativeDesign.surface) header: { checklistHeading("Compra di nuovo") }
+                    } header: { checklistHeading("Compra di nuovo") }
                 }
                 if !shopping && !completed.isEmpty {
                     Section {
                         if completedExpanded {
                             ForEach(Array(completed.enumerated()), id: \.element.id) { index, record in taskRow(record.value, first: index == 0, last: index == completed.count - 1) }
                         }
-                    }.listRowBackground(NativeDesign.surface) header: { foldHeading("Completate", count: completed.count, expanded: $completedExpanded, identifier: "toggle-completed-tasks") }
+                    } header: { foldHeading("Completate", count: completed.count, expanded: $completedExpanded, identifier: "toggle-completed-tasks") }
                 }
             }
         }
@@ -278,7 +278,7 @@ struct TasksScreen: View {
             Button { router.sheet = .routines } label: { Label("Nuova abitudine", systemImage: "plus") }
                 .frame(minHeight: NativeDesign.Layout.touchTarget)
                 .accessibilityIdentifier("habit-add")
-        }.listRowBackground(NativeDesign.surface) header: { checklistHeading("Abitudini") }
+        } header: { checklistHeading("Abitudini") }
     }
 
     private func checkRoutine(_ record: Record) {
@@ -368,17 +368,17 @@ struct CategoriesEditor: View {
                     var rows = store.categories; rows.move(fromOffsets: offsets, toOffset: to)
                     Task { await store.run("reorderCategories", ["keys": .array(rows.map { .string($0.text("key")) })]) }
                 }
-            }.listRowBackground(NativeDesign.surface)
+            }
             Section("Nuova categoria") {
                 TextField("Nome", text: $name)
                 Button("Aggiungi") { Task { await store.run("addCategory", ["label": .string(name)]); name = "" } }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.busy)
-            }.listRowBackground(NativeDesign.surface)
+            }
             if showDelete, let deleting {
                 Section("Conserva le attività") {
                     Picker("Sposta in", selection: $destination) { ForEach(store.categories.filter { $0.text("key") != deleting.text("key") }.map { DisplayRecord($0, key: "key") }) { item in Text(item.value.text("label")).tag(item.value.text("key")) } }
                     Button("Elimina categoria e sposta le attività", role: .destructive) { Task { await store.run("deleteCategory", ["key": .string(deleting.text("key")), "destination": .string(destination)]); showDelete = false } }.disabled(destination.isEmpty || store.busy)
                     Button("Annulla") { showDelete = false }
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
         }.modifier(NativeListAppearance()).navigationTitle("Categorie").toolbar { DoneButton(); ToolbarItem(placement: .topBarLeading) { EditButton() } }
         .alert("Rinomina categoria", isPresented: $showRename) {
@@ -413,7 +413,7 @@ struct RoutinesEditor: View {
                     }.accessibilityIdentifier("routine-edit-\(item.value.integer("id"))")
                         .swipeActions { Button("Elimina", role: .destructive) { Task { await store.run("deleteRoutine", args: [.int(item.value.integer("id"))]) } }.tint(NativeDesign.swipeDelete) }
                 }
-            }.listRowBackground(NativeDesign.surface)
+            }
             Section(editingID == 0 ? "Aggiungi abitudine" : "Modifica abitudine") {
                 TextField("Nome", text: $name).accessibilityIdentifier("routine-name")
                 VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
@@ -447,7 +447,7 @@ struct RoutinesEditor: View {
                 if !supported { Text("Aggiorna il Worker collegato per programmare le abitudini.").foregroundStyle(NativeDesign.warning) }
                 Button("Salva") { save() }.disabled(!supported || schedule == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 60).accessibilityIdentifier("routine-save")
                 if editingID != 0 { Button("Annulla modifica") { reset() } }
-            }.listRowBackground(NativeDesign.surface)
+            }
             Text("La dashboard mostra le abitudini previste oggi. Gli intervalli si contano dalla data di inizio, anche se salti un completamento. Ogni data ha i propri completamenti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.disabled(saving || store.busy).modifier(NativeListAppearance()).navigationTitle("Abitudini").toolbar { DoneButton() }
     }

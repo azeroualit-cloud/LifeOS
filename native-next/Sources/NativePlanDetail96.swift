@@ -79,9 +79,9 @@ struct NativePlanRenameSheet: View {
             Section("Nome del piano") {
                 TextField("Nome", text: $name).focused($focused).submitLabel(.done)
                     .accessibilityIdentifier("plan-rename-field")
-            }.listRowBackground(NativeDesign.surface)
-            Section { Text("Il nuovo nome compare nell'app e sul sito. I movimenti già registrati tengono la loro descrizione.").font(.footnote).foregroundStyle(NativeDesign.secondary) }.listRowBackground(NativeDesign.surface)
-            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
+            }
+            Section { Text("Il nuovo nome compare nell'app e sul sito. I movimenti già registrati tengono la loro descrizione.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+            if let error { Section { NativeInlineMessage(text: error) } }
         }
         .modifier(NativeListAppearance())
         .navigationTitle("Rinomina piano").navigationBarTitleDisplayMode(.inline)
@@ -117,11 +117,11 @@ struct NativePlanRichSections: View {
             Section("Fondo e previsione") {
                 NativePlanFundChart(history: history, forecast: NativePlanHistory.forecast(plan: plan, from: history),
                                     dueCents: ["goal", "fixed"].contains(plan.text("kind")) ? plan.integer("amountCents") : nil)
-            }.listRowBackground(NativeDesign.surface)
+            }
             Section("Mese per mese") {
                 ForEach(history.reversed()) { m in NativePlanMonthRow(month: m) }
                 Text("Stima dalle quote e dai pagamenti del piano.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.listRowBackground(NativeDesign.surface)
+            }
         }
     }
 }
@@ -234,7 +234,7 @@ struct NativePlanLinkedMovements: View {
                 .accessibilityIdentifier("plan-movement-" + String(id))
             }
             if !linked.isEmpty { Text("Tocca un movimento per aprirlo e rinominarlo.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
-        }.listRowBackground(NativeDesign.surface)
+        }
         .task(id: linked.map { $0.integer("movementId") }) { await load(linked) }
     }
 

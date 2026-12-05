@@ -53,13 +53,13 @@ struct NativeActivityEditor: View {
                         }
                     }
                 }.id("dates")
-            }.listRowBackground(NativeDesign.surface)
+            }
             Section {
                 Picker("Categoria", selection: $category) {
                     ForEach(store.categories.map { DisplayRecord($0, key: "key") }) { item in Text(item.value.text("label")).tag(item.value.text("key")) }
                 }
                 TextField("Luogo", text: $location).focused($focusedField, equals: .location)
-            }.listRowBackground(NativeDesign.surface)
+            }
             if hasDate {
                 Section("Avviso evento") {
                     if #available(iOS 26.0, *) {
@@ -68,7 +68,7 @@ struct NativeActivityEditor: View {
                         Text(store.isDemo ? "Le sveglie non vengono programmate nella demo." : frequency != "none" ? "Disponibile per eventi senza ripetizione." : !hasTime ? "Aggiungi un orario per attivarla." : !alarmEligible ? "Scegli una data e un’ora future." : "Suona anche in silenzioso e Full immersion. Solo su questo iPhone.")
                             .font(.footnote).foregroundStyle(NativeDesign.secondary)
                     } else { Text("La sveglia urgente è disponibile da iOS 26.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
             if hasDate {
                 Section("Ripetizione") {
@@ -83,7 +83,7 @@ struct NativeActivityEditor: View {
                         Toggle("Modifica da questa occorrenza", isOn: $fromHere)
                         Text("Le occorrenze precedenti restano nello storico.").font(.footnote).foregroundStyle(NativeDesign.secondary)
                     }
-                }.listRowBackground(NativeDesign.surface).id("repeat")
+                }.id("repeat")
             }
             if record.integer("id") > 0, source == "task" {
                 Section("Gestisci attività") {
@@ -94,7 +94,7 @@ struct NativeActivityEditor: View {
                         Task { await store.run("setTaskStatus", ["id": .int(record.integer("id")), "status": .string(NativeTaskList.section(record) == "waiting" ? "todo" : "waiting")]); if store.error == nil { cancelAlarmAndDismiss() } }
                     }
                     Button("Elimina attività", role: .destructive) { deleteTask = true }
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
             if record.integer("id") > 0, source == "event" {
                 Section {
@@ -105,7 +105,7 @@ struct NativeActivityEditor: View {
                         Task { await store.run("setEventOccurrence", ["id": .int(record.integer("id")), "day": .string(record.text("day")), "status": .string("skipped")]); if store.error == nil { cancelAlarmAndDismiss() } }
                     }
                     Button("Elimina intera serie", role: .destructive) { deleteSeries = true }
-                }.listRowBackground(NativeDesign.surface).id("actions")
+                }.id("actions")
             }
             if let failure { NativeInlineMessage(text: failure) }
         }.modifier(NativeListAppearance()).scrollDismissesKeyboard(.interactively)

@@ -210,7 +210,7 @@ struct FinanceScreen: View {
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: NativeDesign.Space.none, leading: 0, bottom: NativeDesign.Space.none, trailing: 0))
-        }.listRowBackground(NativeDesign.surface)
+        }
         if !store.financialPending.isEmpty {
             Section("Sul dispositivo") {
                 Button("Riprova invio") { Task { await store.sync(scope: .finance) } }.disabled(store.busy || store.syncing)
@@ -225,7 +225,7 @@ struct FinanceScreen: View {
                         }
                     }
                 }
-            }.listRowBackground(NativeDesign.surface)
+            }
         }
         let rows = store.transactions.filter {
             (account == "Tutti" || $0.text("account") == account) &&
@@ -252,7 +252,7 @@ struct FinanceScreen: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("movements-total")
             }
-        }.listRowBackground(NativeDesign.surface)
+        }
     }
     private var movementCategories: [String] {
         Array(Set(store.transactions.map { $0.text("displayCategory", fallback: $0.text("category")) }.filter { !$0.isEmpty })).sorted()
@@ -286,7 +286,7 @@ struct NativeSavingsSection: View {
             Text(emergencyText(NativeSavingsProgress(summary: store.summary, planning: store.finance.record("planning"))))
                 .font(.footnote).foregroundStyle(NativeDesign.secondary)
             Button("Obiettivo e fondo emergenza") { router.sheet = .planning }
-        }.listRowBackground(NativeDesign.surface)
+        }
     }
     private func goalText(_ progress: NativeSavingsProgress) -> String {
         if hidden { return "Importi nascosti" }
@@ -383,7 +383,7 @@ struct MovementEditor: View {
                     NavigationLink("Gestisci pagamento collegato") {
                         NativePlanPaymentDetail(planID: detail.text("financePlanId"), paymentID: detail.text("financePlanPaymentId"), onFinished: { dismiss() })
                     }.accessibilityIdentifier("movement-manage-plan-payment")
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
             // Cowork preview 93 «Nuova spesa»: the amount large and centred at the top, the description under it.
             Section {
@@ -400,7 +400,7 @@ struct MovementEditor: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, NativeDesign.Space.small)
                 .listRowBackground(Color.clear)
-            }.listRowBackground(NativeDesign.surface).disabled(linkedPayment)
+            }.disabled(linkedPayment)
             Section {
                 Picker("Tipo", selection: Binding(get: { type }, set: { value in
                     type = value
@@ -456,7 +456,7 @@ struct MovementEditor: View {
                         .accessibilityIdentifier("movement-item")
                     }
                 }
-            }.listRowBackground(NativeDesign.surface).disabled(linkedPayment)
+            }.disabled(linkedPayment)
             if !editing && type == "Spesa" {
                 NativeExpenseRouteSection(category: category, day: CivilDate.day(date), amount: Input.cents(amount) ?? 0, selected: $destination, competenceMonths: $months, ready: $routeReady, quotedAvailable: $quotedAvailable, bill: $bill, split: $split)
             }
@@ -468,17 +468,17 @@ struct MovementEditor: View {
                     Button(NativeUtilityPeriodDraft.categories.contains(category) || !detail.text("utilityCompetenceStartMonth").isEmpty ? "Modifica periodo o destinazione" : "Cambia destinazione della spesa") { changingDestination = true }.accessibilityIdentifier("movement-change-destination")
                         .disabled(!destinationUnchanged)
                     if !destinationUnchanged { Text("Salva le modifiche al movimento prima di cambiare destinazione.").font(NativeDesign.metadata) }
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
             if snapshotChoice {
                 Section {
                     Toggle("Già inclusa nel saldo rilevato", isOn: $included)
                     Text("Usa questa opzione solo se la banca aveva già contabilizzato il movimento nella rilevazione. Il server verifica la data.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }.listRowBackground(NativeDesign.surface)
+                }
             }
-            Section("Note") { TextField("Note", text: $note, axis: .vertical).focused($editingInput, equals: .note).disabled(linkedPayment) }.listRowBackground(NativeDesign.surface)
+            Section("Note") { TextField("Note", text: $note, axis: .vertical).focused($editingInput, equals: .note).disabled(linkedPayment) }
             if let error { NativeInlineMessage(text: error) }
-            if editing && !linkedPayment { Section { Button("Elimina movimento", role: .destructive) { confirmDelete = true }.disabled(saving || store.busy || !loaded) }.listRowBackground(NativeDesign.surface) }
+            if editing && !linkedPayment { Section { Button("Elimina movimento", role: .destructive) { confirmDelete = true }.disabled(saving || store.busy || !loaded) } }
         }
     }
     var body: some View {
