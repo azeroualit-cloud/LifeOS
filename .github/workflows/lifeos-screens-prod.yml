@@ -1,0 +1,60 @@
+name: LifeOS screens production (dark)
+# Photographs the current app (dark theme, iPhone 15 Pro simulator) and commits the PNGs to this branch under screenshots-prod/.
+# Never packages or releases an IPA.
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'comma list of XCTest classes/methods under LifeOSProbeUITests'
+        default: 'NativeScreenTourUITests/testTourDark,NativeScreenTourUITests/testTourFinanceSlot'
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/tour-compile.log 2>&1 || {
+            grep -E "error:" build/tour-compile.log | head -n 20; tail -n 60 build/tour-compile.log; exit 1; }
+      - name: Photograph
+        working-directory: app
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$MAIN_DEVICE" -b
+          ARGS=""
+          IFS=',' read -ra T <<< "$TESTS"
+          for t in "${T[@]}"; do ARGS="$ARGS -only-testing:LifeOSProbeUITests/$t"; done
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO $ARGS -resultBundlePath build/Tour.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/tour-tests.log 2>&1 || { grep -E "error: -\[" build/tour-tests.log | head -n 20 || true; }
+      - name: Export and commit PNGs
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool export attachments --path app/build/Tour.xcresult --output-path raw
+          python3 - <<'PY'
+          import json,os,re,shutil
+          out='screenshots-prod'; os.makedirs(out,exist_ok=True)
+          m=json.load(open('raw/manifest.json'))
+          n=0
+          for t in m:
+              for a in t.get('attachments',[]):
+                  name=a.get('suggestedHumanReadableName') or a['exportedFileName']
+                  name=re.sub(r'_\d+_[0-9A-Fa-f-]{36}(?=\.\w+$)','',name)
+                  name=re.sub(r'[^\w .\-]','_',name)
+                  if not name.lower().endswith('.png'): name+='.png'
+                  shutil.copy(os.path.join('raw',a['exportedFileName']),os.path.join(out,name)); n+=1
+          print('exported',n)
+          PY
+          cp app/build/tour-tests.log screenshots-prod/_tour-tests.log
+          git config user.name "screens-bot"; git config user.email "screens-bot@users.noreply.github.com"
+          git add -f screenshots-prod
+          git commit -qm "Screenshots of current production (dark) [no-tour]"
+          git push origin HEAD:${{ github.ref_name }}
