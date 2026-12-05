@@ -446,3 +446,6 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 
 ## 2026-12-05 - Nuovo piano sito: «Pago qualcuno?» (Claude)
 - Il form Nuovo piano chiede prima se paghi qualcuno (sì: spesa stimata/anticipo → Impegni; no: fondo → Messo da parte). Solo front-end, non deployato.
+
+## 2026-12-05 - Fix piano di recupero (Claude)
+- Bug: il tetto «recupero ≤ spesa» si applicava a ogni cifra digitata nell'importo e abbassava il totale per sempre (digitando 1 poi 7 → 0,17 €/mese su Qoves). Ora si ricorda il valore scelto (data-want) e il tetto si applica solo al valore salvato. Il piano di Qoves va risistemato a mano (Ancora da recuperare = 97). Non deployato.
