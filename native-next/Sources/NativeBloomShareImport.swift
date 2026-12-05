@@ -28,7 +28,7 @@ enum NativeBloomShareImport {
 
     /// The Bloom note for one saved item. A note without a link always carries a «text» (even empty):
     /// the archive validation rejects a text note without it, and the item would stay in the inbox forever.
-    static func row(for item: LifeOSBloomShareItem, categories: Set<String>) -> Record {
+    nonisolated static func row(for item: LifeOSBloomShareItem, categories: Set<String>) -> Record {
         var row: Record = [
             "id": .string(item.id.uuidString),
             "kind": .string(item.url == nil ? "text" : "link"),
