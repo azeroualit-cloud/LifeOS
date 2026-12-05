@@ -76,7 +76,7 @@ struct NativeEventWrapChips: View {
         LOFlowLayout {
             ForEach(options, id: \.self) { option in
                 Button { toggle(option) } label: {
-                    Text(option).lineLimit(1).font(.footnote.weight(.semibold))
+                    Text(option).lineLimit(3).multilineTextAlignment(.leading).font(.footnote.weight(.semibold))
                         .padding(.horizontal, NativeDesign.Space.medium)
                         .frame(minHeight: NativeDesign.Layout.compactControl)
                         .modifier(NativeGlass())
