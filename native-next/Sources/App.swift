@@ -20,6 +20,7 @@ import UIKit
         #if DEBUG
         if args.contains("--expense-routing") { value.seedVisualExpenseRouting() }
         if args.contains("--activity-agenda") { value.seedVisualActivityAgenda() }
+        if args.contains("--waiting-list") { value.seedVisualWaitingList() }
         if args.contains("--compact-calendar") { value.seedVisualCompactCalendar() }
         if args.contains("--off-day-habit") { value.seedVisualOffDayHabit() }
         if args.contains("--stress-content") { value.seedVisualTasks() }

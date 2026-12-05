@@ -10,7 +10,8 @@ struct TasksScreen: View {
     @State private var view = "Da fare"
     @Environment(\.nativeReduceMotion) private var reduceMotion
     @State private var completedExpanded = false
-    @State private var waitingExpanded = false
+    /// Order of «In attesa» chosen by dragging, per list, kept on this device (the server only orders open tasks).
+    @AppStorage("lifeos-waiting-order-v1") private var waitingOrder = "{}"
     @State private var deletingTask: Record?
     @State private var newTitle = ""
     @FocusState private var adding: Bool
@@ -24,7 +25,7 @@ struct TasksScreen: View {
     /// completed items hidden. A shopping list adds the cart and "Compra di nuovo".
     private var checklist: some View {
         let open = rows("todo")
-        let waiting = rows("waiting")
+        let waiting = orderedWaiting(rows("waiting"))
         let completed = rows("done")
         let shopping = isShopping(category)
         let cart = shopping ? completed.filter { inCart($0) } : []
@@ -48,23 +49,14 @@ struct TasksScreen: View {
                 }
                 if !waiting.isEmpty {
                     Section {
-                        let visible = waitingExpanded ? waiting : Array(waiting.prefix(3))
-                        ForEach(Array(visible.enumerated()), id: \.element.id) { index, record in
-                            taskRow(record.value, first: index == 0, last: index == visible.count - 1 && (waitingExpanded || waiting.count <= 3))
+                        ForEach(Array(waiting.enumerated()), id: \.element.id) { index, record in
+                            taskRow(record.value, first: index == 0, last: index == waiting.count - 1)
                         }
-                        if !waitingExpanded && waiting.count > 3 {
-                            Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { waitingExpanded = true } } label: {
-                                Text("Mostra altre " + String(waiting.count - 3)).font(.subheadline).foregroundStyle(NativeDesign.secondary)
-                                    .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-                            }
-                            .buttonStyle(.plain)
-                            .modifier(NativeChecklistListRow(first: false, last: true))
-                            .accessibilityIdentifier("task-waiting-more")
+                        .onMove { indexes, destination in
+                            var ids = waiting.map { $0.value.integer("id") }; ids.move(fromOffsets: indexes, toOffset: destination)
+                            saveWaitingOrder(ids)
                         }
-                    } header: {
-                        if waiting.count > 3 { foldHeading("In attesa", count: waiting.count, expanded: $waitingExpanded, identifier: "toggle-waiting-tasks") }
-                        else { checklistHeading("In attesa") }
-                    }
+                    } header: { countHeading("In attesa", count: waiting.count) }
                 }
                 if shopping && !cart.isEmpty {
                     Section {
@@ -101,6 +93,20 @@ struct TasksScreen: View {
         }
     }
 
+    private func orderedWaiting(_ records: [DisplayRecord]) -> [DisplayRecord] {
+        let saved = (try? JSONDecoder().decode([String: [Int]].self, from: Data(waitingOrder.utf8)))?[category] ?? []
+        guard !saved.isEmpty else { return records }
+        let rank = Dictionary(uniqueKeysWithValues: saved.enumerated().map { ($1, $0) })
+        return records.enumerated().sorted { a, b in
+            let ra = rank[a.element.value.integer("id")] ?? Int.max, rb = rank[b.element.value.integer("id")] ?? Int.max
+            return ra != rb ? ra < rb : a.offset < b.offset
+        }.map(\.element)
+    }
+    private func saveWaitingOrder(_ ids: [Int]) {
+        var all = (try? JSONDecoder().decode([String: [Int]].self, from: Data(waitingOrder.utf8))) ?? [:]
+        all[category] = ids
+        if let data = try? JSONEncoder().encode(all), let text = String(data: data, encoding: .utf8) { waitingOrder = text }
+    }
     private func rows(_ status: String) -> [DisplayRecord] {
         NativeTaskList.rows(store.tasks, category: category, section: status, today: "9999-12-31").map { DisplayRecord($0) }
     }
@@ -181,6 +187,19 @@ struct TasksScreen: View {
         newTitle = ""
         adding = true
         Task { await store.run("saveTask", ["id": .int(0), "title": .string(title), "list_kind": .string(category), "notes": .string(""), "due_date": .null, "scheduled_date": .null, "scheduled_time": .null]) }
+    }
+    /// Heading with the number of items, same look as the foldable ones but always open.
+    private func countHeading(_ title: String, count: Int) -> some View {
+        HStack(spacing: NativeDesign.Space.small) {
+            LOSectionLabel(title: title).padding(.horizontal, -NativeDesign.Space.large)
+            Spacer()
+            Text(String(count)).font(.subheadline).monospacedDigit()
+        }
+        .foregroundStyle(NativeDesign.secondary).textCase(nil)
+        .padding(.horizontal, NativeDesign.Space.large)
+        .listRowInsets(EdgeInsets())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("task-heading-" + title)
     }
     private func foldHeading(_ title: String, count: Int, expanded: Binding<Bool>, identifier: String) -> some View {
         Button {
@@ -290,9 +309,10 @@ struct TasksScreen: View {
     var body: some View {
         checklist
         .modifier(NativeChecklistListAppearance())
+        .listSectionSpacing(NativeDesign.Space.small)
         .scrollDismissesKeyboard(.interactively)
         .animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: store.tasks)
-        .onChange(of: category) { _, _ in completedExpanded = false; waitingExpanded = false; newTitle = "" }
+        .onChange(of: category) { _, _ in completedExpanded = false; newTitle = "" }
         .onAppear {
             let keys = categoryKeys
             category = keys.contains(router.taskCategory) ? router.taskCategory : keys.first ?? "action"

@@ -170,6 +170,19 @@ import SwiftUI
         demo.life["occurrences"] = .object(["206:" + CivilDate.adding(2, to: today): .string("done")])
         do { try save(demo) } catch { self.error = error.localizedDescription }
     }
+    /// Review only (`--waiting-list`): a few open tasks and six waiting ones.
+    func seedVisualWaitingList() {
+        guard isDemo else { return }
+        var demo = state
+        func task(_ id: Int, _ title: String, _ status: String) -> Record {
+            ["id": .int(id), "title": .string(title), "status": .string(status), "section_status": .string(status), "list_kind": .string("action"), "scheduled_date": .string(""), "sort_order": .int(id)]
+        }
+        let rows = [task(1, "Prenotare revisione auto", "todo"), task(2, "Pagare bollo", "todo"), task(3, "Chiamare il commercialista", "todo"),
+                    task(11, "Risposta del proprietario", "waiting"), task(12, "Rimborso assicurazione", "waiting"), task(13, "Preventivo cucina", "waiting"),
+                    task(14, "Pacco da Amazon", "waiting"), task(15, "Esito visita", "waiting"), task(16, "Contratto palestra", "waiting")]
+        demo.life["tasks"] = .array(rows.map(JSONValue.object))
+        do { try save(demo) } catch { self.error = error.localizedDescription }
+    }
     func seedVisualCompactCalendar() {
         guard isDemo else { return }
         seedVisualActivityAgenda()
