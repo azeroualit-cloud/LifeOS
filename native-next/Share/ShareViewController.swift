@@ -27,7 +27,6 @@ final class LifeOSShareModel: ObservableObject {
     @Published var text: String?
     @Published var image: UIImage?
     @Published var categoryID = ""
-    @Published var placeName = ""
     @Published var note = ""
     @Published var error: String?
     @Published var loading = true
@@ -78,7 +77,7 @@ final class LifeOSShareModel: ObservableObject {
         let item = LifeOSBloomShareItem(id: UUID(), date: Date(), title: trimmed.isEmpty ? (url?.host ?? "Nota condivisa") : String(trimmed.prefix(200)),
                                         url: url?.absoluteString, text: url == nil ? text : nil,
                                         note: note.isEmpty ? nil : note, categoryID: categoryID.isEmpty ? nil : categoryID,
-                                        placeName: placeName.trimmingCharacters(in: .whitespaces).isEmpty ? nil : placeName)
+                                        placeName: nil)
         do {
             try LifeOSBloomShareInbox.append(item)
             context?.completeRequest(returningItems: [], completionHandler: nil)
@@ -125,14 +124,11 @@ struct LifeOSShareView: View {
                         ForEach(model.categories) { Text($0.name).tag($0.id) }
                     }
                     .accessibilityIdentifier("share-category")
-                    TextField("Luogo (facoltativo)", text: $model.placeName)
-                        .textInputAutocapitalization(.words)
-                        .accessibilityIdentifier("share-place")
                     TextField("Nota: perché lo salvi", text: $model.note, axis: .vertical)
                         .lineLimit(2...4)
                         .accessibilityIdentifier("share-note")
                 } footer: {
-                    Text("Finisce in Bloom senza aprire LifeOS: alla prossima apertura è già nella Libreria, e sulla Mappa se ha un luogo.")
+                    Text("Finisce in Bloom senza aprire LifeOS: alla prossima apertura è già nella Libreria.")
                 }
                 if let error = model.error {
                     Section { Text(error).foregroundStyle(.red) }

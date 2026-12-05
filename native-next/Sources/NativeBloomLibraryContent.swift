@@ -53,8 +53,6 @@ struct NativeBloomLibraryContent: View {
     @ObservedObject var store: NativeBloomStore
     let notes: [Record]
     @Binding var category: String
-    @Binding var filter: NativeBloomAutoFilter
-    let filters: [NativeBloomAutoFilter]
     let showTrash: Bool
     let rediscovery: Bool
     let newRound: () -> Void
@@ -123,20 +121,13 @@ struct NativeBloomLibraryContent: View {
             .sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) } }
             .onChange(of: notes.map { $0.text("id") }) { _, ids in selected.formIntersection(ids) }
     }
-    /// One row of glass pills: source and category open native menus
+    /// One row of glass pills: the category opens a native menu
     /// (BLOOM-CATEGORIES-92); view and selection on the right.
     private var filterBar: some View {
-        HStack(spacing: NativeDesign.Space.small) { sourcePill; categoryPill; Spacer(minLength: 0) }
+        HStack(spacing: NativeDesign.Space.small) { categoryPill; Spacer(minLength: 0) }
             .padding(.horizontal, NativeDesign.Layout.screenInset)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("bloom-filters")
-    }
-    private var sourcePill: some View {
-        LOFilterPill(title: "Fonte", value: filter == .all ? "tutte" : filter.title, isActive: filter != .all, identifier: "bloom-filter-source") {
-            Picker("Fonte", selection: $filter) {
-                ForEach(filters) { item in Text(item == .all ? "Tutte le fonti" : item.title).tag(item) }
-            }
-        }
     }
     private var categoryPill: some View {
         LOFilterPill(title: "Categoria", value: categoryTitle, isActive: !category.isEmpty, identifier: "bloom-filter-category") {
@@ -227,16 +218,15 @@ struct NativeBloomLibraryContent: View {
             .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
             .contentShape(Rectangle())
     }
-    /// «Fonte · Categoria · Luogo» under each preview (approved mockup).
+    /// «Fonte · Categoria» under each preview (approved mockup).
     private func meta(_ row: Record) -> String {
         let source = NativeBloomAutoFilter.allCases.first { $0 != .all && $0.matches(row) }?.title ?? "Nota"
         let categories = store.archive.collections.filter { NativeBloomRow.categories(of: row).contains($0.text("id")) }.map { $0.text("name") }
-        let place = row.record("place").text("name")
-        return ([source] + categories + (place.isEmpty ? [] : [place])).joined(separator: " · ")
+        return ([source] + categories).joined(separator: " · ")
     }
     /// «Riscopri» on top of the Libreria: something saved at least a month ago, a different one each day.
     private var rediscoverPick: Record? {
-        guard category.isEmpty, filter == .all, !showTrash else { return nil }
+        guard category.isEmpty, !showTrash else { return nil }
         let limit = Date().addingTimeInterval(-30 * 86_400).timeIntervalSinceReferenceDate
         let old = notes.filter { $0.amount("capturedAt") > 0 && $0.amount("capturedAt") < limit }
             .sorted { $0.text("id") < $1.text("id") }

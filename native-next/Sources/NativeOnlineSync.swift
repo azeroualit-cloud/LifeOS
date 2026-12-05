@@ -12,6 +12,8 @@ import Foundation
     @Published private(set) var online = false
     @Published private(set) var lastSync: Date?
     @Published private(set) var lastError: String?
+    /// BLOOM-SYNC-CONTRACT: why Bloom changes did not reach the server, shown in the Bloom screen. Nil when all is sent.
+    @Published private(set) var bloomProblem: String?
 
     static let foodsKey = "lifeos-personal-foods-v1"
     static let foodsTransferredKey = "lifeos-online-foods-transferred-93"
@@ -34,6 +36,12 @@ import Foundation
         self.reader = reader
         bloom.onLocalChange = { [weak self] in self?.soon() }
         NativeFoodDiarySync.shared.connect { [weak self] in self?.soon() }
+    }
+
+    /// Reads the server copy of Bloom now (Bloom opened, pull to refresh), without waiting for the 5 minutes.
+    func refreshBloom() async {
+        lastBloomRead = .distantPast
+        await run()
     }
 
     func soon() {
@@ -65,6 +73,7 @@ import Foundation
                 return
             } catch {
                 lastError = error.localizedDescription
+                bloomProblem = "Sincronizzazione sospesa, riprovo al prossimo aggiornamento."
                 return
             }
         } while again
@@ -293,11 +302,13 @@ import Foundation
         var modified = snapshot.lifeosServerModified ?? [:]
         var failedItems = Set<String>(), failedDeletes = Set<String>(), failedCollections = Set<String>(), failedCollectionDeletes = Set<String>()
         var conflicts: [Record] = []
+        // A refused or failed change stays pending and is shown; it is never dropped silently.
+        var refusal: String?, unsent = false
         func attempt(_ body: () async throws -> Void, failed: () -> Void) async throws {
             do { try await body() }
-            catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") { return }
+            catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") { refusal = refusal ?? error.message; failed() }
             catch let error as NativeRequestRejected { throw error }
-            catch { failed() }
+            catch { unsent = true; failed() }
         }
         for id in snapshot.lifeosPendingCollections ?? [] {
             guard let c = snapshot.collections.first(where: { $0.text("id") == id }) else { continue }
@@ -351,15 +362,18 @@ import Foundation
         }
         next.lifeosServerModified = modified
         try bloom.applyServer(next)
+        if let refusal { bloomProblem = "Il server ha rifiutato una modifica: " + refusal }
+        else if unsent { bloomProblem = "Alcune modifiche non sono ancora partite, riprovo." }
+        else { bloomProblem = nil }
     }
 
     private func readBloom(_ read: Reader) async throws {
         let value = try await read("getBloom", []).object
-        var next = bloom.archive
-        let pending = Set(next.lifeosPendingItems ?? []).union(next.lifeosDeletedItems ?? [])
-        let pendingCollections = Set(next.lifeosPendingCollections ?? []).union(next.lifeosDeletedCollections ?? [])
-        var modified = next.lifeosServerModified ?? [:]
-        let local = Dictionary(next.items.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
+        let start = bloom.archive
+        let pending = Set(start.lifeosPendingItems ?? []).union(start.lifeosDeletedItems ?? [])
+        let pendingCollections = Set(start.lifeosPendingCollections ?? []).union(start.lifeosDeletedCollections ?? [])
+        var modified = start.lifeosServerModified ?? [:]
+        let local = Dictionary(start.items.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
         var items: [Record] = []
         for row in value.records("items") {
             let id = row.text("id")
@@ -374,15 +388,29 @@ import Foundation
             items.append(Self.note(full, local: local[id]))
             modified[id] = stamp
         }
+        // The awaits above let the user keep editing: whatever changed on the phone in the meantime
+        // is taken from the archive as it is now, never overwritten by the older snapshot.
+        var next = bloom.archive
+        let latestDeleted = Set(next.lifeosDeletedItems ?? [])
+        let latestPending = Set(next.lifeosPendingItems ?? []).union(latestDeleted)
+        let latestByID = Dictionary(next.items.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
+        items = items.compactMap { item in
+            let id = item.text("id")
+            if latestDeleted.contains(id) { return nil }
+            if latestPending.contains(id), let mine = latestByID[id] { return mine }
+            return item
+        }
         // Notes still waiting to be sent stay; anything else missing was removed on the site.
-        for id in pending where !items.contains(where: { $0.text("id") == id }) { if let mine = local[id], !(next.lifeosDeletedItems ?? []).contains(id) { items.append(mine) } }
+        for id in latestPending where !items.contains(where: { $0.text("id") == id }) { if let mine = latestByID[id], !latestDeleted.contains(id) { items.append(mine) } }
+        let latestDeletedCollections = Set(next.lifeosDeletedCollections ?? [])
+        let latestPendingCollections = Set(next.lifeosPendingCollections ?? []).union(latestDeletedCollections).union(pendingCollections)
         var collections = value.records("collections").map { row -> Record in
             var c = row.record("doc"); c["id"] = .string(row.text("id")); c["name"] = .string(row.text("name"))
             if case .number(let created)? = c["createdAt"] { c["createdAt"] = .number(Self.reference(created)) } else { c["createdAt"] = .number(0) }
             c.removeValue(forKey: "modifiedAt")
             return c
-        }.filter { !pendingCollections.contains($0.text("id")) }
-        collections += next.collections.filter { pendingCollections.contains($0.text("id")) && !(next.lifeosDeletedCollections ?? []).contains($0.text("id")) }
+        }.filter { !latestPendingCollections.contains($0.text("id")) }
+        collections += next.collections.filter { latestPendingCollections.contains($0.text("id")) && !latestDeletedCollections.contains($0.text("id")) }
         let serverIDs = Set(value.records("items").map { $0.text("id") })
         for id in modified.keys where !serverIDs.contains(id) { modified.removeValue(forKey: id) }
         next.items = items; next.collections = collections; next.lifeosServerModified = modified

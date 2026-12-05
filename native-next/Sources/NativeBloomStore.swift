@@ -250,7 +250,10 @@ struct NativeBloomArchive: Codable {
     }
     func trash(_ record: Record, restore: Bool = false) throws {
         var changed = record; changed["archived"] = .bool(!restore)
-        changed["trashedAt"] = restore ? .null : .number(Date().timeIntervalSinceReferenceDate)
+        let now = Date().timeIntervalSinceReferenceDate
+        changed["trashedAt"] = restore ? .null : .number(now)
+        // BLOOM-SYNC-CONTRACT: trashing is an edit with its own time, so an older site edit cannot undo it.
+        changed["modifiedAt"] = .number(now)
         try save(changed)
     }
     func export() throws -> Data {

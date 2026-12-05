@@ -7,6 +7,7 @@ import XCTest
     /// Minimal in-memory version of backend/bloom-foods/bloomfoods.mjs.
     final class FakeServer {
         var offers = true
+        var refuseSave: String? // BLOOM-SYNC-CONTRACT: the server refuses saves with this message
         var calls: [String] = []
         var foods: [String: Record] = [:]
         var items: [String: Record] = [:]
@@ -47,6 +48,7 @@ import XCTest
                 }
                 return .object(["added": .int(p.records("items").count)])
             case "saveBloomItem":
+                if let refuseSave { throw NativeRequestRejected(status: 400, message: refuseSave) }
                 let i = args[0].object
                 if let expected = i["expectModifiedAt"]?.number, let current = items[i.text("id")], current.amount("modifiedAt") > expected {
                     return .object(["id": i["id"]!, "conflict": .bool(true), "current": .object(current)])
@@ -216,5 +218,43 @@ import XCTest
         XCTAssertFalse(defaults.bool(forKey: NativeOnlineSync.foodsTransferredKey))
         XCTAssertEqual(bloom.archive.items.count, 1)
         XCTAssertFalse(sync.online)
+    }
+
+    /// BLOOM-SYNC-CONTRACT: a change the server refuses is not dropped: it stays pending and is shown.
+    func testRefusedChangeStaysPendingAndIsShown() async throws {
+        let (sync, bloom, server, _, root) = try setup()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = note("Prima"); try bloom.save(first)
+        await sync.run()
+        var edit = try XCTUnwrap(bloom.archive.items.first); edit["title"] = .string("Rifiutata"); try bloom.save(edit)
+        server.refuseSave = "Nota troppo lunga."
+        await sync.run()
+        XCTAssertEqual(bloom.archive.lifeosPendingItems ?? [], [first.text("id")])
+        XCTAssertEqual(bloom.archive.items.first?.text("title"), "Rifiutata", "the phone keeps the edit")
+        XCTAssertTrue(sync.bloomProblem?.contains("Nota troppo lunga.") == true)
+        server.refuseSave = nil
+        await sync.run()
+        XCTAssertEqual(bloom.archive.lifeosPendingItems ?? [], [])
+        XCTAssertEqual(server.items[first.text("id")]?.text("title"), "Rifiutata")
+        XCTAssertNil(sync.bloomProblem)
+    }
+
+    /// Opening Bloom reads the site copy now, without waiting for the interval.
+    func testRefreshBloomReadsNowAndTrashingIsAnEditWithItsOwnTime() async throws {
+        let (sync, bloom, server, _, root) = try setup()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try bloom.save(note("Prima"))
+        await sync.run()
+        server.calls = []
+        server.items["site-2"] = ["id": .string("site-2"), "kind": .string("note"), "title": .string("Appena dal sito"), "url": .string(""), "body": .string("x"), "bodyLength": .int(1), "notes": .string(""), "tags": .array([]), "place": .null, "archived": .bool(false), "trashedAt": .null, "modifiedAt": .number(2_100_000_000), "app": .object([:])]
+        await sync.refreshBloom()
+        XCTAssertTrue(server.calls.contains("getBloom"))
+        XCTAssertTrue(bloom.archive.items.contains { $0.text("id") == "site-2" })
+        var before = try XCTUnwrap(bloom.archive.items.first { $0.text("title") == "Prima" })
+        before["modifiedAt"] = .number(1)
+        try bloom.save(before)
+        try bloom.trash(before)
+        let trashed = try XCTUnwrap(bloom.archive.items.first { $0.text("title") == "Prima" })
+        XCTAssertGreaterThan(trashed.amount("modifiedAt"), 1)
     }
 }

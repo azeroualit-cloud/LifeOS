@@ -177,7 +177,6 @@ final class NativeScreenTourUITests: XCTestCase {
 
         app.openMainTab("Bloom")
         shot(prefix + " 10 Bloom libreria", app)
-        if tap(app.buttons["bloom-section-map"]) { shot(prefix + " 11 Bloom mappa", app) }
 
         app.openOtherDestination("Finanza")
         shot(prefix + " 12 Finanza", app)

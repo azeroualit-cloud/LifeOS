@@ -1,9 +1,9 @@
 import Foundation
 
-/// BLOOM-REDESIGN-2026-11-16, variant B: filters derived from what was saved.
-/// Nothing to assign, rename or keep in order.
+/// Where a note comes from, read from its link. Only a label under each note:
+/// the «Fonte» filter was removed (plan 1/12), so nothing filters by it.
 enum NativeBloomAutoFilter: String, CaseIterable, Identifiable {
-    case all, instagram, youtube, tiktok, web, notes, places
+    case all, instagram, youtube, tiktok, web, notes
 
     var id: String { rawValue }
     var title: String {
@@ -14,7 +14,6 @@ enum NativeBloomAutoFilter: String, CaseIterable, Identifiable {
         case .tiktok: return "TikTok"
         case .web: return "Web"
         case .notes: return "Note"
-        case .places: return "Luoghi"
         }
     }
 
@@ -36,13 +35,7 @@ enum NativeBloomAutoFilter: String, CaseIterable, Identifiable {
         case .youtube: return Self.belongs(host, to: ["youtube.com", "youtu.be"])
         case .tiktok: return Self.belongs(host, to: ["tiktok.com"])
         case .web: return !host.isEmpty && !Self.belongs(host, to: Self.social)
-        case .notes: return host.isEmpty && record.record("place").isEmpty
-        case .places: return !record.record("place").isEmpty
+        case .notes: return host.isEmpty
         }
-    }
-
-    /// Only filters with at least one saved item are offered.
-    static func available(in records: [Record]) -> [NativeBloomAutoFilter] {
-        allCases.filter { filter in filter == .all || records.contains { filter.matches($0) } }
     }
 }

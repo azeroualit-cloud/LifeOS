@@ -14,22 +14,25 @@ final class NativeBloomAutoFilterTests: XCTestCase {
         XCTAssertFalse(NativeBloomAutoFilter.instagram.matches(link("https://notinstagram.com/p/abc")))
     }
 
-    func testNotesAndPlacesAreSeparateFromLinks() {
+    func testNotesAreSeparateFromLinks() {
         let note: Record = ["id": .string(UUID().uuidString), "kind": .string("text"), "text": .string("Idea")]
-        var place = note
-        place["place"] = .object(["name": .string("Bar"), "latitude": .number(43.7), "longitude": .number(10.9)])
         XCTAssertTrue(NativeBloomAutoFilter.notes.matches(note))
-        XCTAssertFalse(NativeBloomAutoFilter.notes.matches(place))
-        XCTAssertTrue(NativeBloomAutoFilter.places.matches(place))
         XCTAssertFalse(NativeBloomAutoFilter.notes.matches(link("https://example.org")))
         let noteWithLink: Record = ["id": .string(UUID().uuidString), "kind": .string("text"), "noteLinks": .array([.string("https://www.tiktok.com/@a/video/1")])]
         XCTAssertTrue(NativeBloomAutoFilter.tiktok.matches(noteWithLink))
     }
 
-    func testOnlyFiltersWithContentAreOffered() {
-        XCTAssertEqual(NativeBloomAutoFilter.available(in: []), [.all])
-        let rows = [link("https://www.youtube.com/watch?v=1"), link("https://example.org")]
-        XCTAssertEqual(NativeBloomAutoFilter.available(in: rows), [.all, .youtube, .web])
-        for row in rows { XCTAssertTrue(NativeBloomAutoFilter.all.matches(row)) }
+    /// Plan 1/12: places leave as a KML file for Google Maps.
+    func testPlacesExportAsKmlWithoutDuplicates() throws {
+        var a: Record = ["id": .string(UUID().uuidString), "kind": .string("text"), "title": .string("Trattoria")]
+        a["place"] = .object(["name": .string("Da Mario & figli"), "latitude": .number(43.7), "longitude": .number(10.9)])
+        var b = a; b["id"] = .string(UUID().uuidString)
+        let plain: Record = ["id": .string(UUID().uuidString), "kind": .string("text")]
+        let data = try XCTUnwrap(NativeBloomPlacesExport.kml(from: [a, b, plain]))
+        let text = try XCTUnwrap(String(data: data, encoding: .utf8))
+        XCTAssertEqual(text.components(separatedBy: "<Placemark>").count - 1, 1)
+        XCTAssertTrue(text.contains("Da Mario &amp; figli"))
+        XCTAssertTrue(text.contains("<coordinates>10.9,43.7,0</coordinates>"))
+        XCTAssertNil(NativeBloomPlacesExport.kml(from: [plain]))
     }
 }

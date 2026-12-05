@@ -1,7 +1,7 @@
 import XCTest
 @testable import LifeOSProbe
 
-/// BLOOM-SHARE-98, BLOOM-MAP-PINS-98, MICRO-FULL-NO-LIST-98.
+/// BLOOM-SHARE-98, MICRO-FULL-NO-LIST-98.
 final class NativeBloom98Tests: XCTestCase {
     private func folder() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("share-inbox-" + UUID().uuidString)
@@ -25,18 +25,6 @@ final class NativeBloom98Tests: XCTestCase {
         let categories = [LifeOSBloomShareCategory(id: "a", name: "Ricette"), LifeOSBloomShareCategory(id: "b", name: "Viaggi")]
         LifeOSBloomShareInbox.publish(categories: categories, in: root)
         XCTAssertEqual(LifeOSBloomShareInbox.categories(in: root), categories)
-    }
-
-    func testPinStylePlaceOverridesTypeAndResets() {
-        let defaults = UserDefaults(suiteName: "pins-" + UUID().uuidString)!
-        XCTAssertEqual(NativeBloomPinStyles.style(kind: .restaurant, placeID: "p1", defaults: defaults), NativeBloomPinStyles.defaultStyle(.restaurant))
-        NativeBloomPinStyles.save(NativeBloomPinStyle(color: "#137333", symbol: "leaf.fill"), kind: .restaurant, placeID: nil, defaults: defaults)
-        XCTAssertEqual(NativeBloomPinStyles.style(kind: .restaurant, placeID: "p1", defaults: defaults).symbol, "leaf.fill")
-        NativeBloomPinStyles.save(NativeBloomPinStyle(color: "#1a5fc9", symbol: nil), kind: .restaurant, placeID: "p1", defaults: defaults)
-        XCTAssertEqual(NativeBloomPinStyles.style(kind: .restaurant, placeID: "p1", defaults: defaults).color, "#1a5fc9")
-        XCTAssertEqual(NativeBloomPinStyles.style(kind: .restaurant, placeID: "p2", defaults: defaults).color, "#137333")
-        NativeBloomPinStyles.save(nil, kind: .restaurant, placeID: "p1", defaults: defaults)
-        XCTAssertEqual(NativeBloomPinStyles.style(kind: .restaurant, placeID: "p1", defaults: defaults).symbol, "leaf.fill")
     }
 
     func testEveryTrackedMicronutrientSitsInExactlyOneGroup() {
