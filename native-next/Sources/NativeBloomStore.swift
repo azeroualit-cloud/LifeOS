@@ -9,6 +9,15 @@ struct NativeBloomRow: Identifiable {
     var displayTitle: String {
         value.text("title", fallback: value.text("fileName", fallback: String(value.text("text", fallback: value.text("urlString", fallback: "Nota")).prefix(80))))
     }
+    /// A note with only a title (no text, link or file) is shown as a quotation.
+    var isQuote: Bool {
+        !value.text("title").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && value.text("text").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && value.text("notes").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && previewURL == nil && value.text("urlString").isEmpty
+            && (value["noteFiles"]?.array.isEmpty ?? true) && (value["noteLinks"]?.array.isEmpty ?? true)
+            && value.text("fileName").isEmpty
+    }
     var previewURL: URL? {
         let raw = value.text("urlString", fallback: value["noteLinks"]?.array.first?.string ?? "")
         guard let url = URL(string: raw), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { return nil }

@@ -292,7 +292,8 @@ struct NativeBloomDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
-                Text(item.text("title")).font(.title)
+                if NativeBloomRow(item).isQuote { NativeBloomQuoteText(text: item.text("title"), font: .title2) }
+                else { Text(item.text("title")).font(.title) }
                 NativeBloomMediaPager(store: store, item: item, openFile: openRecord)
             }.padding()
         }.navigationTitle("Nota").navigationBarTitleDisplayMode(.inline)

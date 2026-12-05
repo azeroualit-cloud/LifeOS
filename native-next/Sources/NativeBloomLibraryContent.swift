@@ -188,10 +188,12 @@ struct NativeBloomLibraryContent: View {
         let categoryNames = store.archive.collections.filter { NativeBloomRow.categories(of: row).contains($0.text("id")) }.map { $0.text("name") }
         let source = NativeBloomAutoFilter.allCases.first { $0 != .all && $0.matches(row) }?.title ?? "Nota"
         return HStack(spacing: NativeDesign.Space.medium) {
-            NativeBloomRowThumbnail(fileURL: store.primaryFileURL(row), linkURL: item.previewURL)
+            if item.isQuote { Image(systemName: "quote.opening").font(.headline).foregroundStyle(NativeDesign.bloomTitle)
+                .frame(width: NativeDesign.Layout.bloomRowThumbnail, height: NativeDesign.Layout.bloomRowThumbnail).accessibilityHidden(true) }
+            else { NativeBloomRowThumbnail(fileURL: store.primaryFileURL(row), linkURL: item.previewURL) }
             VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                Text(item.displayTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                    .lineLimit(2).multilineTextAlignment(.leading)
+                Text(item.displayTitle).font(item.isQuote ? .subheadline.italic() : .subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    .lineLimit(item.isQuote ? 3 : 2).multilineTextAlignment(.leading)
                 Text(([source] + categoryNames).joined(separator: " · ")).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -202,13 +204,17 @@ struct NativeBloomLibraryContent: View {
         .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.bloomRowHeight, alignment: .leading)
         .contentShape(Rectangle())
     }
-    private func card(_ row: Record, width: CGFloat?) -> some View {
+    @ViewBuilder private func card(_ row: Record, width: CGFloat?) -> some View {
+        if NativeBloomRow(row).isQuote { standardCard(row, width: width, quote: true) } else { standardCard(row, width: width, quote: false) }
+    }
+    private func standardCard(_ row: Record, width: CGFloat?, quote: Bool) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            if let url = store.primaryFileURL(row) { NativeBloomThumbnail(url: url, width: width.map { max(1, $0 - NativeDesign.Space.medium * 2) }).clipped() }
-            if let link = NativeBloomRow(row).previewURL {
+            if quote { NativeBloomQuoteText(text: row.text("title"), font: .headline, lineLimit: 8) }
+            if !quote, let url = store.primaryFileURL(row) { NativeBloomThumbnail(url: url, width: width.map { max(1, $0 - NativeDesign.Space.medium * 2) }).clipped() }
+            if !quote, let link = NativeBloomRow(row).previewURL {
                 NativeBloomLinkPreview(url: link, width: max(1, (width ?? NativeDesign.Layout.bloomGridMinimum) - NativeDesign.Space.medium * 2), showTitle: row.text("title").isEmpty)
             }
-            if NativeBloomRow(row).previewURL == nil || !row.text("title").isEmpty {
+            if !quote, NativeBloomRow(row).previewURL == nil || !row.text("title").isEmpty {
                 Text(NativeBloomRow(row).displayTitle).font(.headline).lineLimit(3).multilineTextAlignment(.leading)
             }
             if !row.text("text").isEmpty { Text(row.text("text")).font(.subheadline).foregroundStyle(.secondary).lineLimit(4).multilineTextAlignment(.leading) }
@@ -307,5 +313,21 @@ private struct NativeBloomCategories: View {
             .confirmationDialog("Eliminare la categoria? Le note vengono conservate nella Libreria.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
                 Button("Elimina categoria", role: .destructive) { guard let deleting else { return }; do { try store.removeCategory(deleting); self.deleting = nil } catch { store.error = error.localizedDescription } }
             }
+    }
+}
+
+/// A title-only note: the text itself, large, with an opening quote mark and a thin bar in the Bloom colour.
+struct NativeBloomQuoteText: View {
+    let text: String
+    var font: Font = .title3
+    var lineLimit: Int? = nil
+    var body: some View {
+        HStack(alignment: .top, spacing: NativeDesign.Space.small) {
+            Capsule().fill(NativeDesign.bloomTitle).frame(width: 3)
+            VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                Image(systemName: "quote.opening").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.bloomTitle).accessibilityHidden(true)
+                Text(text).font(font.italic()).foregroundStyle(.primary).lineLimit(lineLimit).multilineTextAlignment(.leading)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -18,6 +18,11 @@ enum NativeBloomVisualFixture {
     }
     #if DEBUG
     @MainActor static func seed(_ store: NativeBloomStore) throws {
+        // Title-only notes: shown as quotations.
+        let quotes = ["La semplicità è la sofisticazione suprema.", "Fai una cosa alla volta, e falla bene.", "Chi non risica non rosica: ma chi risica troppo perde anche il resto."]
+        for (offset, quote) in quotes.enumerated() {
+            try store.save(["id": .string(String(format: "BB000000-0000-4000-8000-%012d", offset)), "kind": .string("text"), "urlString": .string(""), "title": .string(quote), "capturedAt": .number(Double(20000 - offset)), "archived": .bool(false), "noteVersion": .int(1)])
+        }
         for index in 0..<122 {
             let kind = index % 4 == 0 ? "image" : (index % 4 == 1 ? "link" : "text")
             var row: Record = ["id": .string(String(format: "BA000000-0000-4000-8000-%012d", index)), "kind": .string(kind), "urlString": .string(""), "title": .string(index == 0 ? "Immagine verticale" : "Nota \(index): titolo lungo per verificare le colonne della libreria"), "capturedAt": .number(Double(10000 - index)), "archived": .bool(false), "noteVersion": .int(1)]
