@@ -54,3 +54,10 @@ test('accrediti a fine mese: contano nello stesso mese', () => {
   assert.deepEqual([by['2026-08'], by['2026-09'], by['2026-10'], by['2026-11']], [1900, 1710, 1720, 1730]);
   assert.equal(total, 1900 + 1710 + 1720 + 1730);
 });
+test('accrediti il 9, 10 o 11: sempre il mese precedente; un accredito del 22 resta nel suo mese', () => {
+  const { by, total } = series([['2026-09-11', 1900], ['2026-10-09', 1605], ['2026-11-11', 1719], ['2026-11-22', 500]], payslips);
+  assert.equal(by['2026-09'], 1605);
+  assert.equal(by['2026-10'], 1719);
+  assert.equal(by['2026-11'], 500);
+  assert.equal(total, 1900 + 1605 + 1719 + 500);
+});

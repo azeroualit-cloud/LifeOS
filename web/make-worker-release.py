@@ -56,6 +56,8 @@ if 'method === "getLinkPreview"' not in s:
 # SALARY-INCOME-2026-12-05: nei mesi senza cedolino lo stipendio ricavato dagli accrediti conta davvero nelle entrate (per competenza),
 # invece di far scartare l'accredito del mese e sommare 0.
 if "SALARY-INCOME-2026-12-05" not in s:
+    # gli accrediti arrivano il 9, 10 o 11: fino al giorno 15 valgono per il mese precedente
+    once('if (Number(day.slice(8, 10)) <= 10) month =', 'if (Number(day.slice(8, 10)) <= 15) month =')
     once('if (String(m[5] || "").trim().toLowerCase() !== "stipendio" || !(Number(m[3]) > 0)) continue;',
          'if (String(m[5] || "").trim().toLowerCase() !== "stipendio" || !(Number(m[3]) > 0) || String(m[7]) !== "Eseguito" || !(String(dateIso_(m[1]) || "") <= todayDay)) continue;')
     once('base: Math.round(amount * 100) / 100, additional: 0, gross: 0, source: "movement"',
