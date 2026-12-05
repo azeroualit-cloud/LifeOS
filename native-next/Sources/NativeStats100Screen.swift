@@ -129,7 +129,7 @@ struct NativeLifeStatsScreen: View {
 
     private func big(_ value: String, _ unit: String = "") -> some View {
         HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
-            Text(value).font(.system(size: 34, weight: .bold)).monospacedDigit()
+            Text(value).font(.largeTitle.bold()).monospacedDigit()
             if !unit.isEmpty { Text(unit).font(.subheadline).foregroundStyle(NativeDesign.secondary) }
         }
     }
@@ -139,9 +139,9 @@ struct NativeLifeStatsScreen: View {
         return HStack(alignment: .bottom, spacing: NativeDesign.Space.xs) {
             ForEach(Array(values.enumerated()), id: \.offset) { index, v in
                 VStack(spacing: NativeDesign.Space.xs) {
-                    Text(values.count <= 12 && v > 0 ? format(v) : "").font(.system(size: 9)).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.6)
-                    RoundedRectangle(cornerRadius: 2).fill(v > 0 ? accent : Color.clear).frame(height: v > 0 ? max(3, v / top * 64) : 0).frame(maxHeight: 64, alignment: .bottom)
-                    Text(index % max(every, 1) == 0 ? labels[index] : "").font(.system(size: 9)).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(values.count <= 12 && v > 0 ? format(v) : "").font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                    Capsule().fill(v > 0 ? accent : Color.clear).frame(height: v > 0 ? max(3, v / top * 64) : 0).frame(maxHeight: 64, alignment: .bottom)
+                    Text(index % max(every, 1) == 0 ? labels[index] : "").font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.6)
                 }.frame(maxWidth: .infinity)
             }
         }
@@ -195,7 +195,7 @@ struct NativeLifeStatsScreen: View {
                     NativeEventTypeIcon(icon: t.icon, color: t.color)
                     Text(t.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                 }
-                Text(String(list.count)).font(.system(size: 34, weight: .bold)).monospacedDigit()
+                Text(String(list.count)).font(.largeTitle.bold()).monospacedDigit()
                 Text(delta.isEmpty ? " " : delta).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                 spark(NativeStats100.eventSeries(list, b), color: NativeDesign.eventColor(t.color))
             }
@@ -207,8 +207,8 @@ struct NativeLifeStatsScreen: View {
 
     private func spark(_ values: [Double], color: Color) -> some View {
         let v = Array(values.suffix(12)), top = max(v.max() ?? 0, 0.0001)
-        return HStack(alignment: .bottom, spacing: 2) {
-            ForEach(Array(v.enumerated()), id: \.offset) { _, x in RoundedRectangle(cornerRadius: 1).fill(color).frame(height: x > 0 ? max(4, x / top * 22) : 2) }
+        return HStack(alignment: .bottom, spacing: NativeDesign.Space.xxs) {
+            ForEach(Array(v.enumerated()), id: \.offset) { _, x in Capsule().fill(color).frame(height: x > 0 ? max(4, x / top * 22) : 2) }
         }.frame(height: 22, alignment: .bottom).accessibilityHidden(true)
     }
 
