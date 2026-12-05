@@ -1907,23 +1907,6 @@ main:has(#calendar.active){--section:var(--cal-accent)}
 .al-form legend{font-size:13px;color:var(--ink-2);margin-bottom:var(--s2,8px)}
 .al-opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 
-/* TRANSCRIBE-SITE-2026-11-25 */
-.tr-wrap{display:grid;gap:var(--s3,13px);max-width:860px}
-.tr-drop{display:grid;justify-items:center;gap:6px;padding:34px 13px;border:1.5px dashed var(--line,#3a3a40);border-radius:var(--r-lg,16px);cursor:pointer;text-align:center;color:var(--ink-2);transition:background-color .15s,border-color .15s}
-.tr-drop:hover,.tr-drop.on,.tr-drop:focus-visible{background:var(--surface-2);border-color:var(--ink-2);outline:none}
-.tr-drop svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.tr-drop b{color:var(--ink);font-size:16px}
-.tr-opts{display:flex;flex-wrap:wrap;gap:13px;align-items:end;margin-top:13px}
-.tr-opts label{min-width:0}
-.tr-check{display:flex;align-items:center;gap:8px;min-height:40px}
-.tr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.tr-text{white-space:pre-wrap;word-break:break-word;font:inherit;line-height:1.6;margin:8px 0;padding:13px;background:var(--surface-2);border-radius:var(--r-md,10px);max-height:420px;overflow:auto}
-.tr-wait,.tr-bar{height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden;margin-top:8px}
-.tr-wait i{display:block;height:100%;width:30%;background:var(--ink-2);border-radius:2px;animation:tr-slide 1.4s ease-in-out infinite}
-.tr-bar i{display:block;height:100%;background:var(--ink-2)}
-@keyframes tr-slide{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
-@media (prefers-reduced-motion:reduce){.tr-wait i{animation:none;width:100%;opacity:.4}}
-.tr-opts .tr-check{flex-direction:row;display:flex}.tr-opts .tr-check input{width:auto;height:auto;min-height:0;margin:0}
 </style>
 <style id="lifeos-calshift97">
 #calendar .et-day-icons{position:absolute;top:8px;right:8px;display:flex;gap:2px}
@@ -2038,7 +2021,6 @@ main:has(#calendar.active){--section:var(--cal-accent)}
           <button data-view="bloom"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1Z"/></svg><span>Bloom</span></button>
           <button type="button" data-view="alerts"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Avvisi</button>
           <button type="button" data-view="stats"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiche</button>
-          <button type="button" data-view="transcribe"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Trascrivi</button>
           <button type="button" data-view="guide"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M9 8h7M9 12h5"/></svg>Guida</button>
           <button id="admin-link" type="button" data-view="admin"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Admin</button>
           <button type="button" class="nav-more" data-nav-more aria-haspopup="true" aria-expanded="false" aria-controls="nav-more-sheet"><svg class="nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Altro</button>
@@ -2079,7 +2061,7 @@ main:has(#calendar.active){--section:var(--cal-accent)}
         <section id="overview" class="view"></section>
         <section id="movements" class="view"></section>
 
-        <section id="budget" class="view"></section><section id="analysis" class="view"></section><section id="admin" class="view"></section><section id="guide" class="view"></section><section id="stats" class="view"></section><section id="transcribe" class="view"></section><section id="alerts" class="view"></section><section id="nutrition" class="view"></section><section id="bloom" class="view"></section><section id="extras" class="view"></section>
+        <section id="budget" class="view"></section><section id="analysis" class="view"></section><section id="admin" class="view"></section><section id="guide" class="view"></section><section id="stats" class="view"></section><section id="alerts" class="view"></section><section id="nutrition" class="view"></section><section id="bloom" class="view"></section><section id="extras" class="view"></section>
       </main>
     </div>
     <script id="lifeos-admin">
@@ -2857,7 +2839,7 @@ document.addEventListener("keydown", (e) => {
 #stats .s1-dates{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #stats .s1-dates label{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px}
 #stats .s1-dates input{min-height:34px;height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px}
-#stats .s1-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}#stats .s1-main{display:grid;gap:14px;min-width:0;align-content:start}
+#stats .s1-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}#stats .s1-main{display:grid;gap:14px;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
 #stats .s1-rail{display:none}
 #stats .s1-card{display:grid;gap:10px;align-content:start;padding:16px;border-radius:16px;min-width:0;margin:0}
 #stats .s1-card h3{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:600;flex-wrap:wrap}
@@ -2891,7 +2873,7 @@ document.addEventListener("keydown", (e) => {
 #stats .s1-tile{display:flex;flex-direction:column;gap:5px;text-align:left;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);height:auto;min-height:118px;min-width:0;cursor:pointer;align-items:stretch;justify-content:flex-start}
 #stats .s1-tile.on{outline:2px solid var(--focus)}#stats .s1-lock{border-style:dashed}
 #stats .s1-th{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}#stats .s1-th b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stats .s1-th .et-ic,#stats .s1-ri .et-ic,#stats .s1-dic{width:18px;height:18px;flex:none}
+#stats .s1-th .et-ic,#stats .s1-ri .et-ic,#stats .s1-dic{width:18px;height:18px;flex:none}#stats .s1-dic{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #stats .s1-dh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}#stats .s1-dh h2{margin:0;font-size:22px;flex:1;min-width:0}
 #stats .s1-back{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:20px}
 #stats .s1-who{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
@@ -2902,7 +2884,7 @@ document.addEventListener("keydown", (e) => {
 #stats .s1-src b{display:block;font-weight:600}#stats .s1-src small{color:var(--ink-2);font-size:12px}
 #stats .s1-dot{width:10px;height:10px;border-radius:50%}
 #stats .s1-sv{display:grid;gap:3px;justify-items:end}#stats .s1-sv strong{font-variant-numeric:tabular-nums}#stats .s1-sv .s1-spark{height:20px;width:min(100%,150px)}
-@media (min-width:700px){#stats .s1-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#stats .s1-card.r2a{grid-column:1/-1}#stats .s1-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#stats .s1-lasts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}#stats .s1-last:nth-child(2){border-top:0}}
+@media (min-width:700px){#stats .s1-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#stats .s1-cards > .s1-card.r2a{grid-column:1/-1}#stats .s1-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#stats .s1-lasts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}#stats .s1-last:nth-child(2){border-top:0}}
 @media (min-width:1101px){
   #stats .s1-body{grid-template-columns:260px minmax(0,1fr);align-items:start}
   #stats .s1-rail{display:grid;gap:12px;align-content:start;position:sticky;top:12px}#stats .s1-nav{display:grid;gap:4px;align-content:start;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}#stats .s1-main .s1-srccard{display:none}
@@ -2912,7 +2894,7 @@ document.addEventListener("keydown", (e) => {
   #stats .s1-back{display:none}
   #stats .s1-tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 }
-@media (min-width:1500px){#stats .s1-cards{grid-template-columns:repeat(6,minmax(0,1fr))}#stats .s1-card{grid-column:span 2}#stats .s1-card.r3a{grid-column:1/-1}#stats .s1-card.r3b{grid-column:span 3}}
+@media (min-width:1500px){#stats .s1-cards{grid-template-columns:repeat(6,minmax(0,1fr))}#stats .s1-cards > .s1-card{grid-column:span 2}#stats .s1-cards > .s1-card.r3a{grid-column:1/-1}#stats .s1-cards > .s1-card.r3b{grid-column:span 3}}
 #stats .s1-full{grid-column:1/-1}
 </style>
     <script id="lifeos-stats95">
@@ -3036,7 +3018,7 @@ document.addEventListener("keydown", (e) => {
         if (f.kind === "multi") {
           const m = new Map(); for (const v of stVals(f, list)) for (const o of Array.isArray(v) ? v : [v]) m.set(String(o), (m.get(String(o)) || 0) + 1);
           const rows = [...m].sort((a, b) => b[1] - a[1]); if (!rows.length) return null;
-          return stCard(`${name} <span class="s1-k">Scelta multipla</span>`, `<div class="s1-chips">${rows.map(([l, v]) => `<span class="s1-chip">${nbE(l)} <b>${v}</b></span>`).join("")}</div>`, "Quante volte compare ogni opzione.");
+          return stCard(`${name} <span class="s1-k">Scelta multipla</span>`, stHbars([...rows.slice(0, 8).map(([l, v]) => ({ label: l, v })), ...(rows.length > 8 ? [{ label: "Altro", v: sum(rows.slice(8).map((r) => r[1])) }] : [])], color, (v) => v), "Quante volte compare ogni opzione.");
         }
         return null;
       }
@@ -5078,7 +5060,6 @@ document.addEventListener("keydown", (e) => {
             "alerts",
             "guide",
             "stats",
-            "transcribe",
             "nutrition",
             "bloom",
           ].includes(view)
@@ -5117,7 +5098,6 @@ document.addEventListener("keydown", (e) => {
           alerts: "Avvisi",
           guide: "Guida",
           stats: "Statistiche",
-          transcribe: "Trascrivi",
           nutrition: "Nutrizione",
           bloom: "Bloom",
         }[view];
@@ -5163,7 +5143,6 @@ document.addEventListener("keydown", (e) => {
         if (view === "alerts" && typeof renderAlerts === "function") renderAlerts();
         if (view === "guide" && typeof renderGuide === "function") renderGuide();
         if (view === "stats" && typeof renderStats === "function") renderStats();
-        if (view === "transcribe" && typeof renderTranscribe === "function") renderTranscribe();
         if (view === "nutrition" && typeof renderNutrition === "function") renderNutrition();
         if (view === "bloom" && typeof renderBloom === "function") renderBloom();
         if (view !== "calendar") life.tool = null;
@@ -10753,7 +10732,7 @@ renderAdmin = async function () {
 /* WORKFLOW-ADVICE-97: «Controllo dati» in Admin. Segnala valori sospetti senza cambiare nulla: integratori contati
    per dose con valori da 100 g (come l'Omega-3 del 27/11), mesi senza stipendio (cedolino o movimento Stipendio),
    categorie usate dai movimenti ma senza gruppo. Quattro letture leggere, solo quando si apre o si preme «Controlla». */
-const dc97 = { loading: false, done: false, error: "", foods: [], salary: [], categories: [] };
+const dc97 = { loading: false, done: false, error: "", foods: [], salary: [], categories: [], payDay: 10 };
 const dc97E = (v) => (typeof hubE === "function" ? hubE(v) : String(v ?? ""));
 async function dc97Run() {
   if (dc97.loading) return; dc97.loading = true; dc97.error = ""; dc97Render();
@@ -10775,7 +10754,16 @@ async function dc97Run() {
     const salary = (finance && finance.lifetime && finance.lifetime.salaryHistory) || [];
     const have = new Set(salary.map((r) => r.month)), months = [];
     for (let back = 6; back >= 1; back--) { const d = new Date(y, m - 1 - back, 1); months.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); }
-    dc97.salary = salary.length ? months.filter((x) => !have.has(x)) : months;
+    /* Giorno di paga ricavato dagli accrediti Stipendio degli ultimi mesi (default 10): lo stipendio dell'ultimo mese chiuso arriva
+       nel mese in corso, quindi si segnala come mancante solo dopo quel giorno. */
+    const prevData = await Promise.all([1, 2, 3, 4, 5].map((k) => { const d = new Date(y, m - 1 - k, 1); return workerRequest("getFinanceData", [d.getFullYear(), d.getMonth() + 1]).catch(() => null); }));
+    const payDays = [finance, ...prevData].flatMap((f) => (f && f.transactions) || [])
+      .filter((t) => Number(t.amount) > 0 && (t.category === "Stipendio" || t.displayCategory === "Stipendio") && /^\d{4}-\d\d-\d\d/.test(String(t.date || "")))
+      .map((t) => Number(String(t.date).slice(8, 10))).sort((a, b) => a - b);
+    const payDay = payDays.length ? payDays[Math.floor((payDays.length - 1) / 2)] : 10;
+    const lastClosed = months[months.length - 1];
+    dc97.payDay = payDay;
+    dc97.salary = (salary.length ? months.filter((x) => !have.has(x)) : months).filter((x) => x !== lastClosed || now.getDate() > payDay);
     const doc = cats && cats.doc && Array.isArray(cats.doc.groups) ? cats.doc : (window.lifeosFinanceCategories ? window.lifeosFinanceCategories() : { groups: [], income: [] });
     const known = new Set([...(doc.groups || []).flatMap((g) => g.items || []), ...(doc.income || [])]);
     const counts = new Map();
@@ -10793,7 +10781,7 @@ function dc97Html() {
     row(!dc97.foods.length, dc97.foods.length ? dc97.foods.length + (dc97.foods.length === 1 ? " integratore sospetto" : " integratori sospetti") : "Integratori in ordine",
       dc97.foods.length ? "Valori molto bassi per dose, forse inseriti per 100 g: " + dc97.foods.map(dc97E).join(", ") + ". Aprili in Alimenti e controlla l'unità." : "Nessun integratore per dose con valori da 100 g."),
     row(!dc97.salary.length, dc97.salary.length ? (dc97.salary.length === 1 ? "1 mese senza stipendio" : dc97.salary.length + " mesi senza stipendio") : "Stipendi completi",
-      dc97.salary.length ? "Nessun cedolino né movimento con categoria Stipendio per: " + dc97.salary.map(dc97Month).map(dc97E).join(", ") + "." : "Gli ultimi 6 mesi hanno tutti uno stipendio."),
+      dc97.salary.length ? "Nessun cedolino né movimento con categoria Stipendio per: " + dc97.salary.map(dc97Month).map(dc97E).join(", ") + "." : "Gli ultimi 6 mesi hanno tutti uno stipendio (l'ultimo mese chiuso si controlla dopo il giorno di paga, il " + dc97.payDay + ")."),
     row(!dc97.categories.length, dc97.categories.length ? dc97.categories.length + (dc97.categories.length === 1 ? " categoria senza gruppo" : " categorie senza gruppo") : "Categorie in ordine",
       dc97.categories.length ? dc97.categories.slice(0, 12).map(([n, c]) => dc97E(n) + " (" + c + ")").join(", ") + ". Aggiungile a un gruppo o spostale qui sotto, in Categorie della Finanza." : "Ogni categoria usata è in un gruppo."),
   ].join("");
@@ -10989,161 +10977,6 @@ renderAdmin = async function () {
   const grid = document.querySelector("#admin .adm-grid");
   if (grid && !document.getElementById("app-layout95")) grid.insertAdjacentHTML("afterbegin", appLayoutHtml());
 };
-</script>
-
-<script id="lifeos-transcribe95">
-/* TRANSCRIBE-SITE-2026-11-25: trascrizione di vocali e audio solo sul sito. Tutto nel browser (Whisper con
-   transformers.js): l'audio non viene inviato a nessun server. Il modello si scarica da Hugging Face la prima volta
-   e resta nella cache del browser. */
-const TR_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
-const TR_MODELS = { base: ["onnx-community/whisper-base", "Veloce · circa 80 MB"], small: ["onnx-community/whisper-small", "Precisa · circa 250 MB"] };
-const TR_LANGS = [["", "Automatica"], ["italian", "Italiano"], ["english", "Inglese"], ["arabic", "Arabo"], ["french", "Francese"], ["spanish", "Spagnolo"]];
-const tr = { files: [], busy: false, worker: null, quality: "small", language: "italian", timestamps: false, load: null, error: "" };
-const TR_WORKER_SRC = [
-  'import { pipeline, env } from "' + TR_LIB + '";',
-  "env.allowLocalModels = false;",
-  'let asr = null, current = "";',
-  "async function make(model, device) {",
-  '  return pipeline("automatic-speech-recognition", model, { device, dtype: device === "webgpu" ? "fp32" : "q8",',
-  '    progress_callback: (p) => self.postMessage({ type: "load", p }) });',
-  "}",
-  "self.onmessage = async (e) => {",
-  "  const { id, audio, model, language, timestamps } = e.data;",
-  "  try {",
-  "    if (!asr || current !== model) {",
-  "      asr = null;",
-  '      if ("gpu" in navigator) { try { asr = await make(model, "webgpu"); } catch (x) { asr = null; } }',
-  '      if (!asr) asr = await make(model, "wasm");',
-  "      current = model;",
-  '      self.postMessage({ type: "ready" });',
-  "    }",
-  '    self.postMessage({ id, type: "start" });',
-  '    const opts = { task: "transcribe", chunk_length_s: 30, stride_length_s: 5, return_timestamps: !!timestamps };',
-  "    if (language) opts.language = language;",
-  "    const out = await asr(audio, opts);",
-  '    self.postMessage({ id, type: "done", text: (out.text || "").trim(), chunks: out.chunks || [] });',
-  '  } catch (err) { self.postMessage({ id, type: "error", message: String((err && err.message) || err) }); }',
-  "};",
-].join("\n");
-const trE = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const trTime = (s) => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-function trText(f) {
-  if (!tr.timestamps || !f.chunks || !f.chunks.length) return f.text || "";
-  return f.chunks.map((c) => "[" + trTime(c.timestamp && c.timestamp[0]) + "] " + String(c.text || "").trim()).join("\n");
-}
-function trWorker() {
-  if (tr.worker) return tr.worker;
-  const url = URL.createObjectURL(new Blob([TR_WORKER_SRC], { type: "text/javascript" }));
-  tr.worker = new Worker(url, { type: "module" });
-  tr.worker.onmessage = (e) => {
-    const m = e.data, f = tr.files.find((x) => x.id === m.id);
-    if (m.type === "load") { if (m.p && m.p.status === "progress" && m.p.total) { tr.load = { pct: Math.round((m.p.loaded / m.p.total) * 100) }; trPaint(); } return; }
-    if (m.type === "ready") { tr.load = null; trPaint(); return; }
-    if (!f) return;
-    if (m.type === "start") f.status = "trascrizione";
-    if (m.type === "done") { f.status = "fatto"; f.text = m.text; f.chunks = m.chunks; tr.busy = false; trNext(); }
-    if (m.type === "error") { f.status = "errore"; f.error = m.message; tr.busy = false; trNext(); }
-    trPaint();
-  };
-  tr.worker.onerror = () => {
-    tr.error = "Il trascrittore non si è avviato: il browser o il sito bloccano la libreria esterna.";
-    for (const f of tr.files) if (["attesa modello", "trascrizione"].includes(f.status)) { f.status = "errore"; f.error = tr.error; }
-    tr.busy = false; tr.worker = null; trPaint();
-  };
-  return tr.worker;
-}
-async function trDecode(file) {
-  const buf = await file.arrayBuffer();
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  const ctx = new Ctx({ sampleRate: 16000 });
-  try {
-    const a = await ctx.decodeAudioData(buf);
-    const out = new Float32Array(a.length);
-    for (let c = 0; c < a.numberOfChannels; c++) { const d = a.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / a.numberOfChannels; }
-    return { audio: out, seconds: a.duration };
-  } finally { ctx.close(); }
-}
-async function trNext() {
-  if (tr.busy) return;
-  const f = tr.files.find((x) => x.status === "in coda");
-  if (!f) return;
-  tr.busy = true; f.status = "lettura"; trPaint();
-  try {
-    const { audio, seconds } = await trDecode(f.file);
-    f.seconds = seconds; f.status = "attesa modello"; trPaint();
-    trWorker().postMessage({ id: f.id, audio, model: TR_MODELS[tr.quality][0], language: tr.language, timestamps: tr.timestamps }, [audio.buffer]);
-  } catch (e) { f.status = "errore"; f.error = "Formato non leggibile dal browser. Prova a convertirlo in mp3 o wav."; tr.busy = false; trPaint(); trNext(); }
-}
-function trAdd(list) {
-  for (const file of list) tr.files.push({ id: crypto.randomUUID(), file, name: file.name, status: "in coda", text: "", chunks: [] });
-  trPaint(); trNext();
-}
-function trDownload(name, text) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  a.download = name.replace(/\.[^.]+$/, "") + ".txt"; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-function trCard(f) {
-  const working = ["lettura", "attesa modello", "trascrizione"].includes(f.status);
-  const label = { "in coda": "In coda", lettura: "Lettura dell'audio…", "attesa modello": "Preparo il modello…", trascrizione: "Trascrizione in corso…", fatto: "Fatto", errore: "Errore" }[f.status];
-  return `<article class="card pad tr-file" data-tr="${f.id}">
-    <div class="card-title"><h2 class="tr-name">${trE(f.name)}</h2><small>${f.seconds ? trTime(f.seconds) + " · " : ""}${label}</small></div>
-    ${working ? '<div class="tr-wait"><i></i></div>' : ""}
-    ${f.status === "errore" ? `<p class="errorbox">${trE(f.error)}</p>` : ""}
-    ${f.status === "fatto" ? `<pre class="tr-text">${trE(trText(f)) || "<em>Nessun parlato riconosciuto.</em>"}</pre>
-      <div class="form-actions"><button type="button" class="ghost" data-tr-copy="${f.id}">Copia</button><button type="button" class="ghost" data-tr-save="${f.id}">Scarica .txt</button><button type="button" class="ghost" data-tr-remove="${f.id}">Togli</button></div>` : ""}
-  </article>`;
-}
-function trPaint() {
-  const host = document.getElementById("transcribe"); if (!host || !host.querySelector(".tr-list")) return;
-  host.querySelector(".tr-list").innerHTML = tr.files.map(trCard).join("") || '<p class="hint">Nessun file. Trascina qui i vocali o scegli dei file.</p>';
-  host.querySelector(".tr-all").hidden = tr.files.filter((f) => f.status === "fatto").length < 2;
-  host.querySelector(".tr-load").innerHTML = tr.load ? `Scarico il modello (solo la prima volta): ${tr.load.pct}%<div class="tr-bar"><i style="width:${tr.load.pct}%"></i></div>` : "";
-  host.querySelector(".tr-error").innerHTML = tr.error ? `<p class="errorbox">${trE(tr.error)}</p>` : "";
-}
-function renderTranscribe() {
-  const host = document.getElementById("transcribe"); if (!host) return;
-  if (!host.querySelector(".tr-list")) {
-    const sel = (name, value, opts) => `<select name="${name}">${opts.map(([v, l]) => `<option value="${v}" ${v === value ? "selected" : ""}>${l}</option>`).join("")}</select>`;
-    host.innerHTML = `<div class="tr-wrap">
-      <section class="card pad">
-        <label class="tr-drop" tabindex="0"><input type="file" multiple accept="audio/*,video/*,.ogg,.opus,.m4a" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-          <b>Trascina qui vocali e audio</b><span>o clicca per sceglierli · WhatsApp, mp3, m4a, wav, video</span></label>
-        <form class="tr-opts os-form">
-          <label>Lingua${sel("language", tr.language, TR_LANGS)}</label>
-          <label>Qualità${sel("quality", tr.quality, Object.entries(TR_MODELS).map(([k, v]) => [k, v[1]]))}</label>
-          <label class="tr-check"><input type="checkbox" name="timestamps" ${tr.timestamps ? "checked" : ""}> Mostra i tempi</label>
-        </form>
-        <p class="hint">Tutto avviene in questo browser: l'audio non lascia il computer. La prima volta il modello si scarica da Hugging Face e poi resta salvato.</p>
-        <div class="tr-load hint"></div><div class="tr-error"></div>
-      </section>
-      <div class="form-actions tr-all" hidden><button type="button" class="ghost" data-tr-copyall>Copia tutto</button><button type="button" class="ghost" data-tr-saveall>Scarica tutto</button></div>
-      <div class="tr-list"></div></div>`;
-    const drop = host.querySelector(".tr-drop"), input = drop.querySelector("input");
-    input.addEventListener("change", () => { trAdd([...input.files]); input.value = ""; });
-    drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-    for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("on"); });
-    for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("on"); });
-    drop.addEventListener("drop", (e) => trAdd([...((e.dataTransfer && e.dataTransfer.files) || [])]));
-    host.querySelector(".tr-opts").addEventListener("change", (e) => {
-      const t = e.target; if (t.name === "timestamps") tr.timestamps = t.checked; else tr[t.name] = t.value; trPaint();
-    });
-    host.addEventListener("click", async (e) => {
-      const b = e.target.closest("button"); if (!b) return;
-      const f = tr.files.find((x) => x.id === (b.dataset.trCopy || b.dataset.trSave || b.dataset.trRemove));
-      const copy = async (text) => { try { await navigator.clipboard.writeText(text); b.textContent = "Copiato"; setTimeout(() => trPaint(), 1200); } catch (x) { b.textContent = "Copia non riuscita"; } };
-      if (b.dataset.trCopy && f) await copy(trText(f));
-      if (b.dataset.trSave && f) trDownload(f.name, trText(f));
-      if (b.dataset.trRemove && f) { tr.files = tr.files.filter((x) => x !== f); trPaint(); }
-      const all = () => tr.files.filter((x) => x.status === "fatto").map((x) => "## " + x.name + "\n\n" + trText(x)).join("\n\n");
-      if (b.hasAttribute("data-tr-copyall")) await copy(all());
-      if (b.hasAttribute("data-tr-saveall")) trDownload("trascrizioni.txt", all());
-    });
-  }
-  trPaint();
-}
 </script>
 
 <script id="lifeos-admin98">
@@ -11547,17 +11380,14 @@ main:has(#bloom.active) > h1,main:has(#bloom.active) .page-title{display:none}
 }
 </style>
 <style id="lifeos-pages99-css">
-/* SITE-RESTRUCTURE-REST-99 (approved mockups): Finanza, Statistiche, Guida and Trascrivi on the whole width, no page scroll at 1920x1080. */
-main:has(#overview.active),#overview,main:has(#stats.active),#stats,main:has(#guide.active),#guide,main:has(#transcribe.active),#transcribe{max-width:none}
+/* SITE-RESTRUCTURE-REST-99 (approved mockups): Finanza, Statistiche and Guida on the whole width, no page scroll at 1920x1080. */
+main:has(#overview.active),#overview,main:has(#stats.active),#stats,main:has(#guide.active),#guide{max-width:none}
 main:has(#overview.active){padding-bottom:24px}
 main:has(#nutrition.active){padding-bottom:24px}
 @media (min-width:1101px){
   #stats .st-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
   #stats .st-grid > .st-wide{grid-column:auto}
   #guide .gd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #transcribe .tr-wrap{max-width:none;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
-  #transcribe .tr-wrap > .card{grid-column:1;grid-row:1/4}
-  #transcribe .tr-wrap > .tr-all,#transcribe .tr-wrap > .tr-list{grid-column:2}
 }
 </style>
 <script id="lifeos-tasks99">
@@ -12789,7 +12619,7 @@ osPrivateOpen = function (day) {
    pulsanti a pillola; meno testo. */
 #today{--acc:var(--sec-finance)}#tasks{--acc:var(--sec-tasks)}#calendar{--acc:var(--sec-calendar)}
 #overview,#movements,#budget,#analysis{--acc:var(--sec-finance)}#bloom{--acc:#8f95ff}#alerts{--acc:#ff9f0a}
-#admin{--acc:#a1a1a8}#stats{--acc:#5ac8fa}#transcribe{--acc:#ff6482}#nutrition{--acc:var(--sec-nutrition)}
+#admin{--acc:#a1a1a8}#stats{--acc:#5ac8fa}#nutrition{--acc:var(--sec-nutrition)}
 .view:not(#nutrition) :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col){border-radius:18px!important;border:.8px solid var(--line)!important;box-shadow:none!important;background:var(--surface)}
 .view:not(#nutrition) :is(.card.pad,.os-card,.fh-card,.finance-chart){padding:16px 18px!important}
 .view:not(#nutrition) :is(.card-title,.os-card-head,.t99-head){display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -13319,7 +13149,7 @@ nbItemForm = function (i, full) {
 /* NAV-PHONE-100 (4/12): sul telefono 4 voci + Altro; le altre pagine stanno in un foglio sopra la barra. */
 .nav-more,.nav-more-sheet{display:none}
 @media(max-width:760px){
-  .nav button[data-view]:is([data-view=nutrition],[data-view=bloom],[data-view=alerts],[data-view=stats],[data-view=transcribe],[data-view=guide],[data-view=admin]){display:none}
+  .nav button[data-view]:is([data-view=nutrition],[data-view=bloom],[data-view=alerts],[data-view=stats],[data-view=guide],[data-view=admin]){display:none}
   .nav .nav-more{display:flex}
   .nav .nav-more.active{background:color-mix(in srgb,var(--nav-accent,var(--ink)) 16%,transparent);color:var(--nav-accent,var(--ink))}
   .nav-more-sheet:not([hidden]){display:grid;position:absolute;right:4px;bottom:calc(100% + 8px);min-width:220px;padding:6px;gap:2px;border-radius:22px;border:1px solid var(--line);background:var(--surface);box-shadow:0 12px 34px #0006}
@@ -13329,7 +13159,7 @@ nbItemForm = function (i, full) {
 </style>
 <script id="lifeos-navphone100">
 (() => {
-  const MORE = ["nutrition", "bloom", "alerts", "stats", "transcribe", "admin"];
+  const MORE = ["nutrition", "bloom", "alerts", "stats", "admin"];
   const more = document.querySelector("[data-nav-more]"), sheet = document.getElementById("nav-more-sheet");
   if (!more || !sheet) return;
   const fill = () => {
