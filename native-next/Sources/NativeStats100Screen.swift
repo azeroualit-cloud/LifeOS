@@ -28,7 +28,7 @@ struct NativeLifeStatsScreen: View {
     }
     private var allTypes: [NativeEventType] { NativeStats100.types(doc: doc, entries: entries) }
     private var visibleTypes: [NativeEventType] {
-        allTypes.filter { !$0.archived || entries.contains { NativeStats100.typeID($0) == $0.id } }.filter { unlocked || !$0.isPrivate }
+        allTypes.filter { t in (!t.archived || entries.contains { NativeStats100.typeID($0) == t.id }) && (unlocked || !t.isPrivate) }
     }
     private var hiddenCount: Int { allTypes.filter { $0.isPrivate }.count }
 
@@ -282,7 +282,7 @@ struct NativeLifeStatsScreen: View {
                     Picker("Somma o media", selection: Binding(get: { avg ? "avg" : "sum" }, set: { setAgg(key, $0) })) { Text("Somma").tag("sum"); Text("Media").tag("avg") }
                         .pickerStyle(.segmented).accessibilityIdentifier(id + "-agg")
                     big(NativeStats100.number(avg ? NativeStats100.mean(nums) : NativeStats100.sum(nums)), unit)
-                    Text((avg ? "media · tot " + NativeStats100.number(NativeStats100.sum(nums)) : "media " + NativeStats100.number(NativeStats100.mean(nums)) + " · da " + NativeStats100.number(nums.min() ?? 0) + " a " + NativeStats100.number(nums.max() ?? 0)) + (unit.isEmpty ? "" : " " + unit))
+                    Text(numericSummary(nums, avg: avg, unit: unit)).font(.footnote).foregroundStyle(NativeDesign.secondary)
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)
                     columns(NativeStats100.series(f, list, b, average: avg), b.keys.map(b.label), format: { NativeStats100.number($0, $0 >= 100 ? 0 : 1) })
                 }
@@ -335,16 +335,23 @@ struct NativeLifeStatsScreen: View {
         }
     }
 
+    private func numericSummary(_ nums: [Double], avg: Bool, unit: String) -> String {
+        let suffix = unit.isEmpty ? "" : " " + unit
+        let total = NativeStats100.number(NativeStats100.sum(nums)), mean = NativeStats100.number(NativeStats100.mean(nums))
+        let low = NativeStats100.number(nums.min() ?? 0), high = NativeStats100.number(nums.max() ?? 0)
+        return avg ? "media · tot " + total + suffix : "media " + mean + " · da " + low + " a " + high + suffix
+    }
+
     private func peopleCard(_ t: NativeEventType, _ all: [Record]) -> some View {
         var count: [String: Int] = [:]
-        for e in all { for name in NativeEventTypes.people(e) { count[name, default: 0] += 1 } }
+        for e in all { for name in NativeStats100.people(e) { count[name, default: 0] += 1 } }
         let ratingField = t.fields.first { $0.kind == "rating" }
         let rows = count.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
         return Group {
             if !rows.isEmpty {
                 card("Persone", info: "Con chi hai fatto più eventi. Tocca un nome per vedere solo i suoi.", id: "stats-people") {
                     ForEach(rows.prefix(8), id: \.key) { name, n in
-                        let votes = ratingField.map { f in NativeStats100.numbers(f, all.filter { NativeEventTypes.people($0).contains(name) }) } ?? []
+                        let votes = ratingField.map { f in NativeStats100.numbers(f, all.filter { NativeStats100.people($0).contains(name) }) } ?? []
                         Button { who = who == name ? "" : name } label: {
                             HStack {
                                 Text(name).font(.subheadline)
@@ -374,7 +381,7 @@ struct NativeLifeStatsScreen: View {
     private func compareCard(_ t: NativeEventType, _ list: [Record]) -> some View {
         let ms = NativeStats100.metrics(t)
         let m = ms.first { $0.id == metricChoice[t.id] } ?? ms.first { $0.kind != .count } ?? ms[0]
-        let people = Set(list.flatMap { NativeEventTypes.people($0) })
+        let people = Set(list.flatMap { NativeStats100.people($0) })
         let personOK = !people.isEmpty && ![.spend, .kcal, .count].contains(m.kind)
         let groups = NativeStats100.groupings.filter { $0.id != "pers" || personOK }
         let g = groups.contains { $0.id == groupChoice[t.id] } ? groupChoice[t.id]! : "turno"
@@ -400,7 +407,7 @@ struct NativeLifeStatsScreen: View {
             if !list.isEmpty {
                 card("Ultime", id: "stats-recent") {
                     ForEach(Array(list.prefix(8).enumerated()), id: \.offset) { _, e in
-                        let people = NativeEventTypes.people(e)
+                        let people = NativeStats100.people(e)
                         let details = t.fields.compactMap { f -> String? in let s = NativeEventTypes.valueText(f, NativeStats100.value(f, e)); return s.isEmpty || f.kind == "text" ? nil : s }
                         VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
                             HStack {

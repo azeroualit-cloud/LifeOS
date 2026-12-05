@@ -39,6 +39,11 @@ enum NativeStats100 {
 
     // MARK: Tipi e voci
 
+    static func people(_ entry: Record) -> [String] {
+        let list = (entry["people"]?.array ?? []).map(\.string).filter { !$0.isEmpty }
+        if !list.isEmpty { return list }
+        return entry.text("person").isEmpty ? [] : [entry.text("person")]
+    }
     static func typeID(_ entry: Record) -> String { entry.text("type", fallback: "incontro") }
 
     /// The types of the document, plus a plain one for every type id that only appears in the entries (a future type).
@@ -53,7 +58,7 @@ enum NativeStats100 {
     }
 
     static func entries(_ all: [Record], type: String, period: Period, who: String = "") -> [Record] {
-        all.filter { typeID($0) == type && $0.text("day") >= period.from && $0.text("day") <= period.to && (who.isEmpty || NativeEventTypes.people($0).contains(who)) }
+        all.filter { typeID($0) == type && $0.text("day") >= period.from && $0.text("day") <= period.to && (who.isEmpty || people($0).contains(who)) }
             .sorted { ($0.text("day") + $0.text("time")) > ($1.text("day") + $1.text("time")) }
     }
 
@@ -207,7 +212,7 @@ enum NativeStats100 {
                 let v: Double
                 if m.kind == .bool { guard let b = bools(f, [e]).first else { continue }; v = b ? 1 : 0 }
                 else { guard let n = numbers(f, [e]).first else { continue }; v = n }
-                let keys = g == "pers" ? (NativeEventTypes.people(e).isEmpty ? ["Senza nome"] : NativeEventTypes.people(e)) : [groupKey(g, day: e.text("day"), data: data)]
+                let keys = g == "pers" ? (people(e).isEmpty ? ["Senza nome"] : people(e)) : [groupKey(g, day: e.text("day"), data: data)]
                 for k in keys { acc[k, default: Acc()].values.append(v) }
             }
         }
@@ -258,7 +263,7 @@ enum NativeStats100 {
         return DayData(shifts: demo.shifts, spend: demo.spend, kcal: demo.kcal)
     }
     /// Demo only (tour, screenshots): neutral types «Corsa» and «Peso» with their own fields, plus the private «Incontro».
-    static let demoTypes: Record = {
+    static var demoTypes: Record {
         let corsa: Record = ["id": .string("corsa"), "name": .string("Corsa"), "icon": .string("figure.walk"), "color": .string("blue"), "fields": .array([
             .object(["id": .string("f_km"), "name": .string("Distanza"), "kind": .string("number")]),
             .object(["id": .string("f_min"), "name": .string("Durata"), "kind": .string("duration")]),
