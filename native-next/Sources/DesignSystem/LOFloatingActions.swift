@@ -1,0 +1,37 @@
+import SwiftUI
+
+/// One action in the floating pill (ICONS-100): thin rounded symbol, 44 pt touch target.
+struct LOFloatingAction: Identifiable {
+    let id: String
+    let symbol: String
+    let label: String
+    var prominent = false
+    var disabled = false
+    let action: () -> Void
+}
+
+/// Floating pill above the tab bar, bottom trailing. Replaces the small isolated icons
+/// that used to sit in their own row under the title (Calendario, Bloom Libreria).
+struct LOFloatingActions: View {
+    let items: [LOFloatingAction]
+    var body: some View {
+        HStack(spacing: NativeDesign.Space.xs) {
+            ForEach(items) { item in
+                Button(action: item.action) {
+                    Image(systemName: item.symbol).font(.system(size: 19, weight: .light))
+                        .foregroundStyle(item.prominent ? Color.white : Color.primary)
+                        .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+                        .background { if item.prominent { Capsule().fill(NativeDesign.accent) } }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(NativePressStyle()).disabled(item.disabled)
+                .accessibilityLabel(item.label).accessibilityIdentifier("floating-" + item.id)
+            }
+        }
+        .padding(NativeDesign.Space.xs)
+        .modifier(NativeGlass())
+        .padding(.trailing, NativeDesign.Layout.screenInset)
+        .padding(.bottom, NativeDesign.Layout.floatingActionsLift)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("floating-actions")
+    }
+}

@@ -73,6 +73,16 @@ struct CalendarScreen: View {
             }
         }
         .background(NativeDesign.calendarCanvas)
+        .overlay(alignment: .bottomTrailing) {
+            if !showingDay {
+                LOFloatingActions(items: [
+                    LOFloatingAction(id: "paint", symbol: painting ? "checkmark" : "paintbrush.pointed", label: painting ? "Fine" : "Dipingi turni") {
+                        withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { painting.toggle(); brush = painting ? "morning" : "consult" }
+                    },
+                    LOFloatingAction(id: "add", symbol: "plus", label: "Aggiungi evento", prominent: true) { router.sheet = .event(["day": .string(selected)]) }
+                ])
+            }
+        }
         .toolbar(.hidden, for: .navigationBar).tint(NativeDesign.accent)
         .animation(reduceMotion ? nil : .smooth(duration: NativeDesign.Motion.navigationResponse), value: showingDay)
         .sensoryFeedback(.selection, trigger: selected)
@@ -138,11 +148,22 @@ struct CalendarScreen: View {
             HStack {
                 // TITLES-MIXED-97: «indietro» only when the calendar is opened from the Dashboard, not as a tab.
                 if router.tab != .calendar { Button { dismiss() } label: { Image(systemName: "chevron.left").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget) }.accessibilityLabel("Torna alla Dashboard").accessibilityIdentifier("other-back") }
-                Text(CivilDate.monthTitle(focusMonth)).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader).accessibilityIdentifier("calendar-month-heading-" + focusMonth)
+                // ICONS-100: the month arrows are gone; the title opens a month list instead.
+                Menu {
+                    ForEach(-6...12, id: \.self) { offset in
+                        let month = NativeCalendarWindow.offset(focusMonth, by: offset)
+                        Button(CivilDate.monthTitle(month)) { jumpMonth = month }.disabled(store.busy)
+                    }
+                } label: {
+                    HStack(spacing: NativeDesign.Space.xs) {
+                        Text(CivilDate.monthTitle(focusMonth)).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .light)).foregroundStyle(NativeDesign.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader).accessibilityLabel(CivilDate.monthTitle(focusMonth)).accessibilityHint("Scegli il mese")
+                .accessibilityIdentifier("calendar-month-heading-" + focusMonth)
                 Spacer(minLength: NativeDesign.Space.small)
-                NativeToolbarButton(symbol: "plus", label: "Aggiungi evento") { router.sheet = .event(["day": .string(selected)]) }
-                    .accessibilityIdentifier("primary-add")
             }.padding(.horizontal, CalendarMetrics92.inset)
             brushPanel.padding(.horizontal, CalendarMetrics92.inset)
             if let loadError { HStack { NativeInlineMessage(text: loadError); Button("Riprova") { reload += 1 } }.padding(.horizontal) }
@@ -723,20 +744,17 @@ struct CalendarScreen: View {
                     viewSwitch
                 }
             }
-            HStack(spacing: NativeDesign.Space.large) {
+            if typeSize.isAccessibilitySize || painting { HStack(spacing: NativeDesign.Space.large) {
                 if typeSize.isAccessibilitySize {
                     Button(action: goToToday) {
                         Text("Oggi").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("calendar-today").disabled(store.busy)
                 }
-                Button { withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { painting.toggle(); brush = painting ? "morning" : "consult" } } label: { Label(painting ? "Fine" : "Dipingi turni", systemImage: painting ? "checkmark" : "calendar.badge.clock").labelStyle(.iconOnly).frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle()) }.accessibilityIdentifier("toggle-shift-paint")
-                Spacer()
+                Spacer(minLength: 0)
                 if paintMeetings, painting, let lastMeetings { Button("Annulla") { Task { await saveMeetings(lastMeetings); self.lastMeetings = nil } }.disabled(meetingsBusy) }
                 else if let lastShift { Button("Annulla") { Task { await store.run("paintShift", ["day": .string(lastShift.0), "kind": .string(lastShift.1)]); if store.error == nil { self.lastShift = nil } } }.disabled(store.busy) }
-                NativeIconButton(symbol: "chevron.left", label: "Mese precedente") { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: -1) }.disabled(store.busy)
-                NativeIconButton(symbol: "chevron.right", label: "Mese successivo") { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: 1) }.disabled(store.busy)
-            }.font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget)
+            }.font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget) }
             if painting {
                 LOSegmented(options: [("Turni", "shifts"), ("Personali", "meetings")], selection: Binding(
                     get: { paintMeetings ? "Personali" : "Turni" },

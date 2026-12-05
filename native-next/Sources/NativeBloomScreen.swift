@@ -94,7 +94,7 @@ struct NativeBloomScreen: View {
                     }
                         .opacity(section == "Mappa" ? 1 : 0).allowsHitTesting(section == "Mappa").accessibilityHidden(section != "Mappa")
                 }
-                NativeBloomLibraryContent(store: store, notes: current, category: $category, filter: $filter, filters: filters, showTrash: showTrash, rediscovery: false, newRound: { rediscoveryRound += 1 }, goToLibrary: { section = "Libreria" })
+                NativeBloomLibraryContent(store: store, notes: current, category: $category, filter: $filter, filters: filters, showTrash: showTrash, rediscovery: false, newRound: { rediscoveryRound += 1 }, goToLibrary: { section = "Libreria" }, onAdd: { captureRecord = [:]; composing = true })
                     .opacity(section == "Libreria" ? 1 : 0).allowsHitTesting(section == "Libreria").accessibilityHidden(section != "Libreria")
                 if hasOpenedRediscovery {
                     NativeBloomLibraryContent(store: store, notes: ordered(current), category: $category, filter: $filter, filters: filters, showTrash: false, rediscovery: true, newRound: { rediscoveryRound += 1 }, goToLibrary: { section = "Libreria" })
@@ -161,8 +161,7 @@ struct NativeBloomScreen: View {
     }
     /// Libreria / Mappa in the navigation bar, like a native segmented control.
     private var sectionSwitch: some View {
-        LOSegmented(options: [("Libreria", "library"), ("Mappa", "map")], selection: $section, identifierPrefix: "bloom-section-")
-            .frame(width: NativeDesign.Layout.bloomSectionSwitch)
+        Text("Libreria").font(.headline) // ICONS-100: Mappa removed from the app (plan 1/12)
     }
     private var mapControls: some View {
         VStack(spacing: NativeDesign.Space.none) {
@@ -181,10 +180,8 @@ struct NativeBloomScreen: View {
         ToolbarItem(placement: .principal) { sectionSwitch }
         if #available(iOS 26.0, *) {
             ToolbarItem(placement: .topBarLeading) { archiveMenu }.sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .topBarTrailing) { newNoteButton }.sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: .topBarLeading) { archiveMenu }
-            ToolbarItem(placement: .topBarTrailing) { newNoteButton }
         }
     }
     private var newNoteButton: some View {

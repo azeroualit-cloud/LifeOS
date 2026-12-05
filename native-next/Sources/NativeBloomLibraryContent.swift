@@ -59,6 +59,7 @@ struct NativeBloomLibraryContent: View {
     let rediscovery: Bool
     let newRound: () -> Void
     let goToLibrary: () -> Void
+    var onAdd: (() -> Void)? = nil
     // BLOOM-UX-98 (approved mockup): the grid of previews is the default, the list stays one tap away.
     @AppStorage("lifeos.bloom.library.layout") private var layoutChoice = "grid"
     @State private var selecting = false
@@ -104,6 +105,7 @@ struct NativeBloomLibraryContent: View {
                         ForEach(notes.map { NativeBloomRow($0) }) { item in
                             destination(item.value, width: nil)
                                 .contextMenu {
+                                    Button("Seleziona", systemImage: "checkmark.circle") { selecting = true; selected = [item.id] }
                                     Button(showTrash ? "Ripristina" : "Sposta nel Cestino", systemImage: showTrash ? "arrow.uturn.backward" : "trash", role: showTrash ? nil : .destructive) {
                                         perform { try store.trash(item.value, restore: showTrash) }
                                     }
@@ -116,22 +118,18 @@ struct NativeBloomLibraryContent: View {
                     .padding(.bottom, NativeDesign.Layout.scrollClearance)
                 }.accessibilityIdentifier("bloom-library-scroll")
             }
-        }.sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) } }
+        }
+            .overlay(alignment: .bottomTrailing) { if !rediscovery { floatingTools } }
+            .sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) } }
             .onChange(of: notes.map { $0.text("id") }) { _, ids in selected.formIntersection(ids) }
     }
     /// One row of glass pills: source and category open native menus
     /// (BLOOM-CATEGORIES-92); view and selection on the right.
     private var filterBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: NativeDesign.Space.small) { sourcePill; categoryPill; Spacer(minLength: 0); viewTools }
-            VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                HStack(spacing: NativeDesign.Space.small) { sourcePill; categoryPill }
-                HStack { Spacer(minLength: 0); viewTools }
-            }
-        }
-        .padding(.horizontal, NativeDesign.Layout.screenInset)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("bloom-filters")
+        HStack(spacing: NativeDesign.Space.small) { sourcePill; categoryPill; Spacer(minLength: 0) }
+            .padding(.horizontal, NativeDesign.Layout.screenInset)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("bloom-filters")
     }
     private var sourcePill: some View {
         LOFilterPill(title: "Fonte", value: filter == .all ? "tutte" : filter.title, isActive: filter != .all, identifier: "bloom-filter-source") {
@@ -154,18 +152,14 @@ struct NativeBloomLibraryContent: View {
                 .accessibilityIdentifier("bloom-manage-categories")
         }
     }
-    private var viewTools: some View {
-        HStack(spacing: NativeDesign.Space.xs) {
-            Button { layoutChoice = grid ? "list" : "grid" } label: {
-                Image(systemName: grid ? "list.bullet" : "square.grid.2x2")
-                    .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
-            }.accessibilityLabel(grid ? "Vista elenco" : "Vista griglia").accessibilityIdentifier("bloom-layout")
-            Button { selecting.toggle(); selected = [] } label: {
-                Image(systemName: selecting ? "checkmark.circle.fill" : "checkmark.circle")
-                    .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
-            }.accessibilityLabel(selecting ? "Fine selezione" : "Seleziona").accessibilityIdentifier("bloom-select")
-        }
-        .foregroundStyle(.primary).buttonStyle(NativePressStyle())
+    /// ICONS-100: view, select and add live in the floating pill above the tab bar; selection
+    /// also starts from «Seleziona» in the long-press menu of a note.
+    private var floatingTools: some View {
+        LOFloatingActions(items: [
+            selecting ? LOFloatingAction(id: "select", symbol: "checkmark", label: "Fine selezione") { selecting = false; selected = [] }
+                      : LOFloatingAction(id: "layout", symbol: grid ? "list.bullet" : "square.grid.2x2", label: grid ? "Vista elenco" : "Vista griglia") { layoutChoice = grid ? "list" : "grid" },
+            LOFloatingAction(id: "add", symbol: "plus", label: "Nuova nota", prominent: true, disabled: onAdd == nil) { onAdd?() }
+        ])
     }
     private var selectionBar: some View {
         HStack(spacing: NativeDesign.Space.small) {

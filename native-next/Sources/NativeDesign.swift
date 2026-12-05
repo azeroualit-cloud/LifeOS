@@ -226,6 +226,8 @@ enum NativeDesign {
         static let calendarMarker: CGFloat = 3
         static let statusDot: CGFloat = 6
         static let scrollClearance = Space.bottom + Space.large
+        /// Height of the floating tab bar plus a gap: where the floating action pill sits (ICONS-100).
+        static let floatingActionsLift: CGFloat = 84
     }
     enum Motion {
         static let introDuration = 0.65
