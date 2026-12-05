@@ -14584,6 +14584,9 @@ main #today .home100,main #calendar,main #tasks .t99,main #bloom,main #bloom .b1
 @media(min-width:900px){.sankey>.sc-tm{aspect-ratio:auto;height:clamp(460px,56vh,640px)}#budget .sankey>.sc-tm{aspect-ratio:auto;height:clamp(560px,76vh,820px)}}
 #budget .sankey .sc-tile span{overflow-wrap:break-word;hyphens:auto}
 @media(max-width:620px){.sankey>.sc-tm,#budget .sankey>.sc-tm{aspect-ratio:auto;height:680px}}
+/* DAY-HEAT-2026-12-05: in Giorno per giorno il colore segue il valore del giorno (la regola generica dei pulsanti nelle schede lo copriva). */
+main #analysis .card .an93-cal button.an93-day{background:color-mix(in srgb,var(--sec-finance,#3d8bff) calc(var(--a) * 100%),var(--surface-2))!important}
+@media(hover:hover){main #analysis .card .an93-cal button.an93-day:hover{filter:brightness(1.15)}}
 </style>
 </body>
 </html>
