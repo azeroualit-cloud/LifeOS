@@ -34,6 +34,7 @@ enum ReminderPlan {
                 result.append(LifeReminder(id: "event-\(event.integer("id"))-" + event.text("day"), title: "Evento tra 15 minuti", body: event.text("title"), date: time, route: NativeReminderTarget(kind: .event, id: event.integer("id"), day: event.text("day")).route))
             }
         }
+        result += NativeHabitReminders.plan(routines: life.records("routines"), now: now)
         // Leave room in the system scheduler. Opening the app replenishes the plan.
         var unique = Set<String>()
         return Array(result.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date < $1.date }.filter { unique.insert($0.id).inserted }.prefix(48))

@@ -215,7 +215,7 @@ struct DashboardScreen: View {
         switch item.kind {
         case .event: HomeAgendaRow(event: record)
         case .routine:
-            NativeChecklistRow(title: record.text("title"), subtitle: "Abitudine", checked: record.flag("checked"), completionLabel: "Completa abitudine " + record.text("title"), onComplete: { checkRoutine(record) }, onOpen: { router.sheet = .routines })
+            NativeChecklistRow(title: record.text("title"), subtitle: "Abitudine", checked: record.flag("checked"), completionLabel: "Completa abitudine " + record.text("title"), onComplete: { checkRoutine(record) }, onOpen: { router.routineFocus = record.integer("id"); router.sheet = .routines })
                 .disabled(store.busy || routineBusy != nil)
 
         }
