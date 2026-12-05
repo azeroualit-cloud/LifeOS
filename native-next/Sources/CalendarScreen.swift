@@ -160,7 +160,7 @@ struct CalendarScreen: View {
                         Button(CivilDate.monthTitle(month)) { jumpMonth = month }.disabled(store.busy)
                     }
                 } label: {
-                    Image(systemName: "chevron.down").font(.system(size: 15, weight: .light)).foregroundStyle(NativeDesign.secondary)
+                    Image(systemName: "chevron.down").font(.subheadline.weight(.light)).foregroundStyle(NativeDesign.secondary)
                         .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
                 }
                 .accessibilityLabel("Scegli il mese").accessibilityIdentifier("calendar-month-menu")

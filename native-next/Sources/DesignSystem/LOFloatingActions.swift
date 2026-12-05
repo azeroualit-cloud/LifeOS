@@ -19,7 +19,7 @@ struct LOFloatingActions: View {
         HStack(spacing: NativeDesign.Space.xs) {
             ForEach(items) { item in
                 Button(action: item.action) {
-                    Image(systemName: item.symbol).font(.system(size: 19, weight: .light))
+                    Image(systemName: item.symbol).font(.title3.weight(.light))
                         .foregroundStyle(item.prominent ? Color.white : Color.primary)
                         .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
                         .background { if item.prominent { Capsule().fill(NativeDesign.accent) } }
