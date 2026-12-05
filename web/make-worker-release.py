@@ -2,7 +2,7 @@
 """Genera il Worker del sito dal Worker "lifeos" ESPORTATO DA CLOUDFLARE (bundle esbuild, con getAdminStatus).
 Uso: python3 make-worker-release.py <worker-esportato.js> <app.html> <link-preview-api.js> <uscita.mjs>
 Cosa fa: (1) sostituisce APP_HTML; (2) stipendio solo da accrediti passati, modo scelto in Admin (salaryWindow.mode/extras/missing); (3) item.budgetSpent per il Ritmo;
-(4) aggiunge getLinkPreview (funzione + route). Non deploya niente. Il file di uscita contiene dati privati: non committarlo."""
+(4) aggiunge getLinkPreview (funzione + route); (5) entrate: stipendi senza cedolino contati nel mese di competenza. Non deploya niente. Il file di uscita contiene dati privati: non committarlo."""
 import re, json, sys
 src, html_p, lp_p, out = sys.argv[1:5]
 s = open(src, encoding='utf-8').read()
@@ -53,6 +53,16 @@ else:
 if 'method === "getLinkPreview"' not in s:
     r = '      if (method === "getBloom") return response(await getBloom(env));\n'
     once(r, r + '      if (method === "getLinkPreview") return response(await getLinkPreview(env, args[0], args[1]));\n')
+# SALARY-INCOME-2026-12-05: nei mesi senza cedolino lo stipendio ricavato dagli accrediti conta davvero nelle entrate (per competenza),
+# invece di far scartare l'accredito del mese e sommare 0.
+if "SALARY-INCOME-2026-12-05" not in s:
+    once('if (String(m[5] || "").trim().toLowerCase() !== "stipendio" || !(Number(m[3]) > 0)) continue;',
+         'if (String(m[5] || "").trim().toLowerCase() !== "stipendio" || !(Number(m[3]) > 0) || String(m[7]) !== "Eseguito" || !(String(dateIso_(m[1]) || "") <= todayDay)) continue;')
+    once('base: Math.round(amount * 100) / 100, additional: 0, gross: 0, source: "movement"',
+         'base: Math.round(amount * 100) / 100, additional: 0, gross: Math.round(amount * 100) / 100, source: "movement"')
+    once('if (source !== "Stipendio" || !salaryHistory.some((p) => p.month === m)) {',
+         '/* SALARY-INCOME-2026-12-05: gli accrediti di categoria Stipendio sono già in salaryHistory nel mese di competenza. */ '
+         'if (source !== "Stipendio" || !(String(r[5] || "").trim().toLowerCase() === "stipendio" || salaryHistory.some((p) => p.month === m && p.source !== "movement"))) {')
 html = open(html_p, encoding='utf-8').read()
 s, c = re.subn(r'var APP_HTML = ".*";', lambda _: 'var APP_HTML = ' + json.dumps(html, ensure_ascii=True) + ';', s, count=1)
 assert c == 1
