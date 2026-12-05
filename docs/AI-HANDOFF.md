@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+**Leggere prima (5/12/2026):** [STATUS.md](STATUS.md) in cima, [BRANCHES-2026-12-05.md](BRANCHES-2026-12-05.md) per i rami (main è vecchio), [USER-DECISIONS.md](USER-DECISIONS.md) sezione 4-5 dicembre. Le note sotto sono cronologia e possono essere superate.
+
 **28 novembre sera (dopo IPA 97, ramo `codex/build93`):** Dashboard «Cose da fare» opzione 1, conferma di eliminazione vicino alla riga, calendario del sito nei colori dei turni, eventi personali con tipi personalizzabili su sito, server e app (EVENT-TYPES-CUSTOM-97). Dettagli in [BUILD-97-PLAN.md](BUILD-97-PLAN.md#dopo-la-consegna-2811-sera-ramo-codexbuild93-nessuna-ipa). Nessuna IPA nuova; app verificata solo in CI.
 
 **LifeOS 0.10.35 build 97 consegnata (28 novembre 2026).** [IPA](https://github.com/azeroualit-cloud/LifeOS/releases/download/ios-0.10.35-build97/LifeOS-97.ipa), SHA-256 92124878e9c135187faa4b487ca978e2b0b431b05924163ef44d94160a64d1c7. Sorgente ed7ea18fe0cc203683b3a11097252654eaef03d8, ramo `codex/build93`, [run 46101555287](https://github.com/azeroualit-cloud/LifeOS/actions/runs/46101555287): preflight, 6 shard della suite, avvii Release, package97 e publish97 verdi. Contenuto e mancanze in [BUILD-97-PLAN.md](BUILD-97-PLAN.md). Server: stipendi da movimenti e tipi di piano (5 spese fisse convertite in Fondi) già in produzione; sito: Controllo dati e tipi di piano. Nessuna prova fisica su iPhone; CI verde non equivale ad accettazione dell'utente.

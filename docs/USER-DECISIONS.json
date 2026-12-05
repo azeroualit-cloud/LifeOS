@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-12-01",
+  "updated_on": "2026-12-05",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -2686,6 +2686,96 @@
       "provenance": "Messaggio utente in chat Claude, 1/12/2026, con screenshot di Admin tipi, Avvisi Finanza, Finanza, Attività, Dashboard",
       "original_quote": "ancora bug. Ancora troppo testo, poca gerarchia e pilastri del UI e UX rispettati. Ancora il svuota cestino e archivio è buggato. Ancora non si vedono le anteprima dei link social dal sito. La vena stilistica del sito deve essere quella dell'app o della sezione Salute attuale del sito",
       "rule": "Lo stile del sito segue quello dell'app o della sezione Salute/Nutrizione attuale del sito (gerarchia, poco testo, colore per sezione). Il primo passaggio del 1/12 non basta: restano bug (Svuota Cestino e Archivio, anteprime dei link social assenti, editor dei tipi vuoto con un tipo presente, Avvisi Finanza con interruttori sovrapposti al testo, buchi nella griglia di Finanza e Dashboard)."
+    },
+    {
+      "id": "DESIGN-GRAFITE-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "App iPhone, tutte le pagine (Dashboard compresa dal 5/12 sera); sito: tutte tranne Dashboard",
+      "recorded_on": "2026-12-05",
+      "provenance": "«si approvo, fidiamoci di apple» (mockup Grafite, 5/12/2026); Dashboard in Grafite: richiesta di Nas 5/12 sera (parafrasi)",
+      "rule": "Stile Grafite: nero puro, card quasi nere con bordo a filo, senza ombra, raggio 13 (prima 21), numeri bianchi pieni, icone a glifo sottile in riquadro tenue. Sul sito il Bauhaus ibrido resta SOLO sulla Dashboard. Mockup: pagine-100/stile-app/. Sostituisce l'accento platino/raggio 21 della build 52+ per l'app; GOLDEN-01 (scala 2, 5, 8, 13, 21, 34) resta per spazi e raggi.",
+      "confirmation": "Nas, card e messaggi 5/12/2026"
+    },
+    {
+      "id": "DESIGN-HIG-REFERENCE-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "App iPhone",
+      "recorded_on": "2026-12-05",
+      "provenance": "«fidiamoci di apple» (5/12/2026)",
+      "rule": "Riferimento di design: Apple Human Interface Guidelines e «Adopting Liquid Glass». Se confliggono con GOLDEN-01, vincono target di tocco 44 pt e testo minimo iOS. Skill SwiftUI consigliate (non ancora provate): twostraws/SwiftUI-Agent-Skill, AvdLee/SwiftUI-Agent-Skill.",
+      "confirmation": "Nas 5/12/2026"
+    },
+    {
+      "id": "PALETTE-SECTIONS-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "App e sito (tranne Dashboard sito)",
+      "recorded_on": "2026-12-05",
+      "provenance": "«ok ci sta approvo» (5/12/2026 ~20:00, mockup mockup-colori-finale.png)",
+      "rule": "Palette finale: Dashboard bianco, Attività #f3c84b, Calendario #f2ba87, Finanza #a8c7ff, Salute verde (come prima, titoli delle schede bianchi con colore solo sull'icona), Bloom #8f95ff, peso viola #e673fa. Un colore, un significato. Verde Fitia resta per cibo/obiettivo raggiunto; rosso/verde per la direzione dei soldi; colori dei turni invariati; «oltre obiettivo» solo se molto lontano. Controlli generici neutri (bianco): niente accento blu unico. Sostituisce le righe intermedie del 5/12 18:50-19:30 (Finanza verde, Salute arancio) e FITIA-GREEN-97 per i titoli delle schede Salute.",
+      "confirmation": "Nas 5/12/2026"
+    },
+    {
+      "id": "ICONS-PILL-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "App",
+      "recorded_on": "2026-12-05",
+      "provenance": "Messaggio Nas 5/12/2026 (parafrasi)",
+      "rule": "Icone in tutta l'app: riquadro tenue con glifo sottile. Le azioni di Calendario e Bloom vivono in una pillola flottante sopra la barra in basso (max 5 voci).",
+      "confirmation": "Nas 5/12/2026"
+    },
+    {
+      "id": "IPA-PAUSE-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "App",
+      "recorded_on": "2026-12-05",
+      "provenance": "Nas 5/12/2026 sera (parafrasi): IPA in pausa finché non c'è consenso sul design dell'app",
+      "rule": "Nessuna nuova IPA (100 o 101) senza via esplicito di Nas. Rafforza IPA-GATE-01. L'IPA 99 è l'ultima pubblicata; l'IPA 100 non è stata pubblicata. Compilazione, quando richiesta: GitHub Actions, più job in parallelo, link GitHub all'artifact .ipa (nessun Mac).",
+      "confirmation": "Nas 5/12/2026"
+    },
+    {
+      "id": "SALARY-COMPETENCE-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "Worker, Finanza, budget",
+      "recorded_on": "2026-12-05",
+      "provenance": "Decisione Nas 5/12/2026",
+      "rule": "Stipendio contato per competenza: accrediti dall'1 al 10 (Worker: fino al 15) valgono per il mese precedente. Lo stipendio arriva il 9, 10 o 11 del mese dopo (cedolino del mese prima). Budget = solo stipendio mensile (13a/14a escluse).",
+      "confirmation": "Nas 4-5/12/2026"
+    },
+    {
+      "id": "SITE-DASHBOARD-100-2026-12-04",
+      "status": "ACTIVE",
+      "scope": "Sito, Dashboard",
+      "recorded_on": "2026-12-05",
+      "provenance": "«valido, procediamo» (4/12/2026)",
+      "rule": "Dashboard sito: pillole Budget/Orario/Meteo piccole, due colonne, in più Nutrizione oggi e Riscopri da Bloom; barra telefono = 4 voci + Altro. Stile ibrido Bauhaus solo qui. Un thread per pagina per le altre pagine (Finanza, Avvisi, Admin, Attività, Calendario, Bloom), poi eventi personali e Statistiche.",
+      "confirmation": "Nas 4/12/2026"
+    },
+    {
+      "id": "DESIGN-TASTE-NAS-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "App e sito",
+      "recorded_on": "2026-12-05",
+      "provenance": "Feedback ripetuto di Nas (parafrasi)",
+      "rule": "Niente spazio sprecato, asimmetrie, colonne non allineate o elementi isolati. Su telefono righe una sotto l'altra. Barra in basso max 5 icone. Flussi con meno clic possibili. Mai togliere funzioni (es. mappa Finanza) per estetica. Mockup di default scuri, sito desktop, sempre «attuale contro proposta» affiancati; i brief di pagina includono popup e form di aggiunta/modifica con screenshot aperti.",
+      "confirmation": "Nas 4-5/12/2026"
+    },
+    {
+      "id": "ALERTS-SERVER-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "Sito, Worker, app",
+      "recorded_on": "2026-12-05",
+      "provenance": "Richiesta Nas 5/12/2026 (parafrasi), mockup approvato",
+      "rule": "Micronutrienti per periodo con effetti della carenza (sito, Nutrizione) e avvisi «forti» valutati dal Worker lifeos (cron orario) senza nuova IPA. L'app legge il documento alerts e programma notifiche locali: senza nuova IPA le notifiche non arrivano. Il Worker dell'app lifeos-native-test non va toccato.",
+      "confirmation": "Nas 5/12/2026"
+    },
+    {
+      "id": "DOCS-REALTIME-2026-12-05",
+      "status": "ACTIVE",
+      "scope": "Ogni sessione e thread LifeOS",
+      "recorded_on": "2026-12-05",
+      "provenance": "«si ogni aggiornamento deve essere fatto in tempo reale» (5/12/2026, in risposta a «la stai aggiornando man mano la documentazione del progetto?»)",
+      "rule": "Ogni thread aggiorna i documenti (STATUS, USER-DECISIONS .md e .json, DESIGN-SYSTEM, PLAN, BRANCHES, OPEN-ISSUES) nel momento in cui cambia qualcosa, non a fine lavoro, e li pubblica sul ramo docs indicato in AGENTS.md. Estende META-02.",
+      "confirmation": "Nas 5/12/2026"
     }
   ],
   "pending_confirmations": [

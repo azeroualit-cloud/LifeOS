@@ -1,5 +1,9 @@
 # LifeOS
 
+**Stato al 5 dicembre 2026.** App iPhone personale (Salute/Nutrizione, Attività, Calendario, Finanza, Dashboard, Bloom) e sito. Ultima IPA pubblicata: 0.10.37 build 99. Le nuove IPA sono in pausa finché Nas non approva il design. Il ramo `main` è fermo al 15 novembre: il lavoro corrente sta nei rami elencati in [docs/BRANCHES-2026-12-05.md](docs/BRANCHES-2026-12-05.md). Stato in [docs/STATUS.md](docs/STATUS.md), design in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), regole in [AGENTS.md](AGENTS.md). Il testo qui sotto è cronologia.
+
+---
+
 **TDEE aggiornato e verificato — 12 novembre 2026.** [Run 43257504280](https://github.com/azeroualit-cloud/LifeOS/actions/runs/43257504280), sorgente `b513c95`: compilazione, **23 unitari e 2 UI passati**, zero fallimenti/saltati. Verificate due sole pesate a un giorno di distanza, storico corto, ancoraggio a ultima pesata vecchia, esclusione dati oltre la finestra/futuri, copertura calorie e resistenza a una singola pesata anomala. Catture Salute e scenario ispezionate. Finestra: 14 giorni prima dell’ultima pesata, inclusa anche se oggi; nessun minimo arbitrario di numero/durata/confronti. Due date distinte necessarie per misurare variazione; copertura calorie 90% conservata. Modifica nel codice, **non nell’IPA 89 installata**; nuova IPA non richiesta. Nessun deploy.
 
 

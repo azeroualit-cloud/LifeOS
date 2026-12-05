@@ -48,3 +48,7 @@ META-01 e META-02 sono obblighi permanenti di ogni sessione LifeOS, non task da 
 ## IPA-GATE-01 — nessuna IPA senza richiesta esplicita
 
 Non produrre, confezionare o distribuire nuove IPA finché l’utente non lo richiede esplicitamente. Le approvazioni di design, implementazione, test o prosecuzione non sono autorizzazione IPA. Consentite le verifiche al simulatore senza packaging. Fonte nel registro USER-DECISIONS.
+
+## DOCS-REALTIME-01 — documenti aggiornati in tempo reale
+
+Regola di Nas (5/12/2026: «ogni aggiornamento deve essere fatto in tempo reale»). Ogni thread e ogni sessione aggiorna i documenti nel momento in cui qualcosa cambia, non a fine lavoro: decisione di Nas (USER-DECISIONS.md e .json), stato e rami (STATUS.md, BRANCHES-2026-12-05.md), design (DESIGN-SYSTEM.md), difetti (OPEN-ISSUES.md), piano (PLAN-*.md). Commit e push dei documenti sul proprio ramo subito dopo; se il lavoro è su un ramo diverso dal ramo docs, riportare la modifica anche lì. Chi unisce rami aggiorna la tabella dei rami nello stesso momento. Il ramo `main` è vecchio: non fidarsi dei documenti di main.
