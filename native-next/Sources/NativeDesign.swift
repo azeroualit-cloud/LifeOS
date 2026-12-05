@@ -31,8 +31,12 @@ enum NativeDesign {
     static let financeTitle = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.66, green: 0.78, blue: 1, alpha: 1) : UIColor(red: 0.09, green: 0.30, blue: 0.67, alpha: 1)
     })
-    /// FITIA-GREEN-97 (user 28/11): titles, icons and buttons of Nutrizione/Salute in Fitia's green, not Apple Health's mint.
+    /// SECTION-PALETTE-100 (Nas 5/12): titles, icons and buttons of Salute/Nutrizione in orange #ff9f0a (light: darker, 4.5:1).
+    /// Fitia's green stays only for food and goal reached (nutritionFill, goalMet, macroProtein).
     static let nutritionTitle = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(red: 1.0, green: 0.624, blue: 0.039, alpha: 1) : UIColor(red: 0.72, green: 0.33, blue: 0.0, alpha: 1)
+    })
+    static let foodGreen = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)
     })
     /// SECTION-COLORS-97 (user choice B, 28/11): Attività yellow like a highlighter, Bloom indigo like ink.
@@ -68,7 +72,7 @@ enum NativeDesign {
     // Contrast audit 24/11: system orange is 2:1 on white; the light theme uses a darker orange (≥ 4.5:1).
     static let healthAccent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemOrange : UIColor(red: 0.72, green: 0.33, blue: 0.0, alpha: 1) })
     // Macro colours of the build 93 preview: protein green, carbohydrates orange, fat purple.
-    static let macroProtein = nutritionTitle
+    static let macroProtein = foodGreen
     static let macroCarbohydrate = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.96, green: 0.63, blue: 0.24, alpha: 1) : UIColor(red: 0.60, green: 0.33, blue: 0.0, alpha: 1)
     })
