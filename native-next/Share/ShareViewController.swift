@@ -126,11 +126,11 @@ struct LifeOSShareView: View {
                         Text("Nessuna").tag("")
                         ForEach(model.categories) { Text($0.name).tag($0.id) }
                     }
+                    .accessibilityIdentifier("share-category")
                     if model.categories.isEmpty {
                         Text(model.hasInbox ? "Nessuna categoria: apri LifeOS e Bloom una volta, poi riprova." : "App Group non disponibile in questa installazione.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    .accessibilityIdentifier("share-category")
                     TextField("Nota: perché lo salvi", text: $model.note, axis: .vertical)
                         .lineLimit(2...4)
                         .accessibilityIdentifier("share-note")
