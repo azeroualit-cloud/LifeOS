@@ -394,8 +394,9 @@ struct NativeEventTypesScreen: View {
                             .accessibilityIdentifier("person-name-" + String(index))
                     } else {
                         VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                            Text(person.name.isEmpty ? "Nuova persona" : person.name).font(.headline)
-                            if let n = counts[person.original], n > 0 { Text(NativeLifeStats.count(n, "evento", "eventi")).font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                            Text(person.name.isEmpty ? "Nuova persona" : person.name).font(.headline).foregroundStyle(person.archived ? NativeDesign.secondary : Color.primary)
+                            let detail = [person.archived ? "Archiviata" : "", counts[person.original].flatMap { $0 > 0 ? NativeLifeStats.count($0, "evento", "eventi") : nil } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                            if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                         }
                     }
                     Spacer(minLength: NativeDesign.Space.small)
@@ -410,13 +411,15 @@ struct NativeEventTypesScreen: View {
                             .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
                     }
                     .accessibilityLabel("Unisci con un'altra persona").accessibilityIdentifier("person-merge-" + String(index))
+                    NativeIconButton(symbol: person.archived ? "arrow.uturn.backward" : "archivebox", label: person.archived ? "Ripristina" : "Archivia") { draft?.people[index].archived.toggle() }
+                        .accessibilityIdentifier("person-archive-" + String(index))
                 }
             }
             Button {
                 draft?.people.append(NativeEventPerson(name: "", original: "")); renaming = (draft?.people.count ?? 1) - 1
             } label: { Label("Nuova persona", systemImage: "plus") }.accessibilityIdentifier("person-add")
         } header: { Text("Persone") } footer: {
-            Text("Matita: rinomina la persona in tutti i suoi eventi. Unisci: la persona diventa un'altra e i due elenchi si uniscono. I riepiloghi sono in Statistiche.")
+            Text("Matita: rinomina la persona in tutti i suoi eventi. Unisci: la persona diventa un'altra e gli elenchi si uniscono. Archivia: sparisce dai menu, gli eventi restano. I riepiloghi sono in Statistiche.")
         }
     }
     private func save() async {
@@ -432,6 +435,9 @@ struct NativeEventTypesScreen: View {
         for t in base.types where !t.archived && !d.types.contains(where: { $0.id == t.id }) { ops.append(["op": .string("removeType"), "id": .string(t.id)]) }
         let renames = d.people.filter { !$0.original.isEmpty && $0.original != $0.name.trimmingCharacters(in: .whitespaces) }
         for p in renames { ops.append(["op": .string("renamePerson"), "from": .string(p.original), "to": .string(p.name.trimmingCharacters(in: .whitespaces))]) }
+        for p in d.people where !p.original.isEmpty && p.name.trimmingCharacters(in: .whitespaces) == p.original && p.archived != (base.people.first { $0.name == p.original }?.archived ?? false) {
+            ops.append(["op": .string("archivePerson"), "name": .string(p.original), "archived": .bool(p.archived)])
+        }
         let added = d.people.filter { $0.original.isEmpty && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }.map { JSONValue.string($0.name.trimmingCharacters(in: .whitespaces)) }
         if !added.isEmpty { ops.append(["op": .string("addPeople"), "names": .array(added)]) }
         guard !ops.isEmpty else { dismiss(); return }
