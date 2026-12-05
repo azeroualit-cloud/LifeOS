@@ -1,5 +1,5 @@
 name: LifeOS Finanza screenshots (dark tour, iPhone 15 Pro simulator)
-# Review material only: photographs the dark screen tour (Finanza, Nuovo piano, Nuova spesa, Analisi) on the branch. No package, no release.
+# Review material only (compile check + screenshots): photographs the dark screen tour (Finanza, Nuovo piano, Nuova spesa, Analisi) on the branch. No package, no release.
 on:
   workflow_dispatch:
   push:
