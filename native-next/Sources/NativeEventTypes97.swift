@@ -88,8 +88,16 @@ struct NativeEventTypesError: LocalizedError { let errorDescription: String? }
                         "bag.fill", "sportscourt.fill", "airplane", "music.note", "stethoscope", "gift.fill", "film.fill", "book.fill", "phone.fill"]
     static let colors = ["violet", "pink", "blue", "green", "orange", "yellow", "teal", "grey"]
 
+    /// Demo only (tour and screenshots): neutral types, one with a multiple-choice field.
+    static let demoDoc: Record = ["types": .array([
+        .object(["id": .string("incontro"), "name": .string("Incontro"), "icon": .string("sparkles"), "color": .string("violet"), "private": .bool(true), "brush": .bool(true),
+                 "fields": .array([.object(["id": .string("f_att"), "name": .string("Attività"), "kind": .string("multi"), "options": .array(["Cinema", "Cena", "Passeggiata", "Casa", "Una opzione con un testo molto lungo che deve andare a capo"].map(JSONValue.string))]),
+                                   .object(["id": .string("f_min"), "name": .string("Durata"), "kind": .string("duration")]),
+                                   .object(["id": .string("f_voto"), "name": .string("Voto"), "kind": .string("rating")])])]),
+        .object(["id": .string("cena"), "name": .string("Cena"), "icon": .string("fork.knife"), "color": .string("orange"), "private": .bool(true), "brush": .bool(true), "fields": .array([])])]),
+        "people": .array([.object(["name": .string("Persona A")]), .object(["name": .string("Persona B")])])]
     static func read(_ store: NativeStore) async throws -> (doc: NativeEventTypesDoc, modified: Double) {
-        if store.isDemo { return (NativeEventTypesDoc([:]), 0) }
+        if store.isDemo { return (NativeEventTypesDoc(demoDoc), 0) }
         let r = try await store.read("getSettings", args: [.string("event-types")]).object
         return (NativeEventTypesDoc(r.record("doc")), r.amount("modified"))
     }
