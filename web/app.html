@@ -3783,7 +3783,8 @@ document.addEventListener("keydown", (e) => {
       /* SITE-PAINT-PERSONAL-99: «Dipingi turni» also paints personal events (types with «Pennello»), one person as the brush. */
       function osPaintPersonalButtons() {
         osPrivateLoad();
-        return etActiveTypes().filter((t) => t.brush).map((t) => `<button data-life-tool="pt:${osSafe(t.id)}" class="os-paint-personal${life.tool === "pt:" + t.id ? " active" : ""}" aria-pressed="${life.tool === "pt:" + t.id}">${etIcon(t)}${osSafe(t.name)}</button>`).join("");
+        return etActiveTypes().filter((t) => t.brush).map((t) => `<button data-life-tool="pt:${osSafe(t.id)}" class="os-paint-personal${life.tool === "pt:" + t.id ? " active" : ""}" aria-pressed="${life.tool === "pt:" + t.id}">${etIcon(t)}${osSafe(t.name)}</button>`).join("")
+          + `<button type="button" class="os-paint-personal os-paint-more" data-private-day="${osSafe(life.selected || life.data?.today || "")}" title="Dettagli, note e campi degli eventi personali del giorno">Altro…</button>`;
       }
       function osPaintPersonalPanel() {
         if (!String(life.tool || "").startsWith("pt:")) return "";
@@ -11529,7 +11530,7 @@ function osDayPersonal(day) {
   return `<div class="p99" aria-label="Eventi personali del giorno"><div class="os-section-label">Eventi personali</div>
     ${entries.length ? entries.map((e) => { const t = etType(e.type); return `<div class="p99-row">${etIcon(t)}<span>${osSafe(t.name)}${etPeople(e).length ? " · " + osSafe(etPeople(e).join(", ")) : ""}${e.time ? " · " + osSafe(e.time) : ""}</span><button type="button" class="p99-del" data-p99-del="${osSafe(e.id)}" aria-label="Togli ${osSafe(t.name)}">×</button></div>`; }).join("") : '<p class="hint">Nessuno in questo giorno.</p>'}
     ${p99.undo ? `<button type="button" class="p99-undo" data-p99-undo>Tolto · Annulla</button>` : ""}
-    <div class="p99-adds">${add.join("")}<button type="button" class="p99-add ghost" data-private-day="${osSafe(day)}">Altro…</button></div></div>`;
+    ${add.length ? `<div class="p99-adds">${add.join("")}</div>` : ""}</div>`;
 }
 const p99NextDays = osNextDays;
 osNextDays = function () { return osDayPersonal(life.selected) + p99NextDays(); };

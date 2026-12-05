@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+**5 dicembre (sera) — sito Calendario, «Altro…» spostato (non pubblicato):** il tasto «Altro…» (dettagli/note/campi degli eventi personali del giorno) è passato dal pannello del giorno alla riga «Dipingi eventi», accanto ai pennelli; apre lo stesso popup, sul giorno selezionato (o oggi). Così la riga non resta mai vuota. Ramo `claude/project-thread-1f0byj`.
+
 **5 dicembre — pubblicazione Nutrizione/avvisi (pubblicata 18:48 UTC, versione 2f5f2b77-601f-43ac-96ef-6c4527447052, rollback ed2f7410):** codex/revision77 0460098 non conteneva il sito online (47f5fc2): unione su `claude/project-thread-1f0byj`. Corretti l'aggancio dell'handler `scheduled` in `web/make-worker-release.py` per il bundle esportato e il test avvisi su Windows. Test avvisi 12/12, stipendi e competenza ok, dry-run ok. Pubblicata su «pubblica» di Nas; cron `7 * * * *`, primo giro 19:07 UTC ok senza errori. Controlli dietro login Google ancora da fare.
 
 **5 dicembre — entrate per mese (non pubblicato):** nei mesi senza cedolino lo stipendio da accredito veniva scartato e sommato come 0. Correzione in `web/make-worker-release.py` (SALARY-INCOME-2026-12-05): conta una volta nel mese di competenza (accredito nei giorni 1–15 = mese precedente: l'utente li riceve il 9, 10 o 11). Test `salary-income.test.mjs` (2/2) e `salary-mode.test.mjs` (4/4) sul file di rilascio con dati sintetici; dati reali non letti.
