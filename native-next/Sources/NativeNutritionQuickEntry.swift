@@ -283,9 +283,15 @@ struct NativeNutritionQuickSheet: View {
         }
         // REVIEW-95B «Macro a mano»: opened without a food, the number pad is ready on Proteine (2×2 grid).
         .task {
-            guard selectedFood == nil, !typeSize.isAccessibilitySize else { return }
+            guard !typeSize.isAccessibilitySize else { return }
             try? await Task.sleep(nanoseconds: 450_000_000)
-            focus = .protein
+            // Alimento già scelto (tap su +): tastiera subito sulla quantità.
+            focus = selectedFood == nil ? .protein : .portion
+        }
+        .onChange(of: showingCatalog) { _, open in
+            // Scelto un alimento dal catalogo: tastiera sulla quantità appena si richiude il catalogo.
+            guard !open, selectedFood != nil, !typeSize.isAccessibilitySize else { return }
+            Task { try? await Task.sleep(nanoseconds: 350_000_000); focus = .portion }
         }
         .sheet(isPresented: $showingCatalog) {
             NavigationStack {
