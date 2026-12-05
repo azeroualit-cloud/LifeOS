@@ -68,7 +68,14 @@ jobs:
           set -euo pipefail
           [ -d app/build/shots ] || exit 0
           d=$(mktemp -d)
-          find app/build/shots -name '*.png' -exec cp {} "$d"/ \;
+          python3 - "$d" <<'PY'
+          import json, shutil, sys, pathlib
+          src = pathlib.Path('app/build/shots')
+          for item in json.loads((src / 'manifest.json').read_text()):
+              for a in item.get('attachments', []):
+                  name = a.get('suggestedHumanReadableName', a['exportedFileName'])
+                  shutil.copy(src / a['exportedFileName'], pathlib.Path(sys.argv[1]) / (name.split('_')[0].replace(' ', '-') + '.png'))
+          PY
           cd "$d"
           git init -q -b shots
           git config user.name shots; git config user.email shots@example.invalid

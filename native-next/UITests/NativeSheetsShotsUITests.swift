@@ -31,12 +31,17 @@ final class NativeSheetsShotsUITests: XCTestCase {
         app.mainTabBar.buttons["Salute"].tap()
         if tap(app.buttons["quick-nutrition-open"]) || tap(app.buttons["health-add-nutrition"]) { shot("02 Salute aggiungi alimento", app); close(app) }
         if tap(app.buttons["health-add-weight"]) || tap(app.buttons["health-new-weight"]) { shot("03 Salute peso", app); close(app) }
-        app.mainTabBar.buttons["Calendario"].tap()
-        if tap(app.buttons["calendar-add-event"]) { shot("04 Calendario menu aggiungi", app)
-            if tap(app.buttons["calendar-add-event-item"]) { shot("05 Calendario nuovo evento", app); close(app) } else { close(app) } }
+        app.openOtherDestination("Calendario")
+        if tap(app.buttons["primary-add"]) { shot("04 Calendario nuova attivita", app); close(app) }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        if tap(app.buttons["calendar-day-" + f.string(from: Date())]) {
+            if tap(app.buttons["calendar-add-event"]) { shot("05 Calendario menu aggiungi", app)
+                if tap(app.buttons["Evento"]) { shot("06 Calendario nuovo evento", app); close(app) } else { app.swipeDown() } }
+        }
         app.mainTabBar.buttons["Attività"].tap()
-        if tap(app.buttons["task-quick-add"]) || tap(app.buttons["primary-add"]) { shot("06 Attività nuova", app); close(app) }
-        app.mainTabBar.buttons["Finanza"].tap()
-        if tap(app.buttons["finance-new-plan"]) || tap(app.buttons["primary-add"]) { shot("07 Finanza nuovo", app); close(app) }
+        if tap(app.buttons["task-quick-add"]) { shot("07 Attivita nuova", app); close(app) }
+        app.openOtherDestination("Finanza")
+        if tap(app.buttons["primary-add"]) { shot("08 Finanza nuovo movimento", app); close(app) }
+        if tap(app.buttons["finance-new-plan"]) { shot("09 Finanza nuovo piano", app); close(app) }
     }
 }
