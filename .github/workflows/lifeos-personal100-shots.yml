@@ -6,7 +6,7 @@ on:
     branches: ['claude/project-thread-dil1ed-app']
     paths: ['.github/workflows/lifeos-personal100-shots.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: lifeos-personal100-shots
   cancel-in-progress: true
