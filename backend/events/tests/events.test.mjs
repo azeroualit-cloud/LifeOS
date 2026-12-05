@@ -46,4 +46,12 @@ await w.applyTypeOps(env,[{op:'addPeople',names:['Persona A','Persona A','Person
 await w.applyTypeOps(env,[{op:'renamePerson',from:'Persona A',to:'Persona B'}]);
 assert.deepEqual(doc('private-log').entries.find(e=>e.id==='e').people,['Persona B']);
 assert.deepEqual(doc('event-types').people.map(p=>p.name),['Persona B']);
+// archivia persona: sparisce dai menu, gli eventi restano; si ripristina
+await w.applyTypeOps(env,[{op:'archivePerson',name:'Persona B'}]);
+assert.equal(doc('event-types').people.find(p=>p.name==='Persona B').archived,true);
+assert.deepEqual(doc('private-log').entries.find(e=>e.id==='e').people,['Persona B']);
+await w.applyTypeOps(env,[{op:'archivePerson',name:'Persona B',archived:false}]);
+assert.equal(doc('event-types').people.find(p=>p.name==='Persona B').archived,undefined);
+await w.applyTypeOps(env,[{op:'archivePerson',name:'Persona Nuova'}]);
+assert.equal(doc('event-types').people.find(p=>p.name==='Persona Nuova').archived,true);
 console.log('events ops: ok');

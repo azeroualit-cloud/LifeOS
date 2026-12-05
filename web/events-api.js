@@ -106,7 +106,7 @@ function evCleanType(t, old) {
   }).filter(Boolean);
   return { ...(old || {}), id, name, icon: evStr(t.icon, 40) || "sparkles", color: evStr(t.color, 20) || "violet", private: t.private !== false, brush: !!t.brush, archived: !!t.archived, fields };
 }
-/** ops: {op:"upsertType", type}, {op:"removeType", id}, {op:"addPeople", names}, {op:"renamePerson", from, to}. */
+/** ops: {op:"upsertType", type}, {op:"removeType", id}, {op:"addPeople", names}, {op:"renamePerson", from, to}, {op:"archivePerson", name, archived?}. */
 async function applyTypeOps(env, ops) {
   if (!Array.isArray(ops) || !ops.length || ops.length > 40) throw Error("Operazioni non valide.");
   await hubTables(env);
@@ -147,7 +147,14 @@ async function applyTypeOps(env, ops) {
       } else if (o.op === "renamePerson") {
         const from = evStr(o.from, 60), to = evStr(o.to, 60); if (!from || !to || from === to) continue;
         d.people = d.people.filter((p) => p.name !== from); if (!d.people.some((p) => p.name === to)) d.people.push({ name: to }); changed = true;
-      } else if (o.op !== "renamePerson") throw Error("Operazione sconosciuta.");
+      } else if (o.op === "archivePerson") {
+        // archiviata: sparisce dai menu, gli eventi restano. archived:false la ripristina
+        const name = evStr(o.name, 60); if (!name) continue;
+        const archived = o.archived !== false, i = d.people.findIndex((p) => p.name === name);
+        if (i >= 0) { const { archived: _old, ...rest } = d.people[i]; d.people[i] = archived ? { ...rest, archived: true } : rest; }
+        else d.people.push(archived ? { name, archived: true } : { name });
+        changed = true;
+      } else throw Error("Operazione sconosciuta.");
     }
     return { changed, doc: d, result };
   });
