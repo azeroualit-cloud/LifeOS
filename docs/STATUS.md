@@ -451,3 +451,5 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 
 ## 2026-12-05 - Fix piano di recupero (Claude)
 - Bug: il tetto «recupero ≤ spesa» si applicava a ogni cifra digitata nell'importo e abbassava il totale per sempre (digitando 1 poi 7 → 0,17 €/mese su Qoves). Ora si ricorda il valore scelto (data-want) e il tetto si applica solo al valore salvato. Il piano di Qoves va risistemato a mano (Ancora da recuperare = 97). Non deployato.
+
+- 2026-12-06 00:18 (ora IT): sito pubblicato 8c052f2, Worker lifeos 51e3df2d (rollback a3e2c7c8). Corretto in D1 il piano di recupero Qoves: 97 EUR su 6 mesi da 2026-11.
