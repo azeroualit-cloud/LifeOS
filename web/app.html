@@ -14595,5 +14595,358 @@ main #today .home100,main #calendar,main #tasks .t99,main #bloom,main #bloom .b1
 main #analysis .card .an93-cal button.an93-day{background:color-mix(in srgb,var(--sec-finance,#3d8bff) calc(var(--a) * 100%),var(--surface-2))!important}
 @media(hover:hover){main #analysis .card .an93-cal button.an93-day:hover{filter:brightness(1.15)}}
 </style>
+<script id="lifeos-personal100">
+/* EVENTI-PERSONALI-100 (richiesta di Nas, 5/12): gli eventi personali vivono nell'agenda del giorno, con un solo «Aggiungi» e una sola gestione.
+   Nome, persone e dettagli sono nascosti di default (si mostrano con l'occhio, per un giorno alla volta). Scritture per id (Worker: applyEventOps /
+   applyTypeOps): niente piu' sovrascrittura tra dispositivi, esito sempre mostrato. Il pennello aggiunge e, su un giorno gia' occupato, apre l'evento.
+   Tipi: nome, icona, colore, pennello, campi (Testo, Numero, Sì/No, Scelta, Voto). Niente etichette ne' archiviati: un tipo con eventi, se tolto, sparisce dai menu. */
+const ep = { day: "", edit: "", type: "", people: [], time: "", note: "", values: {}, byType: {}, other: false, busy: false, error: "", shownDay: "", undo: [], at: 0 };
+const epm = { open: "", draft: null, busy: false, error: "", opt: "", rename: "", fkind: "" };
+const EP_KINDS = [["text", "Testo"], ["number", "Numero"], ["bool", "Sì / No"], ["choice", "Scelta"], ["rating", "Voto 1–5"]];
+const epUid = () => crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2);
+function epEntries() { return osPrivate.doc?.entries || []; }
+function epTypeKnown(id) { return etDoc().types.find((t) => t.id === id); }
+/** Scrive per id sul Worker; un Worker non ancora aggiornato ricade sul salvataggio intero, ma controlla l'esito. */
+async function epSend(ops) {
+  try {
+    const r = await workerRequest("applyEventOps", [ops]);
+    osPrivate.doc = { entries: Array.isArray(r?.doc?.entries) ? r.doc.entries : epEntries() }; osPrivate.modified = Number(r?.modified) || osPrivate.modified;
+    return r;
+  } catch (err) {
+    if (!/sconosciut|unknown|not found|non supportat/i.test(String(err.message || err))) throw err;
+    let list = epEntries().slice();
+    for (const o of ops) {
+      if (o.op === "add") list = list.filter((x) => x.id !== o.entry.id).concat([o.entry]);
+      else if (o.op === "remove") list = list.filter((x) => x.id !== o.id);
+      else list = list.map((x) => { if (x.id !== o.id) return x; const n = { ...x }; for (const [k, v] of Object.entries(o.patch)) { if (v == null) delete n[k]; else n[k] = v; } return n; });
+    }
+    const when = Math.max(Date.now(), (osPrivate.modified || 0) + 1);
+    const r = await workerRequest("saveSettings", ["private-log", { entries: list }, when]);
+    if (r && r.saved === false) { osPrivate.doc = { entries: Array.isArray(r.doc?.entries) ? r.doc.entries : epEntries() }; throw Error("Non salvato: i dati erano cambiati altrove. Controlla e riprova."); }
+    osPrivate.doc = { entries: list }; osPrivate.modified = Number(r?.modified) || when;
+    return r;
+  }
+}
+async function epTypeOps(ops) {
+  const r = await workerRequest("applyTypeOps", [ops]);
+  if (r?.doc && Array.isArray(r.doc.types)) { osPrivate.types = r.doc; osPrivate.typesModified = Number(r.modified) || osPrivate.typesModified; }
+  return r;
+}
+/** Rilegge entrambi i documenti: all'apertura del calendario e quando la scheda torna in primo piano. */
+async function epRefresh(force) {
+  if (!force && Date.now() - ep.at < 15000) return; ep.at = Date.now();
+  try {
+    const [a, b] = await Promise.all([workerRequest("getSettings", ["private-log"]), workerRequest("getSettings", ["event-types"])]);
+    if (a?.doc) { osPrivate.doc = { entries: Array.isArray(a.doc.entries) ? a.doc.entries : [] }; osPrivate.modified = Number(a.modified) || 0; }
+    if (b?.doc && Array.isArray(b.doc.types)) { osPrivate.types = b.doc; osPrivate.typesModified = Number(b.modified) || 0; }
+    if (state.view === "calendar" && !document.querySelector(".ep-modal")) renderLifeOS();
+  } catch (err) { /* resta la copia che c'e' */ }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state.view === "calendar") epRefresh(); });
+
+/* ---------- agenda del giorno ---------- */
+const epEye = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const epEyeOff = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function epRowText(e) {
+  const t = etType(e.type), vals = (t.fields || []).map((f) => [f, etValueText(f, e.values?.[f.id])]).filter(([, v]) => v).map(([f, v]) => (f.kind === "bool" && v === "Sì" ? f.name : f.name + ": " + v));
+  const sub = [e.time, ...vals, e.note].filter(Boolean).join(" · ");
+  return { title: t.name + (etPeople(e).length ? " · " + etPeople(e).join(", ") : ""), sub };
+}
+osDayPersonal = function (day) {
+  if (!day) return "";
+  osPrivateLoad(); epRefresh();
+  if (ep.shownDay !== day) ep.shownDay = "";
+  const shown = ep.shownDay === day, list = epEntries().filter((e) => e.day === day).sort((a, b) => (a.time || "~").localeCompare(b.time || "~"));
+  const rows = list.map((e) => {
+    const t = etType(e.type), x = shown ? epRowText(e) : { title: "Evento personale", sub: "Nascosto" };
+    return `<div class="os-mini ep-row${shown ? "" : " masked"}"><span class="ep-ic">${etIcon(t)}</span>${shown
+      ? `<button type="button" class="ep-main" data-ep-edit="${osSafe(e.id)}" aria-label="Modifica ${osSafe(x.title)}"><strong>${osSafe(x.title)}</strong>${x.sub ? `<small>${osSafe(x.sub)}</small>` : ""}</button>`
+      : `<div class="ep-main"><strong>${x.title}</strong><small>${x.sub}</small></div>`}<button type="button" class="ep-x" data-ep-del="${osSafe(e.id)}" aria-label="Togli l'evento personale">×</button></div>`;
+  }).join("");
+  const undo = ep.undo.map((u) => `<div class="ep-undo" role="status"><span>Tolto</span><button type="button" data-ep-undo="${osSafe(u.id)}">Annulla</button></div>`).join("");
+  const types = etActiveTypes();
+  return `<div class="ep" aria-label="Eventi personali e aggiunte del giorno">
+    ${list.length ? `<div class="ep-head"><span class="os-section-label">Personale</span><button type="button" class="ep-eye" data-ep-eye aria-pressed="${shown}" aria-label="${shown ? "Nascondi" : "Mostra"} nomi e dettagli">${shown ? epEyeOff : epEye}<span>${shown ? "Nascondi" : "Mostra"}</span></button></div>${rows}` : ""}${undo}
+    <div class="ep-add"><span class="os-section-label">Aggiungi all'agenda</span><div class="ep-chips">
+      <button type="button" class="ep-chip" data-ep-new-event>Evento</button><button type="button" class="ep-chip" data-ep-new-task>Attività</button>
+      ${types.map((t) => `<button type="button" class="ep-chip" data-ep-add="${osSafe(t.id)}">${etIcon(t)}${osSafe(t.name)}</button>`).join("")}
+      <button type="button" class="ep-chip add" data-ep-types>+ Tipo</button></div>
+      <p class="ep-hint">Cambiare nome, icona o campi di un tipo? <button type="button" class="ep-link" data-ep-types>Modifica tipi</button></p></div></div>`;
+};
+osPaintPersonalPanel = function () {
+  if (!String(life.tool || "").startsWith("pt:")) return "";
+  const t = etType(life.tool.slice(3)), who = life.paintPerson || "";
+  const chips = etKnownPeople().map((n) => `<button type="button" class="${n === who ? "active" : ""}" data-paint-person="${osSafe(n)}" aria-pressed="${n === who}">${osSafe(n)}</button>`).join("");
+  return `<div class="os-paint-people"><div class="os-paint-chips">${chips}</div>
+    <input type="text" data-paint-person-input value="${osSafe(who)}" placeholder="Con chi" aria-label="Con chi" maxlength="60">
+    <p class="hint">${who.trim() ? `Tocca un giorno per aggiungere «${osSafe(t.name)}». Se c'è già, si apre.` : "Scegli o scrivi con chi, poi tocca i giorni."}</p></div>`;
+};
+/** Pennello: aggiunge; su un giorno gia' occupato apre l'evento, non lo cancella. */
+osPaintPersonal = async function (day, typeId) {
+  const person = (life.paintPerson || "").trim();
+  if (!person || osPrivate.busy) { renderLifeOS(); return; }
+  const have = epEntries().find((e) => e.day === day && (e.type || "incontro") === typeId && etPeople(e).includes(person));
+  if (have) { ep.shownDay = day; epOpen(day, have.id); return; }
+  osPrivate.busy = true;
+  const entry = { id: epUid(), day, type: typeId, people: [person], person };
+  osPrivate.doc = { entries: [...epEntries(), entry] }; renderLifeOS();
+  try {
+    await epSend([{ op: "add", entry }]);
+    if (!etDoc().people.some((p) => p.name === person)) await epTypeOps([{ op: "addPeople", names: [person] }]).catch(() => {});
+  } catch (err) { osPrivate.doc = { entries: epEntries().filter((e) => e.id !== entry.id) }; alert(String(err.message || err)); }
+  osPrivate.busy = false; renderLifeOS();
+};
+
+/* ---------- foglio Aggiungi / Modifica ---------- */
+function epOpen(day, id, typeId) {
+  const e = id ? epEntries().find((x) => x.id === id) : null;
+  ep.day = day; ep.edit = e ? e.id : ""; ep.error = ""; ep.other = false; ep.busy = false;
+  ep.type = e ? (e.type || "incontro") : (typeId || etActiveTypes()[0]?.id || "incontro");
+  ep.people = e ? etPeople(e) : []; ep.time = e?.time || ""; ep.note = e?.note || ""; ep.values = e?.values ? structuredClone(e.values) : {}; ep.byType = {};
+  epDraw();
+}
+function epDraw() {
+  const host = document.getElementById("dialog"); if (!host) return;
+  host.innerHTML = epSheetHtml(); host.classList.remove("hidden");
+}
+function epFieldHtml(f) {
+  const v = ep.values[f.id], opts = Array.isArray(f.options) ? f.options : [], on = (x) => (Array.isArray(v) ? v.includes(x) : v === x);
+  const head = `<div class="ep-f"><p class="ep-lab">${osSafe(f.name)}</p>`;
+  if (f.kind === "bool") return head + `<div class="ep-chips">${[["1", "Sì", true], ["0", "No", false]].map(([k, l, val]) => `<button type="button" class="ep-chip${v === val ? " on" : ""}" data-ep-val="${osSafe(f.id)}" data-ep-v="${k}" aria-pressed="${v === val}">${l}</button>`).join("")}</div></div>`;
+  if (f.kind === "rating") return head + `<div class="ep-stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="ep-star${Number(v) >= n ? " on" : ""}" data-ep-val="${osSafe(f.id)}" data-ep-v="${n}" aria-label="${n} su 5" aria-pressed="${Number(v) === n}">★</button>`).join("")}</div></div>`;
+  if (f.kind === "choice" || f.kind === "multi") return head + `<div class="ep-chips">${opts.map((o) => `<button type="button" class="ep-chip${on(o) ? " on" : ""}" data-ep-val="${osSafe(f.id)}" data-ep-v="${osSafe(o)}" aria-pressed="${on(o)}">${osSafe(o)}</button>`).join("") || '<small class="ep-hint">Nessuna opzione: aggiungila da «Modifica tipi».</small>'}</div></div>`;
+  if (f.kind === "number" || f.kind === "duration") return head + `<div class="ep-inline"><input class="ep-in" type="number" step="any" inputmode="decimal" data-ep-field="${osSafe(f.id)}" value="${v ?? ""}" aria-label="${osSafe(f.name)}"><span class="ep-unit">${osSafe(f.unit || (f.kind === "duration" ? "min" : ""))}</span></div></div>`;
+  return head + `<input class="ep-in wide" data-ep-field="${osSafe(f.id)}" maxlength="200" autocomplete="off" value="${osSafe(v ?? "")}" aria-label="${osSafe(f.name)}"></div>`;
+}
+function epSheetHtml() {
+  const types = etActiveTypes().slice(), cur = etType(ep.type);
+  if (!types.some((t) => t.id === cur.id)) types.push(cur);
+  const people = etKnownPeople(); for (const n of ep.people) if (!people.includes(n)) people.push(n);
+  const fields = cur.fields || [];
+  return `<div class="modal ep-modal" role="dialog" aria-modal="true" aria-label="${ep.edit ? "Modifica" : "Aggiungi"} evento personale">
+    <div class="modal-top"><h2>${ep.edit ? "Modifica" : "Aggiungi"} · ${osSafe(osDate(ep.day))}</h2><button type="button" class="ghost" data-close="1" aria-label="Chiudi">×</button></div>
+    <div class="ep-body">
+    <div><p class="ep-lab">Tipo</p><div class="ep-chips">${types.map((t) => `<button type="button" class="ep-chip${t.id === cur.id ? " on" : ""}" data-ep-type="${osSafe(t.id)}" aria-pressed="${t.id === cur.id}">${etIcon(t)}${osSafe(t.name)}</button>`).join("")}<button type="button" class="ep-chip add" data-ep-types>+ Tipo</button></div>
+      <p class="ep-hint">Nome, icona o campi del tipo? <button type="button" class="ep-link" data-ep-types>Modifica tipi</button></p></div>
+    <div><p class="ep-lab">Con chi</p><div class="ep-chips">${people.map((n) => `<button type="button" class="ep-chip${ep.people.includes(n) ? " on" : ""}" data-ep-person="${osSafe(n)}" aria-pressed="${ep.people.includes(n)}">${osSafe(n)}</button>`).join("")}
+      ${ep.other ? `<span class="ep-inline"><input class="ep-in" data-ep-newperson maxlength="60" placeholder="Nome" aria-label="Nome della persona" autocomplete="off"><button type="button" class="ep-chip on" data-ep-person-ok>Aggiungi</button></span>` : `<button type="button" class="ep-chip add" data-ep-other>+ Altra</button>`}</div></div>
+    <div><p class="ep-lab">Ora</p><div class="ep-inline"><button type="button" class="ep-chip${ep.time ? "" : " on"}" data-ep-notime aria-pressed="${!ep.time}">Senza ora</button><input class="ep-in" type="time" data-ep-time value="${osSafe(ep.time)}" aria-label="Ora"></div></div>
+    ${fields.length ? `<div><p class="ep-lab">Dettagli di «${osSafe(cur.name)}»</p><div class="ep-card">${fields.map(epFieldHtml).join("")}</div></div>` : ""}
+    <div><p class="ep-lab">Nota</p><input class="ep-in wide" data-ep-note maxlength="400" autocomplete="off" placeholder="Facoltativa" value="${osSafe(ep.note)}" aria-label="Nota"></div>
+    ${ep.error ? `<p class="ep-err" role="alert">${osSafe(ep.error)}</p>` : ""}</div>
+    <div class="ep-foot">${ep.edit ? `<button type="button" class="ep-danger" data-ep-del-sheet="${osSafe(ep.edit)}">Togli</button>` : ""}<button type="button" class="ep-primary" data-ep-save ${ep.busy ? "disabled" : ""}>${ep.edit ? "Salva" : "Aggiungi " + osSafe(cur.name)}</button></div></div>`;
+}
+osPrivateOpen = function (day) { epOpen(day, "", ""); };
+function epStash() { ep.byType[ep.type] = ep.values; }
+async function epSave() {
+  if (ep.busy) return; const t = etType(ep.type);
+  const values = {}; for (const f of t.fields || []) { const v = ep.values[f.id]; if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue; values[f.id] = v; }
+  const fresh = ep.people.filter((n) => !etDoc().people.some((p) => p.name === n)), base = { day: ep.day, type: t.id, people: ep.people, values, note: ep.note.trim(), time: ep.time || null };
+  ep.busy = true; ep.error = ""; epDraw();
+  try {
+    if (ep.edit) await epSend([{ op: "update", id: ep.edit, patch: base }]);
+    else { const entry = { id: epUid(), ...base }; if (!entry.time) delete entry.time; if (!entry.note) delete entry.note; await epSend([{ op: "add", entry }]); }
+    if (fresh.length) await epTypeOps([{ op: "addPeople", names: fresh }]).catch(() => {});
+    document.getElementById("dialog")?.classList.add("hidden"); ep.busy = false; ep.shownDay = ep.day; renderLifeOS();
+  } catch (err) { ep.busy = false; ep.error = String(err.message || err); epDraw(); }
+}
+async function epRemove(id) {
+  const gone = epEntries().find((x) => x.id === id); if (!gone) return;
+  osPrivate.doc = { entries: epEntries().filter((x) => x.id !== id) };
+  ep.undo = [gone, ...ep.undo.filter((u) => u.id !== id)].slice(0, 6); setTimeout(() => { ep.undo = ep.undo.filter((u) => u.id !== id); if (state.view === "calendar" && !document.querySelector(".ep-modal")) renderLifeOS(); }, 6000);
+  renderLifeOS();
+  try { await epSend([{ op: "remove", id }]); } catch (err) { osPrivate.doc = { entries: [...epEntries(), gone] }; ep.undo = ep.undo.filter((u) => u.id !== id); alert(String(err.message || err)); renderLifeOS(); }
+}
+async function epRestore(id) {
+  const back = ep.undo.find((u) => u.id === id); if (!back) return; ep.undo = ep.undo.filter((u) => u.id !== id);
+  osPrivate.doc = { entries: [...epEntries().filter((x) => x.id !== id), back] }; renderLifeOS();
+  try { await epSend([{ op: "add", entry: back }]); } catch (err) { alert(String(err.message || err)); epRefresh(true); }
+}
+document.addEventListener("input", (e) => {
+  const t = e.target; if (!t.closest?.(".ep-modal")) return;
+  if (t.matches("[data-ep-time]")) ep.time = t.value;
+  else if (t.matches("[data-ep-note]")) ep.note = t.value;
+  else if (t.dataset.epField) { const f = (etType(ep.type).fields || []).find((x) => x.id === t.dataset.epField); const raw = t.value.trim(); if (!raw) delete ep.values[f.id]; else if (f.kind === "text") ep.values[f.id] = raw; else { const n = Number(raw.replace(",", ".")); if (Number.isFinite(n)) ep.values[f.id] = n; } }
+  if (t.matches("[data-ep-time]")) { const b = t.closest(".ep-modal").querySelector("[data-ep-notime]"); b?.classList.toggle("on", !ep.time); b?.setAttribute("aria-pressed", String(!ep.time)); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.matches?.("[data-ep-newperson]")) { e.preventDefault(); e.target.closest(".ep-modal").querySelector("[data-ep-person-ok]").click(); }
+  if (e.key === "Enter" && e.target.matches?.("[data-epm-opt]")) { e.preventDefault(); e.target.closest(".ep-modal").querySelector("[data-epm-opt-ok]").click(); }
+  if (e.key === "Enter" && e.target.matches?.("[data-epm-fname]")) { e.preventDefault(); e.target.closest(".ep-modal").querySelector("[data-epm-fname-ok]").click(); }
+  if (e.key === "Enter" && e.target.matches?.("[data-epm-newtype]")) { e.preventDefault(); e.target.closest(".ep-modal").querySelector("[data-epm-newtype-ok]").click(); }
+});
+document.addEventListener("click", async (e) => {
+  const t = e.target; if (!t.closest) return;
+  const q = (s) => t.closest(s);
+  let b;
+  if ((b = q("[data-ep-eye]"))) { ep.shownDay = ep.shownDay === life.selected ? "" : life.selected; renderLifeOS(); return; }
+  if ((b = q("[data-ep-del]"))) { epRemove(b.dataset.epDel); return; }
+  if ((b = q("[data-ep-undo]"))) { epRestore(b.dataset.epUndo); return; }
+  if ((b = q("[data-ep-edit]"))) { epOpen(life.selected, b.dataset.epEdit); return; }
+  if ((b = q("[data-ep-add]"))) { epOpen(life.selected, "", b.dataset.epAdd); return; }
+  if (q("[data-ep-new-event]")) { osOpenEvent("new"); return; }
+  if (q("[data-ep-new-task]")) { osOpenTask(); return; }
+  if (q("[data-ep-types]")) { epmOpen(); return; }
+  if (!q(".ep-modal")) return;
+  if ((b = q("[data-ep-type]"))) { epStash(); ep.type = b.dataset.epType; ep.values = ep.byType[ep.type] || {}; epDraw(); return; }
+  if ((b = q("[data-ep-person]"))) { const n = b.dataset.epPerson; ep.people = ep.people.includes(n) ? ep.people.filter((x) => x !== n) : [...ep.people, n]; epDraw(); return; }
+  if (q("[data-ep-other]")) { ep.other = true; epDraw(); document.querySelector("[data-ep-newperson]")?.focus(); return; }
+  if (q("[data-ep-person-ok]")) { const i = document.querySelector("[data-ep-newperson]"), n = (i?.value || "").trim().slice(0, 60); if (n && !ep.people.includes(n)) ep.people.push(n); ep.other = false; epDraw(); return; }
+  if (q("[data-ep-notime]")) { ep.time = ""; epDraw(); return; }
+  if ((b = q("[data-ep-val]"))) {
+    const f = (etType(ep.type).fields || []).find((x) => x.id === b.dataset.epVal), v = b.dataset.epV, cur = ep.values[f.id];
+    if (f.kind === "bool") ep.values[f.id] = cur === (v === "1") ? undefined : v === "1";
+    else if (f.kind === "rating") ep.values[f.id] = Number(cur) === Number(v) ? undefined : Number(v);
+    else if (f.kind === "multi") { const l = Array.isArray(cur) ? cur : []; ep.values[f.id] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v]; }
+    else ep.values[f.id] = cur === v ? undefined : v;
+    if (ep.values[f.id] === undefined) delete ep.values[f.id];
+    epDraw(); return;
+  }
+  if (q("[data-ep-save]")) { epSave(); return; }
+  if ((b = q("[data-ep-del-sheet]"))) { const id = b.dataset.epDelSheet; document.getElementById("dialog")?.classList.add("hidden"); epRemove(id); return; }
+  epmClick(t);
+});
+
+/* ---------- gestione tipi (un solo posto: Calendario e Admin) ---------- */
+function epmOpen() { epm.open = ""; epm.draft = null; epm.error = ""; epm.fkind = ""; epm.rename = ""; epmDraw(); }
+function epmDraw() { const host = document.getElementById("dialog"); if (!host) return; host.innerHTML = epmHtml(); host.classList.remove("hidden"); }
+function epmCount(id) { return epEntries().filter((e) => (e.type || "incontro") === id).length; }
+function epmEditorHtml(d) {
+  const kindName = Object.fromEntries([...EP_KINDS, ["multi", "Scelta"], ["duration", "Numero"]]);
+  return `<div class="ep-card"><label class="ep-f"><span class="ep-lab">Nome</span><input class="ep-in wide" data-epm-name maxlength="40" autocomplete="off" value="${osSafe(d.name)}"></label>
+    <div class="ep-f"><p class="ep-lab">Icona</p><div class="ep-icons">${Object.keys(ET_ICONS).map((k) => `<button type="button" class="ep-ico${d.icon === k ? " on" : ""}" data-epm-icon="${k}" aria-label="Icona ${k}" aria-pressed="${d.icon === k}">${etIcon({ icon: k, color: d.color }, "et-ic")}</button>`).join("")}</div></div>
+    <div class="ep-f"><p class="ep-lab">Colore</p><div class="ep-icons">${Object.entries(ET_COLORS).map(([k, c]) => `<button type="button" class="ep-dot${d.color === k ? " on" : ""}" style="background:${c}" data-epm-color="${k}" aria-label="Colore ${k}" aria-pressed="${d.color === k}"></button>`).join("")}</div></div>
+    <div class="ep-f"><button type="button" class="ep-chip${d.brush ? " on" : ""}" data-epm-brush aria-pressed="${!!d.brush}">Pennello nel calendario</button><p class="ep-hint">Un tocco sul giorno aggiunge questo evento con la persona scelta.</p></div>
+    <div class="ep-f"><p class="ep-lab">Campi</p>${(d.fields || []).map((f, j) => `<div class="ep-frow"><b>${osSafe(f.name)}</b><small>${osSafe(kindName[f.kind] || f.kind)}${f.kind === "multi" ? " multipla" : ""}${f.unit ? " · " + osSafe(f.unit) : ""}</small>
+        ${f.kind === "choice" || f.kind === "multi" ? `<div class="ep-chips">${(f.options || []).map((o, k) => `<button type="button" class="ep-chip small" data-epm-optdel="${j}:${k}" aria-label="Togli ${osSafe(o)}">${osSafe(o)} ×</button>`).join("")}<span class="ep-inline"><input class="ep-in small" data-epm-opt="${j}" maxlength="40" placeholder="Nuova opzione" aria-label="Nuova opzione"><button type="button" class="ep-chip small" data-epm-opt-ok="${j}">+</button></span></div>
+        <button type="button" class="ep-chip small${f.kind === "multi" ? " on" : ""}" data-epm-multi="${j}" aria-pressed="${f.kind === "multi"}">Più risposte</button>` : ""}
+        <button type="button" class="ep-link" data-epm-fdel="${j}">Togli il campo</button></div>`).join("") || '<p class="ep-hint">Nessun campo: il tipo ha solo persone, ora e nota.</p>'}
+      <div class="ep-chips">${EP_KINDS.map(([k, l]) => `<button type="button" class="ep-chip add small${epm.fkind === k ? " on" : ""}" data-epm-fadd="${k}">+ ${l}</button>`).join("")}</div>
+      ${epm.fkind ? `<div class="ep-inline" style="margin-top:8px"><input class="ep-in" data-epm-fname maxlength="40" placeholder="Nome del campo" aria-label="Nome del campo" autocomplete="off"><button type="button" class="ep-chip on" data-epm-fname-ok>Aggiungi</button></div>` : ""}</div></div>`;
+}
+function epmHtml() {
+  const types = etDoc().types.filter((t) => !t.archived), d = epm.draft;
+  const people = etKnownPeople();
+  return `<div class="modal ep-modal" role="dialog" aria-modal="true" aria-label="Tipi di evento">
+    <div class="modal-top"><h2>Tipi di evento</h2><button type="button" class="ghost" data-close="1" aria-label="Chiudi">×</button></div><div class="ep-body">
+    <div><div class="ep-chips">${types.map((t) => `<button type="button" class="ep-chip${epm.open === t.id ? " on" : ""}" data-epm-pick="${osSafe(t.id)}" aria-pressed="${epm.open === t.id}">${etIcon(t)}${osSafe(t.name)}<small>${epmCount(t.id)}</small></button>`).join("")}
+      ${epm.open === "__new" ? "" : `<button type="button" class="ep-chip add" data-epm-new>+ Nuovo tipo</button>`}</div>
+      ${epm.open === "__new" ? `<div class="ep-inline" style="margin-top:8px"><input class="ep-in" data-epm-newtype maxlength="40" placeholder="Nome del tipo" aria-label="Nome del nuovo tipo" autocomplete="off"><button type="button" class="ep-chip on" data-epm-newtype-ok>Crea</button></div>` : ""}</div>
+    ${d ? epmEditorHtml(d) : '<p class="ep-hint">Scegli un tipo da modificare o creane uno. Le persone e i riepiloghi sono in Statistiche.</p>'}
+    ${epm.error ? `<p class="ep-err" role="alert">${osSafe(epm.error)}</p>` : ""}
+    ${d ? `<div class="ep-foot">${d.id ? `<button type="button" class="ep-danger" data-epm-remove>${epmCount(d.id) ? "Togli dai menu" : "Elimina tipo"}</button>` : ""}<button type="button" class="ep-primary" data-epm-save ${epm.busy ? "disabled" : ""}>Salva tipo</button></div>` : ""}
+    <div class="ep-people"><p class="ep-lab">Persone</p><div class="ep-chips">${people.map((n) => `<button type="button" class="ep-chip small${epm.rename === n ? " on" : ""}" data-epm-person="${osSafe(n)}">${osSafe(n)}</button>`).join("") || '<small class="ep-hint">Nessuna persona.</small>'}</div>
+      ${epm.rename ? `<div class="ep-inline" style="margin-top:8px"><input class="ep-in" data-epm-renameto maxlength="60" value="${osSafe(epm.rename)}" aria-label="Nuovo nome"><button type="button" class="ep-chip on" data-epm-rename-ok>Rinomina</button></div><p class="ep-hint">Se scrivi il nome di un'altra persona, le due si uniscono.</p>` : '<p class="ep-hint">Tocca una persona per rinominarla o unirla a un\'altra.</p>'}</div>
+    </div></div>`;
+}
+async function epmSave() {
+  const d = epm.draft; if (!d || epm.busy) return;
+  if (!d.name.trim()) { epm.error = "Il tipo ha bisogno di un nome."; epmDraw(); return; }
+  if ((d.fields || []).some((f) => !f.name.trim())) { epm.error = "Ogni campo ha bisogno di un nome."; epmDraw(); return; }
+  epm.busy = true; epm.error = ""; epmDraw();
+  try { const r = await epTypeOps([{ op: "upsertType", type: d }]); epm.open = r.types?.[0] || d.id; epm.draft = structuredClone(etDoc().types.find((t) => t.id === epm.open) || d); }
+  catch (err) { epm.error = String(err.message || err); }
+  epm.busy = false; epmDraw(); if (document.getElementById("et97")) et97Render(); renderLifeOS();
+}
+async function epmClick(t) {
+  const q = (s) => t.closest(s); let b; const d = epm.draft;
+  const pickDraft = (id) => { epm.open = id; epm.draft = structuredClone(etDoc().types.find((x) => x.id === id) || null); epm.error = ""; };
+  if ((b = q("[data-epm-pick]"))) { pickDraft(b.dataset.epmPick); epmDraw(); return; }
+  if (q("[data-epm-new]")) { epm.open = "__new"; epm.draft = null; epmDraw(); document.querySelector("[data-epm-newtype]")?.focus(); return; }
+  if (q("[data-epm-newtype-ok]")) { const n = (document.querySelector("[data-epm-newtype]")?.value || "").trim(); if (!n) return; epm.open = "__draft"; epm.draft = { id: "", name: n, icon: "sparkles", color: "violet", private: true, brush: false, fields: [] }; epmDraw(); return; }
+  if (q("[data-epm-brush]") && d) { d.brush = !d.brush; epmDraw(); return; }
+  if ((b = q("[data-epm-icon]")) && d) { d.icon = b.dataset.epmIcon; epmDraw(); return; }
+  if ((b = q("[data-epm-color]")) && d) { d.color = b.dataset.epmColor; epmDraw(); return; }
+  if ((b = q("[data-epm-fadd]")) && d) { epm.fkind = b.dataset.epmFadd; epmDraw(); document.querySelector("[data-epm-fname]")?.focus(); return; }
+  if (q("[data-epm-fname-ok]") && d) { const name = (document.querySelector("[data-epm-fname]")?.value || "").trim(); if (name) { d.fields = [...(d.fields || []), { id: "f" + Math.random().toString(36).slice(2, 8), name: name.slice(0, 40), kind: epm.fkind, ...(epm.fkind === "choice" ? { options: [] } : {}) }]; epm.fkind = ""; epmDraw(); } return; }
+  if ((b = q("[data-epm-fdel]")) && d) { d.fields.splice(Number(b.dataset.epmFdel), 1); epmDraw(); return; }
+  if ((b = q("[data-epm-multi]")) && d) { const f = d.fields[Number(b.dataset.epmMulti)]; f.kind = f.kind === "multi" ? "choice" : "multi"; epmDraw(); return; }
+  if ((b = q("[data-epm-optdel]")) && d) { const [j, k] = b.dataset.epmOptdel.split(":").map(Number); d.fields[j].options.splice(k, 1); epmDraw(); return; }
+  if ((b = q("[data-epm-opt-ok]")) && d) { const j = Number(b.dataset.epmOptOk), i = document.querySelector(`[data-epm-opt="${j}"]`), v = (i?.value || "").trim().slice(0, 40); if (v && !(d.fields[j].options || []).includes(v)) { d.fields[j].options = [...(d.fields[j].options || []), v]; epmDraw(); document.querySelector(`[data-epm-opt="${j}"]`)?.focus(); } return; }
+  if (q("[data-epm-save]")) { epmSave(); return; }
+  if (q("[data-epm-remove]") && d?.id) {
+    const used = epmCount(d.id); if (!confirm(used ? `«${d.name}» ha ${used} eventi: sparisce dai menu, gli eventi restano.` : `Eliminare «${d.name}»?`)) return;
+    try { await epTypeOps([{ op: "removeType", id: d.id }]); epm.open = ""; epm.draft = null; } catch (err) { epm.error = String(err.message || err); }
+    epmDraw(); if (document.getElementById("et97")) et97Render(); renderLifeOS(); return;
+  }
+  if ((b = q("[data-epm-person]"))) { epm.rename = epm.rename === b.dataset.epmPerson ? "" : b.dataset.epmPerson; epmDraw(); return; }
+  if (q("[data-epm-rename-ok]")) {
+    const to = (document.querySelector("[data-epm-renameto]")?.value || "").trim();
+    if (to && to !== epm.rename) { try { await epTypeOps([{ op: "renamePerson", from: epm.rename, to }]); await epRefresh(true); } catch (err) { epm.error = String(err.message || err); } }
+    epm.rename = ""; epmDraw(); return;
+  }
+}
+document.addEventListener("input", (e) => { const t = e.target; if (t.matches?.("[data-epm-name]") && epm.draft) epm.draft.name = t.value; });
+/* Admin: una scheda corta che rimanda alla stessa gestione */
+et97Html = function () {
+  osPrivateLoad();
+  const types = etDoc().types.filter((t) => !t.archived);
+  return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2><small>Si gestiscono anche dal Calendario</small></div></div>
+    <div class="ep-chips">${types.map((t) => `<span class="ep-chip">${etIcon(t)}${osSafe(t.name)}<small>${epmCount(t.id)}</small></span>`).join("")}</div>
+    <p><button type="button" class="ep-chip on" data-ep-types>Modifica tipi</button></p></section>`;
+};
+if (document.getElementById("et97")) et97Render();
+</script>
+<style id="lifeos-personal100-css">
+/* EVENTI-PERSONALI-100 · P1 Grafite: bordi a filo, un solo accento (--acc), pillole da 40px */
+#calendar .ep{display:grid;gap:8px;margin-top:10px}
+#calendar .ep-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#calendar .ep-head .os-section-label{margin:0}
+.ep-eye{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:.8px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ep-eye[aria-pressed="true"]{border-color:var(--ink)}
+#calendar .ep-row{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 6px 6px 12px;border:.8px solid var(--line);border-radius:14px;background:var(--surface)}
+#calendar .ep-row .ep-ic{flex:none;display:inline-flex}
+#calendar .ep-row .ep-main{flex:1;min-width:0;max-width:100%;overflow:hidden;display:grid;gap:2px;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit}
+#calendar .ep-row button.ep-main{cursor:pointer;min-height:44px;align-content:center}
+#calendar .ep-row strong{font-size:15px;font-weight:600;color:var(--ink)}
+#calendar .ep-row small{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#calendar .ep-row.masked strong{color:var(--ink-2,var(--ink))}
+#calendar .ep-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--ink-3);font-size:22px;line-height:1;cursor:pointer}
+#calendar .ep-x:hover{color:var(--ink);background:var(--surface-2)}
+#calendar .ep-undo{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 6px 0 14px;border-radius:12px;background:var(--surface-2);font-size:14px}
+#calendar .ep-undo button{min-height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:var(--surface);font:inherit;font-weight:650;cursor:pointer}
+#calendar .ep-add{display:grid;gap:8px;margin-top:6px}
+#calendar .ep-add .os-section-label{margin:0}
+.ep-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ep-inline{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ep-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:.8px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.ep-chip.on{border-color:var(--ink);background:var(--surface-2)}
+.ep-chip.add{border-style:dashed;color:var(--ink-3)}
+.ep-chip.small{min-height:34px;padding:0 12px;font-size:13px}
+.ep-chip small{color:var(--ink-3);font-weight:500;font-size:12px}
+.ep-chip .et-ic,.ep-ico .et-ic{flex:none;min-width:22px;width:22px!important;height:22px!important;padding:4px;box-sizing:border-box;border-radius:50%;background:currentColor;margin:0!important}
+.ep-chip .et-ic path,.ep-ico .et-ic path{fill:#fff;stroke:#fff}
+.ep-hint{margin:0;font-size:12px;color:var(--ink-3)}
+.ep-link{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:650;color:var(--ink);text-decoration:underline;cursor:pointer}
+.ep-modal{display:flex;flex-direction:column;max-height:min(92vh,860px);width:min(560px,100%);box-sizing:border-box;padding:18px;background:var(--surface);border:.8px solid var(--line);border-radius:18px;color:var(--ink)}
+.ep-modal .ep-in{width:auto;flex:0 1 160px}.ep-modal .ep-in.wide{width:100%;flex:1 1 100%}.ep-modal .ep-in.small{width:150px;flex:none}
+.ep-modal input[type=time]{flex:0 0 140px}
+#calendar .ep-row button.ep-main{justify-items:start;text-align:left}
+.ep-modal button{font:inherit}.ep-modal .modal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.ep-modal .modal-top h2{margin:0;font-size:18px;font-weight:650}
+.ep-modal .modal-top{flex:none}
+.ep-body{flex:1;min-height:0;overflow:auto;display:grid;gap:16px;align-content:start;padding:4px 2px 12px}
+.ep-lab{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink-3)}
+.ep-card{display:grid;gap:16px;padding:14px;border:.8px solid var(--line);border-radius:14px;background:var(--surface)}
+.ep-f{display:grid;gap:6px}
+.ep-f .ep-lab{margin:0}
+.ep-in{min-height:44px;padding:0 14px;border-radius:12px;border:.8px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:15px;box-sizing:border-box;max-width:100%}
+.ep-in.wide{width:100%}.ep-in.small{min-height:34px;font-size:13px;width:150px}
+.ep-in:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ep-unit{color:var(--ink-3);font-size:13px}
+.ep-stars{display:flex}.ep-star{width:44px;height:44px;border:0;background:none;font-size:26px;color:var(--line);cursor:pointer}.ep-star.on{color:#f5a03c}
+.ep-err{margin:0;padding:10px 12px;border-radius:12px;background:#ff6b6b22;color:#ff9a9a;font-size:14px}
+.ep-foot{flex:none;display:flex;gap:10px;padding-top:12px;border-top:.8px solid var(--line)}
+.ep-primary{flex:1;min-height:52px;border-radius:14px;border:0;background:var(--acc,#4f9be6);color:#0b0b0d;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.ep-primary:disabled{opacity:.5}
+.ep-danger{min-height:52px;padding:0 18px;border-radius:14px;border:.8px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.ep-icons{display:flex;flex-wrap:wrap;gap:6px}
+.ep-ico{width:44px;height:44px;border-radius:12px;border:.8px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.ep-ico.on{border-color:var(--ink);background:var(--surface-2)}
+.ep-dot{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer}.ep-dot.on{border-color:var(--ink)}
+.ep-frow{display:grid;gap:6px;padding:10px 0;border-top:.8px solid var(--line)}.ep-frow:first-of-type{border-top:0}
+.ep-frow b{font-size:15px}.ep-frow small{color:var(--ink-3)}
+.ep-people{padding-top:8px;border-top:.8px solid var(--line)}
+@media (max-width:700px){.ep-modal{width:100%;max-height:96vh}}
+</style>
 </body>
 </html>

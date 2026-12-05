@@ -2,7 +2,7 @@
 """Genera il Worker del sito dal Worker "lifeos" ESPORTATO DA CLOUDFLARE (bundle esbuild, con getAdminStatus).
 Uso: python3 make-worker-release.py <worker-esportato.js> <app.html> <link-preview-api.js> <uscita.mjs>
 Cosa fa: (1) sostituisce APP_HTML; (2) stipendio solo da accrediti passati, modo scelto in Admin (salaryWindow.mode/extras/missing); (3) item.budgetSpent per il Ritmo;
-(4) aggiunge getLinkPreview (funzione + route); (5) entrate: stipendi senza cedolino contati nel mese di competenza. Non deploya niente. Il file di uscita contiene dati privati: non committarlo."""
+(4) aggiunge getLinkPreview e applyEventOps/applyTypeOps (funzioni + route); (5) entrate: stipendi senza cedolino contati nel mese di competenza. Non deploya niente. Il file di uscita contiene dati privati: non committarlo."""
 import re, json, sys
 src, html_p, lp_p, out = sys.argv[1:5]
 s = open(src, encoding='utf-8').read()
@@ -53,6 +53,16 @@ else:
 if 'method === "getLinkPreview"' not in s:
     r = '      if (method === "getBloom") return response(await getBloom(env));\n'
     once(r, r + '      if (method === "getLinkPreview") return response(await getLinkPreview(env, args[0], args[1]));\n')
+# EVENTS-OPS-2026-12-05: eventi personali a operazioni per id (events-api.js, nella stessa cartella dello script)
+import os
+ev = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'events-api.js'), encoding='utf-8').read().strip('\n')
+if "async function applyEventOps(" in s:
+    assert ev in s, 'applyEventOps nel Worker diversa da events-api.js: aggiornare lo script'
+else:
+    once("async function getFinanceMeta(env) {", ev + "\nasync function getFinanceMeta(env) {")
+if 'method === "applyEventOps"' not in s:
+    r = '      if (method === "getBloom") return response(await getBloom(env));\n'
+    once(r, r + '      if (method === "applyEventOps") return response(await applyEventOps(env, args[0]));\n      if (method === "applyTypeOps") return response(await applyTypeOps(env, args[0]));\n')
 # SALARY-INCOME-2026-12-05: nei mesi senza cedolino lo stipendio ricavato dagli accrediti conta davvero nelle entrate (per competenza),
 # invece di far scartare l'accredito del mese e sommare 0.
 if "SALARY-INCOME-2026-12-05" not in s:
