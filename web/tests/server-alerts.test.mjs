@@ -3,12 +3,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(dir, "..", "server-alerts-api.js"), "utf8");
 const tmp = path.join(dir, ".server-alerts.tmp.mjs");
 fs.writeFileSync(tmp, src + "\nexport { SA_REF, saPlan, saMicroState, saRomeInstant, runServerAlerts };\n");
-const m = await import(tmp + "?" + Date.now());
+const m = await import(pathToFileURL(tmp).href + "?" + Date.now());
 fs.unlinkSync(tmp);
 
 const NOW = new Date("2026-12-05T17:00:00Z"); // 18:00 a Roma, 5 dicembre

@@ -69,8 +69,11 @@ if "SALARY-INCOME-2026-12-05" not in s:
 if "runServerAlerts" not in s:
     import os
     sa = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'server-alerts-api.js'), encoding='utf-8').read().strip('\n')
-    once("export default {\n  async fetch(request, env, ctx) {",
-         sa + "\nexport default {\n  async scheduled(event, env, ctx) {\n    ctx.waitUntil(runServerAlerts(env).catch((error) => console.error(\"server-alerts\", error && error.message)));\n  },\n  async fetch(request, env, ctx) {")
+    handler = "async scheduled(event, env, ctx) {\n    ctx.waitUntil(runServerAlerts(env).catch((error) => console.error(\"server-alerts\", error && error.message)));\n  },\n  "
+    # l'export di Cloudflare è un bundle esbuild (var entry_default = {...}); il sorgente usa export default
+    head = next((h for h in ("var entry_default = { ", "export default {\n  ") if s.count(h + "async fetch(request, env, ctx) {") == 1), None)
+    assert head, "ancora non trovata: handler fetch del Worker"
+    once(head + "async fetch(request, env, ctx) {", sa + "\n" + head + handler + "async fetch(request, env, ctx) {")
 html = open(html_p, encoding='utf-8').read()
 s, c = re.subn(r'var APP_HTML = ".*";', lambda _: 'var APP_HTML = ' + json.dumps(html, ensure_ascii=True) + ';', s, count=1)
 assert c == 1

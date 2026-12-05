@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+**5 dicembre — pubblicazione Nutrizione/avvisi (preparata, non pubblicata):** codex/revision77 0460098 non conteneva il sito online (47f5fc2): unione su `claude/project-thread-1f0byj`. Corretti l'aggancio dell'handler `scheduled` in `web/make-worker-release.py` per il bundle esportato e il test avvisi su Windows. Test avvisi 12/12, stipendi e competenza ok, dry-run ok. In attesa del via di Nas; online resta ed2f7410.
+
 **5 dicembre — entrate per mese (non pubblicato):** nei mesi senza cedolino lo stipendio da accredito veniva scartato e sommato come 0. Correzione in `web/make-worker-release.py` (SALARY-INCOME-2026-12-05): conta una volta nel mese di competenza (accredito nei giorni 1–15 = mese precedente: l'utente li riceve il 9, 10 o 11). Test `salary-income.test.mjs` (2/2) e `salary-mode.test.mjs` (4/4) sul file di rilascio con dati sintetici; dati reali non letti.
 
 **5 dicembre — sito, correzioni su richiesta (non pubblicate):** ramo `claude/project-thread-pa0leq` da 275626e. Ritmo di spesa solo su spese libere; mappa stipendio con tutte le voci (area minima 2,2%) ed etichetta al passaggio del mouse; pagine a tutta larghezza. Verificato in locale con dati finti (1920, 1280, 375 px); Bloom non verificato; nessun deploy, accettazione aperta.
