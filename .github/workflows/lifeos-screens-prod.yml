@@ -23,6 +23,7 @@ jobs:
           xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/tour-compile.log 2>&1 || {
             grep -E "error:" build/tour-compile.log | head -n 20; tail -n 60 build/tour-compile.log; exit 1; }
       - name: Photograph
+        timeout-minutes: 30
         working-directory: app
         env:
           TESTS_FILE: .github/shots-tests.txt
@@ -35,6 +36,7 @@ jobs:
           for t in "${T[@]}"; do ARGS="$ARGS -only-testing:LifeOSProbeUITests/$t"; done
           xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO $ARGS -resultBundlePath build/Tour.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/tour-tests.log 2>&1 || { grep -E "error: -\[" build/tour-tests.log | head -n 20 || true; }
       - name: Export and commit PNGs
+        if: always()
         run: |
           set -euo pipefail
           xcrun xcresulttool export attachments --path app/build/Tour.xcresult --output-path raw
