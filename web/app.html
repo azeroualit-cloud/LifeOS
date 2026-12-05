@@ -6341,7 +6341,11 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
       /** Grafici della Panoramica: SVG puro, senza librerie. */
       function overviewCharts(d) {
         const hide = !state.assetsVisible, fmt = v => hide ? "•••• €" : exactEuro(v), compact = v => hide ? "••" : (Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace(".0", "").replace(".", ",") + "k" : String(Math.round(v)));
-        const mob = window.matchMedia("(max-width:760px)").matches, series = (d.lifetime?.series || []).slice(mob ? -6 : -12);
+        const mob = window.matchMedia("(max-width:760px)").matches;
+        /* CASH-FLOW-2026-12-06: entrate = accrediti nella data reale (cassa). Lo stipendio del 10 conta nel mese in cui arriva; la competenza è solo in «Stipendi per competenza». */
+        const cashIn = new Map(); for (const a of d.lifetime?.incomeAudit || []) { const mm = String(a.date || "").slice(0, 7); if (mm) cashIn.set(mm, (cashIn.get(mm) || 0) + (Number(a.amount) || 0)); }
+        const from = globalThis.lifeOSStatsFrom ? globalThis.lifeOSStatsFrom() : "", fromHtml = globalThis.lifeOSStatsFromHtml ? globalThis.lifeOSStatsFromHtml() : "";
+        const series = (d.lifetime?.series || []).map(m => cashIn.size ? { ...m, income: Math.round((cashIn.get(m.month) || 0) * 100) / 100 } : m).filter(m => !from || m.month >= from).slice(mob ? -6 : -12);
         const mlabel = m => new Date(m + "-15T12:00:00Z").toLocaleDateString("it-IT", { month: "short", timeZone: "UTC" }).replace(".", "");
         // 1) entrate e uscite per mese: barre accoppiate arrotondate
         const flowRows = series.filter(m => Number.isFinite(m.income) || Number.isFinite(m.spent));
@@ -6359,18 +6363,19 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           const smooth = (q) => { let s = `M${q[0][0].toFixed(1)},${q[0][1].toFixed(1)}`; for (let i = 0; i < q.length - 1; i++) { const p0 = q[i - 1] || q[i], p1 = q[i], p2 = q[i + 1], p3 = q[i + 2] || p2, c = (v) => Math.min(B, Math.max(T, v)); s += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${c(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${c(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; } return s; };
           const lineOf = (f, cls) => { const q = flowRows.map((m, i) => [X(i), Y(f(m))]); if (q.length < 2) return q.map((a) => `<circle class="fx-dot ${cls}" cx="${a[0]}" cy="${a[1]}" r="5"/>`).join(""); const d = smooth(q); return `<path class="fx-area ${cls}" d="${d} L${q[q.length - 1][0].toFixed(1)},${B} L${q[0][0].toFixed(1)},${B} Z"/><path class="fx-trend ${cls}" d="${d}"/>` + q.map((a, i) => `<circle class="fx-dot ${cls}${i === n - 1 ? " cur" : ""}" cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="${i === n - 1 ? 5 : (mob ? 2.5 : 3)}"/>`).join(""); };
           const lines = lineOf(sp, "t-out") + lineOf(inc, "t-in");
-          const dp = (m) => { const nv = net(m), r = inc(m) ? Math.round(nv / inc(m) * 100) : 0, vsA = sp(m) - avgS; return `<header><b>${mfull(m.month)}</b></header><div class="fx-dgrid"><div><small><i class="k-in"></i>Entrate</small><strong>${fmt(inc(m))}</strong></div><div><small><i class="k-out"></i>Uscite</small><strong>${fmt(sp(m))}</strong></div><div><small>Netto</small><strong class="${nv >= 0 ? "pos" : "neg"}">${(nv >= 0 ? "+" : "−") + fmt(Math.abs(nv))}</strong></div></div><p>${inc(m) ? `Risparmi il ${r}% delle entrate · ` : ""}uscite ${vsA > 0 ? "+" : "−"}${fmt(Math.abs(vsA))} rispetto alla media</p>`; };
+          const saveTxt = (nv, i, h) => !i ? (nv < 0 ? "Nessuna entrata registrata · " : "") : nv >= 0 ? `Risparmi il ${Math.round(nv / i * 100)}% delle entrate · ` : `Spendi ${h(-nv)} più di quanto entra · `;
+          const dp = (m) => { const nv = net(m), vsA = sp(m) - avgS; return `<header><b>${mfull(m.month)}</b></header><div class="fx-dgrid"><div><small><i class="k-in"></i>Entrate</small><strong>${fmt(inc(m))}</strong></div><div><small><i class="k-out"></i>Uscite</small><strong>${fmt(sp(m))}</strong></div><div><small>Netto</small><strong class="${nv >= 0 ? "pos" : "neg"}">${(nv >= 0 ? "+" : "−") + fmt(Math.abs(nv))}</strong></div></div><p>${saveTxt(nv, inc(m), fmt)}uscite ${vsA > 0 ? "+" : "−"}${fmt(Math.abs(vsA))} rispetto alla media</p>`; };
           const cols = flowRows.map((m, i) => { const cx = X(i), cur = i === n - 1, nv = net(m); return `<g class="fx-col${cur ? " on" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${mfull(m.month)}: entrate ${fmt(inc(m))}, uscite ${fmt(sp(m))}, netto ${fmt(nv)}"><rect class="fx-hl" x="${cx - slot / 2 + 2}" y="${T - 14}" width="${slot - 4}" height="${H - T + 6}" rx="10"/><line class="fx-guide" x1="${cx}" x2="${cx}" y1="${T - 6}" y2="${B}"/><rect class="fx-hit" x="${cx - slot / 2}" y="${T - 14}" width="${slot}" height="${H - T + 6}"/><text class="fx-xtick" x="${cx}" y="${H - 32}" text-anchor="middle">${mlabel(m.month)}</text><text class="fx-net ${nv >= 0 ? "pos" : "neg"}" x="${cx}" y="${H - 10}" text-anchor="middle">${sgn(nv)}</text></g>`; }).join("");
           const tpls = flowRows.map((m, i) => `<template class="fx-dp" data-i="${i}">${dp(m)}</template>`).join("");
           const stat = (l, v, sub, cls) => `<div class="fx-stat"><small>${l}</small><strong class="${cls || ""}">${v}</strong><span>${sub}</span></div>`;
           const vs = avgPrevS ? sp(last) - avgPrevS : null;
           const stats = [
-            stat("Risparmiato", (totNet >= 0 ? "+" : "−") + fmt(Math.abs(totNet)), `in ${n} mesi · ${Math.round(rate)}% delle entrate`, totNet >= 0 ? "pos" : "neg"),
+            stat("Risparmiato", (totNet >= 0 ? "+" : "−") + fmt(Math.abs(totNet)), `in ${n} ${n === 1 ? "mese" : "mesi"}` + (!sum(inc) ? "" : totNet >= 0 ? ` · ${Math.round(rate)}% delle entrate` : " · uscite oltre le entrate"), totNet >= 0 ? "pos" : "neg"),
             stat("Entrate medie", fmt(avgI), "al mese"),
             stat("Uscite medie", fmt(avgS), vs === null ? "al mese" : `${mlabel(last.month)}: ${vs > 0 ? "+" : "−"}${fmt(Math.abs(vs))} vs media`, vs !== null && vs > 0 ? "neg" : ""),
             stat("Mese migliore", mlabel(best.month), sgn(net(best)) + " €" + (n > 1 ? ` · peggiore ${mlabel(worst.month)} ${sgn(net(worst))} €` : ""))
           ].join("");
-          flow = `<section class="finance-chart wide fo-flow"><div class="finance-heading"><h2>Entrate e uscite</h2><p class="oc-legend"><span><i class="k-in"></i>Entrate</span><span><i class="k-out"></i>Uscite</span><span><i class="k-avg"></i>Media uscite</span></p></div><div class="fx-stats">${stats}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate, uscite e netto per mese"><defs><linearGradient id="fxg-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pos)" stop-opacity=".30"/><stop offset="1" stop-color="var(--pos)" stop-opacity="0"/></linearGradient><linearGradient id="fxg-out" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--neg)" stop-opacity=".26"/><stop offset="1" stop-color="var(--neg)" stop-opacity="0"/></linearGradient></defs>${grid}${cols}${avg}${lines}</svg><div class="fx-detail" aria-live="polite"><div class="fx-dbox">${dp(last)}</div></div>${tpls}</section>`;
+          flow = `<section class="finance-chart wide fo-flow"><div class="finance-heading"><h2>Entrate e uscite</h2><p class="oc-legend"><span><i class="k-in"></i>Entrate</span><span><i class="k-out"></i>Uscite</span><span><i class="k-avg"></i>Media uscite</span></p>${fromHtml}</div><div class="fx-stats">${stats}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate, uscite e netto per mese"><defs><linearGradient id="fxg-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pos)" stop-opacity=".30"/><stop offset="1" stop-color="var(--pos)" stop-opacity="0"/></linearGradient><linearGradient id="fxg-out" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--neg)" stop-opacity=".26"/><stop offset="1" stop-color="var(--neg)" stop-opacity="0"/></linearGradient></defs>${grid}${cols}${avg}${lines}</svg><div class="fx-detail" aria-live="polite"><div class="fx-dbox">${dp(last)}</div></div>${tpls}</section>`;
         }
         // 2) patrimonio: area con gradiente
         const wr = series.filter(m => Number.isFinite(m.wealth));
@@ -8176,6 +8181,17 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
     const fcHadLocal = (() => { try { return !!localStorage.getItem(FC_KEY); } catch { return false; } })();
     const fcPush = async () => { fcStatus = "Salvataggio…"; fcPaintStatus(); try { await workerRequest("saveForecastSettings", [{ ...fcs }]); fcStatus = "Salvato nel database"; } catch (e) { fcStatus = "Non salvato nel database: " + (e && e.message || "errore") + ". Resta su questo browser."; } fcPaintStatus(); };
     const fcPaintStatus = () => { const el = document.querySelector("[data-fc-status]"); if (el) el.textContent = fcStatus; };
+    /* STATS-FROM-2026-12-06: un solo «mese di inizio» per tutte le statistiche (grafici, Ritmo, fondo, previsione); si sceglie dove serve. */
+    globalThis.lifeOSStatsFrom = () => fcs.from;
+    globalThis.lifeOSStatsFromHtml = (hide) => `<label class="an93-start stats-from"><span>Statistiche dal mese</span><input type="month" value="${fcs.from}" max="${todayIso().slice(0, 7)}" data-stats-from aria-label="Mese di inizio delle statistiche"></label>`;
+    document.addEventListener("change", (e) => {
+      const f = e.target.closest && e.target.closest("[data-stats-from]");
+      if (!f || !/^20\d\d-\d\d$/.test(f.value)) return;
+      const now = todayIso().slice(0, 7), v = f.value > now ? now : f.value;
+      fcs.from = v; try { an93.start = v; an93.byMonth = null; an93.loadingKey = ""; localStorage.setItem("lifeos-analysis-start", v); } catch (err) {}
+      fcPersist();
+      if (state.data && typeof render === "function") render();
+    });
     const fcPersist = () => { try { localStorage.setItem(FC_KEY, JSON.stringify(fcs)); } catch {} clearTimeout(fcTimer); fcTimer = setTimeout(fcPush, 500); };
     async function fcLoad() {
       if (fcLoaded) return;
@@ -8255,7 +8271,7 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
       const n = e.target.closest("[data-fc-num]"), r = e.target.closest("[data-fc-range]"), b = e.target.closest("[data-fc-b]"), a = e.target.closest("[data-fc-a]");
       if (n || r) { const v = Number((n || r).value); if (Number.isFinite(v)) { fcs.saving = Math.round(v); fcPersist(); fcRefresh(); } }
       const f = e.target.closest("[data-fc-from]");
-      if (f && /^20\d\d-\d\d$/.test(f.value)) { fcs.from = f.value; fcPersist(); fcRefresh(); }
+      if (f && /^20\d\d-\d\d$/.test(f.value)) { fcs.from = f.value; try { an93.start = f.value; an93.byMonth = null; an93.loadingKey = ""; localStorage.setItem("lifeos-analysis-start", f.value); } catch (err) {} fcPersist(); fcRefresh(); }
       if (b) { fcs[b.dataset.fcB] = b.checked; fcPersist(); fcRefresh(); }
       if (a) { const v = Number(a.value); if (Number.isFinite(v) && v >= 0) { fcs[a.dataset.fcA] = Math.round(v); fcPersist(); fcRefresh(); } }
     });
@@ -8341,7 +8357,7 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
       if (!sel) return;
       const box = sel.closest(".an93-start"), m = box.querySelector("[data-an93-part=m]").value, y = box.querySelector("[data-an93-part=y]").value;
       const next = y + "-" + m, now = todayIso().slice(0, 7);
-      an93.start = next > now ? now : next; an93.byMonth = null; an93.loadingKey = "";
+      an93.start = next > now ? now : next; fcs.from = an93.start; fcPersist(); an93.byMonth = null; an93.loadingKey = "";
       try { localStorage.setItem("lifeos-analysis-start", an93.start); } catch (err) {}
       an93Refresh();
     });
@@ -8363,11 +8379,18 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
       const wealthRows = [...wealth.values()].filter((r) => r.month >= first && r.month <= month).sort((a, b) => a.month.localeCompare(b.month)).filter((r) => r.month >= fcs.from).map((r) => ({ label: shortMonth(r.month), value: [r.measured, r.estimated, r.wealth].find(Number.isFinite) })).filter((r) => Number.isFinite(r.value) && r.value >= 1);
       const salary = (d.lifetime?.salaryHistory || []).filter((r) => r.month >= first && r.month <= month).sort((a, b) => a.month.localeCompare(b.month));
       const forecast = model.prediction.length ? chart([...model.history.slice(0, -1), ...model.prediction].map((p) => ({ ...p, label: p.day.slice(0, 7) })), "Previsione patrimonio") : `<p class="empty">Servono almeno 4 mesi completi osservati sui 6 precedenti. Disponibili: ${model.samples}.</p>`;
-      const salAll = (d.lifetime?.salaryHistory || []).slice().sort((a, b) => a.month.localeCompare(b.month));
-      let salYear = String(state.year), salRows = salAll.filter((r) => r.month.startsWith(salYear + "-")), salFallback = false;
-      if (!salRows.length) { const prev = [...new Set(salAll.map((r) => r.month.slice(0, 4)))].filter((y) => y < salYear).pop(); if (prev) { salYear = prev; salRows = salAll.filter((r) => r.month.startsWith(prev + "-")); salFallback = true; } }
+      /* SALARY-COMPETENCE-2026-12-06: lo stipendio accreditato entro il giorno 15 vale per il mese prima (arriva il 9-11). I mesi senza cedolino si ricavano dagli accrediti. */
+      const salPay = (d.lifetime?.salaryHistory || []).slice(), salHave = new Set(salPay.map((r) => r.month)), salCredit = new Map();
+      for (const a of d.lifetime?.incomeAudit || []) {
+        if (a.source !== "Stipendio" || !(Number(a.amount) > 0) || !/^\d{4}-\d{2}-\d{2}/.test(a.date || "")) continue;
+        let mm = a.date.slice(0, 7); if (Number(a.date.slice(8, 10)) <= 15) mm = addMonth(mm + "-01", -1).slice(0, 7);
+        salCredit.set(mm, (salCredit.get(mm) || 0) + Number(a.amount));
+      }
+      for (const [mm, v] of salCredit) if (!salHave.has(mm) && mm <= month) salPay.push({ month: mm, base: Math.round(v * 100) / 100, additional: 0, gross: Math.round(v * 100) / 100 });
+      const statsFrom = fcs.from, salAll = salPay.filter((r) => r.month >= statsFrom).sort((a, b) => a.month.localeCompare(b.month));
+      let salYear = String(state.year), salRows = salAll.slice(-12), salFallback = false;
       const salSum = (f) => salRows.reduce((n, r) => n + (Number(r[f]) || 0), 0), salAvgBase = salRows.length ? salSum("base") / salRows.length : 0, salExtra = salSum("additional"), salAvgAll = salRows.length ? (salSum("base") + salExtra) / salRows.length : 0;
-      const html = `<div class="budget-flow">${an93Rhythm(d)}${an93Fund(d)}${card("Spese per categoria", `<div class="chart-range" role="group" aria-label="Periodo categorie">${[3, 6, 12].map((n) => `<button data-category-period="${n}" class="${n === range ? "active" : ""}" aria-pressed="${n === range}">${n} mesi</button>`).join("")}</div><p class="hint" data-category-interval></p><div data-period-categories role="status">Caricamento categorie\u2026</div><button data-refresh-categories>Aggiorna categorie</button>`)}${card("Previsione del patrimonio", fcPanel(d))}${card("Patrimonio", `<p class="hint">Dal mese di inizio statistica fino a ${safe(titleMonth(state.year, state.month))}</p>${chart(wealthRows, "Patrimonio", false, true)}`)}${card("Stipendi per competenza", `<p class="hint">Anno solare ${safe(salYear)}${salFallback ? " (ultimo anno con dati)" : ""}</p>${salRows.length ? `<div class="an-stats">${[["Media senza 13ª/14ª", salAvgBase, "stipendio base"], ["Media con 13ª/14ª", salAvgAll, `su ${salRows.length} ${salRows.length === 1 ? "mese" : "mesi"}`], ["13ª e 14ª incassate", salExtra, "totale aggiuntive"], ["Ultimo stipendio", (salRows.at(-1).base || 0) + (salRows.at(-1).additional || 0), safe(shortMonth(salRows.at(-1).month))]].map(([l, v, sub]) => `<div class="an-stat"><small>${l}</small><strong>${state.assetsVisible ? exactEuro(v) : "\u2022\u2022\u2022\u2022"}</strong><span>${sub}</span></div>`).join("")}</div>` : ""}${chart(salRows.map((r) => ({ label: shortMonth(r.month), value: (r.base || 0) + (r.additional || 0), base: r.base || 0, additional: r.additional || 0 })), "Stipendi per competenza", true, false, true)}${salRows.length ? `<details><summary>Base e aggiuntive</summary>${salRows.map((r) => `<div class="kv"><span>${safe(shortMonth(r.month))}</span><strong>${state.assetsVisible ? `Base ${exactEuro(r.base || 0)} \xB7 Aggiuntive ${exactEuro(r.additional || 0)}` : "\u2022\u2022\u2022\u2022"}</strong></div>`).join("")}</details>` : ""}`)}${an93Daily(d)}</div>`;
+      const html = `<div class="budget-flow">${an93Rhythm(d)}${an93Fund(d)}${card("Spese per categoria", `<div class="chart-range" role="group" aria-label="Periodo categorie">${[3, 6, 12].map((n) => `<button data-category-period="${n}" class="${n === range ? "active" : ""}" aria-pressed="${n === range}">${n} mesi</button>`).join("")}</div><p class="hint" data-category-interval></p><div data-period-categories role="status">Caricamento categorie\u2026</div><button data-refresh-categories>Aggiorna categorie</button>`)}${card("Previsione del patrimonio", fcPanel(d))}${card("Patrimonio", `<p class="hint">Dal mese di inizio statistica fino a ${safe(titleMonth(state.year, state.month))}</p>${chart(wealthRows, "Patrimonio", false, true)}`)}${card("Stipendi per competenza", `${globalThis.lifeOSStatsFromHtml()}<p class="hint">Accredito entro il 15 = mese prima. Dal ${safe(shortMonth(salRows[0]?.month || statsFrom))}, ultimi 12 mesi al massimo.</p>${salRows.length ? `<div class="an-stats">${[["Media senza 13ª/14ª", salAvgBase, "stipendio base"], ["Media con 13ª/14ª", salAvgAll, `su ${salRows.length} ${salRows.length === 1 ? "mese" : "mesi"}`], ["13ª e 14ª incassate", salExtra, "totale aggiuntive"], ["Ultimo stipendio", (salRows.at(-1).base || 0) + (salRows.at(-1).additional || 0), safe(shortMonth(salRows.at(-1).month))]].map(([l, v, sub]) => `<div class="an-stat"><small>${l}</small><strong>${state.assetsVisible ? exactEuro(v) : "\u2022\u2022\u2022\u2022"}</strong><span>${sub}</span></div>`).join("")}</div>` : ""}${chart(salRows.map((r) => ({ label: shortMonth(r.month), value: (r.base || 0) + (r.additional || 0), base: r.base || 0, additional: r.additional || 0 })), "Stipendi per competenza", true, false, true)}${salRows.length ? `<details><summary>Base e aggiuntive</summary>${salRows.map((r) => `<div class="kv"><span>${safe(shortMonth(r.month))}</span><strong>${state.assetsVisible ? `Base ${exactEuro(r.base || 0)} \xB7 Aggiuntive ${exactEuro(r.additional || 0)}` : "\u2022\u2022\u2022\u2022"}</strong></div>`).join("")}</details>` : ""}`)}${an93Daily(d)}</div>`;
       if (Array.isArray(d.categories)) cache.set(month, d.categories);
       queueMicrotask(() => { fcLoad(); loadCategories(d); });
       return html;
@@ -14913,5 +14936,12 @@ main #analysis .card .an93-cal button.an93-day{background:color-mix(in srgb,var(
   try { osPageActions(); } catch (e) {}
 })();
 </script>
+<style id="lifeos-statsfrom-css">
+/* STATS-FROM-2026-12-06: scelta del mese di inizio nelle schede delle statistiche, in riga e senza bordo. */
+.an93-start.stats-from,#analysis .an93-start.stats-from{display:inline-flex;flex-direction:row;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;border:0;font-size:12px;color:var(--ink-2)}
+.an93-start.stats-from input{width:auto;min-height:32px;border-radius:999px;padding:0 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;color-scheme:dark light}
+#analysis section.card>.an93-start.stats-from{display:flex;justify-content:flex-end;margin:-34px 0 8px}
+.finance-heading{flex-wrap:wrap;align-items:center}
+</style>
 </body>
 </html>

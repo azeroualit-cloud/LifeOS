@@ -453,3 +453,8 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 
 ## 2026-12-05 - Fix piano di recupero (Claude)
 - Bug: il tetto «recupero ≤ spesa» si applicava a ogni cifra digitata nell'importo e abbassava il totale per sempre (digitando 1 poi 7 → 0,17 €/mese su Qoves). Ora si ricorda il valore scelto (data-want) e il tetto si applica solo al valore salvato. Il piano di Qoves va risistemato a mano (Ancora da recuperare = 97). Non deployato.
+
+## 2026-12-06 - Sito Analisi: entrate/uscite per cassa, stipendi per competenza, mese di inizio (Claude)
+- «Entrate e uscite» (Finanza Panoramica/Analisi) usa le date reali di accredito (da lifetime.incomeAudit): lo stipendio del 10 conta nel mese in cui arriva. Prima mostrava la competenza (nov = 10,86 €). Frasi senza percentuali impossibili («Spendi X € più di quanto entra»). Solo front-end, Worker e budget invariati.
+- «Stipendi per competenza»: accredito entro il 15 = mese prima; i mesi senza cedolino si ricavano dagli accrediti. Non verificato su dati veri.
+- Scelta «Statistiche dal mese» direttamente nelle due schede (un solo valore condiviso con Ritmo e previsione), non più rimando ad Admin. Non deployato.
