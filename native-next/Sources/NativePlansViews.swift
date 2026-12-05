@@ -201,8 +201,8 @@ struct NativePlanEditor: View {
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget * 1.4, alignment: .leading)
             .padding(NativeDesign.Space.medium)
-            .background(RoundedRectangle(cornerRadius: NativeDesign.Layout.controlRadius, style: .continuous).fill(on ? NativeDesign.financeTitle.opacity(0.14) : NativeDesign.barTrack.opacity(0.5)))
-            .overlay(RoundedRectangle(cornerRadius: NativeDesign.Layout.controlRadius, style: .continuous).strokeBorder(on ? NativeDesign.financeTitle : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+            .background(RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous).fill(on ? NativeDesign.financeTitle.opacity(0.14) : NativeDesign.barTrack.opacity(0.5)))
+            .overlay(RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous).strokeBorder(on ? NativeDesign.financeTitle : .clear, lineWidth: NativeDesign.Layout.selectionLine))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
