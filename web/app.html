@@ -13109,7 +13109,6 @@ nbItemForm = function (i, full) {
 /* NUTRIZIONE-100 (4/12): «Settimana» compatta (sette colonne uguali, barre strette a larghezza fissa, kcal sotto ogni barra)
    e istruzioni dell'importazione AI dietro ⓘ. Solo disposizione: dati, obiettivi e azioni invariati. */
 (() => {
-  const TRACK = 44;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function week() {
     const wk = document.querySelector("#nutrition .n98-week");
@@ -13123,13 +13122,13 @@ nbItemForm = function (i, full) {
     wk.classList.add("nu-week");
     wk.innerHTML = vals.map((v, i) => {
       const d = fdShift(from, i), future = d > today;
-      const h = v > 0 ? Math.max(3, Math.round(v / max * TRACK)) : 0;
+      const h = v > 0 ? Math.max(2, v / max * 100) : 0;
       const label = new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric" });
       return `<button type="button" class="${d === fd.day ? "on" : ""}${d === today ? " today" : ""}" data-fd-goto="${d}" ${future ? "disabled" : ""} aria-label="${esc(label)}: ${fdNum(v)} kcal">`
         + `<span class="nu-d">${"LMMGVSD"[i]}</span>`
-        + `<span class="nu-t"${g?.kcal ? ` style="--g:${Math.round(g.kcal / max * TRACK)}px"` : ""}><i style="height:${h}px"></i></span>`
+        + `<span class="nu-t"${g?.kcal ? ` style="--g:${(g.kcal / max * 100).toFixed(1)}%"` : ""}><i style="height:${h.toFixed(1)}%"></i></span>`
         + `<b class="nu-v">${v > 0 ? fdNum(v) : "–"}</b></button>`;
-    }).join("");
+    }).join("") + (g?.kcal ? `<p class="nu-goalnote"><i></i>Obiettivo ${fdNum(g.kcal)} kcal</p>` : "");
   }
   function importInfo() {
     const box = document.querySelector("#nb-dialog .nb-import");
@@ -13153,22 +13152,25 @@ nbItemForm = function (i, full) {
 </script>
 <style id="lifeos-nutrizione100-css">
 /* NUTRIZIONE-100: tocca solo #nutrition e il popup di importazione. */
-/* Settimana: sette colonne uguali, barra stretta a larghezza fissa, altezza in pixel (niente percentuali) */
+/* NUTRITION-WEEK-2026-12-05: sette colonne uguali, barre alte e larghe in proporzione alle kcal, obiettivo tratteggiato; niente riquadri grigi dietro i giorni. */
 #nutrition .n98-week.nu-week{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px!important;justify-content:stretch!important;align-items:end!important;width:100%;max-height:none;height:auto;min-height:0;flex:none;margin:auto 0}
-#nutrition .n98-week.nu-week>button{flex:none!important;width:100%!important;display:grid;grid-template-rows:auto 44px auto;justify-items:center;gap:4px;min-height:0;height:auto;padding:4px 0 8px;border-radius:12px;font-size:12px;color:var(--ink-3)}
-#nutrition .nu-week button.on{background:var(--surface-2)}
-#nutrition .nu-week .nu-d{height:auto;font-size:12px;font-weight:600;letter-spacing:.02em}
+#nutrition .n98-week.nu-week>button{flex:none!important;width:100%!important;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;justify-items:center;gap:8px;min-height:0;height:auto;padding:4px 0;border:0;border-radius:12px;background:transparent!important;font-size:12px;color:var(--ink-3)}
+#nutrition .nu-week .nu-d{height:auto;font-size:13px;font-weight:600;letter-spacing:.02em}
 #nutrition .nu-week button.today .nu-d{color:var(--sec-nutrition)}
 #nutrition .nu-week button.on .nu-d{color:var(--ink)}
-#nutrition .nu-week .nu-t{position:relative;display:flex;align-items:flex-end;justify-content:center;width:22px;height:44px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
-#nutrition .nu-week .nu-t i{display:block;width:100%;border-radius:6px 6px 4px 4px;background:color-mix(in srgb,var(--sec-nutrition) 45%,transparent)}
+#nutrition .nu-week .nu-t{position:relative;display:flex;align-items:flex-end;justify-content:center;width:min(72%,88px);height:clamp(140px,24vh,240px);border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#nutrition .nu-week .nu-t i{display:block;width:100%;height:0;border-radius:12px 12px 8px 8px;background:color-mix(in srgb,var(--sec-nutrition) 55%,transparent)}
+#nutrition .nu-week button.on .nu-t{box-shadow:0 0 0 2px var(--ink-2)}
 #nutrition .nu-week button.on .nu-t i,#nutrition .nu-week button.today .nu-t i{background:var(--sec-nutrition)}
-#nutrition .nu-week .nu-t::after{content:"";position:absolute;left:-3px;right:-3px;bottom:var(--g,-9px);border-top:1.5px dashed var(--ink-3);opacity:.75;pointer-events:none}
-#nutrition .nu-week .nu-v{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+@media(hover:hover){#nutrition .nu-week button:not(:disabled):hover .nu-t i{background:var(--sec-nutrition);filter:brightness(1.15)}}
+#nutrition .nu-week .nu-t::after{content:"";position:absolute;left:-6px;right:-6px;bottom:var(--g,-9999px);border-top:2px dashed var(--ink-2);opacity:.8;pointer-events:none}
+#nutrition .nu-week:not(:has(.nu-goalnote)) .nu-t::after{display:none}
+#nutrition .nu-week .nu-v{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 #nutrition .nu-week button.on .nu-v{color:var(--ink)}
 #nutrition .nu-week button:disabled{opacity:.4}
-@media(min-width:761px){#nutrition .nu-week .nu-t{width:36px}#nutrition .nu-week .nu-d,#nutrition .nu-week .nu-v{font-size:13px}}
-@media(max-width:420px){#nutrition .n98-week.nu-week{gap:2px}#nutrition .nu-week .nu-t{width:20px}#nutrition .nu-week .nu-v{font-size:11px}}
+#nutrition .nu-week .nu-goalnote{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:12px;color:var(--ink-3)}
+#nutrition .nu-week .nu-goalnote i{width:20px;border-top:2px dashed var(--ink-2)}
+@media(max-width:420px){#nutrition .n98-week.nu-week{gap:2px!important}#nutrition .nu-week .nu-v{font-size:11px}}
 /* Importa alimenti: testo di spiegazione dietro ⓘ */
 #nb-dialog .nu-info{flex:none;margin-left:8px}
 #nb-dialog .nb-import .nb-step{flex-wrap:nowrap}
