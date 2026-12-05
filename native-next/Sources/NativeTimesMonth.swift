@@ -124,7 +124,7 @@ struct NativeTimesMonthScreen: View {
                     .foregroundStyle(day == today ? NativeDesign.calendarTitle : .primary)
             }.frame(width: 38)
             ForEach(Array(times.enumerated()), id: \.offset) { _, time in
-                Text(time).font(.caption.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+                Text(time).font(.footnote.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
             }
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
