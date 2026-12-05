@@ -34,14 +34,15 @@ final class NativeSheetsShotsUITests: XCTestCase {
         app.openOtherDestination("Calendario")
         if tap(app.buttons["primary-add"]) { shot("04 Calendario nuova attivita", app); close(app) }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
-        if tap(app.buttons["calendar-day-" + f.string(from: Date())]) {
+        if tap(app.descendants(matching: .any)["calendar-day-" + f.string(from: Date())]) {
             if tap(app.buttons["calendar-add-event"]) { shot("05 Calendario menu aggiungi", app)
-                if tap(app.buttons["Evento"]) { shot("06 Calendario nuovo evento", app); close(app) } else { app.swipeDown() } }
+                if tap(app.buttons["Evento"]) || tap(app.menuItems["Evento"]) { shot("06 Calendario nuovo evento", app); close(app) } else { app.swipeDown() } }
         }
         app.mainTabBar.buttons["Attività"].tap()
         if tap(app.buttons["task-quick-add"]) { shot("07 Attivita nuova", app); close(app) }
         app.openOtherDestination("Finanza")
         if tap(app.buttons["primary-add"]) { shot("08 Finanza nuovo movimento", app); close(app) }
-        if tap(app.buttons["finance-new-plan"]) { shot("09 Finanza nuovo piano", app); close(app) }
+        if tap(app.buttons["finance-new-plan"]) { shot("09 Finanza piani", app)
+            if tap(app.buttons["plans-add"]) { shot("10 Finanza nuovo piano", app); close(app) } }
     }
 }
