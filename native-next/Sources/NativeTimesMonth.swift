@@ -5,7 +5,9 @@ import CoreLocation
 // from the user's position (approximate, asked once), Empoli when the position is not allowed. No data file.
 
 enum NativeTimesGrid {
-    static let labels = ["Pre-alba", "Alba", "Mezzodì", "Pomer.", "Tram.", "Notte"]
+    static let labels = ["Prima dell'alba", "Alba", "Mezzogiorno", "Pomeriggio", "Tramonto", "Notte"]
+    /// Header icons (no text: the column does not fit it).
+    static let symbols = ["moon.haze.fill", "sunrise.fill", "sun.max.fill", "sun.min.fill", "sunset.fill", "moon.fill"]
     static let fallback = (lat: 43.72, lon: 10.95)
 
     /// «HH:mm» for the six times of a day, in the local time of the device. Solar formulas (NOAA), indicative.
@@ -117,9 +119,9 @@ struct NativeTimesMonthScreen: View {
     private var header: some View {
         HStack(spacing: NativeDesign.Space.xs) {
             Color.clear.frame(width: 38, height: 1)
-            ForEach(NativeTimesGrid.labels, id: \.self) { label in
-                Text(label).font(.caption2.weight(.medium)).foregroundStyle(NativeDesign.secondary)
-                    .lineLimit(1).frame(maxWidth: .infinity)
+            ForEach(Array(NativeTimesGrid.symbols.enumerated()), id: \.offset) { index, symbol in
+                Image(systemName: symbol).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                    .frame(maxWidth: .infinity).accessibilityLabel(NativeTimesGrid.labels[index])
             }
         }.textCase(nil)
     }
