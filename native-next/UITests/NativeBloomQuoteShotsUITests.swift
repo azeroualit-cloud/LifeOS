@@ -2,10 +2,10 @@ import XCTest
 
 /// Screenshots of Bloom (review material, never asserts): from the tab bar, from the Dashboard, with title-only notes.
 final class NativeBloomQuoteShotsUITests: XCTestCase {
-    private func launch() -> XCUIApplication {
+    private func launch(_ extra: [String]) -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["--visual-test", "--busy-home", "--bloom-grid-fixture", "--dark", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launchArguments = ["--visual-test", "--dark", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT", "-lifeos.bloom.library.layout", "grid"] + extra
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         return app
@@ -22,7 +22,7 @@ final class NativeBloomQuoteShotsUITests: XCTestCase {
         return true
     }
     func testBloomFromDashboardAndTab() {
-        let app = launch()
+        let app = launch(["--busy-home"])
         if tap(app.buttons["home-bloom"]) {
             shot("01 Bloom dalla Dashboard", app)
             if tap(app.buttons["bloom-archive-menu"]) { shot("02 Menu archivio", app); app.swipeDown(velocity: .fast) }
@@ -30,7 +30,7 @@ final class NativeBloomQuoteShotsUITests: XCTestCase {
         }
     }
     func testBloomTabQuotes() {
-        let app = launch()
+        let app = launch(["--bloom-grid-fixture"])
         app.openMainTab("Bloom")
         shot("04 Bloom griglia con citazioni", app)
         if tap(app.buttons["floating-layout"]) { shot("05 Bloom elenco con citazioni", app) }
