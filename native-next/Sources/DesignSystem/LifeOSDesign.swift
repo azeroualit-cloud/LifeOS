@@ -11,6 +11,8 @@ import SwiftUI
 enum LOSection {
     case calendar, finance, nutrition, weight, tasks, bloom, neutral
 
+    /// Card titles: white for Salute (colour only on the icon, Nas 5/12); the other sections keep their colour.
+    var titleColor: Color { self == .nutrition || self == .weight ? .primary : color }
     var color: Color {
         switch self {
         case .calendar: return NativeDesign.calendarTitle
@@ -128,7 +130,7 @@ struct LOCardHeader: View {
         HStack(spacing: NativeDesign.Space.small) {
             Label { Text(title) } icon: { LOSymbol(name: systemImage) }
                 .font(.headline)
-                .foregroundStyle(section.color)
+                .foregroundStyle(section.titleColor)
                 .lineLimit(1)
             Spacer(minLength: NativeDesign.Space.small)
             if let trailing {

@@ -31,10 +31,10 @@ enum NativeDesign {
     static let financeTitle = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.66, green: 0.78, blue: 1, alpha: 1) : UIColor(red: 0.09, green: 0.30, blue: 0.67, alpha: 1)
     })
-    /// SECTION-PALETTE-100 (Nas 5/12): titles, icons and buttons of Salute/Nutrizione in orange #ff9f0a (light: darker, 4.5:1).
-    /// Fitia's green stays only for food and goal reached (nutritionFill, goalMet, macroProtein).
+    /// FITIA-GREEN-97 (user 28/11), confirmed 5/12: icons and buttons of Nutrizione/Salute in Fitia's green.
+    /// Card titles of Salute are white (LOCardHeader); the colour lives on the icon only.
     static let nutritionTitle = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(red: 1.0, green: 0.624, blue: 0.039, alpha: 1) : UIColor(red: 0.72, green: 0.33, blue: 0.0, alpha: 1)
+        trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)
     })
     static let foodGreen = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)

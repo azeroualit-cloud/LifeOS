@@ -8,7 +8,7 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Raggio card e controlli: 13 (prima 21). Un solo raggio per le card.
 - Numeri bianchi pieni, grandi; etichette in grigio secondario.
 - Icone: glifo sottile (peso light) in un punto solo (LOSymbol e NativeSymbol, token symbolWeight), dentro un quadrato fisso (token iconBox, 24 pt scalato col testo). Mai impostare peso o misura a mano nelle schermate.
-- Palette sezioni (Nas 5/12): Dashboard bianco, Attività giallo #f3c84b, Calendario sabbia #f2ba87, Finanza blu #a8c7ff, Salute arancio #ff9f0a, Bloom indaco #8f95ff. Un colore, un significato. Verde Fitia solo per cibo e obiettivo raggiunto. Aperti: colori di "oltre obiettivo", carboidrati e turno Riposo (oggi arancio, come Salute). Colori d'accento: restano quelli con significato. Titoli e icone per sezione (LOSection), colori dei turni, rosso spese e verde entrate solo per la direzione dei soldi, arancio per stati di attenzione. Nessun accento unico: interazione e selezione restano neutre.
+- Palette sezioni (Nas 5/12): Dashboard bianco, Attività giallo #f3c84b, Calendario sabbia #f2ba87, Finanza blu #a8c7ff, Salute verde Fitia (titoli schede bianchi, colore solo sull'icona; peso viola), Bloom indaco #8f95ff. Un colore, un significato. Colori d'accento: restano quelli con significato. Titoli e icone per sezione (LOSection), colori dei turni, rosso spese e verde entrate solo per la direzione dei soldi, arancio per stati di attenzione. Nessun accento unico: interazione e selezione restano neutre.
 - Dashboard: resta ibrida (raggio 21, ombra morbida, niente bordo). Si attiva con l'ambiente nativeHybridStyle, impostato solo in DashboardScreen.
 
 ## Barra in basso
