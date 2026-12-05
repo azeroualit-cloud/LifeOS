@@ -312,7 +312,7 @@ struct NativeBloomDetail: View {
                 Button("Elimina definitivamente", role: .destructive) { do { try store.deleteArchivedNote(id); dismiss() } catch { store.error = error.localizedDescription } }
             }
     }
-    /// A title-only note: the quotation in one large card, when and where it was saved, and the three actions that matter.
+    /// A title-only note: the quotation in one large card, when and where it was saved, and the two actions that matter (Modifica is already in the bar).
     private var quoteBody: some View {
         let title = item.text("title")
         let names = store.archive.collections.filter { NativeBloomRow.categories(of: item).contains($0.text("id")) }.map { $0.text("name") }
@@ -327,8 +327,6 @@ struct NativeBloomDetail: View {
                 Button { UIPasteboard.general.string = title } label: { LOActionLabel(title: "Copia", systemImage: "doc.on.doc") }
                     .buttonStyle(LOGlassButtonStyle())
                 ShareLink(item: title) { LOActionLabel(title: "Condividi", systemImage: "square.and.arrow.up") }
-                    .buttonStyle(LOGlassButtonStyle())
-                Button { editing = true } label: { LOActionLabel(title: "Modifica", systemImage: "pencil") }
                     .buttonStyle(LOGlassButtonStyle())
             }
         }
