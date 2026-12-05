@@ -133,7 +133,7 @@ struct CalendarScreen: View {
             guard !Task.isCancelled else { return }
             await loadMonth(target)
             // The agenda looks 30 days ahead: load the following month too.
-            if showingDay {
+            if showingDay, selected >= CivilDate.day() {
                 let ahead = String(CivilDate.adding(NativeCalendarAgendaRange.days, to: selected).prefix(7))
                 if ahead != target, !Task.isCancelled { await loadMonth(ahead) }
             }
@@ -339,7 +339,9 @@ struct CalendarScreen: View {
     /// The next 30 days after the selected one that have at least one event or task
     /// (user request 22/11/2026: the agenda lists only days with commitments). Only loaded months count.
     private var followingDays: [String] {
-        (1...NativeCalendarAgendaRange.days).map { CivilDate.adding($0, to: selected) }.filter { day in
+        // Past day picked (e.g. from search): show only that day, not the whole list after it.
+        guard selected >= CivilDate.day() else { return [] }
+        return (1...NativeCalendarAgendaRange.days).map { CivilDate.adding($0, to: selected) }.filter { day in
             guard monthData[String(day.prefix(7))] != nil else { return false }
             let events = (eventsByDay[day] ?? []).filter { $0.text("occurrence_status") != "skipped" }
             return !events.isEmpty || !(tasksByDay[day] ?? []).isEmpty || !NativeIslamicDays.events(on: day).isEmpty || !(personalByDay[day] ?? []).isEmpty

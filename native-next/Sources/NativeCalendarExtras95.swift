@@ -21,16 +21,19 @@ struct NativeTimesMonthScreen: View {
                                 .foregroundStyle(day == today ? NativeDesign.calendarTitle : .primary)
                             ForEach(NativeIslamicDays.events(on: day), id: \.self) { NativeIslamicTag(title: $0) }
                         }
+                        // TIMES-GRID-6: always two full rows of three, same widths on every day, no hole at the bottom right.
                         Grid(alignment: .leading, horizontalSpacing: NativeDesign.Space.small, verticalSpacing: NativeDesign.Space.xxs) {
-                            GridRow {
-                                ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, time in cell(time) }
-                            }
-                            GridRow {
-                                ForEach(Array(times.dropFirst(3).prefix(3).enumerated()), id: \.offset) { _, time in cell(time) }
+                            ForEach(0..<2, id: \.self) { row in
+                                GridRow {
+                                    ForEach(0..<3, id: \.self) { col in
+                                        let index = row * 3 + col
+                                        if index < times.count { cell(times[index]) } else { Color.clear.frame(height: 1) }
+                                    }
+                                }
                             }
                         }
                     }
-                    .padding(.vertical, NativeDesign.Space.xxs)
+                    .padding(.vertical, 0)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("times-month-" + day)
                 }
