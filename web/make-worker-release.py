@@ -53,6 +53,12 @@ else:
 if 'method === "getLinkPreview"' not in s:
     r = '      if (method === "getBloom") return response(await getBloom(env));\n'
     once(r, r + '      if (method === "getLinkPreview") return response(await getLinkPreview(env, args[0], args[1]));\n')
+# SERVER-ALERTS-100: regole di avviso valutate dal Worker (Cron Trigger orario) -> doc.inbox dell'iPhone.
+if "runServerAlerts" not in s:
+    import os
+    sa = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'server-alerts-api.js'), encoding='utf-8').read().strip('\n')
+    once("export default {\n  async fetch(request, env, ctx) {",
+         sa + "\nexport default {\n  async scheduled(event, env, ctx) {\n    ctx.waitUntil(runServerAlerts(env).catch((error) => console.error(\"server-alerts\", error && error.message)));\n  },\n  async fetch(request, env, ctx) {")
 html = open(html_p, encoding='utf-8').read()
 s, c = re.subn(r'var APP_HTML = ".*";', lambda _: 'var APP_HTML = ' + json.dumps(html, ensure_ascii=True) + ';', s, count=1)
 assert c == 1

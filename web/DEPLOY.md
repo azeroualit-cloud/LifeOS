@@ -39,3 +39,14 @@ npx wrangler deploy
 
 ## Ritorno indietro
 Dashboard Cloudflare, Workers, lifeos, Deployments: rollback alla versione precedente. In alternativa rideploy della cartella salvata al punto 1.
+
+## Avvisi dal Worker (SERVER-ALERTS-100, 5/12)
+`make-worker-release.py` aggiunge `server-alerts-api.js` (motore) e un handler `scheduled` al Worker. Serve un Cron Trigger orario, che NON è nel codice:
+nel `wrangler.toml` creato da `wrangler init --from-dash lifeos` aggiungere
+
+```
+[triggers]
+crons = ["7 * * * *"]
+```
+poi `npx wrangler deploy`. Senza il cron il Worker funziona come prima (il motore non gira). Il cron legge `web_settings.alerts` e scrive solo `doc.inbox` quando cambia; l'app vecchia ignora `inbox` e le regole di tipo `micronutrientBelow`.
+Prova: `node --test web/tests/server-alerts.test.mjs`. Per fermare tutto: togliere il cron e rideployare (l'inbox resta nel documento, innocuo).
