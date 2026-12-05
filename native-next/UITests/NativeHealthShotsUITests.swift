@@ -25,5 +25,12 @@ final class NativeHealthShotsUITests: XCTestCase {
         let add = app.buttons["health-add-nutrition"]
         for _ in 0..<4 where !add.isHittable { app.scrollViews.firstMatch.swipeDown() }
         if add.waitForExistence(timeout: 3) { add.tap(); Thread.sleep(forTimeInterval: 1.5); shot(app, "05 Aggiungi alimento") }
+        let plus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'generic-food-add-'")).firstMatch
+        if plus.waitForExistence(timeout: 5) {
+            plus.tap(); Thread.sleep(forTimeInterval: 2)
+            shot(app, "06 Scheda quantita")
+            app.swipeUp(); Thread.sleep(forTimeInterval: 0.8)
+            shot(app, "07 Scheda quantita giu")
+        }
     }
 }
