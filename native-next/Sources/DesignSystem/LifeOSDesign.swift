@@ -128,9 +128,8 @@ struct LOCardHeader: View {
 
     var body: some View {
         HStack(spacing: NativeDesign.Space.small) {
-            Label { Text(title) } icon: { LOSymbol(name: systemImage) }
+            Label { Text(title).foregroundStyle(section.titleColor) } icon: { LOSymbol(name: systemImage).foregroundStyle(section.color) }
                 .font(.headline)
-                .foregroundStyle(section.titleColor)
                 .lineLimit(1)
             Spacer(minLength: NativeDesign.Space.small)
             if let trailing {
