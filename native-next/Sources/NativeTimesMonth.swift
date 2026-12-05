@@ -128,7 +128,7 @@ struct NativeTimesMonthScreen: View {
         let times = NativeTimesGrid.times(day: day, lat: position.lat, lon: position.lon)
         let weekday = CivilDate.calendar.component(.weekday, from: CivilDate.date(day))
         return HStack(spacing: NativeDesign.Space.xs) {
-            VStack(spacing: 0) {
+            VStack(spacing: NativeDesign.Space.none) {
                 Text(["D", "L", "M", "M", "G", "V", "S"][weekday - 1]).font(.caption2).foregroundStyle(NativeDesign.secondary)
                 Text(String(CivilDate.calendar.component(.day, from: CivilDate.date(day)))).font(.subheadline.weight(.semibold))
                     .foregroundStyle(day == today ? NativeDesign.calendarTitle : .primary)
@@ -137,7 +137,7 @@ struct NativeTimesMonthScreen: View {
                 Text(time).font(.footnote.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
             }
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+        .listRowInsets(EdgeInsets(top: NativeDesign.Space.xs, leading: NativeDesign.Space.small, bottom: NativeDesign.Space.xs, trailing: NativeDesign.Space.small))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(CivilDate.agendaTitle(day) + ", " + zip(NativeTimesGrid.labels, times).map { $0 + " " + $1 }.joined(separator: ", "))
         .accessibilityIdentifier("times-month-" + day)
