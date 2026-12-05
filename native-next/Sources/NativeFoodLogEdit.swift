@@ -109,11 +109,11 @@ struct NativeFoodLogEditSheet: View {
                         }
                     }
                     if draft == nil { Text("Inserisci una quantità valida.").font(.footnote).foregroundStyle(NativeDesign.danger) }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             Section {
                 DatePicker("Ora", selection: $date, displayedComponents: .hourAndMinute).accessibilityIdentifier("food-edit-time")
-            }
+            }.listRowBackground(NativeDesign.surface)
             if original.nutritionNotDeclared != true, let draft {
                 Section {
                     HStack(spacing: NativeDesign.Space.small) {
@@ -124,13 +124,13 @@ struct NativeFoodLogEditSheet: View {
                     }
                     Text("Valori ricalcolati in proporzione, micronutrienti compresi. Il salvataggio aggiorna LifeOS, Apple Salute e il sito.")
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
-            if let error = nutrition.error { Section { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) } }
+            if let error = nutrition.error { Section { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }.listRowBackground(NativeDesign.surface) }
             Section {
                 Button("Elimina registrazione", role: .destructive) { onDelete(); dismiss() }
                     .frame(maxWidth: .infinity).accessibilityIdentifier("food-edit-delete")
-            }
+            }.listRowBackground(NativeDesign.surface)
         }
         .navigationTitle(original.foodName ?? "Alimento")
         .navigationBarTitleDisplayMode(.inline)
