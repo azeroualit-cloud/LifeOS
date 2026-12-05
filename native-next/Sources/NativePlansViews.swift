@@ -190,29 +190,62 @@ struct NativePlanEditor: View {
         guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !draft.amount.isEmpty else { return nil }
         do { _ = try budgetDraft.payload(requestID: requestID); return nil } catch { return error.localizedDescription }
     }
+    /// PLAN-PURPOSE-100: kinds that pay someone are Impegni, the others are kept (Messo da parte).
+    private var isPaying: Bool { ![NativePlanKind.fund, .goal].contains(draft.kind) }
+    private func purposeTile(_ title: String, _ detail: String, paying: Bool) -> some View {
+        let on = isPaying == paying
+        return Button { if !on { draft.kind = paying ? .estimated : .fund } } label: {
+            VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget * 1.4, alignment: .leading)
+            .padding(NativeDesign.Space.medium)
+            .background(RoundedRectangle(cornerRadius: NativeDesign.Layout.controlRadius, style: .continuous).fill(on ? NativeDesign.financeTitle.opacity(0.14) : NativeDesign.barTrack.opacity(0.5)))
+            .overlay(RoundedRectangle(cornerRadius: NativeDesign.Layout.controlRadius, style: .continuous).strokeBorder(on ? NativeDesign.financeTitle : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier(paying ? "plan-purpose-pay" : "plan-purpose-keep")
+    }
     var body: some View {
         Form {
-            // PLAN-KINDS-97: four kinds. Anticipa budget, Fondo (optional end, pays from savings), Utenza stimata, Rateizza.
+            // PLAN-PURPOSE-100: first «pay someone» or «keep for myself», then the kind. The same rule groups the salary map
+            // (pay someone = Impegni del mese, keep = Messo da parte). Kinds stay the four of PLAN-KINDS-97.
             Section("Cosa vuoi fare?") {
-                ForEach([NativePlanKind.advance, .fund, .estimated, .recovery]) { kind in
-                    let selected = draft.kind == kind
-                    Button { draft.kind = kind } label: {
-                        HStack(spacing: NativeDesign.Space.medium) {
-                            VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                                Text(NativePlanKindText.title(kind.rawValue)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                                Text(NativePlanKindText.detail(kind)).font(.footnote).foregroundStyle(NativeDesign.secondary)
-                            }
-                            Spacer(minLength: NativeDesign.Space.small)
-                            if selected { Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(NativeDesign.financeTitle) }
-                        }
-                        .frame(minHeight: NativeDesign.Layout.touchTarget)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(NativePlanKindText.title(kind.rawValue) + ", " + NativePlanKindText.detail(kind))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                    .accessibilityIdentifier("plan-kind-" + kind.rawValue)
+                HStack(spacing: NativeDesign.Space.small) {
+                    purposeTile("Devo pagare qualcosa", "Bollette, rate, anticipi", paying: true)
+                    purposeTile("Voglio mettere da parte", "Un fondo, con o senza fine", paying: false)
                 }
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                if isPaying {
+                    ForEach([NativePlanKind.estimated, .recovery, .advance]) { kind in
+                        let selected = draft.kind == kind
+                        Button { draft.kind = kind } label: {
+                            HStack(spacing: NativeDesign.Space.medium) {
+                                VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                                    Text(NativePlanKindText.title(kind.rawValue)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                                    Text(NativePlanKindText.detail(kind)).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                }
+                                Spacer(minLength: NativeDesign.Space.small)
+                                if selected { Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(NativeDesign.financeTitle) }
+                            }
+                            .frame(minHeight: NativeDesign.Layout.touchTarget)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(NativePlanKindText.title(kind.rawValue) + ", " + NativePlanKindText.detail(kind))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityIdentifier("plan-kind-" + kind.rawValue)
+                    }
+                }
+                HStack(spacing: NativeDesign.Space.xs) {
+                    Circle().fill(NativeDesign.salaryGroups[isPaying ? 0 : 1]).frame(width: NativeDesign.Space.small, height: NativeDesign.Space.small).accessibilityHidden(true)
+                    Text("Finisce in «" + NativeSalaryMap.groupTitles[isPaying ? 0 : 1] + "».")
+                }
+                .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                .accessibilityIdentifier("plan-destination-group")
             }.disabled(submitted)
             Section("Dettagli") {
                 LabeledContent("Nome") {

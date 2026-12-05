@@ -197,8 +197,8 @@ final class NativeScreenTourUITests: XCTestCase {
         if tap(app.buttons["finance-new-plan"]) {
             shot(prefix + " 20 Nuovo piano", app)
             // FINANCE-ENTRY-SIMPLIFY: three kinds; «Ricorrente» with fixed or estimated amount. A fund is paid with Nuova spesa.
-            if tap(app.buttons["plan-kind-estimated"]) { shot(prefix + " 20b Utenza stimata", app) }
-            _ = tap(app.buttons["plan-kind-fund"])
+            if tap(app.buttons["plan-purpose-pay"]), tap(app.buttons["plan-kind-estimated"]) { shot(prefix + " 20b Utenza stimata", app) }
+            _ = tap(app.buttons["plan-purpose-keep"])
             type(app.textFields["plan-name"], "Vacanza", app)
             type(app.textFields["plan-amount"], "50", app)
             _ = tap(app.buttons["plan-save"]); Thread.sleep(forTimeInterval: 1.5)

@@ -20,12 +20,10 @@ enum NativeSalaryMap {
         return savingWords.contains { lower.contains($0) }
     }
 
-    /// SALARY-MAP-PLAN-KIND-2026-11-26 (same rule as the site): a plan's monthly quota is a commitment
-    /// when it is paid every month (estimate, advance, recovery, or a fixed cost not spread over months),
-    /// otherwise it is set aside (a yearly insurance, a goal, a fund).
+    /// PLAN-PURPOSE-100: one rule. A plan that pays someone (fixed cost at any interval, estimated bill, advance, instalments)
+    /// is a commitment; only money that stays yours (fund, goal) is set aside.
     static func isMonthlyCommitment(_ plan: Record) -> Bool {
-        let kind = plan.text("kind")
-        return ["estimated", "advance", "recovery"].contains(kind) || (kind == "fixed" && plan.integer("intervalMonths") <= 1)
+        !["fund", "goal"].contains(plan.text("kind"))
     }
 
     /// Commitments and savings come from the plans' quotas of the month and the breakdown rows without a plan,
