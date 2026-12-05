@@ -7,7 +7,7 @@ import CoreLocation
 enum NativeTimesGrid {
     static let labels = ["Prima dell'alba", "Alba", "Mezzogiorno", "Pomeriggio", "Tramonto", "Notte"]
     /// Header icons (no text: the column does not fit it).
-    static let symbols = ["moon.haze.fill", "sunrise.fill", "sun.max.fill", "sun.min.fill", "sunset.fill", "moon.fill"]
+    static let symbols = ["moon.haze.fill", "sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.fill"]
     static let fallback = (lat: 43.72, lon: 10.95)
 
     /// «HH:mm» for the six times of a day, in the local time of the device. Solar formulas (NOAA), indicative.
