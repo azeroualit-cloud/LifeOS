@@ -15,8 +15,8 @@ final class NativeFinanceShotsUITests: XCTestCase {
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         app.openOtherDestination("Finanza")
         // Recovery plan inside a movement (demo row «Divano anticipato»).
-        if app.buttons["Movimenti"].firstMatch.waitForExistence(timeout: 10) {
-            app.buttons["Movimenti"].firstMatch.tap()
+        if app.buttons["all-movements"].firstMatch.waitForExistence(timeout: 10) {
+            app.buttons["all-movements"].firstMatch.tap()
             if app.staticTexts["Divano anticipato"].firstMatch.waitForExistence(timeout: 8) {
                 shot("04 Movimenti con spesa anticipata", app)
                 app.staticTexts["Divano anticipato"].firstMatch.tap()
