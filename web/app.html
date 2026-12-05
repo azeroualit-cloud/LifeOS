@@ -6645,13 +6645,16 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         if (r.budgetTreatment !== "recovery") return "";
         const months = String(r.recoveryMonths || "").split(",").map((v) => v.trim()).filter(Boolean).sort();
         const total = Math.min(Math.abs(Number(r.amount)) || 0, Number(r.recoveryAmount) || Math.abs(Number(r.amount)) || 0);
-        return `<div class="full rec-plan" id="rec-plan" data-orig="${escapeHtml(months.join(","))}"><div class="rec-head"><strong>Piano di recupero</strong><button type="button" class="ghost" data-rec-off>Togli il piano</button></div><div class="rec-grid"><label>Ancora da recuperare<input type="number" step="0.01" min="0.01" inputmode="decimal" data-rec="total" value="${total}"></label><label>Per quanti mesi<input type="number" step="1" min="1" max="60" inputmode="numeric" data-rec="count" value="${months.length || 1}"></label><label>Primo mese<input type="month" data-rec="start" value="${escapeHtml(months[0] || String(r.actual_date || r.budget_date || "").slice(0, 7))}"></label></div><span class="rec-help">Hai ricevuto un rimborso? Abbassa l’importo: il piano si adegua, senza collegare nessun movimento.</span></div>`;
+        return `<div class="full rec-plan" id="rec-plan" data-orig="${escapeHtml(months.join(","))}" data-want="${Number(r.recoveryAmount) || Math.abs(Number(r.amount)) || 0}"><div class="rec-head"><strong>Piano di recupero</strong><button type="button" class="ghost" data-rec-off>Togli il piano</button></div><div class="rec-grid"><label>Ancora da recuperare<input type="number" step="0.01" min="0.01" inputmode="decimal" data-rec="total" value="${total}"></label><label>Per quanti mesi<input type="number" step="1" min="1" max="60" inputmode="numeric" data-rec="count" value="${months.length || 1}"></label><label>Primo mese<input type="month" data-rec="start" value="${escapeHtml(months[0] || String(r.actual_date || r.budget_date || "").slice(0, 7))}"></label></div><span class="rec-help">Hai ricevuto un rimborso? Abbassa l’importo: il piano si adegua, senza collegare nessun movimento.</span></div>`;
       }
       function syncRecoveryPlan(f, source) {
         const box = f && f.querySelector("#rec-plan"); if (!box) return;
         const q = (k) => box.querySelector(`[data-rec="${k}"]`), amount = Number(f.elements.amount?.value) || 0;
-        let total = Number(q("total").value) || 0;
-        if (amount > 0 && total > amount) { total = amount; q("total").value = String(amount); }
+        /* «want» = quanto ha scelto l'utente; il tetto (importo della spesa) si applica senza sovrascriverlo, così digitare l'importo cifra per cifra non abbassa il piano */
+        if (source === "plan" || box.dataset.want === undefined) box.dataset.want = String(Number(q("total").value) || 0);
+        const want = Number(box.dataset.want) || 0;
+        let total = amount > 0 ? Math.min(want, amount) : want;
+        if (source !== "plan" || total !== want) q("total").value = String(total);
         const count = Math.max(1, Math.min(60, Math.round(Number(q("count").value) || 1)));
         const spent = String(f.elements.date?.value || "").slice(0, 7);
         let start = q("start").value || spent; if (spent && start < spent) { start = spent; q("start").value = start; }
