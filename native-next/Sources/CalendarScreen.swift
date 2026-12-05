@@ -868,17 +868,18 @@ struct CalendarDayCell: View, Equatable {
                 if appearance == .week {
                     NativeShiftBadge(shift: item.shift)
                 } else {
-                    Capsule()
-                        .fill(item.shift.map { $0.color.opacity(item.isWeekend ? 0.76 : 1) } ?? .clear)
-                        .frame(height: CalendarMetrics92.xs)
-                        .padding(.horizontal, NativeDesign.Space.xxs)
-                        .padding(.vertical, CalendarMetrics92.xs)
+                    // Alignment with the site: a compact chip with the shift letter.
+                    Text(item.shift?.letter ?? " ").font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.black.opacity(0.85))
+                        .frame(maxWidth: .infinity).frame(height: 16)
+                        .background(item.shift.map { $0.color.opacity(item.isWeekend ? 0.76 : 1) } ?? .clear, in: RoundedRectangle(cornerRadius: NativeDesign.badgeRadius))
+                        .padding(.horizontal, NativeDesign.Space.xs)
                         .accessibilityHidden(true)
                 }
             }
             eventDots
-            if !item.personal.isEmpty && appearance == .month { NativeEventDayIcons(icons: item.personal) }
         }.frame(maxWidth: .infinity)
+            .overlay(alignment: .topTrailing) { if !item.personal.isEmpty && appearance == .month { NativeEventDayIcons(icons: Array(item.personal.prefix(1))).padding(.trailing, NativeDesign.Space.xxs) } }
             .frame(minHeight: NativeDesign.Layout.calendarDayHeight, alignment: appearance == .month ? .top : .center)
             .contentShape(Rectangle()).opacity(appearance != .month || item.isCurrentMonth ? 1 : 0.38)
             .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: active)
