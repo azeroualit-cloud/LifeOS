@@ -5,7 +5,7 @@ import CoreLocation
 // from the user's position (approximate, asked once), Empoli when the position is not allowed. No data file.
 
 enum NativeTimesGrid {
-    static let labels = ["Pre-alba", "Alba", "Mezzodì", "Pomer.", "Tramonto", "Notte"]
+    static let labels = ["Pre-alba", "Alba", "Mezzodì", "Pomer.", "Tram.", "Notte"]
     static let fallback = (lat: 43.72, lon: 10.95)
 
     /// «HH:mm» for the six times of a day, in the local time of the device. Solar formulas (NOAA), indicative.
