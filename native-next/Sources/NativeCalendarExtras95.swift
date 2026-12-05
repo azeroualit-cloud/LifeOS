@@ -10,11 +10,11 @@ struct NativeTimesMonthScreen: View {
 
     var body: some View {
         let days = Self.days(of: month), today = CivilDate.day()
-        let labels = NativeNextTime.schedule(day: days.first ?? today).map(\.label)
+        let labels = NativeTimesGrid.schedule(day: days.first ?? today).map(\.label)
         List {
             Section {
                 ForEach(days, id: \.self) { day in
-                    let times = NativeNextTime.schedule(day: day)
+                    let times = NativeTimesGrid.schedule(day: day)
                     VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                         HStack(spacing: NativeDesign.Space.small) {
                             Text(CivilDate.agendaTitle(day)).font(.subheadline.weight(day == today ? .bold : .semibold))
@@ -168,5 +168,43 @@ struct NativePrivateMark: View {
         Circle().strokeBorder(NativeDesign.secondary, lineWidth: NativeDesign.Space.hairline)
             .frame(width: NativeDesign.Space.small, height: NativeDesign.Space.small)
             .accessibilityHidden(true)
+    }
+}
+
+
+// MARK: - TIMES-GRID-6: the five times of NativeNextTime plus «Alba» (sunrise), so the month grid has six cells.
+
+enum NativeTimesGrid {
+    static func schedule(day: String) -> [(label: String, time: String)] {
+        var list = NativeNextTime.schedule(day: day)
+        if let sunrise = sunrise(day: day) {
+            // Right after «Prima dell'alba» (first), before the midday time.
+            list.insert((label: "Alba", time: sunrise), at: min(1, list.count))
+        }
+        return list
+    }
+
+    /// Sunrise at Empoli (43.72 N, 10.95 E), NOAA approximation, shown in Europe/Rome time. Indicative, like the other times.
+    static func sunrise(day: String) -> String? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        let lat = 43.72, lon = 10.95
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+        guard let noon = utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)),
+              let doy = utc.ordinality(of: .day, in: .year, for: noon) else { return nil }
+        let rad = Double.pi / 180
+        let g = 2 * Double.pi / 365 * (Double(doy) - 1)
+        let eqTime = 229.18 * (0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g))
+        let decl = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g) - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
+        let cosHA = cos(90.833 * rad) / (cos(lat * rad) * cos(decl)) - tan(lat * rad) * tan(decl)
+        guard abs(cosHA) <= 1 else { return nil }
+        let ha = acos(cosHA) / rad
+        let minutesUTC = 720 - 4 * (lon + ha) - eqTime
+        guard let rome = TimeZone(identifier: "Europe/Rome") else { return nil }
+        let start = utc.startOfDay(for: noon)
+        let moment = start.addingTimeInterval(minutesUTC * 60)
+        var local = Calendar(identifier: .gregorian); local.timeZone = rome
+        let c = local.dateComponents([.hour, .minute], from: moment.addingTimeInterval(30))
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 }
