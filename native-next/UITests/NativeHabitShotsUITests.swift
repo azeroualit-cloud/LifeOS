@@ -25,7 +25,9 @@ final class NativeHabitShotsUITests: XCTestCase {
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "routine-edit-")).firstMatch
         if tap(first) { shot("03 Modifica abitudine", app) }
         // New code only: the notification switch.
-        if tap(app.switches["routine-reminder"]) {
+        let toggle = app.switches.firstMatch
+        if toggle.waitForExistence(timeout: 5) {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
             shot("04 Notifica attiva con orario", app)
         }
         app.swipeUp(velocity: .slow)
