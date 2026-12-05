@@ -1155,7 +1155,9 @@ body .nav button[data-view].active .nav-symbol,body .nav #admin-link.active .nav
 @container (max-width:54px) and (orientation:portrait) and (min-height:56px){.sc-in{padding:4px 4px;align-items:center;justify-content:flex-start}.sc-tile span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;max-height:100%}.sc-tile b{display:none}}
 @container (max-width:44px) and (max-height:55px){.sc-in{padding:2px 4px;justify-content:center}.sc-tile span{font-size:11px}.sc-tile b{display:none}}
 .sc-tm .sc-tile{animation:m-pop var(--m3) var(--ease) both;animation-delay:calc(var(--n) * 28ms)}
-@media(hover:hover){.sc-tile:hover>div{background:var(--surface-2)}}
+@media(hover:hover){.sc-tile:hover{z-index:3}.sc-tile:hover>div{filter:brightness(1.1);box-shadow:0 0 0 2px #fff inset,0 6px 18px rgba(0,0,0,.45)}}
+.sc-tip{position:fixed;z-index:90;pointer-events:none;max-width:280px;padding:8px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);color:var(--ink);display:grid;gap:2px;font-size:13px}
+.sc-tip[hidden]{display:none}.sc-tip small{display:flex;align-items:center;gap:8px;color:var(--ink-3);font-size:12px}.sc-tip small i{width:8px;height:8px;border-radius:50%;flex:none}.sc-tip b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.sc-tip span{overflow-wrap:anywhere}
 .sc-detail{margin-top:var(--s4)}
 .sc-hint{margin:0;font-size:var(--fs-1);color:var(--ink-3)}
 .sc-dbox{border-radius:var(--r-md);background:var(--surface-2);padding:var(--s4);display:grid;gap:var(--s3)}
@@ -6099,7 +6101,7 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         return hit ? hit[1] : "Altro";
       };
       /** Spese che il Worker conta davvero in "Speso": esclude impegni fissi, accantonamenti, recuperi e quote coperte da un piano. */
-      function spentBreakdown(d, spent) {
+      function spentBreakdown(d, spent, perTx = false) {
         const norm = globalThis.lifeOSNormCategory, fixedCats = new Set(financialCommittedCategories());
         for (const p of d.plansV2?.plans || []) if (p.category && (p.kind === "estimated" || p.kind === "fixed" && !(Number(p.intervalMonths) > 1))) fixedCats.add(p.category);
         const SAV = ["Assicurazione", "Bollo", "Manutenzione auto", "Dentista", "Straordinarie"];
@@ -6115,14 +6117,17 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           if (v <= 0.004) continue;
           const key = norm(t.displayCategory || cat);
           by.set(key, (by.get(key) || 0) + v);
-          (rowsBy.get(key) || rowsBy.set(key, []).get(key)).push({ row: Number(t.row) || 0, label: t.name || cat, sub: /^\d{4}-\d{2}-\d{2}/.test(t.date || "") ? `${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : "", value: v });
+          (rowsBy.get(key) || rowsBy.set(key, []).get(key)).push({ row: Number(t.row) || 0, date: String(t.date || ""), label: t.name || cat, sub: /^\d{4}-\d{2}-\d{2}/.test(t.date || "") ? `${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : "", value: v });
+        }
+        if (perTx) {
+          const all = [...rowsBy.values()].flat(), tot = all.reduce((n, x) => n + x.value, 0), k = tot > 0 ? spent / tot : 0;
+          return all.map((x) => ({ date: x.date, value: x.value * k }));
         }
         let items = [...by].map(([name, value]) => ({ name, value, txRows: true, rows: (rowsBy.get(name) || []).sort((p, q) => q.value - p.value) })).sort((a, b) => b.value - a.value);
         const sum = items.reduce((n, x) => n + x.value, 0);
         if (sum > 0 && Math.abs(sum - spent) > 0.5) { const k = spent / sum; items = items.map((x) => ({ ...x, value: x.value * k, rows: x.rows.map((r) => ({ ...r, value: r.value * k })) })); }
         else if (!sum && spent > 0.5) items = [{ name: "Altre spese", value: spent }];
-        const top = items.slice(0, 5), rest = items.slice(5).reduce((n, x) => n + x.value, 0);
-        return rest > 0.5 ? [...top, { name: "Altre", value: rest, rows: items.slice(5).map((x) => ({ label: x.name, sub: "", value: x.value })) }] : top;
+        return items;
       }
       /** Parte alta di Finanza: due card simmetriche. */
       /** Pulsante «i» che apre o chiude la nota della scheda (il testo sta in .fin-note, nascosto di default). */
@@ -6170,10 +6175,10 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
       /** Mappa unica dello stipendio: un riquadro per gruppo (colore della categoria), dentro un riquadro per voce. Area = importo, % = quota dello stipendio. */
       function scMap(groups, salary, fmt, fmt0) {
         const W = 260, H = 160, pctS = (v) => salary > 0 ? (v / salary * 100 >= 10 ? Math.round(v / salary * 100) : (v / salary * 100).toFixed(1).replace(".", ",")) + "%" : "";
-        const posSum = (g) => g.items.reduce((n, x) => n + Math.max(0, x.value), 0), gl = tmLayout(groups.map((g) => ({ ...g, value: g.items.length && posSum(g) > 0 ? posSum(g) : g.value })).sort((p, q) => q.value - p.value), W, H);
+        const posSum = (g) => g.items.reduce((n, x) => n + Math.max(0, x.value), 0), minShare = groups.reduce((n, g) => n + (posSum(g) || g.value), 0) * 0.022, gl = tmLayout(groups.map((g) => ({ g, value: g.items.length && posSum(g) > 0 ? g.items.reduce((n, x) => n + (x.value > 0.005 ? Math.max(x.value, minShare) : 0), 0) : Math.max(g.value, minShare) })).sort((p, q) => q.value - p.value), W, H);
         let n = 0;
         const tilesOf = (g, its, lay, gw, gh) => {
-          const max = lay[0].r.value;
+          const max = Math.max(...lay.map((t) => t.r.value));
           return lay.map((t) => {
             const it = t.r, big = t.w > 44 && t.h > 44, mid = t.w > 36 && t.h > 30, cls = big ? "" : mid ? " sm" : " xs", k = Math.round(86 + 14 * it.value / max);
             const label = `${g.label} · ${it.name}: ${fmt(it.value)}${salary > 0 ? ", " + pctS(it.value) + " dello stipendio" : ""}`;
@@ -6198,20 +6203,16 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
               ? `<p class="sc-dsec">Movimenti del mese<span>${txList.length}</span></p>${txMap(txList)}`
               : (it.txRows || it.tx ? `<p class="sc-dsec">Movimenti del mese</p><p class="sc-dnone">Nessun movimento nel mese.</p>` : "");
             const dp = `<header><i style="background:${g.color}"></i><span><b>${escapeHtml(it.name)}</b><small>${escapeHtml(g.label)}</small></span><strong>${fmt0(it.value)}</strong><em>${pctS(it.value)}</em></header>${compHtml}${it.info ? `<p class="sc-dinfo">${escapeHtml(it.info)}</p>` : ""}${txHtml}`;
-            return `<button type="button" class="sc-tile${cls}" style="left:${(t.x / gw * 100).toFixed(2)}%;top:${(t.y / gh * 100).toFixed(2)}%;width:${(t.w / gw * 100).toFixed(2)}%;height:${(t.h / gh * 100).toFixed(2)}%;--k:${k};--n:${n++};--c:${g.color}" data-g="${escapeHtml(g.label)}" data-name="${escapeHtml(it.name)}" aria-haspopup="dialog" aria-label="${escapeHtml(label)}. Apri il dettaglio"><div><p class="sc-in"><span>${escapeHtml(it.name)}</span><b>${fmt0(it.value)}</b><em>${pctS(it.value)}</em></p></div><template class="sc-dp">${dp}</template></button>`;
+            return `<button type="button" class="sc-tile${cls}" style="left:${(t.x / gw * 100).toFixed(2)}%;top:${(t.y / gh * 100).toFixed(2)}%;width:${(t.w / gw * 100).toFixed(2)}%;height:${(t.h / gh * 100).toFixed(2)}%;--k:${k};--n:${n++};--c:${g.color}" data-g="${escapeHtml(g.label)}" data-name="${escapeHtml(it.name)}" data-v="${escapeHtml(fmt(it.value))}" data-p="${escapeHtml(pctS(it.value))}" aria-haspopup="dialog" aria-label="${escapeHtml(label)}. Apri il dettaglio"><div><p class="sc-in"><span>${escapeHtml(it.name)}</span><b>${fmt0(it.value)}</b><em>${pctS(it.value)}</em></p></div><template class="sc-dp">${dp}</template></button>`;
           }).join("");
         };
         const itemsOf = (g) => g.items.filter((x) => x.value > 0.005).sort((p, q) => q.value - p.value);
-        /* BUDGET-100b: nella mappa grande le voci sotto il 3% dello stipendio diventano un solo riquadro «Altre N voci» (restano tutte nel popup e nella cascata). */
-        const grand = groups.reduce((n, g) => n + (g.items.length && posSum(g) > 0 ? posSum(g) : g.value), 0) || 1;
-        const mergeSmall = (g, its) => {
-          const lim = grand * 0.03, keep = its.filter((x) => x.value >= lim), small = its.filter((x) => x.value < lim);
-          if (small.length < 2) return its;
-          return [...keep, { name: `Altre ${small.length} voci`, value: small.reduce((n, x) => n + x.value, 0), rows: small.map((x) => ({ label: x.name, sub: g.label, value: x.value })), info: "Voci piccole raggruppate in un solo riquadro: i dettagli sono nell'elenco qui sopra." }].sort((p, q) => q.value - p.value);
-        };
-        const layOf = (g, its, w, h) => its.length ? tmLayout(its, w, h) : [{ r: { name: g.label, value: g.value }, x: 0, y: 0, w, h }];
+        /* MAP-ALL-ITEMS-2026-12-05: ogni voce ha il suo riquadro. Le voci minuscole hanno un'area minima (2,2% del totale) per restare leggibili; gli importi scritti sono quelli veri. */
+        const grand = groups.reduce((n, g) => n + (g.items.length && posSum(g) > 0 ? posSum(g) : g.value), 0) || 1, floor = grand * 0.022;
+        const weigh = (v) => Math.max(v, floor);
+        const layOf = (g, its, w, h) => its.length ? tmLayout(its.map((it) => ({ it, value: weigh(it.value) })), w, h).map((t) => ({ ...t, r: t.r.it })) : [{ r: { name: g.label, value: g.value }, x: 0, y: 0, w, h }];
         const out = gl.map((gr) => {
-          const g = gr.r, its = mergeSmall(g, itemsOf(g));
+          const g = gr.r.g, its = itemsOf(g);
           const tiles = tilesOf(g, its, layOf(g, its, gr.w, gr.h), gr.w, gr.h);
           return `<div class="sc-grp" style="--c:${g.color};left:${(gr.x / W * 100).toFixed(2)}%;top:${(gr.y / H * 100).toFixed(2)}%;width:${(gr.w / W * 100).toFixed(2)}%;height:${(gr.h / H * 100).toFixed(2)}%"><div class="sc-gi">${tiles}</div></div>`;
         }).join("");
@@ -6300,6 +6301,19 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           const tile = ev.target.closest && ev.target.closest(".sc-tile");
           if (tile) scOpenTile(tile);
         });
+        const tip = document.createElement("div");
+        tip.className = "sc-tip"; tip.hidden = true; document.body.appendChild(tip);
+        document.addEventListener("mousemove", (ev) => {
+          const tile = window.matchMedia("(hover:hover)").matches && ev.target.closest && ev.target.closest(".sc-tile[data-v]");
+          if (!tile) { tip.hidden = true; return; }
+          tip.innerHTML = `<small><i style="background:${tile.style.getPropertyValue("--c")}"></i>${escapeHtml(tile.dataset.g)}</small><span>${escapeHtml(tile.dataset.name)}</span><b>${escapeHtml(tile.dataset.v)}</b>${tile.dataset.p ? `<small>${escapeHtml(tile.dataset.p)} dello stipendio</small>` : ""}`;
+          tip.hidden = false;
+          const w = tip.offsetWidth, h = tip.offsetHeight;
+          tip.style.left = Math.max(8, ev.clientX + 16 + w > innerWidth - 8 ? ev.clientX - 16 - w : ev.clientX + 16) + "px";
+          tip.style.top = Math.max(8, ev.clientY + 16 + h > innerHeight - 8 ? ev.clientY - 16 - h : ev.clientY + 16) + "px";
+        });
+        document.addEventListener("click", () => { tip.hidden = true; });
+        document.addEventListener("scroll", () => { tip.hidden = true; }, true);
         // Clic sullo sfondo o Esc: chiude e riporta il fuoco sul riquadro.
         document.addEventListener("click", (ev) => {
           const host = document.getElementById("dialog");
@@ -6394,13 +6408,14 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         }
         // 4) ritmo di spesa
         const days = new Date(Date.UTC(d.year, d.month, 0)).getUTCDate(), per = Array(days + 1).fill(0);
-        for (const t of tx) { const n = Number(String(t.date || "").slice(8, 10)); if (n >= 1 && n <= days) per[n] -= t.amount; }
+        const freeSpent = Math.max(0, Number(d.summary.monthlySpent) || 0);
+        for (const t of spentBreakdown(d, freeSpent, true)) { const n = Number(t.date.slice(8, 10)); if (n >= 1 && n <= days) per[n] += t.value; }
         const nowKey = todayIso(), last = nowKey.slice(0, 7) === d.key ? Number(nowKey.slice(8)) : (d.key < nowKey.slice(0, 7) ? days : 0);
         const cap = Math.max(1, (d.summary.monthlySalary || 0) - (d.summary.monthlyCommitted || 0)) || Math.max(1, d.summary.monthlySpent + Math.max(0, d.summary.monthlyRemaining));
         let acc = 0; const pts = []; for (let i = 1; i <= last; i++) { acc += per[i]; pts.push([i, acc]); }
         const W2 = 640, H2 = 150, L2 = 8, R2 = W2 - 8, T2 = 16, B2 = H2 - 26, mx2 = Math.max(cap, acc) * 1.08, X2 = i => L2 + (i - 1) / Math.max(1, days - 1) * (R2 - L2), Y2 = v => B2 - v / mx2 * (B2 - T2);
         const ahead = acc - cap * last / days;
-        const pace = `<section class="finance-chart fo-pace"><div class="finance-heading"><h2>Ritmo di spesa</h2><small class="${last && ahead > 0 ? "neg" : "pos"}">${last ? (ahead > 0 ? "sopra" : "sotto") + " il ritmo di " + fmt(Math.abs(ahead)) : "mese non iniziato"}</small></div><svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Spesa cumulata contro ritmo ideale"><line class="fx-grid" x1="${L2}" x2="${R2}" y1="${B2}" y2="${B2}"/><line class="oc-pace" x1="${X2(1)}" y1="${Y2(0)}" x2="${X2(days)}" y2="${Y2(cap)}"/>${pts.length ? `<path class="oc-line" d="${pts.map((q, k) => (k ? "L" : "M") + X2(q[0]).toFixed(1) + " " + Y2(q[1]).toFixed(1)).join(" ")}"/><circle class="oc-dot" cx="${X2(pts.at(-1)[0]).toFixed(1)}" cy="${Y2(pts.at(-1)[1]).toFixed(1)}" r="4.5"/>` : ""}${[1, Math.ceil(days / 2), days].map(i => `<text class="fx-xtick" x="${X2(i)}" y="${H2 - 6}" text-anchor="${i === 1 ? "start" : i === days ? "end" : "middle"}">${i}</text>`).join("")}</svg><p class="oc-legend"><span><i class="k-line"></i>Spesa cumulata</span><span><i class="k-pace"></i>Ritmo ideale ${fmt(cap)}</span></p></section>`;
+        const pace = `<section class="finance-chart fo-pace"><div class="finance-heading"><h2>Ritmo di spesa${finInfo("Solo spese libere del mese: affitto, utenze, rate, quote dei piani e spese pagate dai fondi non contano.")}</h2><small class="${last && ahead > 0 ? "neg" : "pos"}">${last ? (ahead > 0 ? "sopra" : "sotto") + " il ritmo di " + fmt(Math.abs(ahead)) : "mese non iniziato"}</small></div><svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Spesa cumulata contro ritmo ideale"><line class="fx-grid" x1="${L2}" x2="${R2}" y1="${B2}" y2="${B2}"/><line class="oc-pace" x1="${X2(1)}" y1="${Y2(0)}" x2="${X2(days)}" y2="${Y2(cap)}"/>${pts.length ? `<path class="oc-line" d="${pts.map((q, k) => (k ? "L" : "M") + X2(q[0]).toFixed(1) + " " + Y2(q[1]).toFixed(1)).join(" ")}"/><circle class="oc-dot" cx="${X2(pts.at(-1)[0]).toFixed(1)}" cy="${Y2(pts.at(-1)[1]).toFixed(1)}" r="4.5"/>` : ""}${[1, Math.ceil(days / 2), days].map(i => `<text class="fx-xtick" x="${X2(i)}" y="${H2 - 6}" text-anchor="${i === 1 ? "start" : i === days ? "end" : "middle"}">${i}</text>`).join("")}</svg><p class="oc-legend"><span><i class="k-line"></i>Spesa cumulata</span><span><i class="k-pace"></i>Ritmo ideale ${fmt(cap)}</span></p><p class="fin-note" hidden>Solo spese libere del mese: affitto, utenze, rate, quote dei piani e spese pagate dai fondi non contano.</p></section>`;
         return { flow, pace, cat: catCard, wealth };
       }
 
@@ -14559,6 +14574,16 @@ html:not([data-theme=light]) body:not(:has(#today.active)) .bar b,html:not([data
  #overview .fo-cols>.fo-col>.finance-recent{grid-column:span 5;order:5}
  #overview .fo-cols>.fo-col>.fo-cat{grid-column:span 7;order:6}
 }
+</style>
+<style id="lifeos-fullwidth-css">
+/* FULL-WIDTH-2026-12-05: niente fasce vuote ai lati; tutte le pagine riempiono la finestra (limite solo per schermi ultralarghi). */
+main{max-width:2200px}
+main #today .home100,main #calendar,main #tasks .t99,main #bloom,main #bloom .b100,main #overview .fo100,main #budget .fo100,main .fo100,main #alerts .hub-alerts,main #admin,main #admin .adm-grid,main #stats,main #guide,main #nutrition,main .home-native{max-width:none}
+.sc-chips>.sc-chip{flex-basis:112px}
+@media(min-width:1200px){#budget .fo-l{flex:1.45 1 0}}
+@media(min-width:900px){.sankey>.sc-tm{aspect-ratio:auto;height:clamp(460px,56vh,640px)}#budget .sankey>.sc-tm{aspect-ratio:auto;height:clamp(560px,76vh,820px)}}
+#budget .sankey .sc-tile span{overflow-wrap:break-word;hyphens:auto}
+@media(max-width:620px){.sankey>.sc-tm,#budget .sankey>.sc-tm{aspect-ratio:auto;height:680px}}
 </style>
 </body>
 </html>
