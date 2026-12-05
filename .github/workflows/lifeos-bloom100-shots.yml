@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin claude/project-thread-19wwe6
-          git checkout origin/claude/project-thread-19wwe6 -- native-next/UITests/NativeMiniIconsShotsUITests.swift
+          git checkout origin/claude/project-thread-19wwe6 -- native-next/UITests/NativeMiniIconsShotsUITests.swift native-next/Tests/NativeStoreTests.swift
       - uses: ./.github/actions/native-compat76
         with:
           variant: primary
