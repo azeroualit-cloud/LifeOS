@@ -20,15 +20,28 @@ extension EnvironmentValues {
     }
 }
 
+private struct NativeHybridStyleKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// True only inside the Dashboard, which keeps its hybrid look (GRAFITE-100).
+    var nativeHybridStyle: Bool {
+        get { self[NativeHybridStyleKey.self] }
+        set { self[NativeHybridStyleKey.self] = newValue }
+    }
+}
+
 struct NativeSurface: ViewModifier {
     var material = false
+    @Environment(\.nativeHybridStyle) private var hybrid
     @ViewBuilder
     func body(content: Content) -> some View {
-        if material {
+        if hybrid {
+            content.background(NativeDesign.hybridSurface, in: RoundedRectangle(cornerRadius: NativeDesign.hybridRadius, style: .continuous))
+                .shadow(color: NativeDesign.cardShadow, radius: NativeDesign.cardShadowRadius, y: NativeDesign.cardShadowOffset)
+        } else if material {
             content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
         } else {
             content.background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
-                .shadow(color: NativeDesign.cardShadow, radius: NativeDesign.cardShadowRadius, y: NativeDesign.cardShadowOffset)
+                .overlay(RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous).strokeBorder(NativeDesign.hairline, lineWidth: NativeDesign.hairlineWidth))
         }
     }
 }

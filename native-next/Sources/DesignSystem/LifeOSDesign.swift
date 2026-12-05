@@ -349,8 +349,12 @@ struct LOFilterPill<Options: View>: View {
 /// SF Symbol or one of the app's own glyphs ("lifeos." prefix, drawn by NativeSymbol).
 struct LOSymbol: View {
     let name: String
+    @ScaledMetric(relativeTo: .body) private var box = NativeDesign.iconBox
     var body: some View {
-        if name.hasPrefix("lifeos.") { NativeSymbol(symbol: name) } else { Image(systemName: name) }
+        Group {
+            if name.hasPrefix("lifeos.") { NativeSymbol(symbol: name) } else { Image(systemName: name).fontWeight(NativeDesign.symbolWeight) }
+        }
+        .frame(width: box, height: box)
     }
 }
 
@@ -370,7 +374,7 @@ struct LOSegmented: View {
                         .foregroundStyle(Color.primary)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.segmentHeight)
-                        .background { if selected { Capsule().fill(NativeDesign.surface).shadow(color: .black.opacity(0.12), radius: 2, y: 1) } }
+                        .background { if selected { Capsule().fill(NativeDesign.surface).overlay(Capsule().strokeBorder(NativeDesign.hairline, lineWidth: NativeDesign.hairlineWidth)) } }
                         // The capsule is 36 pt; the touch target stays 44 pt (HIG).
                         .frame(minHeight: NativeDesign.Layout.touchTarget)
                         .contentShape(Rectangle())
