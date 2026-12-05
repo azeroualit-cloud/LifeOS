@@ -29,7 +29,6 @@ struct DashboardScreen: View {
                 }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Layout.scrollClearance)
             }
             .background(NativeDesign.canvas).scrollBounceBehavior(.basedOnSize).accessibilityIdentifier("dashboard-scroll")
-            .environment(\.nativeHybridStyle, true)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     topCapsule(today: today, now: now)
