@@ -20,13 +20,48 @@ struct LifeOSBloomShareCategory: Codable, Equatable, Identifiable, Hashable {
     var name: String
 }
 
+/// The App Group the app, the widget and «Salva su Bloom» share. Re-signing services (Signulous) may rename it,
+/// so the groups the installed build is really entitled to are read from its own provisioning profile first;
+/// the original name is only the fallback.
+enum LifeOSAppGroup {
+    static let fallback = "group.com.nas.lifeos"
+
+    /// Groups listed in an `embedded.mobileprovision` (a signed blob with an XML plist inside).
+    static func groups(inProfile data: Data) -> [String] {
+        let text = String(decoding: data, as: UTF8.self)
+        guard let start = text.range(of: "<?xml"), let end = text.range(of: "</plist>", range: start.lowerBound..<text.endIndex),
+              let xml = String(text[start.lowerBound..<end.upperBound]).data(using: .utf8),
+              let plist = try? PropertyListSerialization.propertyList(from: xml, format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String] else { return [] }
+        return groups
+    }
+
+    static func candidates(bundle: Bundle = .main) -> [String] {
+        var result: [String] = []
+        if let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"), let data = try? Data(contentsOf: url) {
+            result += groups(inProfile: data)
+        }
+        if !result.contains(fallback) { result.append(fallback) }
+        return result
+    }
+
+    /// First group that really has a container on this device, nil when the build has no App Group at all.
+    static func container(_ manager: FileManager = .default, bundle: Bundle = .main) -> URL? {
+        for identifier in candidates(bundle: bundle) {
+            if let url = manager.containerURL(forSecurityApplicationGroupIdentifier: identifier) { return url }
+        }
+        return nil
+    }
+}
+
 enum LifeOSBloomShareInbox {
-    static let appGroup = "group.com.nas.lifeos"
+    static let appGroup = LifeOSAppGroup.fallback
     private static let inboxName = "bloom-share-inbox.json"
     private static let categoriesName = "bloom-share-categories.json"
 
     static func folder(_ manager: FileManager = .default) -> URL? {
-        manager.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        LifeOSAppGroup.container(manager)
     }
 
     static func pending(in folder: URL? = folder()) -> [LifeOSBloomShareItem] {

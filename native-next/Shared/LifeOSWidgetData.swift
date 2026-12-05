@@ -50,11 +50,11 @@ enum LifeOSWidgetCalendar {
     }
 }
 enum LifeOSWidgetStorage {
-    static let group = "group.com.nas.lifeos"
+    static let group = LifeOSAppGroup.fallback
     static let kind = "LifeOSOverview"
     static let filename = "lifeos-widget-v1.json"
     static func container() -> URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        LifeOSAppGroup.container()
     }
     static func write(_ snapshot: LifeOSWidgetSnapshot, directory: URL) throws {
         let data = try JSONEncoder().encode(snapshot)

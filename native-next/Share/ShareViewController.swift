@@ -31,6 +31,8 @@ final class LifeOSShareModel: ObservableObject {
     @Published var error: String?
     @Published var loading = true
     let categories = LifeOSBloomShareInbox.categories()
+    /// nil when this build has no App Group: nothing can be saved, and the panel says so instead of failing later.
+    let hasInbox = LifeOSBloomShareInbox.folder() != nil
     private weak var context: NSExtensionContext?
 
     init(context: NSExtensionContext?) { self.context = context }
@@ -73,6 +75,7 @@ final class LifeOSShareModel: ObservableObject {
     }
 
     func save() {
+        guard hasInbox else { error = "Questa installazione non ha l'App Group: Salva su Bloom non può funzionare. Reinstalla LifeOS firmata con l'App Group attivo."; return }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let item = LifeOSBloomShareItem(id: UUID(), date: Date(), title: trimmed.isEmpty ? (url?.host ?? "Nota condivisa") : String(trimmed.prefix(200)),
                                         url: url?.absoluteString, text: url == nil ? text : nil,
@@ -82,7 +85,7 @@ final class LifeOSShareModel: ObservableObject {
             try LifeOSBloomShareInbox.append(item)
             context?.completeRequest(returningItems: [], completionHandler: nil)
         } catch {
-            self.error = "Non salvato: apri LifeOS una volta e riprova."
+            self.error = "Non salvato: \(error.localizedDescription)"
         }
     }
 
@@ -122,6 +125,10 @@ struct LifeOSShareView: View {
                     Picker("Categoria", selection: $model.categoryID) {
                         Text("Nessuna").tag("")
                         ForEach(model.categories) { Text($0.name).tag($0.id) }
+                    }
+                    if model.categories.isEmpty {
+                        Text(model.hasInbox ? "Nessuna categoria: apri LifeOS e Bloom una volta, poi riprova." : "App Group non disponibile in questa installazione.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     .accessibilityIdentifier("share-category")
                     TextField("Nota: perché lo salvi", text: $model.note, axis: .vertical)

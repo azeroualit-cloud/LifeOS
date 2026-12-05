@@ -20,23 +20,30 @@ enum NativeBloomShareImport {
         let categories = Set(store.archive.collections.map { $0.text("id") })
         for item in pending {
             if known.contains(item.id.uuidString.lowercased()) { saved.insert(item.id); continue }
-            var row: Record = [
-                "id": .string(item.id.uuidString),
-                "kind": .string(item.url == nil ? "text" : "link"),
-                "urlString": .string(item.url ?? ""),
-                "title": .string(item.title),
-                "archived": .bool(false),
-                "capturedAt": .number(item.date.timeIntervalSinceReferenceDate),
-                "noteVersion": .int(1)
-            ]
-            if let text = item.text, !text.isEmpty { row["text"] = .string(text) }
-            if let note = item.note, !note.isEmpty { row["notes"] = .string(note) }
-            if let category = item.categoryID, categories.contains(category) {
-                row["collectionID"] = .string(category)
-                row["tagIDs"] = .array([.string(category)])
-            }
+            let row = Self.row(for: item, categories: categories)
             do { try store.save(row); saved.insert(item.id) } catch { store.error = error.localizedDescription }
         }
         LifeOSBloomShareInbox.remove(saved)
+    }
+
+    /// The Bloom note for one saved item. A note without a link always carries a «text» (even empty):
+    /// the archive validation rejects a text note without it, and the item would stay in the inbox forever.
+    static func row(for item: LifeOSBloomShareItem, categories: Set<String>) -> Record {
+        var row: Record = [
+            "id": .string(item.id.uuidString),
+            "kind": .string(item.url == nil ? "text" : "link"),
+            "urlString": .string(item.url ?? ""),
+            "title": .string(item.title),
+            "archived": .bool(false),
+            "capturedAt": .number(item.date.timeIntervalSinceReferenceDate),
+            "noteVersion": .int(1)
+        ]
+        if item.url == nil { row["text"] = .string(item.text ?? "") }
+        if let note = item.note, !note.isEmpty { row["notes"] = .string(note) }
+        if let category = item.categoryID, categories.contains(category) {
+            row["collectionID"] = .string(category)
+            row["tagIDs"] = .array([.string(category)])
+        }
+        return row
     }
 }
