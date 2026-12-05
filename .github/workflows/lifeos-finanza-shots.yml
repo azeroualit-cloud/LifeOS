@@ -1,5 +1,5 @@
 name: LifeOS Finanza screenshots (dark tour, iPhone 15 Pro simulator)
-# Review material only (Nuovo piano, tessere allineate): photographs the dark screen tour (Finanza, Nuovo piano, Nuova spesa, Analisi) on the branch. No package, no release.
+# Review material only (Nuovo piano e recupero): photographs the dark screen tour (Finanza, Nuovo piano, Nuova spesa, Analisi) on the branch. No package, no release.
 on:
   workflow_dispatch:
   push:
@@ -57,4 +57,4 @@ jobs:
           git init -q -b shots
           git config user.name shots; git config user.email shots@example.invalid
           git add -A; git commit -qm "screenshots proposta"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" shots:claude/finanza-piano-shots
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" shots:claude/finanza-recupero-shots
