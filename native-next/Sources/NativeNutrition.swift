@@ -253,7 +253,9 @@ extension NativeNutritionWriting {
             NativeNutritionEntry(id: UUID(), revision: 1, date: at(7, 40), protein: 7.8, carbohydrate: 36, fat: 4.2, confirmed: true, fibre: 6, labelCalories: 223, portionGrams: 60, foodName: "Avena"),
             NativeNutritionEntry(id: UUID(), revision: 1, date: at(7, 42), protein: 6.6, carbohydrate: 9.8, fat: 3.2, confirmed: true, labelCalories: 92, portionMillilitres: 200, foodName: "Latte parzialmente scremato"),
             NativeNutritionEntry(id: UUID(), revision: 1, date: at(13, 10), protein: 62, carbohydrate: 0, fat: 7.2, confirmed: true, labelCalories: 330, portionGrams: 200, foodName: "Petto di pollo alla piastra"),
-            NativeNutritionEntry(id: UUID(), revision: 1, date: at(13, 12), protein: 8, carbohydrate: 78, fat: 1, confirmed: true, fibre: 1.3, labelCalories: 354, portionGrams: 100, foodName: "Riso basmati")
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(13, 12), protein: 8, carbohydrate: 78, fat: 1, confirmed: true, fibre: 1.3, labelCalories: 354, portionGrams: 100, foodName: "Riso basmati"),
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(8, 5), protein: 0, carbohydrate: 0, fat: 0, confirmed: true, nutritionNotDeclared: true, foodName: "Vitamina D3", supplementQuantity: 1, supplementUnit: "capsule"),
+            NativeNutritionEntry(id: UUID(), revision: 1, date: at(20, 30), protein: 0, carbohydrate: 0, fat: 0, confirmed: true, nutritionNotDeclared: true, foodName: "Creatina monoidrato", supplementQuantity: 5, supplementUnit: "gram")
         ]
     }
     #endif
