@@ -287,6 +287,10 @@ final class NativeRevision71UITests: XCTestCase {
         reveal(today, in: app.scrollViews["calendar-scroll"], app: app); today.tap()
         XCTAssertTrue(exists(app.buttons["calendar-back-month"], app: app))
         app.buttons["calendar-add-event"].tap()
+        // EVENTI-PERSONALI-100: «Aggiungi» is a menu; the plain event is its first item.
+        let eventItem = app.buttons["Evento"]
+        XCTAssertTrue(eventItem.waitForExistence(timeout: 10))
+        eventItem.tap()
         XCTAssertTrue(app.navigationBars["Nuova attività"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["activity-date-Inizio"].exists)
         app.buttons["Annulla"].tap()

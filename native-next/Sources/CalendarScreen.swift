@@ -276,7 +276,7 @@ struct CalendarScreen: View {
         .loBottomActions {
             // EVENTI-PERSONALI-100: one «Aggiungi» for everything in the agenda: event, task and the personal types.
             Menu {
-                Button("Evento") { router.sheet = .event(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-event")
+                Button("Evento") { router.sheet = .event(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-event-item")
                 Button("Attività") { router.sheet = .task(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-task")
                 Divider()
                 ForEach(eventDoc.active) { type in
@@ -288,7 +288,7 @@ struct CalendarScreen: View {
                 LOActionLabel(title: "Aggiungi", systemImage: "plus", section: .calendar)
             }
             .buttonStyle(LOGlassButtonStyle(fillsWidth: true))
-            .accessibilityIdentifier("calendar-add")
+            .accessibilityIdentifier("calendar-add-event")
         }
         .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes) }
     }
