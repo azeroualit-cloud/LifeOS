@@ -20,9 +20,9 @@ struct LOFloatingActions: View {
             ForEach(items) { item in
                 Button(action: item.action) {
                     Image(systemName: item.symbol).font(.title3.weight(.light))
-                        .foregroundStyle(item.prominent ? Color.white : Color.primary)
+                        .foregroundStyle(item.prominent ? Color(uiColor: .systemBackground) : Color.primary)
                         .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
-                        .background { if item.prominent { Capsule().fill(NativeDesign.accent) } }
+                        .background { if item.prominent { Capsule().fill(Color.primary) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(NativePressStyle()).disabled(item.disabled)
