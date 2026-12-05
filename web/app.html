@@ -5918,7 +5918,7 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
       }
       /** Mappa unica dello stipendio: un riquadro per gruppo (colore della categoria), dentro un riquadro per voce. Area = importo, % = quota dello stipendio. */
       function scMap(groups, salary, fmt, fmt0) {
-        const W = 260, H = 110, pctS = (v) => salary > 0 ? (v / salary * 100 >= 10 ? Math.round(v / salary * 100) : (v / salary * 100).toFixed(1).replace(".", ",")) + "%" : "";
+        const W = 260, H = 160, pctS = (v) => salary > 0 ? (v / salary * 100 >= 10 ? Math.round(v / salary * 100) : (v / salary * 100).toFixed(1).replace(".", ",")) + "%" : "";
         const posSum = (g) => g.items.reduce((n, x) => n + Math.max(0, x.value), 0), gl = tmLayout(groups.map((g) => ({ ...g, value: g.items.length && posSum(g) > 0 ? posSum(g) : g.value })).sort((p, q) => q.value - p.value), W, H);
         let n = 0;
         const tilesOf = (g, its, lay, gw, gh) => {
@@ -5951,9 +5951,16 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           }).join("");
         };
         const itemsOf = (g) => g.items.filter((x) => x.value > 0.005).sort((p, q) => q.value - p.value);
+        /* BUDGET-100b: nella mappa grande le voci sotto il 3% dello stipendio diventano un solo riquadro «Altre N voci» (restano tutte nel popup e nella cascata). */
+        const grand = groups.reduce((n, g) => n + (g.items.length && posSum(g) > 0 ? posSum(g) : g.value), 0) || 1;
+        const mergeSmall = (g, its) => {
+          const lim = grand * 0.03, keep = its.filter((x) => x.value >= lim), small = its.filter((x) => x.value < lim);
+          if (small.length < 2) return its;
+          return [...keep, { name: `Altre ${small.length} voci`, value: small.reduce((n, x) => n + x.value, 0), rows: small.map((x) => ({ label: x.name, sub: g.label, value: x.value })), info: "Voci piccole raggruppate in un solo riquadro: i dettagli sono nell'elenco qui sopra." }].sort((p, q) => q.value - p.value);
+        };
         const layOf = (g, its, w, h) => its.length ? tmLayout(its, w, h) : [{ r: { name: g.label, value: g.value }, x: 0, y: 0, w, h }];
         const out = gl.map((gr) => {
-          const g = gr.r, its = itemsOf(g);
+          const g = gr.r, its = mergeSmall(g, itemsOf(g));
           const tiles = tilesOf(g, its, layOf(g, its, gr.w, gr.h), gr.w, gr.h);
           return `<div class="sc-grp" style="--c:${g.color};left:${(gr.x / W * 100).toFixed(2)}%;top:${(gr.y / H * 100).toFixed(2)}%;width:${(gr.w / W * 100).toFixed(2)}%;height:${(gr.h / H * 100).toFixed(2)}%"><div class="sc-gi">${tiles}</div></div>`;
         }).join("");
@@ -5969,7 +5976,7 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
       function budgetSankey(d) {
         const sm = d.summary || {}, hide = state.assetsVisible === false, fmt = (v) => hide ? "•••• €" : exactEuro(v), fmt0 = (v) => hide ? "•••• €" : Math.round(v).toLocaleString("it-IT", { useGrouping: "always" }) + " €";
         const S = Number(sm.monthlySalary) || 0;
-        if (!S) return "";
+        if (!S) return `<section class="card pad sankey"><div class="card-title"><h2>Dove va lo stipendio</h2></div><p class="empty">Nessun accredito di stipendio nei 12 mesi precedenti: non c'è uno stipendio da dividere. Niente è stimato.</p></section>`;
         const spent = Math.max(0, Number(sm.monthlySpent) || 0), rem = Number(sm.monthlyRemaining) || 0, committed = Math.max(0, S - spent - rem);
         const save = [], fixed = [], util = [], inst = [], normCat = globalThis.lifeOSNormCategory || ((x) => x);
         /* SALARY-GROUPS-2026-12-01: utenze (anche abbonamenti), spese rateizzate, impegni del mese (una voce ciascuno), messo da parte. */
@@ -5980,7 +5987,7 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           if (!(v > 0)) continue;
           const monthly = ["estimated", "advance", "recovery"].includes(p.kind) || p.kind === "fixed" && !(Number(p.intervalMonths) > 1);
           const kindLbl = { estimated: "Stima mensile", advance: "Anticipo", recovery: "Recupero", fixed: "Spesa fissa" }[p.kind] || "Accantonamento", tot = Number(p.amountCents) / 100, im = Number(p.intervalMonths) || 0;
-          (!monthly ? save : p.kind === "recovery" ? inst : p.kind === "estimated" || isUtil(p.category) || isUtil(p.name) ? util : fixed).push({ name: p.name, value: v, tx: txFor(p.category), rows: [{ label: "Quota di questo mese", sub: kindLbl, value: v }], info: [im > 1 ? `Si ripete ogni ${im} mesi` : "", tot > 0 && im > 1 ? `Importo da coprire ${exactEuro(tot)}` : "", p.startMonth ? `Da ${p.startMonth}${p.endMonth ? " a " + p.endMonth : ""}` : ""].filter(Boolean).join(" · ") });
+          (!monthly ? save : p.kind === "recovery" ? inst : p.kind === "estimated" || isUtil(p.category) || isUtil(p.name) ? util : fixed).push({ name: p.kind === "recovery" ? p.name.replace(/^Recupero\s*·\s*/i, "") : p.name, value: v, tx: txFor(p.category), rows: [{ label: "Quota di questo mese", sub: kindLbl, value: v }], info: [im > 1 ? `Si ripete ogni ${im} mesi` : "", tot > 0 && im > 1 ? `Importo da coprire ${exactEuro(tot)}` : "", p.startMonth ? `Da ${p.startMonth}${p.endMonth ? " a " + p.endMonth : ""}` : ""].filter(Boolean).join(" · ") });
         }
         for (const x of sm.monthlyBudgetBreakdown || []) if (!x.planId && Number(x.amount) > 0) (/^Accantonament/i.test(x.name) ? save : isUtil(x.name) ? util : fixed).push({ name: x.name, value: Number(x.amount), tx: /^Accantonament/i.test(x.name) ? undefined : txFor(x.name), rows: [{ label: x.name, sub: /^Accantonament/i.test(x.name) ? "Messo da parte" : isUtil(x.name) ? "Utenza" : "Impegno del mese", value: Number(x.amount) }] });
         const diff = committed - [...save, ...fixed, ...util, ...inst].reduce((n, x) => n + x.value, 0);
@@ -8152,13 +8159,21 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
 })();
 </script><script>(() => {
   // backend/plans/budget-flow.mjs
-  /* SALARY-BASIS-2026-12-04: da cosa è fatto lo stipendio usato per tutti i budget (Worker: media di 12 mesi di accrediti
-     Trade Republic o cedolini ricostruiti, mensilità aggiuntive comprese; altrimenti il valore fisso del foglio Budget). */
+  /* SALARY-BASIS-2026-12-05: lo stipendio di riferimento viene solo da accrediti passati (mai dal foglio Budget né da stime).
+     Worker: media dei mesi con accredito tra i 12 che precedono il budget; modo scelto in Admin (12 mensilità ordinarie, oppure tutto
+     l'incassato con tredicesima e quattordicesima); mesi mancanti elencati in salaryWindow.missing. */
   function lifeOSSalaryBasis(summary) {
     const w = summary && summary.salaryWindow, mon = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("it-IT", { month: "short", year: "numeric", timeZone: "UTC" }).replace(".", "");
     const eur = (v) => Math.round(v).toLocaleString("it-IT", { useGrouping: "always" }) + " €";
-    if (w && w.from && w.to && w.extrasExcluded) return `media dei 12 mesi di accrediti ${mon(w.from)} – ${mon(w.to)}, senza tredicesima e quattordicesima${(w.extras || []).length ? " (" + w.extras.map((x) => eur(x.amount) + " a " + mon(x.month)).join(", ") + " fuori dal budget)" : ""}`;
-    return w && w.from && w.to ? `media dei 12 mesi di accrediti ${mon(w.from)} – ${mon(w.to)}, tredicesima e quattordicesima comprese` : "valore fisso del foglio Budget: negli ultimi 12 mesi mancano accrediti, quindi la media non è calcolata";
+    if (!w || !w.months) return "Nessun accredito di stipendio nei 12 mesi precedenti: lo stipendio di riferimento non si può calcolare, niente è stimato.";
+    const n = w.months, from = mon(w.from), to = mon(w.to);
+    let t = `Media di ${n} ${n === 1 ? "mese" : "mesi"} di accrediti reali (${from === to ? from : from + " – " + to})`;
+    t += w.extrasExcluded
+      ? `, senza tredicesima e quattordicesima${(w.extras || []).length ? " (" + w.extras.map((x) => eur(x.amount) + " a " + mon(x.month)).join(", ") + " fuori dal budget)" : ""}.`
+      : `, tredicesima e quattordicesima comprese${(w.extras || []).length ? " (" + w.extras.map((x) => eur(x.amount) + " a " + mon(x.month)).join(", ") + ")" : ""}.`;
+    const miss = w.missing || [];
+    if (miss.length) t += ` Mancano ${miss.length} ${miss.length === 1 ? "mese" : "mesi"} su 12 (${miss.map(mon).join(", ")}): la media è sui mesi presenti.`;
+    return t + " Si cambia in Admin › Finanza.";
   }
   globalThis.lifeOSSalaryBasis = lifeOSSalaryBasis;
   function budgetFlow(summary, plans, month2) {
@@ -8325,7 +8340,7 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
       const value = (c) => state.assetsVisible ? money(c) : "\u2022\u2022\u2022\u2022 \u20AC";
       const line = (name, c) => `<div class="kv"><span>${safe(name)}</span><strong>${value(c)}</strong></div>`;
       const legacy = [...new Map((d.extraPlan?.allocations || []).map((r) => [r.cycle_id, r])).values()];
-      return `<div class="plans-web"><div class="card-title"><div><h2>Budget di ${safe(titleMonth(state.year, state.month))}</h2><p class="hint">Stipendio, piani e budget disponibile</p></div><div class="actions"><button data-plans-info aria-label="Come funzionano i piani">\u24D8</button><button class="save" data-new-extra>Nuovo piano</button></div></div><div class="fo-cols pw-cols"><div class="fo-col fo-l">${globalThis.lifeOSSankey?globalThis.lifeOSSankey(d):flowChart(flow,value)}<details class="card pad"><summary>Altri piani \xB7 futuri e conclusi</summary>${v.plans.filter((p2) => !currentIDs.has(p2.id)).map((p2) => `<button class="plan-list-row" data-plans-detail="${safe(p2.id)}"><span>${safe(p2.name)}<small>${safe(statuses[p2.status] || p2.status)} \xB7 da ${safe(p2.startMonth)}</small></span><span aria-hidden="true">\u203A</span></button>`).join("") || '<p class="empty">Nessun altro piano</p>'}</details>${planningCard(d)}</div><div class="fo-col fo-r"><section class="card pad budget-waterfall"><div class="card-title"><h2>Dallo stipendio al budget</h2></div>${(() => { const S = Math.max(1, flow.salaryCents), pc = (c) => Math.max(0, Math.min(100, c / S * 100)), wf = (tag, cls, label, sub, start, amt, txt, attr) => `<${tag} class="wf-row ${cls}" ${attr || ""}><span class="wf-lab"><strong>${label}</strong>${sub ? `<small>${sub}</small>` : ""}</span><span class="wf-track"><i style="left:${pc(start).toFixed(1)}%;width:${Math.max(pc(amt), 0.8).toFixed(1)}%"></i></span><b>${txt}</b></${tag}>`; /* FINANCE-ENTRY-SIMPLIFY-2026-11-24: le rate si leggono come spese rateizzate («rata 2 di 3»), stessi importi. */ const months = (a, z) => { const i = (m) => { const [y, n] = String(m || "").split("-").map(Number); return y * 12 + n; }; const d = i(z) - i(a) + 1; return Number.isFinite(d) && d > 0 ? d : 0; }; const inst = (r) => { const pl = r.planId && v.plans.find((x) => x.id === r.planId); if (pl && pl.kind === "recovery") { const n = months(pl.startMonth, pl.endMonth), k = months(pl.startMonth, v.month); return { name: pl.name, tag: n && k >= 1 && k <= n ? `spesa a rate · rata ${k} di ${n}` : "spesa a rate" }; } const m = /^Recupero · (\d+)\/(\d+) (.+)$/.exec(r.name || ""); return m ? { name: m[3], tag: `spesa a rate · rata ${m[1]} di ${m[2]}` } : null; }; const items = [...flow.rows.map((r) => { const i = inst(r); return { name: safe(i ? i.name : r.name), tag: i ? i.tag : "", amt: Math.abs(r.amountCents), plan: r.planId }; }), { name: "Spese non gi\xE0 coperte dai piani", amt: Math.abs(flow.spentCents) }].sort((x, y) => y.amt - x.amt); let run = flow.salaryCents; return wf("div", "wf-in", "Stipendio di riferimento", safe(lifeOSSalaryBasis(d.summary)), 0, flow.salaryCents, value(flow.salaryCents)) + (items.map((it) => { run -= it.amt; return wf(it.plan ? "button" : "div", "wf-out", it.name, `${it.tag ? safe(it.tag) + " · " : ""}Rimane ${value(run)}`, run, it.amt, value(-it.amt), it.plan ? `data-plans-detail="${safe(it.plan)}"` : ""); }).join("") || '<p class="empty">Nessun piano per questo mese.</p>') + wf("div", flow.remainingCents >= 0 ? "wf-in wf-final" : "wf-out wf-final", "Budget finale", "", 0, Math.abs(flow.remainingCents), value(flow.remainingCents), "data-budget-final"); })()}<p class="hint">Le quote dei piani riducono il budget. I pagamenti gi\xE0 coperti da un piano non vengono sottratti una seconda volta.</p></section>${legacy.length ? `<section class="card pad"><h2>Piani precedenti</h2><p class="hint">Le voci storiche non adottate sono conservate. Non duplicarle con un nuovo piano.</p>${legacy.map((r) => `<button class="plan-list-row" data-plans-legacy="${Number(r.extraordinary_source_row)}"><span>${safe(r.name)}<small>${safe(NativeExtraTitle(r.status))}</small></span><span aria-hidden="true">\u203A</span></button>`).join("")}</section>` : ""}</div></div></div>`;
+      return `<div class="plans-web"><div class="card-title"><div><h2>Budget di ${safe(titleMonth(state.year, state.month))}</h2><p class="hint">Stipendio, piani e budget disponibile</p></div><div class="actions"><button data-plans-info aria-label="Come funzionano i piani">\u24D8</button><button class="save" data-new-extra>Nuovo piano</button></div></div><div class="fo-cols pw-cols"><div class="fo-col fo-l">${globalThis.lifeOSSankey?globalThis.lifeOSSankey(d):flowChart(flow,value)}${planningCard(d)}</div><div class="fo-col fo-r"><section class="card pad budget-waterfall"><div class="card-title"><h2>Dallo stipendio al budget</h2></div>${(() => { const S = Math.max(1, flow.salaryCents), pc = (c) => Math.max(0, Math.min(100, c / S * 100)), wf = (tag, cls, label, sub, start, amt, txt, attr) => `<${tag} class="wf-row ${cls}" ${attr || ""}><span class="wf-lab"><strong>${label}</strong>${sub ? `<small>${sub}</small>` : ""}</span><span class="wf-track"><i style="left:${pc(start).toFixed(1)}%;width:${Math.max(pc(amt), 0.8).toFixed(1)}%"></i></span><b>${txt}</b></${tag}>`; /* FINANCE-ENTRY-SIMPLIFY-2026-11-24: le rate si leggono come spese rateizzate («rata 2 di 3»), stessi importi. */ const months = (a, z) => { const i = (m) => { const [y, n] = String(m || "").split("-").map(Number); return y * 12 + n; }; const d = i(z) - i(a) + 1; return Number.isFinite(d) && d > 0 ? d : 0; }; const inst = (r) => { const pl = r.planId && v.plans.find((x) => x.id === r.planId); if (pl && pl.kind === "recovery") { const n = months(pl.startMonth, pl.endMonth), k = months(pl.startMonth, v.month); return { name: pl.name, tag: n && k >= 1 && k <= n ? `spesa a rate · rata ${k} di ${n}` : "spesa a rate" }; } const m = /^Recupero · (\d+)\/(\d+) (.+)$/.exec(r.name || ""); return m ? { name: m[3], tag: `spesa a rate · rata ${m[1]} di ${m[2]}` } : null; }; const items = [...flow.rows.map((r) => { const i = inst(r); return { name: safe(i ? i.name : r.name), tag: i ? i.tag : "", amt: Math.abs(r.amountCents), plan: r.planId }; }), { name: "Spese non gi\xE0 coperte dai piani", amt: Math.abs(flow.spentCents) }].sort((x, y) => y.amt - x.amt); let run = flow.salaryCents; return wf("div", "wf-in", "Stipendio di riferimento", "", 0, flow.salaryCents, value(flow.salaryCents)) + (items.map((it) => { run -= it.amt; return wf(it.plan ? "button" : "div", "wf-out", it.name, `${it.tag ? safe(it.tag) + " · " : ""}Rimane ${value(run)}`, run, it.amt, value(-it.amt), it.plan ? `data-plans-detail="${safe(it.plan)}"` : ""); }).join("") || '<p class="empty">Nessun piano per questo mese.</p>') + wf("div", flow.remainingCents >= 0 ? "wf-in wf-final" : "wf-out wf-final", "Budget finale", "", 0, Math.abs(flow.remainingCents), value(flow.remainingCents), "data-budget-final"); })()}<p class="hint">${safe(lifeOSSalaryBasis(d.summary))}</p><p class="hint">Le quote dei piani riducono il budget. I pagamenti gi\xE0 coperti da un piano non vengono sottratti una seconda volta.</p></section><details class="card pad"><summary>Altri piani \xB7 futuri e conclusi</summary>${v.plans.filter((p2) => !currentIDs.has(p2.id)).map((p2) => `<button class="plan-list-row" data-plans-detail="${safe(p2.id)}"><span>${safe(p2.name)}<small>${safe(statuses[p2.status] || p2.status)} \xB7 da ${safe(p2.startMonth)}</small></span><span aria-hidden="true">\u203A</span></button>`).join("") || '<p class="empty">Nessun altro piano</p>'}</details>${legacy.length ? `<section class="card pad"><h2>Piani precedenti</h2><p class="hint">Le voci storiche non adottate sono conservate. Non duplicarle con un nuovo piano.</p>${legacy.map((r) => `<button class="plan-list-row" data-plans-legacy="${Number(r.extraordinary_source_row)}"><span>${safe(r.name)}<small>${safe(NativeExtraTitle(r.status))}</small></span><span aria-hidden="true">\u203A</span></button>`).join("")}</section>` : ""}</div></div></div>`;
     };
     function flowChart(flow, value) {
       const salary = flow.salaryCents, rows = flow.rows.filter((r) => r.amountCents);
@@ -13293,6 +13308,22 @@ details.card>summary{min-height:44px;font-size:15.5px;font-weight:650;color:var(
   run();
 })();
 </script>
+<style id="lifeos-budget100b-css">
+/* BUDGET-100b (5/12): pagina Budget. Mappa più alta e leggibile (voci piccole raggruppate dal JS), testo dei riquadri a capo invece che
+   troncato, cascata più compatta, colonne senza vuoti dentro le schede. Dati e comportamento invariati. */
+#budget .sankey .sc-tm{aspect-ratio:26/16;min-height:0}
+#budget .sankey .sc-tile span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-overflow:clip}
+#budget .sankey .sc-tile b,#budget .sankey .sc-tile em{text-overflow:clip}
+#budget .sankey .sc-note{margin:8px 0 0}
+#budget .sankey .sc-pace{margin-top:14px}
+#budget .budget-waterfall .wf-row{min-height:0;padding:6px 8px;gap:4px 12px;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 88px}
+#budget .budget-waterfall .wf-lab{gap:0}
+#budget .budget-waterfall .wf-lab strong{font-size:13.5px;line-height:1.25}
+#budget .budget-waterfall .wf-lab small{font-size:11.5px;line-height:1.25}
+#budget .budget-waterfall .wf-final{margin-top:6px;padding-top:12px}
+#budget .budget-waterfall .card-title{margin-bottom:6px}
+@media(max-width:620px){#budget .sankey .sc-tm{aspect-ratio:4/5}}
+</style>
 <style id="lifeos-finforms100-css">
 /* FINFORMS-100: popup e form di Finanza con la base grafica della pagina Finanza (strato FINANCE-100).
    Tutto è limitato a .modal.ff (classe messa dallo script sui soli popup di Finanza) e alle pagine #movements / #budget.
@@ -14331,5 +14362,74 @@ html[data-theme="light"] #admin #cat95 .cat-edit,html[data-theme="light"] .a100-
   });
 })();
 </script>
+<script id="lifeos-salary100">
+/* SALARY-MODE-2026-12-05: Admin › Finanza: sceglie lo stipendio di riferimento dei budget. Salvato in web_settings "budget-salary";
+   il Worker lo legge e calcola solo da accrediti passati. Modi: "ordinary" (12 mensilità, senza tredicesima e quattordicesima) o "all" (tutto l'incassato / mesi). */
+const sal100 = { mode: "ordinary", modified: 0, loaded: false, loading: false, msg: "", error: "", preview: null, busy: false };
+async function sal100Preview() {
+  try {
+    const t = todayIso(), d = await workerRequest("getFinanceData", [Number(t.slice(0, 4)), Number(t.slice(5, 7))], { fresh: true });
+    sal100.preview = d && d.summary ? { salary: d.summary.monthlySalary, summary: d.summary } : null;
+  } catch (e) { sal100.preview = null; }
+}
+async function sal100Load() {
+  if (sal100.loading) return; sal100.loading = true;
+  try { const r = await workerRequest("getSettings", ["budget-salary"]); sal100.mode = r && r.doc && r.doc.mode === "all" ? "all" : "ordinary"; sal100.modified = Number(r && r.modified) || 0; }
+  catch (e) { sal100.error = String(e.message || e); }
+  await sal100Preview();
+  sal100.loading = false; sal100.loaded = true;
+  if (state.view === "admin") renderAdmin();
+}
+function sal100Html() {
+  const opt = (v, t, d) => `<label class="sal100-opt${sal100.mode === v ? " on" : ""}"><input type="radio" name="salMode" value="${v}" ${sal100.mode === v ? "checked" : ""} ${sal100.busy ? "disabled" : ""}><span><b>${t}</b><small>${d}</small></span></label>`;
+  const p = sal100.preview, hide = state.assetsVisible === false;
+  const now = !sal100.loaded ? "Caricamento…" : p ? `Oggi: <b>${hide ? "•••• €" : Math.round(p.salary).toLocaleString("it-IT", { useGrouping: "always" }) + " €"}</b> al mese. ${escapeHtml(globalThis.lifeOSSalaryBasis ? globalThis.lifeOSSalaryBasis(p.summary) : "")}` : "Anteprima non disponibile.";
+  const tip = "Lo stipendio di riferimento è la base di tutti i budget. Viene solo da accrediti reali dei 12 mesi prima del mese del budget: niente valori fissi, niente stime. Se manca qualche mese, la media è sui mesi presenti e il budget lo dice. «12 mensilità»: tredicesima e quattordicesima non contano (un mese più alto del normale vale come un mese normale). «Tutto l'incassato»: conta tutto quello accreditato, mensilità extra comprese, diviso per il numero di mesi.";
+  return `<section class="card pad" id="sal100"><div class="card-title"><h2>Stipendio di riferimento</h2><button type="button" class="fb-info adm100-i" data-sal100-i aria-expanded="false" aria-label="Come funziona: ${escapeHtml(tip)}" title="${escapeHtml(tip)}">i</button></div>
+    <div class="adm100-tip" data-sal100-tip hidden>${escapeHtml(tip)}</div>
+    <form id="sal100-form" class="sal100-opts" role="radiogroup" aria-label="Stipendio di riferimento">${opt("ordinary", "12 mensilità", "senza tredicesima e quattordicesima")}${opt("all", "Tutto l'incassato", "extra comprese, diviso per i mesi")}</form>
+    <p class="sal100-now" role="status">${now}</p>${sal100.error ? `<p class="errorbox">${escapeHtml(sal100.error)}</p>` : ""}${sal100.msg ? `<p class="hint" role="status">${escapeHtml(sal100.msg)}</p>` : ""}</section>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-sal100-i]"); if (!b) return;
+  const tip = document.querySelector("[data-sal100-tip]"); if (!tip) return;
+  tip.hidden = !tip.hidden; b.setAttribute("aria-expanded", String(!tip.hidden));
+});
+document.addEventListener("change", async (e) => {
+  if (!e.target.closest || !e.target.closest("#sal100-form") || e.target.name !== "salMode") return;
+  const mode = e.target.value === "all" ? "all" : "ordinary";
+  sal100.error = ""; sal100.msg = ""; sal100.busy = true; renderAdmin();
+  try {
+    const r = await workerRequest("saveSettings", ["budget-salary", { mode }, Date.now()]);
+    sal100.mode = r.doc && r.doc.mode === "all" ? "all" : "ordinary"; sal100.modified = Number(r.modified) || Date.now();
+    sal100.msg = r.saved ? "Salvato. I budget usano il nuovo stipendio." : "Nel frattempo è stato cambiato altrove: caricata la scelta più recente.";
+    await sal100Preview();
+    state.data = null; state.loadedDetail = false;
+  } catch (err) { sal100.error = String(err.message || err); }
+  sal100.busy = false; renderAdmin();
+});
+try { ADM98_GROUPS[1][2].push("sal100"); } catch (e) {}
+const renderAdminSal100 = renderAdmin;
+renderAdmin = async function () {
+  await renderAdminSal100();
+  if (!sal100.loaded) sal100Load();
+  const grid = document.querySelector("#admin .adm-grid");
+  if (grid && !document.getElementById("sal100")) grid.insertAdjacentHTML("beforeend", sal100Html());
+};
+</script>
+<style id="lifeos-salary100-css">
+.adm-grid[data-group="finanza"] > #sal100{display:block}
+#admin .adm-grid>#sal100{order:5;--acc:var(--d-fin);grid-column:1/-1}
+#sal100 .sal100-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#sal100 .sal100-opt{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border:.8px solid var(--line);border-radius:14px;background:var(--surface-2);cursor:pointer}
+#sal100 .sal100-opt.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--surface-2))}
+#sal100 .sal100-opt input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--acc)}
+#sal100 .sal100-opt span{display:grid;gap:1px;min-width:0}
+#sal100 .sal100-opt b{font-size:14.5px;font-weight:650;color:var(--ink)}
+#sal100 .sal100-opt small{font-size:12.5px;color:var(--ink-3)}
+#sal100 .sal100-now{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
+#sal100 .sal100-now b{color:var(--ink)}
+@media(max-width:620px){#sal100 .sal100-opts{grid-template-columns:minmax(0,1fr)}}
+</style>
 </body>
 </html>

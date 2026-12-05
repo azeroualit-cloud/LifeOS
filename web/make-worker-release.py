@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Genera il Worker del sito dal Worker "lifeos" ESPORTATO DA CLOUDFLARE (bundle esbuild, con getAdminStatus).
+Uso: python3 make-worker-release.py <worker-esportato.js> <app.html> <link-preview-api.js> <uscita.mjs>
+Cosa fa: (1) sostituisce APP_HTML; (2) stipendio solo da accrediti passati, modo scelto in Admin (salaryWindow.mode/extras/missing); (3) item.budgetSpent per il Ritmo;
+(4) aggiunge getLinkPreview (funzione + route). Non deploya niente. Il file di uscita contiene dati privati: non committarlo."""
+import re, json, sys
+src, html_p, lp_p, out = sys.argv[1:5]
+s = open(src, encoding='utf-8').read()
+if s.startswith('questo è il'): s = s.split(' ', 3)[3]  # eventuale intestazione del file incollato
+def once(old, new):
+    global s
+    assert s.count(old) == 1, 'ancora non trovata: ' + old[:60]
+    s = s.replace(old, new)
+COND = "  if (salaryMonths.every((m) => creditedSalary.has(m))) {\n"
+OLD = """    salary = Math.round(
+      salaryMonths.reduce((sum, m) => sum + creditedSalary.get(m), 0) / 12 * 100
+    ) / 100;
+    salaryWindow = {
+      from: salaryMonths[11],
+      to: salaryMonths[0],
+      months: 12,
+      source: "accrediti e cedolini ricostruiti"
+    };"""
+# SALARY-MODE-2026-12-05: stipendio solo da accrediti passati (anche con meno di 12 mesi), modo scelto in Admin.
+NEW = '  // SALARY-MODE-2026-12-05: lo stipendio di riferimento viene SOLO da accrediti passati (mai dal foglio Budget né da stime).\n  // Si usano i mesi che hanno un accredito tra i 12 precedenti; se ne mancano, la media è sui mesi presenti e salaryWindow.missing li elenca.\n  // Modo "ordinary" (predefinito): tredicesima (dicembre) e quattordicesima (giugno/luglio), se oltre 1,5 volte la mediana, valgono come un mese normale.\n  // Modo "all": tutto l\'incassato dei mesi presenti, mensilità extra comprese, diviso per il numero di mesi.\n  {\n    const mode = extraPlan?.salaryMode === "all" ? "all" : "ordinary";\n    // Finestra: i 12 mesi interi che precedono il mese del budget (o il mese corrente, se il budget è futuro).\n    const upTo = typeof latestMonth === "string" ? latestMonth : today < key ? today : key;\n    const windowMonths = Array.from({ length: 12 }, (_, i) =>\n      new Date(Date.UTC(Number(upTo.slice(0, 4)), Number(upTo.slice(5, 7)) - i - 2, 1)).toISOString().slice(0, 7),\n    );\n    const present = windowMonths.filter((m) => creditedSalary.has(m)).sort();\n    const missing = windowMonths.filter((m) => !creditedSalary.has(m)).sort();\n    const values = present.map((m) => creditedSalary.get(m)).sort((a, b) => a - b);\n    const median = values.length ? (values.length % 2 ? values[(values.length - 1) / 2] : (values[values.length / 2 - 1] + values[values.length / 2]) / 2) : 0;\n    const extras = [];\n    const monthly = present.map((m) => {\n      const v = creditedSalary.get(m);\n      if (present.length >= 4 && ["12", "06", "07"].includes(m.slice(5)) && median > 0 && v > median * 1.5) {\n        extras.push({ month: m, amount: Math.round((v - median) * 100) / 100 });\n        return mode === "ordinary" ? median : v;\n      }\n      return v;\n    });\n    salary = present.length ? Math.round((monthly.reduce((sum, v) => sum + v, 0) / present.length) * 100) / 100 : 0;\n    salaryWindow = {\n      from: present[0] || null,\n      to: present[present.length - 1] || null,\n      months: present.length,\n      requested: 12,\n      missing,\n      mode,\n      source: "accrediti e cedolini ricostruiti",\n      extrasExcluded: mode === "ordinary",\n      extras,\n    };\n'
+once(COND + OLD, NEW)
+# lettura del modo (web_settings "budget-salary") accanto alle impostazioni del condominio
+m = re.search(r"^([ \t]*)plan\.condominiumSettings\s*=", s, re.M)
+assert m, "ancora non trovata: plan.condominiumSettings"
+s = s[:m.start()] + m.group(1) + 'try { plan.salaryMode = JSON.parse((await env.DB.prepare("SELECT doc FROM web_settings WHERE key=\'budget-salary\'").first())?.doc || "{}").mode || "ordinary"; } catch { plan.salaryMode = "ordinary"; }\n' + s[m.start():]
+# chiave ammessa da getSettings/saveSettings
+s, c = re.subn(r'(HUB_KEYS\s*=\s*\[[^\]]*?)"event-types"', lambda mm: mm.group(1) + '"event-types", "budget-salary"', s, count=1)
+assert c == 1, "ancora non trovata: HUB_KEYS"
+a = "    item.budgetCommitments = policy.monthlyCommitted;\n"
+once(a, a + "    /* RHYTHM-NORMAL-MONTH-2026-12-04 */\n    item.budgetSpent = policy.monthlySpent;\n")
+lp = open(lp_p, encoding='utf-8').read().strip('\n')
+once("async function getFinanceMeta(env) {", lp + "\nasync function getFinanceMeta(env) {")
+r = '      if (method === "getBloom") return response(await getBloom(env));\n'
+once(r, r + '      if (method === "getLinkPreview") return response(await getLinkPreview(env, args[0], args[1]));\n')
+html = open(html_p, encoding='utf-8').read()
+s, c = re.subn(r'var APP_HTML = ".*";', lambda _: 'var APP_HTML = ' + json.dumps(html, ensure_ascii=True) + ';', s, count=1)
+assert c == 1
+open(out, 'w', encoding='utf-8').write(s)
+print('scritto', out, len(s), 'byte; controlla con: node --check', out)
