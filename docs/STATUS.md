@@ -443,3 +443,6 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 
 ## 2026-12-05 - Finanza sito: recupero modificabile, conto unico, filtri a pillole (Claude)
 - Popup Modifica movimento: blocco «Piano di recupero» (importo, mesi, primo mese, Togli il piano); totale limitato alla spesa. Campo Conto tolto (hidden, dati intatti) e colonna Conto tolta dalla tabella; filtri tipo a pillole. Solo front-end, nessuna modifica al Worker. L'app (Swift) non toccata: da valutare. Non deployato.
+
+## 2026-12-05 - Nuovo piano sito: «Pago qualcuno?» (Claude)
+- Il form Nuovo piano chiede prima se paghi qualcuno (sì: spesa stimata/anticipo → Impegni; no: fondo → Messo da parte). Solo front-end, non deployato.
