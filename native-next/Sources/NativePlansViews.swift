@@ -199,8 +199,8 @@ struct NativePlanEditor: View {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                 Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary)
             }
-            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget * 1.4, alignment: .leading)
             .padding(NativeDesign.Space.medium)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous).fill(on ? NativeDesign.financeTitle.opacity(0.14) : NativeDesign.barTrack.opacity(0.5)))
             .overlay(RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous).strokeBorder(on ? NativeDesign.financeTitle : .clear, lineWidth: NativeDesign.Layout.selectionLine))
             .contentShape(Rectangle())
@@ -214,11 +214,14 @@ struct NativePlanEditor: View {
             // PLAN-PURPOSE-100: first «pay someone» or «keep for myself», then the kind. The same rule groups the salary map
             // (pay someone = Impegni del mese, keep = Messo da parte). Kinds stay the four of PLAN-KINDS-97.
             Section("Cosa vuoi fare?") {
-                HStack(spacing: NativeDesign.Space.small) {
+                HStack(alignment: .top, spacing: NativeDesign.Space.small) {
                     purposeTile("Devo pagare qualcosa", "Bollette, rate, anticipi", paying: true)
                     purposeTile("Voglio mettere da parte", "Un fondo, con o senza fine", paying: false)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            }.disabled(submitted)
+            Section {
                 if isPaying {
                     ForEach([NativePlanKind.estimated, .recovery, .advance]) { kind in
                         let selected = draft.kind == kind
