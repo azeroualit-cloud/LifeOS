@@ -14839,5 +14839,79 @@ main #today .home100,main #calendar,main #tasks .t99,main #bloom,main #bloom .b1
 main #analysis .card .an93-cal button.an93-day{background:color-mix(in srgb,var(--sec-finance,#3d8bff) calc(var(--a) * 100%),var(--surface-2))!important}
 @media(hover:hover){main #analysis .card .an93-cal button.an93-day:hover{filter:brightness(1.15)}}
 </style>
+<style id="lifeos-fabside101-css">
+/* FAB-SIDE-101 (5/12): sidebar retratta di default (solo icone), si espande col bottone o cliccando sul fondo. */
+.sidebar-foot .sb-toggle{display:none}
+@media(min-width:761px){
+  .shell{transition:grid-template-columns .18s ease}
+  .sidebar-foot .sb-toggle{display:flex;align-items:center;justify-content:flex-start;gap:var(--s3);width:100%;min-height:40px;padding:0 var(--s3);background:transparent;border:0;color:var(--ink-3);font-size:13px;font-weight:400;border-radius:var(--r-md)}
+  .sidebar-foot .sb-toggle:hover{background:var(--surface-2);color:var(--ink)}
+  .sidebar-foot .sb-toggle svg{width:20px;height:20px;flex:none;transition:transform .18s}
+  html:not(.sb-open) .sidebar-foot .sb-toggle svg{transform:rotate(180deg)}
+  html:not(.sb-open){--sidebar:64px}
+  html:not(.sb-open) .sidebar{padding-left:10px;padding-right:10px;cursor:e-resize}
+  html:not(.sb-open) .sidebar .brand{padding:0;justify-content:center}
+  html:not(.sb-open) .sidebar .brand>span:not(.mark){display:none}
+  html:not(.sb-open) .sidebar .nav button,html:not(.sb-open) .sidebar #admin-link{font-size:0;gap:0;padding:0;justify-content:center}
+  html:not(.sb-open) .sidebar .sidebar-foot>span{display:none}
+  html:not(.sb-open) .sidebar .sidebar-foot .sb-toggle{font-size:0;gap:0;padding:0;justify-content:center}
+  html:not(.sb-open) .sidebar button{cursor:pointer}
+}
+</style>
+<script id="lifeos-fabside101">
+(() => {
+  const KEY = "lifeos-sidebar";
+  const root = document.documentElement;
+  const sidebar = document.querySelector(".sidebar");
+  const setOpen = (open) => {
+    root.classList.toggle("sb-open", open);
+    try { localStorage.setItem(KEY, open ? "open" : "closed"); } catch (e) {}
+    const t = document.getElementById("sb-toggle");
+    if (t) { t.setAttribute("aria-expanded", String(open)); t.title = t.ariaLabel = open ? "Riduci il menu" : "Espandi il menu"; t.querySelector("span").textContent = "Riduci"; }
+  };
+  let stored = null; try { stored = localStorage.getItem(KEY); } catch (e) {}
+  root.classList.toggle("sb-open", stored === "open");
+  const foot = sidebar && sidebar.querySelector(".sidebar-foot");
+  if (foot) {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "sb-toggle"; b.className = "sb-toggle";
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg><span>Riduci</span>';
+    foot.insertBefore(b, foot.firstChild);
+    setOpen(stored === "open");
+    b.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!root.classList.contains("sb-open")); });
+  }
+  if (sidebar) {
+    sidebar.querySelectorAll(".nav button[data-view]").forEach((x) => { x.title = x.textContent.trim(); });
+    // da chiusa: un clic sul fondo della barra (non su una voce) la apre
+    sidebar.addEventListener("click", (e) => { if (!root.classList.contains("sb-open") && !e.target.closest("button")) setOpen(true); });
+  }
+
+  // + in alto a destra: apre l'aggiunta della pagina corrente; dove non c'è niente da aggiungere, non c'è.
+  const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const FAB = {
+    today: null, analysis: null, admin: null, guide: null, stats: null, alerts: null,
+    overview: ['data-new-transaction="Spesa"', "Nuovo movimento"],
+    movements: ['data-new-transaction="Spesa"', "Nuovo movimento"],
+    nutrition: ["data-fab-nutrition", "Aggiungi alimento"],
+    bloom: ["data-fab-bloom", "Aggiungi a Bloom"],
+  };
+  const prev = osPageActions;
+  osPageActions = function () {
+    prev();
+    const v = state.view;
+    if (!(v in FAB)) return; // tasks, calendar, budget/extras: già giusti
+    const host = document.getElementById("page-fab"), f = FAB[v];
+    host.innerHTML = f ? `<button type="button" class="os-button primary fab-button" ${f[0]} aria-label="${f[1]}" title="${f[1]}">${PLUS}</button>` : "";
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-fab-nutrition]")) {
+      n98.view = "aggiungi"; n98.tab = "food"; n98.sel = null; n98.focusSearch = true; renderNutrition();
+    } else if (e.target.closest("[data-fab-bloom]")) {
+      nb.dialog = { item: {} }; nbOpen("Nuovo elemento", nbItemForm(null, null), true);
+    }
+  });
+  try { osPageActions(); } catch (e) {}
+})();
+</script>
 </body>
 </html>
