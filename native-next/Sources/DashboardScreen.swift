@@ -219,8 +219,9 @@ struct DashboardScreen: View {
 
         }
     }
+    @ObservedObject private var position = NativeTimesLocation.shared
     @ViewBuilder private func nextTime(_ now: Date, onFill: Bool = false) -> some View {
-        if let next = NativeNextTime.next(now: now) {
+        if let next = NativeTimesGrid.next(now: now, lat: position.lat, lon: position.lon) {
             Button { showingTimes = true } label: {
                 // HStack, not Label: in a toolbar a Label shows only its icon.
                 HStack(spacing: NativeDesign.Space.xs) { Image(systemName: "moon"); Text(next.time) }
@@ -230,6 +231,7 @@ struct DashboardScreen: View {
                     .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                     .contentShape(Rectangle())
             }.buttonStyle(NativePressStyle())
+                .task { position.refresh() }
                 .accessibilityLabel("Prossimo orario, " + next.label + (next.day == CivilDate.day(now) ? "" : ", domani"))
                 .accessibilityValue(next.time)
                 .accessibilityIdentifier("home-next-time")
@@ -242,13 +244,13 @@ struct DashboardScreen: View {
                                     .accessibilityIdentifier("times-month-open")
                             }
                             ForEach(Array(Set([CivilDate.day(now), next.day])).sorted(), id: \.self) { day in
-                                Section("Empoli · " + CivilDate.label(day)) {
-                                    ForEach(NativeNextTime.schedule(day: day), id: \.label) { time in
-                                        LabeledContent(time.label, value: time.time).monospacedDigit()
+                                Section(CivilDate.label(day)) {
+                                    ForEach(Array(zip(NativeTimesGrid.labels, NativeTimesGrid.times(day: day, lat: position.lat, lon: position.lon))), id: \.0) { time in
+                                        LabeledContent(time.0, value: time.1).monospacedDigit()
                                     }
                                 }
                             }
-                            Section { Text("Empoli · Europe/Rome").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                            Section { Text(position.usesDevicePosition ? "Calcolati sulla tua posizione · orari indicativi" : "Calcolati su Empoli · orari indicativi").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                         }.modifier(NativeListAppearance()).navigationTitle("Orari").navigationBarTitleDisplayMode(.inline).toolbar { DoneButton() }
                     }.presentationDetents([.medium, .large])
                 }

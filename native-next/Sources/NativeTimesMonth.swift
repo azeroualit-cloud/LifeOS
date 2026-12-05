@@ -38,6 +38,15 @@ enum NativeTimesGrid {
                 text(hourAngle(-0.833).map { solarNoon + $0 }),
                 text(hourAngle(-15).map { solarNoon + $0 })]
     }
+
+    /// The next time after `now` (today, else the first of tomorrow), same calculation as the month screen.
+    static func next(now: Date, lat: Double, lon: Double) -> (label: String, time: String, day: String)? {
+        let today = CivilDate.day(now), nowText = String(format: "%02d:%02d", CivilDate.calendar.component(.hour, from: now), CivilDate.calendar.component(.minute, from: now))
+        for (index, time) in times(day: today, lat: lat, lon: lon).enumerated() where time != "--:--" && time > nowText { return (labels[index], time, today) }
+        let tomorrow = CivilDate.adding(1, to: today)
+        let list = times(day: tomorrow, lat: lat, lon: lon)
+        return list.first.map { (labels[0], $0, tomorrow) }
+    }
 }
 
 /// Approximate position (about 1 km), asked once when the screen opens. Kept for the next time.
@@ -45,10 +54,11 @@ enum NativeTimesGrid {
     @Published private(set) var lat: Double
     @Published private(set) var lon: Double
     @Published private(set) var usesDevicePosition: Bool
+    static let shared = NativeTimesLocation()
     private let manager = CLLocationManager()
     private let defaults = UserDefaults.standard
 
-    override init() {
+    private override init() {
         if let saved = UserDefaults.standard.array(forKey: "times.position") as? [Double], saved.count == 2 {
             lat = saved[0]; lon = saved[1]; usesDevicePosition = true
         } else { lat = NativeTimesGrid.fallback.lat; lon = NativeTimesGrid.fallback.lon; usesDevicePosition = false }
@@ -78,7 +88,7 @@ enum NativeTimesGrid {
 
 struct NativeTimesMonthScreen: View {
     @State private var month = CivilDate.month()
-    @StateObject private var position = NativeTimesLocation()
+    @ObservedObject private var position = NativeTimesLocation.shared
 
     var body: some View {
         let days = Self.days(of: month), today = CivilDate.day()
