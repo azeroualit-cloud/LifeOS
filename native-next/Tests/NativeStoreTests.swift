@@ -86,7 +86,7 @@ private final class MockAPI: URLProtocol {
         MockAPI.unified = true
         await store.sync(scope: .life)
         MockAPI.calls = []; MockAPI.failAll = true
-        let p: Record = ["uid": .string("offline-activity"), "source": .string("task"), "sourceId": .int(0), "title": .string("Attività senza attesa"), "notes": .string("Conservata offline"), "list_kind": .string("action"), "frequency": .string("none")]
+        let p: [String: JSONValue] = ["uid": .string("offline-activity"), "source": .string("task"), "sourceId": .int(0), "title": .string("Attività senza attesa"), "notes": .string("Conservata offline"), "list_kind": .string("action"), "frequency": .string("none")]
         try await store.perform("saveActivity", p)
         XCTAssertTrue(MockAPI.calls.isEmpty, "Saving locally must not await a server response")
         XCTAssertEqual(store.tasks.first?.text("title"), "Attività senza attesa")

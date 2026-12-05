@@ -45,7 +45,7 @@ struct NativeSymbol: View {
                 NativeNutritionAppleGlyph().stroke(style: StrokeStyle(lineWidth: NativeDesign.Layout.nutritionGlyphStroke, lineCap: .round, lineJoin: .round))
                     .frame(width: appleWidth, height: appleHeight)
             }
-        } else { Image(systemName: symbol) }
+        } else { Image(systemName: symbol).fontWeight(NativeDesign.symbolWeight) }
     }
 }
 

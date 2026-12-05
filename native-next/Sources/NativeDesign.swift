@@ -3,6 +3,7 @@ import SwiftUI
 enum NativeDesign {
     // No accent colour (UI-LOOK-92): interaction and selection are neutral, as
     // the iOS 26 glass. Colour belongs to section titles and to data (shifts).
+    // GRAFITE-100 (Nas 5/12): the meaningful accent colours (sections, states, finance) stay as they are.
     static let accent = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.949, green: 0.949, blue: 0.969, alpha: 1) : UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1)
     })
@@ -11,8 +12,14 @@ enum NativeDesign {
     /// the track in dark mode; grey keeps UI-LOOK-92 (no accent colour) and the knob stays visible.
     static let switchTint = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.52, alpha: 1) : UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1) })
     // System grouped colours: they follow Increase Contrast and dark mode by themselves.
-    static let canvas = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    /// GRAFITE-100: pure black canvas in dark, near-black cards outlined by a hairline.
+    static let canvas = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .systemGroupedBackground })
+    static let surface = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.055, alpha: 1) : .secondarySystemGroupedBackground })
+    static let hairline = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : UIColor.separator })
+    static let hairlineWidth: CGFloat = 1
+    /// The Dashboard keeps its hybrid look (rounder cards, soft shadow, no outline).
+    static let hybridSurface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let hybridRadius: CGFloat = 21
     static let secondary = Color(uiColor: UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.68 : 0.37, alpha: 1)
     })
@@ -24,8 +31,12 @@ enum NativeDesign {
     static let financeTitle = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.66, green: 0.78, blue: 1, alpha: 1) : UIColor(red: 0.09, green: 0.30, blue: 0.67, alpha: 1)
     })
-    /// FITIA-GREEN-97 (user 28/11): titles, icons and buttons of Nutrizione/Salute in Fitia's green, not Apple Health's mint.
+    /// FITIA-GREEN-97 (user 28/11), confirmed 5/12: icons and buttons of Nutrizione/Salute in Fitia's green.
+    /// Card titles of Salute are white (LOCardHeader); the colour lives on the icon only.
     static let nutritionTitle = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)
+    })
+    static let foodGreen = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.20, green: 0.80, blue: 0.42, alpha: 1) : UIColor(red: 0.05, green: 0.45, blue: 0.20, alpha: 1)
     })
     /// SECTION-COLORS-97 (user choice B, 28/11): Attività yellow like a highlighter, Bloom indigo like ink.
@@ -37,14 +48,14 @@ enum NativeDesign {
         trait.userInterfaceStyle == .dark ? UIColor(red: 0.561, green: 0.584, blue: 1.0, alpha: 1) : UIColor(red: 0.29, green: 0.31, blue: 0.78, alpha: 1)
     })
     static let nutritionCanvas = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(white: 0.09, alpha: 1) : .systemGroupedBackground
+        traits.userInterfaceStyle == .dark ? UIColor.black : .systemGroupedBackground
     })
     static let nutritionInput = Color(uiColor: UIColor { traits in
         guard traits.userInterfaceStyle == .dark else { return .secondarySystemGroupedBackground }
-        return UIColor(white: traits.accessibilityContrast == .high ? 0.23 : 0.16, alpha: 1)
+        return UIColor(white: traits.accessibilityContrast == .high ? 0.23 : 0.09, alpha: 1)
     })
     static let calendarCanvas = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(white: 0.018, alpha: 1) : .systemGroupedBackground
+        traits.userInterfaceStyle == .dark ? UIColor.black : .systemGroupedBackground
     })
     static let calendarTitle = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.95, green: 0.73, blue: 0.53, alpha: 1) : UIColor(red: 0.45, green: 0.31, blue: 0.14, alpha: 1)
@@ -61,7 +72,7 @@ enum NativeDesign {
     // Contrast audit 24/11: system orange is 2:1 on white; the light theme uses a darker orange (≥ 4.5:1).
     static let healthAccent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemOrange : UIColor(red: 0.72, green: 0.33, blue: 0.0, alpha: 1) })
     // Macro colours of the build 93 preview: protein green, carbohydrates orange, fat purple.
-    static let macroProtein = nutritionTitle
+    static let macroProtein = foodGreen
     static let macroCarbohydrate = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.96, green: 0.63, blue: 0.24, alpha: 1) : UIColor(red: 0.60, green: 0.33, blue: 0.0, alpha: 1)
     })
@@ -254,9 +265,9 @@ enum NativeDesign {
     static let danger = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1, green: 0.41, blue: 0.38, alpha: 1) : UIColor(red: 0.80, green: 0.0, blue: 0.07, alpha: 1) })
     static let success = financialGreen
     static let gap = Space.large
-    static let cardRadius: CGFloat = 21
+    static let cardRadius: CGFloat = 13 // GRAFITE-100: was 21 (golden scale)
     /// Soft card shadow (Fitia-like, 23/11/2026): visible on light backgrounds, a deeper hint in dark mode.
-    static let cardShadow = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.45) : UIColor(white: 0, alpha: 0.08) })
+    static let cardShadow = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0) : UIColor(white: 0, alpha: 0.08) })
     static let cardShadowRadius: CGFloat = 13
     static let cardShadowOffset: CGFloat = 5
     static let controlRadius: CGFloat = 13
@@ -268,7 +279,10 @@ enum NativeDesign {
     static func budgetValue(size: CGFloat) -> Font { Font.system(size: size, weight: .semibold) }
     static let body = Font.system(.body, weight: .regular)
     static let metadata = Font.system(.footnote, weight: .regular)
-    static let symbol = Font.system(.body, weight: .medium)
+    static let symbol = Font.system(.body, weight: .light)
+    /// GRAFITE-100: thin glyphs, set in one place (LOSymbol / NativeSymbol) inside a fixed square.
+    static let symbolWeight = Font.Weight.light
+    static let iconBox: CGFloat = 24
 }
 
 /// Every Toggle of the app: system switch with the neutral switch tint (set once at the root).
