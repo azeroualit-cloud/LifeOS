@@ -133,7 +133,7 @@ struct NativeSupplementStackEditor: View {
     private let foods = NativeSupplementStackStore.supplements()
     var body: some View {
         LOForm {
-            Section { TextField("es. Stack mattina", text: $stack.name).accessibilityIdentifier("supplement-stack-name") }
+            Section { TextField("es. Stack mattina", text: $stack.name).accessibilityIdentifier("supplement-stack-name") }.listRowBackground(NativeDesign.surface)
             Section("Integratori e dose") {
                 ForEach(foods) { food in
                     LabeledContent(food.name) {
@@ -147,7 +147,7 @@ struct NativeSupplementStackEditor: View {
                     }
                 }
                 if foods.isEmpty { Text("Crea prima i tuoi integratori in Aggiungi alimento › Integratori.").foregroundStyle(NativeDesign.secondary) }
-            }
+            }.listRowBackground(NativeDesign.surface)
         }
         .navigationTitle(stack.name.isEmpty ? "Nuova stack" : stack.name).navigationBarTitleDisplayMode(.inline)
         .toolbar {

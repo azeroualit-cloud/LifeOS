@@ -35,7 +35,7 @@ struct NativeIntegrationSettings: View {
             }
             Text("Se nella galleria non compare ‘Life OS · Oggi’, la versione dell’estensione installata è ancora quella precedente: reinstalla l’IPA mantenendo l’estensione widget nel servizio di firma.").font(.footnote).foregroundStyle(NativeDesign.secondary)
             Text(widgetStatus).font(.footnote).foregroundStyle(NativeDesign.secondary)
-        }.task { await refreshStatus() }
+        }.listRowBackground(NativeDesign.surface).task { await refreshStatus() }
         .onChange(of: phase) { _, value in if value == .active { Task { await refreshStatus() } } }
     }
     private func refreshStatus() async {

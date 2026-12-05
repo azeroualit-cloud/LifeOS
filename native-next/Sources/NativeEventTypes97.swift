@@ -269,7 +269,7 @@ struct NativeEventTypeEditor: View {
     private let grid = [GridItem(.adaptive(minimum: NativeDesign.Layout.touchTarget), spacing: NativeDesign.Space.small)]
     var body: some View {
         LOForm {
-            Section { TextField("Nome", text: $type.name).accessibilityIdentifier("event-type-name") }
+            Section { TextField("Nome", text: $type.name).accessibilityIdentifier("event-type-name") }.listRowBackground(NativeDesign.surface)
             Section("Icona") {
                 LazyVGrid(columns: grid, spacing: NativeDesign.Space.small) {
                     ForEach(NativeEventTypes.icons, id: \.self) { icon in
@@ -282,7 +282,7 @@ struct NativeEventTypeEditor: View {
                         }.buttonStyle(.plain).accessibilityLabel(icon).accessibilityAddTraits(type.icon == icon ? .isSelected : [])
                     }
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Colore") {
                 HStack(spacing: NativeDesign.Space.small) {
                     ForEach(NativeEventTypes.colors, id: \.self) { color in
@@ -294,10 +294,10 @@ struct NativeEventTypeEditor: View {
                         }.buttonStyle(.plain).accessibilityLabel(color).accessibilityAddTraits(type.color == color ? .isSelected : [])
                     }
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 Toggle("Pennello nel calendario", isOn: $type.brush)
-            } footer: { Text("Pennello: un tocco sul giorno aggiunge questo evento con la persona scelta; se c'è già, si apre. Nome e dettagli degli eventi sono sempre nascosti: si mostrano con Face ID.") }
+            } footer: { Text("Pennello: un tocco sul giorno aggiunge questo evento con la persona scelta; se c'è già, si apre. Nome e dettagli degli eventi sono sempre nascosti: si mostrano con Face ID.") }.listRowBackground(NativeDesign.surface)
             Section("Campi") {
                 ForEach($type.fields) { $field in
                     VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
@@ -314,7 +314,7 @@ struct NativeEventTypeEditor: View {
                 }
                 .onDelete { type.fields.remove(atOffsets: $0) }
                 Button { type.fields.append(NativeEventField()) } label: { Label("Aggiungi campo", systemImage: "plus") }.accessibilityIdentifier("event-field-add")
-            }
+            }.listRowBackground(NativeDesign.surface)
         }
         .navigationTitle(type.name.isEmpty ? "Nuovo tipo" : type.name).navigationBarTitleDisplayMode(.inline)
     }

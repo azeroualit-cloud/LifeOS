@@ -112,11 +112,11 @@ struct NativeBloomScreen: View {
                             ForEach(group.notes.map { NativeBloomRow($0) }) { row in
                                 NavigationLink { NativeBloomDetail(store: store, id: row.value.text("id")) } label: { Text(row.displayTitle) }
                             }
-                        }
+                        }.listRowBackground(NativeDesign.surface)
                         Section { Button("Apri in Mappe") {
                             let item = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: group.place.latitude, longitude: group.place.longitude)))
                             item.name = group.place.name; item.openInMaps()
-                        } }
+                        } }.listRowBackground(NativeDesign.surface)
                     }.navigationTitle(group.place.name)
                 }
             }
@@ -276,7 +276,7 @@ struct NativeBloomScreen: View {
     private var importSheet: some View {
                 NavigationStack {
                     LOForm {
-                        Section { Text(pendingSummary) }
+                        Section { Text(pendingSummary) }.listRowBackground(NativeDesign.surface)
                         ForEach(importConflicts) { conflict in
                             Section(conflict.title) {
                                 NavigationLink { NativeBloomConflictComparison(conflict: conflict) } label: {
@@ -288,7 +288,7 @@ struct NativeBloomScreen: View {
                                     Text("Sostituisci dal backup").tag("replace")
                                     Text("Conserva una copia").tag("copy")
                                 }
-                            }
+                            }.listRowBackground(NativeDesign.surface)
                         }
                         Button("Importa") {
                             guard let data = pendingData else { return }
@@ -655,7 +655,7 @@ private struct NativeBloomComposer: View {
                         placeKind = "other"; placeResults = []
                     }
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
     }
     private var categorySection: some View {
             Section("Categorie") {
@@ -668,7 +668,7 @@ private struct NativeBloomComposer: View {
                 }
                 TextField("Nuova categoria", text: $categoryName)
                 Button("Crea categoria") { do { tags.insert(try store.addCategory(categoryName)); categoryName = "" } catch { self.error = error.localizedDescription } }.disabled(categoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
+            }.listRowBackground(NativeDesign.surface)
     }
     private var attachmentsSection: some View {
             Section("Allegati") {
@@ -683,7 +683,7 @@ private struct NativeBloomComposer: View {
                 if loadingPhoto { ProgressView("Caricamento foto") }
                 Button("Aggiungi file") { importing = true }.disabled(attachments.count >= 10 || loadingPhoto)
                 PhotosPicker("Aggiungi foto", selection: $photo, matching: .images).disabled(attachments.count >= 10 || loadingPhoto)
-            }
+            }.listRowBackground(NativeDesign.surface)
     }
 
 }

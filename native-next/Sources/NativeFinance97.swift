@@ -271,12 +271,12 @@ struct NativeFundEndSheet: View {
             Section {
                 Toggle("Con una fine", isOn: $hasEnd).accessibilityIdentifier("fund-end-toggle")
                 if hasEnd { NativeMonthPicker(title: "Ultimo mese", selection: $end) }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 Text(valid ? "Le quote cambiano dal mese corrente in poi; i mesi passati restano come sono." : "Scegli il mese corrente o uno successivo.")
                     .font(.footnote).foregroundStyle(valid ? NativeDesign.secondary : NativeDesign.danger)
-            }
-            if let error { Section { NativeInlineMessage(text: error) } }
+            }.listRowBackground(NativeDesign.surface)
+            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
         }
         .modifier(NativeListAppearance())
         .navigationTitle("Fine del fondo").navigationBarTitleDisplayMode(.inline)

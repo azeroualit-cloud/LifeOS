@@ -138,8 +138,8 @@ struct NativeAddWeightSheet: View {
                         .accessibilityIdentifier("health-weight-date")
                 } footer: {
                     Text("Salvato in Apple Salute.")
-                }.disabled(saving || (requestID != nil && submitted))
-                if let error { Section { Text(error).foregroundStyle(NativeDesign.warning) } }
+                }.listRowBackground(NativeDesign.surface).disabled(saving || (requestID != nil && submitted))
+                if let error { Section { Text(error).foregroundStyle(NativeDesign.warning) }.listRowBackground(NativeDesign.surface) }
             }.modifier(NativeListAppearance()).navigationTitle("Aggiungi peso").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
