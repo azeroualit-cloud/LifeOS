@@ -35,7 +35,9 @@ struct CalendarScreen: View {
     @State private var meetings: [Record] = []
     @State private var meetingsModified: Double = 0
     @State private var meetingPerson = ""
-    @State private var lastMeetings: [Record]?
+    @State private var lastMeetingID: String?
+    /// EVENTI-PERSONALI-100: entries of the log by day, for the masked rows of the agenda.
+    @State private var personalByDay: [String: [Record]] = [:]
     @State private var meetingsBusy = false
     @State private var months: [String] = []
     @State private var visibleMonth: String?
@@ -119,6 +121,7 @@ struct CalendarScreen: View {
             let entries = await NativePrivateLog.load(store)
             if let doc = try? await NativeEventTypes.read(store).doc { eventDoc = doc }
             privateDays = Set(entries.map { $0.text("day") }); personalIcons = NativeEventTypes.dayIcons(entries: entries, doc: eventDoc)
+            personalByDay = Dictionary(grouping: entries, by: { $0.text("day") })
         }
         .task(id: loadTarget + "-" + String(reload)) {
             let target = loadTarget
@@ -286,13 +289,6 @@ struct CalendarScreen: View {
                     }
                     ForEach(NativeIslamicDays.events(on: selected), id: \.self) { NativeIslamicTag(title: $0) }
                     Spacer(minLength: NativeDesign.Space.none)
-                    Button { privateDay = NativePrivateDay(day: selected) } label: {
-                        // EVENT-TYPES-CUSTOM-97: personal events of any type (ex «Incontri»).
-                        Label("Personali", systemImage: "sparkles").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                            .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
-                    }
-                    .buttonStyle(NativePressStyle())
-                    .accessibilityIdentifier("calendar-private")
                 }
             }
             .padding(.horizontal, NativeDesign.Layout.screenInset)
@@ -300,15 +296,23 @@ struct CalendarScreen: View {
             agendaContent
         }
         .loBottomActions {
-            Button {
-                router.sheet = .event(["day": .string(selected)])
+            // EVENTI-PERSONALI-100: one «Aggiungi» for everything in the agenda: event, task and the personal types.
+            Menu {
+                Button("Evento") { router.sheet = .event(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-event-item")
+                Button("Attività") { router.sheet = .task(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-task")
+                Divider()
+                ForEach(eventDoc.active) { type in
+                    Button { privateDay = NativePrivateDay(day: selected, addType: type.id) } label: { Label(type.name, systemImage: type.icon) }
+                        .accessibilityIdentifier("calendar-add-type-" + type.id)
+                }
+                Button("Modifica tipi") { privateDay = NativePrivateDay(day: selected, manageTypes: true) }.accessibilityIdentifier("calendar-event-types")
             } label: {
-                LOActionLabel(title: "Aggiungi evento", systemImage: "plus", section: .calendar)
+                LOActionLabel(title: "Aggiungi", systemImage: "plus", section: .calendar)
             }
             .buttonStyle(LOGlassButtonStyle(fillsWidth: true))
             .accessibilityIdentifier("calendar-add-event")
         }
-        .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day) }
+        .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes) }
     }
 
     private var agendaContent: some View {
@@ -338,7 +342,7 @@ struct CalendarScreen: View {
         (1...NativeCalendarAgendaRange.days).map { CivilDate.adding($0, to: selected) }.filter { day in
             guard monthData[String(day.prefix(7))] != nil else { return false }
             let events = (eventsByDay[day] ?? []).filter { $0.text("occurrence_status") != "skipped" }
-            return !events.isEmpty || !(tasksByDay[day] ?? []).isEmpty || !NativeIslamicDays.events(on: day).isEmpty
+            return !events.isEmpty || !(tasksByDay[day] ?? []).isEmpty || !NativeIslamicDays.events(on: day).isEmpty || !(personalByDay[day] ?? []).isEmpty
         }
     }
     private func followingDay(_ day: String) -> some View {
@@ -365,6 +369,7 @@ struct CalendarScreen: View {
         let events = (eventsByDay[day] ?? []).filter { $0.text("occurrence_status") != "skipped" }
             .sorted { ($0.text("start_time").isEmpty ? "00:00" : $0.text("start_time"), $0.integer("id")) < ($1.text("start_time").isEmpty ? "00:00" : $1.text("start_time"), $1.integer("id")) }
         let tasks = tasksByDay[day] ?? []
+        let personal = personalByDay[day] ?? []
         let dayShift = self.shift(on: day)
         // AGENDA-TIMELINE-2026-11-24: one circle per entry, joined by a line through the timed entries of the day.
         let timed = events.map { !$0.text("start_time").isEmpty } + tasks.map { !$0.text("scheduled_time").isEmpty }
@@ -376,7 +381,7 @@ struct CalendarScreen: View {
             ForEach(Array(events.enumerated()), id: \.offset) { index, event in
                 agendaRow(time: event.text("start_time").isEmpty ? "Giornata" : event.text("start_time"),
                           title: event.text("title", fallback: "Evento"), detail: eventDetail(event),
-                          color: line, isLast: index == events.count - 1 && tasks.isEmpty,
+                          color: line, isLast: index == events.count - 1 && tasks.isEmpty && personal.isEmpty,
                           link: links(index), done: event.text("occurrence_status") == "done") {
                     router.sheet = .event(event)
                 }
@@ -384,17 +389,24 @@ struct CalendarScreen: View {
             }
             ForEach(Array(tasks.enumerated()), id: \.offset) { index, task in
                 agendaRow(time: task.text("scheduled_time").isEmpty ? "Attività" : task.text("scheduled_time"),
-                          title: task.text("title"), detail: "", color: NativeDesign.secondary, isLast: index == tasks.count - 1,
+                          title: task.text("title"), detail: "", color: NativeDesign.secondary, isLast: index == tasks.count - 1 && personal.isEmpty,
                           link: links(events.count + index), done: task.text("status") == "done") {
                     router.sheet = .task(task)
                 }
                 .accessibilityIdentifier("calendar-timeline-task:" + String(task.integer("id")))
             }
+            // EVENTI-PERSONALI-100: personal events sit after events and tasks, name and details hidden (Face ID in the sheet).
+            ForEach(Array(personal.enumerated()), id: \.offset) { index, entry in
+                agendaRow(time: "Personale", title: "Evento personale", detail: "", color: NativeDesign.secondary, isLast: index == personal.count - 1) {
+                    privateDay = NativePrivateDay(day: day)
+                }
+                .accessibilityIdentifier("calendar-timeline-personal:" + entry.text("id"))
+            }
         }
     }
     @ViewBuilder private var selectedDayList: some View {
         let events = (eventsByDay[selected] ?? []).filter { $0.text("occurrence_status") != "skipped" }
-        if events.isEmpty && (tasksByDay[selected] ?? []).isEmpty {
+        if events.isEmpty && (tasksByDay[selected] ?? []).isEmpty && (personalByDay[selected] ?? []).isEmpty {
             LOListCard {
                 LOListRow(isLast: true) { Text("Nessun impegno").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
             }
@@ -682,13 +694,13 @@ struct CalendarScreen: View {
                         }.buttonStyle(NativeGlassButtonStyle())
                             .overlay(Capsule().strokeBorder(meetingPerson == name ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
                             .accessibilityAddTraits(meetingPerson == name ? .isSelected : [])
-                            .accessibilityHint("Tocca i giorni per aggiungere o togliere un incontro")
+                            .accessibilityHint("Tocca i giorni per aggiungere un evento")
                     }
                 }.padding(.vertical, NativeDesign.Space.xs)
             }.fixedSize(horizontal: false, vertical: true)
             TextField("Con chi", text: $meetingPerson).textInputAutocapitalization(.words)
                 .accessibilityIdentifier("paint-meeting-person")
-            Text(meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere o togliere «" + eventDoc.type(meetingType).name + "».")
+            Text(meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere «" + eventDoc.type(meetingType).name + "». Se c'è già, si apre.")
                 .font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.accessibilityIdentifier("paint-meetings")
     }
@@ -699,22 +711,24 @@ struct CalendarScreen: View {
             if !brushTypes.contains(where: { $0.id == meetingType }) { meetingType = brushTypes.first?.id ?? "incontro" }
         } catch { store.error = "Eventi personali non disponibili: aggiorna il server." }
     }
+    /// The brush adds; on a day that already has the event it opens it (never deletes it).
     private func toggleMeeting(_ day: String) {
         let person = meetingPerson.trimmingCharacters(in: .whitespaces)
         guard !person.isEmpty, !meetingsBusy else { return }
-        var list = meetings
         let type = meetingType
-        if let index = list.firstIndex(where: { $0.text("day") == day && $0.text("type", fallback: "incontro") == type && NativeEventTypes.people($0).contains(person) }) { list.remove(at: index) }
-        else { list.append(["id": .string(UUID().uuidString), "day": .string(day), "type": .string(type), "people": .array([.string(person)]), "person": .string(person)]) }
-        let before = meetings
-        Task { if await saveMeetings(list) { lastMeetings = before } }
+        if let have = meetings.first(where: { $0.text("day") == day && $0.text("type", fallback: "incontro") == type && NativeEventTypes.people($0).contains(person) }) {
+            privateDay = NativePrivateDay(day: day, editID: have.text("id")); return
+        }
+        let entry: Record = ["id": .string(UUID().uuidString), "day": .string(day), "type": .string(type), "people": .array([.string(person)]), "person": .string(person)]
+        Task { if await applyMeetings([["op": .string("add"), "entry": .object(entry)]]) { lastMeetingID = entry.text("id") } }
     }
-    @discardableResult private func saveMeetings(_ list: [Record]) async -> Bool {
+    @discardableResult private func applyMeetings(_ ops: [Record]) async -> Bool {
         meetingsBusy = true; defer { meetingsBusy = false }
         do {
-            let r = try await NativePrivateLog.save(store, list, after: meetingsModified)
+            let r = try await NativePrivateLog.apply(store, ops, current: meetings)
             meetings = r.entries; meetingsModified = r.modified
             privateDays = Set(meetings.map { $0.text("day") }); personalIcons = NativeEventTypes.dayIcons(entries: meetings, doc: eventDoc)
+            personalByDay = Dictionary(grouping: meetings, by: { $0.text("day") })
             return true
         } catch { store.error = error.localizedDescription; return false }
     }
@@ -753,7 +767,7 @@ struct CalendarScreen: View {
                     .accessibilityIdentifier("calendar-today").disabled(store.busy)
                 }
                 Spacer(minLength: 0)
-                if paintMeetings, painting, let lastMeetings { Button("Annulla") { Task { await saveMeetings(lastMeetings); self.lastMeetings = nil } }.disabled(meetingsBusy) }
+                if paintMeetings, painting, let lastMeetingID { Button("Annulla") { Task { if await applyMeetings([["op": .string("remove"), "id": .string(lastMeetingID)]]) { self.lastMeetingID = nil } } }.disabled(meetingsBusy) }
                 else if let lastShift { Button("Annulla") { Task { await store.run("paintShift", ["day": .string(lastShift.0), "kind": .string(lastShift.1)]); if store.error == nil { self.lastShift = nil } } }.disabled(store.busy) }
             }.font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget) }
             if painting {

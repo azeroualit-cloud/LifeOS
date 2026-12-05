@@ -119,7 +119,7 @@ final class NativeScreenTourUITests: XCTestCase {
         shot(prefix + " 05 Calendario mese", app)
         if tap(app.buttons["calendar-view-agenda"]) {
             shot(prefix + " 06 Calendario agenda", app)
-            if tap(app.buttons["calendar-private"]) {
+            if tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-timeline-personal:")).firstMatch) {
                 shot(prefix + " 06c Incontri", app)
                 // LIFE-STATS-2026-11-25: the summary opens (no Face ID on the simulator).
                 if tap(app.buttons["private-unlock"]) { app.swipeUp(velocity: .slow); shot(prefix + " 06d Incontri riepilogo", app) }

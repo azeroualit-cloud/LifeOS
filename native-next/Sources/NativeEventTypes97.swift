@@ -83,13 +83,21 @@ struct NativeEventTypesError: LocalizedError { let errorDescription: String? }
 
 @MainActor enum NativeEventTypes {
     static let kinds: [(String, String)] = [("text", "Testo"), ("number", "Numero"), ("duration", "Durata (minuti)"), ("choice", "Scelta"),
-                                            ("multi", "Scelta multipla"), ("bool", "Sì / No"), ("rating", "Valutazione 1–5")]
+                                            ("multi", "Scelta, più risposte"), ("bool", "Sì / No"), ("rating", "Valutazione 1–5")]
     static let icons = ["sparkles", "cup.and.saucer.fill", "fork.knife", "wineglass.fill", "figure.walk", "person.2.fill", "moon.fill", "star.fill", "mappin",
                         "bag.fill", "sportscourt.fill", "airplane", "music.note", "stethoscope", "gift.fill", "film.fill", "book.fill", "phone.fill"]
     static let colors = ["violet", "pink", "blue", "green", "orange", "yellow", "teal", "grey"]
 
+    /// Demo only (tour and screenshots): neutral types, one with a multiple-choice field.
+    static let demoDoc: Record = ["types": .array([
+        .object(["id": .string("incontro"), "name": .string("Incontro"), "icon": .string("sparkles"), "color": .string("violet"), "private": .bool(true), "brush": .bool(true),
+                 "fields": .array([.object(["id": .string("f_att"), "name": .string("Attività"), "kind": .string("multi"), "options": .array(["Cinema", "Cena", "Passeggiata", "Casa", "Una opzione con un testo molto lungo che deve andare a capo"].map(JSONValue.string))]),
+                                   .object(["id": .string("f_min"), "name": .string("Durata"), "kind": .string("duration")]),
+                                   .object(["id": .string("f_voto"), "name": .string("Voto"), "kind": .string("rating")])])]),
+        .object(["id": .string("cena"), "name": .string("Cena"), "icon": .string("fork.knife"), "color": .string("orange"), "private": .bool(true), "brush": .bool(true), "fields": .array([])])]),
+        "people": .array([.object(["name": .string("Persona A")]), .object(["name": .string("Persona B")])])]
     static func read(_ store: NativeStore) async throws -> (doc: NativeEventTypesDoc, modified: Double) {
-        if store.isDemo { return (NativeEventTypesDoc([:]), 0) }
+        if store.isDemo { return (NativeEventTypesDoc(demoDoc), 0) }
         let r = try await store.read("getSettings", args: [.string("event-types")]).object
         return (NativeEventTypesDoc(r.record("doc")), r.amount("modified"))
     }
@@ -181,23 +189,19 @@ struct NativeEventFieldInput: View {
         }.accessibilityIdentifier("event-field-" + field.id)
     }
     private var choiceInput: some View {
-        Picker(field.name, selection: Binding(get: { value?.string ?? "" }, set: { value = $0.isEmpty ? nil : .string($0) })) {
-            Text("—").tag("")
-            ForEach(field.options, id: \.self) { Text($0).tag($0) }
+        VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+            Text(field.name).font(.footnote).foregroundStyle(NativeDesign.secondary)
+            NativeEventWrapChips(options: field.options, isOn: { value?.string == $0 }, toggle: { value = value?.string == $0 ? nil : .string($0) }, identifier: "event-field-" + field.id + "-")
         }.accessibilityIdentifier("event-field-" + field.id)
     }
     private var multiInput: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
             Text(field.name).font(.footnote).foregroundStyle(NativeDesign.secondary)
-            ForEach(field.options, id: \.self) { option in
-                Toggle(option, isOn: Binding(
-                    get: { (value?.array ?? []).contains(.string(option)) },
-                    set: { on in
-                        var list = (value?.array ?? []).filter { $0 != .string(option) }
-                        if on { list.append(.string(option)) }
-                        value = list.isEmpty ? nil : .array(list)
-                    }))
-            }
+            NativeEventWrapChips(options: field.options, isOn: { option in (value?.array ?? []).contains(.string(option)) }, toggle: { option in
+                var list = (value?.array ?? []).filter { $0 != .string(option) }
+                if !(value?.array ?? []).contains(.string(option)) { list.append(.string(option)) }
+                value = list.isEmpty ? nil : .array(list)
+            }, identifier: "event-field-" + field.id + "-")
         }.accessibilityIdentifier("event-field-" + field.id)
     }
     private var boolInput: some View {
@@ -260,320 +264,6 @@ struct NativeEventChips: View {
     }
 }
 
-struct NativePrivateDay: Identifiable { let day: String; var id: String { day } }
-
-/// Personal events of a day (ex «Incontri»). Private types show their details only after Face ID / code.
-struct NativePrivateDaySheet: View {
-    @EnvironmentObject private var store: NativeStore
-    @Environment(\.dismiss) private var dismiss
-    let day: String
-    @State private var entries: [Record] = []
-    @State private var modified: Double = 0
-    @State private var doc = NativeEventTypesDoc([:])
-    @State private var docModified: Double = 0
-    @State private var unlocked = false
-    @State private var message: String?
-    @State private var typeID = ""
-    @State private var hasTime = false
-    @State private var time = Date()
-    @State private var chosenPeople: Set<String> = []
-    @State private var newPeople = ""
-    @State private var values: [String: JSONValue] = [:]
-    @State private var chosenLabels: Set<String> = []
-    @State private var note = ""
-    @State private var managing = false
-    @State private var busy = false
-
-    private var dayEntries: [Record] { entries.filter { $0.text("day") == day }.sorted { $0.text("time") < $1.text("time") } }
-    private var currentType: NativeEventType { doc.active.first { $0.id == typeID } ?? doc.active.first ?? .incontro }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                daySection
-                addSection
-                fieldsSection
-                summarySection
-                if let message { Section { NativeInlineMessage(text: message) } }
-                Section { Text("Visibile solo a te. Nel calendario restano solo le icone dei tipi; i dettagli dei tipi privati si aprono con Face ID.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
-            }
-            .modifier(NativeListAppearance())
-            .navigationTitle("Eventi personali").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() } }
-                ToolbarItem(placement: .primaryAction) { Button("Tipi") { managing = true }.accessibilityIdentifier("event-types-open") }
-            }
-            .navigationDestination(isPresented: $managing) {
-                NativeEventTypesScreen { newDoc, newModified, newEntries, entriesModified in
-                    doc = newDoc; docModified = newModified
-                    if let newEntries { entries = newEntries; modified = entriesModified }
-                }
-            }
-            .task { await load() }
-        }
-        .accessibilityIdentifier("private-sheet")
-    }
-
-    @ViewBuilder private var daySection: some View {
-        Section(CivilDate.agendaTitle(day)) {
-            if dayEntries.isEmpty { Text("Nessun evento personale in questo giorno.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
-            ForEach(Array(dayEntries.enumerated()), id: \.offset) { _, entry in
-                entryRow(entry)
-                    .swipeActions { Button("Elimina", role: .destructive) { Task { await save(entries.filter { $0.text("id") != entry.text("id") }) } }.tint(NativeDesign.swipeDelete) }
-            }
-            if !unlocked, dayEntries.contains(where: { doc.type($0.text("type")).isPrivate }) {
-                Button("Mostra i dettagli") { unlock() }.accessibilityIdentifier("private-details")
-            }
-        }
-    }
-    private func entryRow(_ entry: Record) -> some View {
-        let t = doc.type(entry.text("type")), hidden = t.isPrivate && !unlocked, people = NativeEventTypes.people(entry)
-        let details = t.fields.map { ($0.name, NativeEventTypes.valueText($0, entry["values"]?.object[$0.id])) }.filter { !$0.1.isEmpty }
-        let labels = (entry["labels"]?.array ?? []).map(\.string)
-        return HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small) {
-            NativeEventTypeIcon(icon: t.icon, color: t.color)
-            VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                Text([t.name, entry.text("time"), hidden ? "" : people.joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · ")).font(.headline)
-                if !hidden {
-                    if !details.isEmpty { Text(details.map { $0.0 + ": " + $0.1 }.joined(separator: " · ")).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                    if !labels.isEmpty { Text(labels.map { "#" + $0 }.joined(separator: " ")).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                    if !entry.text("note").isEmpty { Text(entry.text("note")).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private var addSection: some View {
-        Section("Aggiungi") {
-            NativeEventChips(items: doc.active.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) }, isOn: { $0 == currentType.id },
-                             toggle: { typeID = $0; values = [:] }, identifier: "event-type-")
-            Toggle("Con un orario", isOn: $hasTime.animation())
-            if hasTime { DatePicker("Ora", selection: $time, displayedComponents: .hourAndMinute) }
-            let people = NativeEventTypes.knownPeople(entries: entries, doc: doc)
-            if !people.isEmpty {
-                NativeEventChips(items: people.map { NativeEventChip(id: $0, title: $0) }, isOn: { chosenPeople.contains($0) },
-                                 toggle: { name in if chosenPeople.contains(name) { chosenPeople.remove(name) } else { chosenPeople.insert(name) } }, identifier: "event-person-")
-            }
-            TextField(people.isEmpty ? "Con chi (più nomi separati da virgola)" : "Altre persone, separate da virgola", text: $newPeople)
-                .textInputAutocapitalization(.words).accessibilityIdentifier("private-person")
-        }
-    }
-    @ViewBuilder private var fieldsSection: some View {
-        let t = currentType
-        Section(t.fields.isEmpty ? "Dettagli" : "Campi di «" + t.name + "»") {
-            ForEach(t.fields) { field in
-                NativeEventFieldInput(field: field, value: Binding(get: { values[field.id] }, set: { values[field.id] = $0 }))
-            }
-            if !doc.labels.isEmpty {
-                NativeEventChips(items: doc.labels.map { NativeEventChip(id: $0, title: "#" + $0) }, isOn: { chosenLabels.contains($0) },
-                                 toggle: { l in if chosenLabels.contains(l) { chosenLabels.remove(l) } else { chosenLabels.insert(l) } }, identifier: "event-label-")
-            }
-            TextField("Nota (facoltativa)", text: $note).accessibilityIdentifier("private-note")
-            Button("Aggiungi " + t.name) { Task { await add() } }.disabled(busy).accessibilityIdentifier("private-add")
-        }
-    }
-    @ViewBuilder private var summarySection: some View {
-        Section("Riepilogo") {
-            if unlocked {
-                ForEach(summary, id: \.name) { row in
-                    LabeledContent(row.name, value: NativeLifeStats.count(row.year, "evento", "eventi") + " quest'anno · " + String(row.total) + " in tutto")
-                }
-                ForEach(typeSummary, id: \.0) { item in
-                    let t = doc.type(item.0)
-                    LabeledContent { Text(String(item.1)) } label: { Label { Text(t.name) } icon: { NativeEventTypeIcon(icon: t.icon, color: t.color) } }
-                }
-                if summary.isEmpty { Text("Ancora nessun evento personale.").font(.footnote) }
-            } else {
-                Button("Mostra il riepilogo") { unlock() }.accessibilityIdentifier("private-unlock")
-            }
-        }
-    }
-
-    private var summary: [(name: String, year: Int, total: Int)] {
-        let year = String(day.prefix(4))
-        var rows: [String: (Int, Int)] = [:]
-        for entry in entries {
-            let names = NativeEventTypes.people(entry)
-            for name in names.isEmpty ? ["—"] : names {
-                let old = rows[name] ?? (0, 0)
-                rows[name] = (old.0 + (entry.text("day").hasPrefix(year) ? 1 : 0), old.1 + 1)
-            }
-        }
-        return rows.map { (name: $0.key, year: $0.value.0, total: $0.value.1) }.sorted { $0.total > $1.total }
-    }
-    private var typeSummary: [(String, Int)] {
-        Dictionary(grouping: entries, by: { $0.text("type", fallback: "incontro") }).map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
-    }
-
-    private func load() async {
-        do {
-            let r = try await NativePrivateLog.read(store); entries = r.entries; modified = r.modified
-            let t = try await NativeEventTypes.read(store); doc = t.doc; docModified = t.modified
-        } catch { message = "Eventi personali non disponibili: aggiorna il server." }
-    }
-    @discardableResult private func save(_ list: [Record]) async -> Bool {
-        do {
-            let r = try await NativePrivateLog.save(store, list, after: modified)
-            entries = r.entries; modified = r.modified; message = nil; return true
-        } catch { message = error.localizedDescription; return false }
-    }
-    private func add() async {
-        busy = true; defer { busy = false }
-        let t = currentType
-        let typed = newPeople.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let known = NativeEventTypes.knownPeople(entries: entries, doc: doc)
-        var people = known.filter { chosenPeople.contains($0) }
-        for name in typed where !people.contains(name) { people.append(name) }
-        var entry: Record = ["id": .string(UUID().uuidString), "day": .string(day), "type": .string(t.id), "people": .array(people.map(JSONValue.string))]
-        if let first = people.first { entry["person"] = .string(first) }
-        if hasTime { entry["time"] = .string(time.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "it_IT")))) }
-        let kept = values.filter { key, _ in t.fields.contains { $0.id == key } }
-        if !kept.isEmpty { entry["values"] = .object(kept) }
-        let labels = doc.labels.filter { chosenLabels.contains($0) }
-        if !labels.isEmpty { entry["labels"] = .array(labels.map(JSONValue.string)) }
-        let text = note.trimmingCharacters(in: .whitespaces)
-        if !text.isEmpty { entry["note"] = .string(text) }
-        guard await save(entries + [entry]) else { return }
-        let fresh = people.filter { name in !doc.people.contains { $0.name == name } }
-        if !fresh.isEmpty {
-            var next = doc; next.people += fresh.map { NativeEventPerson(name: $0, original: $0) }
-            if let r = try? await NativeEventTypes.save(store, next, after: docModified) { doc = r.doc; docModified = r.modified }
-        }
-        chosenPeople = []; newPeople = ""; values = [:]; chosenLabels = []; note = ""; hasTime = false
-    }
-    private func unlock() {
-        // Demo data has nothing private; the tour must not stop on the passcode screen.
-        if store.isDemo { unlocked = true; return }
-        let context = LAContext()
-        var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { unlocked = true; return }
-        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Mostra i dettagli degli eventi personali") { ok, _ in
-            Task { @MainActor in unlocked = ok }
-        }
-    }
-}
-
-/// Types, fields, labels and people (the same list as Admin on the site).
-struct NativeEventTypesScreen: View {
-    @EnvironmentObject private var store: NativeStore
-    @Environment(\.dismiss) private var dismiss
-    let onSaved: (NativeEventTypesDoc, Double, [Record]?, Double) -> Void
-    @State private var draft: NativeEventTypesDoc?
-    @State private var modified: Double = 0
-    @State private var newLabel = ""
-    @State private var message: String?
-    @State private var busy = false
-    @State private var openType: String?
-
-    var body: some View {
-        List {
-            if let draft {
-                typesSection(draft)
-                labelsSection
-                peopleSection
-            } else {
-                ProgressView()
-            }
-            if let message { Section { NativeInlineMessage(text: message) } }
-        }
-        .modifier(NativeListAppearance())
-        .navigationTitle("Tipi di evento").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Salva") { Task { await save() } }.disabled(busy || draft == nil).accessibilityIdentifier("event-types-save") } }
-        .navigationDestination(item: $openType) { id in
-            if let index = draft?.types.firstIndex(where: { $0.id == id }) {
-                NativeEventTypeEditor(type: Binding(get: { draft?.types[index] ?? .incontro }, set: { draft?.types[index] = $0 }))
-            }
-        }
-        .task {
-            guard draft == nil else { return }
-            do { let r = try await NativeEventTypes.read(store); draft = r.doc; modified = r.modified }
-            catch { message = error.localizedDescription }
-            if let entries = try? await NativePrivateLog.read(store).entries, var d = draft {
-                for name in NativeEventTypes.knownPeople(entries: entries, doc: d) where !d.people.contains(where: { $0.name == name }) {
-                    d.people.append(NativeEventPerson(name: name, original: name))
-                }
-                draft = d
-            }
-        }
-    }
-    private func typesSection(_ d: NativeEventTypesDoc) -> some View {
-        Section("Tipi") {
-            ForEach(d.types) { t in
-                Button { openType = t.id } label: {
-                    HStack(spacing: NativeDesign.Space.small) {
-                        NativeEventTypeIcon(icon: t.icon, color: t.color)
-                        VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                            Text(t.name.isEmpty ? "Nuovo tipo" : t.name).font(.headline).foregroundStyle(Color.primary)
-                            Text(t.archived ? "Archiviato" : [t.isPrivate ? "Privato" : "", t.brush ? "Pennello" : "", NativeLifeStats.count(t.fields.count, "campo", "campi")].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.footnote).foregroundStyle(NativeDesign.secondary)
-                        }
-                        Spacer(minLength: NativeDesign.Space.small)
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityIdentifier("event-type-row-" + t.id)
-            }
-            Button {
-                let t = NativeEventType(); draft?.types.append(t); openType = t.id
-            } label: { Label("Nuovo tipo", systemImage: "plus") }.accessibilityIdentifier("event-type-add")
-        }
-    }
-    private var labelsSection: some View {
-        Section {
-            ForEach(draft?.labels ?? [], id: \.self) { label in
-                Text("#" + label).swipeActions { Button("Elimina", role: .destructive) { draft?.labels.removeAll { $0 == label } }.tint(NativeDesign.swipeDelete) }
-            }
-            HStack {
-                TextField("Nuova etichetta", text: $newLabel).accessibilityIdentifier("event-label-new")
-                Button("Aggiungi") {
-                    let l = newLabel.trimmingCharacters(in: .whitespaces)
-                    if !l.isEmpty, !(draft?.labels.contains(l) ?? true) { draft?.labels.append(l) }
-                    newLabel = ""
-                }.disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        } header: { Text("Etichette") } footer: { Text("Valgono per tutti i tipi, per esempio «weekend», «con amici», «fuori casa».") }
-    }
-    private var peopleSection: some View {
-        Section {
-            ForEach(Array((draft?.people ?? []).enumerated()), id: \.offset) { index, _ in
-                HStack {
-                    TextField("Nome", text: Binding(get: { draft?.people[index].name ?? "" }, set: { draft?.people[index].name = $0 }))
-                        .textInputAutocapitalization(.words)
-                    Toggle("Archiviata", isOn: Binding(get: { draft?.people[index].archived ?? false }, set: { draft?.people[index].archived = $0 }))
-                        .labelsHidden().accessibilityLabel("Archiviata")
-                }
-            }
-        } header: { Text("Persone") } footer: { Text("Rinominare una persona la rinomina anche in tutti i suoi eventi. Una persona archiviata non compare tra le scelte.") }
-    }
-    private func save() async {
-        guard let d = draft else { return }
-        if d.types.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) || d.types.flatMap(\.fields).contains(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) {
-            message = "Ogni tipo e ogni campo ha bisogno di un nome."; return
-        }
-        if d.active.isEmpty { message = "Serve almeno un tipo non archiviato."; return }
-        let names = d.people.map { $0.name.trimmingCharacters(in: .whitespaces) }
-        if names.contains(where: \.isEmpty) || Set(names).count != names.count { message = "Le persone hanno bisogno di nomi diversi e non vuoti."; return }
-        busy = true; defer { busy = false }
-        do {
-            var renamed: [Record]?, entriesModified: Double = 0
-            let renames = Dictionary(d.people.filter { !$0.original.isEmpty && $0.original != $0.name.trimmingCharacters(in: .whitespaces) }
-                .map { ($0.original, $0.name.trimmingCharacters(in: .whitespaces)) }, uniquingKeysWith: { a, _ in a })
-            if !renames.isEmpty {
-                let log = try await NativePrivateLog.read(store)
-                let list = log.entries.map { entry -> Record in
-                    let people = NativeEventTypes.people(entry).map { renames[$0] ?? $0 }
-                    guard !people.isEmpty else { return entry }
-                    var e = entry; e["people"] = .array(people.map(JSONValue.string)); e["person"] = .string(people[0]); return e
-                }
-                let r = try await NativePrivateLog.save(store, list, after: log.modified)
-                renamed = r.entries; entriesModified = r.modified
-            }
-            let r = try await NativeEventTypes.save(store, d, after: modified)
-            onSaved(r.doc, r.modified, renamed, entriesModified)
-            dismiss()
-        } catch { message = error.localizedDescription }
-    }
-}
-
 struct NativeEventTypeEditor: View {
     @Binding var type: NativeEventType
     private let grid = [GridItem(.adaptive(minimum: NativeDesign.Layout.touchTarget), spacing: NativeDesign.Space.small)]
@@ -606,15 +296,16 @@ struct NativeEventTypeEditor: View {
                 }
             }
             Section {
-                Toggle("Privato", isOn: $type.isPrivate)
                 Toggle("Pennello nel calendario", isOn: $type.brush)
-                Toggle("Archiviato", isOn: $type.archived)
-            } footer: { Text("Privato: nel calendario solo l'icona, i dettagli con Face ID. Pennello: si aggiunge toccando i giorni, come i turni. Archiviato: non si usa più, i vecchi eventi restano.") }
+            } footer: { Text("Pennello: un tocco sul giorno aggiunge questo evento con la persona scelta; se c'è già, si apre. Nome e dettagli degli eventi sono sempre nascosti: si mostrano con Face ID.") }
             Section("Campi") {
                 ForEach($type.fields) { $field in
                     VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                         TextField("Nome del campo", text: $field.name)
-                        Picker("Tipo", selection: $field.kind) { ForEach(NativeEventTypes.kinds, id: \.0) { Text($0.1).tag($0.0) } }
+                        // Changing the kind gives the field a new id: old values of another kind stay out of sight instead of unreadable.
+                        Picker("Tipo", selection: Binding(get: { field.kind }, set: { new in if new != field.kind { field.kind = new; field.id = "f" + UUID().uuidString.prefix(8).lowercased() } })) {
+                            ForEach(NativeEventTypes.kinds.filter { $0.0 != "duration" || field.kind == "duration" }, id: \.0) { Text($0.1).tag($0.0) }
+                        }
                         if ["choice", "multi"].contains(field.kind) {
                             TextField("Opzioni separate da virgola", text: Binding(get: { field.options.joined(separator: ", ") },
                                                                                    set: { field.options = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
