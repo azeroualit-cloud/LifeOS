@@ -86,7 +86,7 @@ private final class MockAPI: URLProtocol {
         MockAPI.unified = true
         await store.sync(scope: .life)
         MockAPI.calls = []; MockAPI.failAll = true
-        let p: LifeOSProbe.Record = ["uid": .string("offline-activity"), "source": .string("task"), "sourceId": .int(0), "title": .string("Attività senza attesa"), "notes": .string("Conservata offline"), "list_kind": .string("action"), "frequency": .string("none")]
+        let p: [String: JSONValue] = ["uid": .string("offline-activity"), "source": .string("task"), "sourceId": .int(0), "title": .string("Attività senza attesa"), "notes": .string("Conservata offline"), "list_kind": .string("action"), "frequency": .string("none")]
         try await store.perform("saveActivity", p)
         XCTAssertTrue(MockAPI.calls.isEmpty, "Saving locally must not await a server response")
         XCTAssertEqual(store.tasks.first?.text("title"), "Attività senza attesa")
@@ -152,7 +152,7 @@ private final class MockAPI: URLProtocol {
         XCTAssertEqual(store.highlights.first?.text("highlightKind"), "event")
         XCTAssertTrue(store.highlights.filter { $0.text("highlightKind") == "task" }.allSatisfy { $0.text("status") == "todo" })
     }
-    private var payload: LifeOSProbe.Record { ["requestId": .string("regression-12345678"), "type": .string("Spesa"), "name": .string("Spesa da conservare"), "amount": .number(2), "account": .string("Trade Republic"), "category": .string("Altro"), "date": .string(CivilDate.day())] }
+    private var payload: [String: JSONValue] { ["requestId": .string("regression-12345678"), "type": .string("Spesa"), "name": .string("Spesa da conservare"), "amount": .number(2), "account": .string("Trade Republic"), "category": .string("Altro"), "date": .string(CivilDate.day())] }
     func testNativeSignInReceivesSecureCookieWithoutLoadingWebPage() async throws {
         let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
         let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
