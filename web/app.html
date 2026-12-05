@@ -2846,132 +2846,388 @@ document.addEventListener("keydown", (e) => {
     </script>
 
 
+<style id="lifeos-stats100-css">
+/* STATS-100: Statistiche generiche (mockup approvato 5/12). Telefono: righe una sotto l'altra. Desktop: lista tipi a sinistra, dettaglio a destra. */
+#stats .s1{display:grid;gap:14px}
+#stats .s1-head{display:grid;gap:8px}
+#stats .s1-period{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#stats .s1-period .fb-info{margin-left:0}
+#stats .s1-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);max-width:100%}
+#stats .s1-seg button{border:0;background:transparent;color:var(--ink-2);padding:6px 14px;border-radius:999px;font-weight:600;min-height:34px;height:auto;white-space:nowrap}
+#stats .s1-seg button[aria-pressed="true"]{background:var(--surface-3,var(--surface));color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#stats .s1-dates{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#stats .s1-dates label{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px}
+#stats .s1-dates input{min-height:34px;height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px}
+#stats .s1-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}#stats .s1-main{display:grid;gap:14px;min-width:0;align-content:start}
+#stats .s1-rail{display:none}
+#stats .s1-card{display:grid;gap:10px;align-content:start;padding:16px;border-radius:16px;min-width:0;margin:0}
+#stats .s1-card h3{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:600;flex-wrap:wrap}
+#stats .s1-k{font-weight:400;font-size:12px;color:var(--ink-3)}#stats .s1-x{margin-left:auto}
+#stats .s1-note{margin:0;font-size:13px;color:var(--ink-2);max-width:70ch}
+#stats .s1-big{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.1;font-variant-numeric:tabular-nums}#stats .s1-big small{font-size:13px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0}
+#stats .s1-mu{font-size:12.5px;color:var(--ink-2)}#stats .up{color:var(--pos)}#stats .dn{color:var(--neg)}
+#stats .s1-head2{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap}
+#stats .s1-cols{display:flex;gap:6px;align-items:flex-end;min-height:96px}
+#stats .s1-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+#stats .s1-col b{font-size:11px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;min-height:14px;white-space:nowrap}
+#stats .s1-bar{display:block;width:100%;max-width:56px;border-radius:5px 5px 2px 2px}
+#stats .s1-col small{font-size:11px;color:var(--ink-3);min-height:14px;white-space:nowrap}
+#stats .s1-spark{display:flex;gap:2px;align-items:flex-end;height:26px;width:100%}#stats .s1-spark i{flex:1;border-radius:2px;opacity:.85;min-width:2px}
+#stats .s1-hb{display:grid;gap:7px}
+#stats .s1-hrow{display:grid;grid-template-columns:minmax(64px,110px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px}
+#stats .s1-hrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stats .s1-hrow i{display:block;height:10px;border-radius:5px;background:var(--track-94,var(--surface-3,var(--surface-2)));overflow:hidden}#stats .s1-hrow u{display:block;height:100%;border-radius:5px}
+#stats .s1-hrow b{font-weight:500;color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums;min-width:28px}
+#stats .s1-hrow.dim{opacity:.5}
+#stats .s1-rate{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+#stats .s1-stars{color:var(--warn);letter-spacing:2px}
+#stats .s1-yn{display:flex;align-items:center;gap:12px}#stats .s1-track{flex:1;height:12px;border-radius:6px;background:var(--track-94,var(--surface-3,var(--surface-2)));overflow:hidden}#stats .s1-track i{display:block;height:100%;background:var(--pos)}
+#stats .s1-dots{display:flex;gap:5px}#stats .s1-dots i{flex:1;height:14px;border-radius:4px;background:var(--surface-3,var(--surface-2))}#stats .s1-dots i.on{background:var(--pos)}
+#stats .s1-chips{display:flex;flex-wrap:wrap;gap:6px}#stats .s1-chip{padding:6px 11px;border-radius:999px;background:var(--surface-2);font-size:13px}#stats .s1-chip b{color:var(--ink-2);font-weight:500;margin-left:4px}
+#stats .s1-cmprow{display:flex}#stats .s1-cmp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink-2);font-size:13px}
+#stats .s1-sel{width:auto;flex:0 1 auto;min-height:36px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;max-width:100%}
+#stats .s1-lasts{display:grid;gap:0}#stats .s1-last{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:13px;align-items:baseline}#stats .s1-last:first-child{border-top:0}
+#stats .s1-last b{flex:none;min-width:86px;font-weight:600}#stats .s1-last span{color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+#stats .s1-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#stats .s1-tile{display:flex;flex-direction:column;gap:5px;text-align:left;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);height:auto;min-height:118px;min-width:0;cursor:pointer;align-items:stretch;justify-content:flex-start}
+#stats .s1-tile.on{outline:2px solid var(--focus)}#stats .s1-lock{border-style:dashed}
+#stats .s1-th{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}#stats .s1-th b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stats .s1-th .et-ic,#stats .s1-ri .et-ic,#stats .s1-dic{width:18px;height:18px;flex:none}
+#stats .s1-dh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}#stats .s1-dh h2{margin:0;font-size:22px;flex:1;min-width:0}
+#stats .s1-back{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:20px}
+#stats .s1-who{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+#stats .s1-who button,#stats .s1-priv{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:6px 12px;min-height:34px;height:auto;font-size:13px}
+#stats .s1-who button[aria-pressed="true"]{background:var(--surface-3,var(--surface));color:var(--ink);border-color:var(--focus)}#stats .s1-priv{justify-self:start}
+#stats .s1-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#stats .s1-src{display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}#stats .s1-src:first-of-type{border-top:0}
+#stats .s1-src b{display:block;font-weight:600}#stats .s1-src small{color:var(--ink-2);font-size:12px}
+#stats .s1-dot{width:10px;height:10px;border-radius:50%}
+#stats .s1-sv{display:grid;gap:3px;justify-items:end}#stats .s1-sv strong{font-variant-numeric:tabular-nums}#stats .s1-sv .s1-spark{height:20px;width:min(100%,150px)}
+@media (min-width:700px){#stats .s1-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#stats .s1-card.r2a{grid-column:1/-1}#stats .s1-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#stats .s1-lasts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}#stats .s1-last:nth-child(2){border-top:0}}
+@media (min-width:1101px){
+  #stats .s1-body{grid-template-columns:260px minmax(0,1fr);align-items:start}
+  #stats .s1-rail{display:grid;gap:12px;align-content:start;position:sticky;top:12px}#stats .s1-nav{display:grid;gap:4px;align-content:start;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}#stats .s1-main .s1-srccard{display:none}
+  #stats .s1-ri{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;color:var(--ink);padding:10px 12px;border-radius:10px;min-height:42px;height:auto;width:100%}
+  #stats .s1-ri b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stats .s1-ri em{font-style:normal;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  #stats .s1-ri.on{background:var(--surface-3,var(--surface-2));outline:1px solid var(--focus)}
+  #stats .s1-back{display:none}
+  #stats .s1-tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+}
+@media (min-width:1500px){#stats .s1-cards{grid-template-columns:repeat(6,minmax(0,1fr))}#stats .s1-card{grid-column:span 2}#stats .s1-card.r3a{grid-column:1/-1}#stats .s1-card.r3b{grid-column:span 3}}
+#stats .s1-full{grid-column:1/-1}
+</style>
     <script id="lifeos-stats95">
-      /* LIFE-STATS-2026-11-25: shifts, spending, calories and the private log of the same days (same rules as the app's Statistiche).
-         The sentences show what goes together on the same days, never a cause. */
+      /* STATS-100: Statistiche generiche. Legge tipi e campi degli eventi personali dai dati (nessun tipo scritto nel codice):
+         ogni campo diventa una scheda scelta dal suo tipo (numero/durata, valutazione, sì/no, scelta, scelta multipla).
+         Il confronto mette una metrica accanto a Turno, giorno della settimana, persona o mese. Mostra cosa va insieme, mai il perché. */
       const ST_KINDS = ["morning", "afternoon", "night", "rest", "holiday", "none"];
       const ST_TITLE = { morning: "Mattina", afternoon: "Pomeriggio", night: "Notte", rest: "Riposo", holiday: "Ferie", none: "Senza turno" };
       const ST_MONTHS = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
-      const st = { range: 3, data: null, loadingKey: null, open: false };
-      try { st.range = Number(localStorage.getItem("lifeos-stats-months")) || 3; } catch (e) {}
-      const stMoney = (v) => state.assetsVisible === false ? "•••• €" : new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(v || 0);
-      const stPer10 = (r) => (r * 10).toFixed(1).replace(".", ",");
-      function stMonths(range) {
-        const now = todayIso().slice(0, 7), out = [];
-        let [y, m] = now.split("-").map(Number);
-        for (let i = 0; i < range; i++) { out.unshift(`${y}-${String(m).padStart(2, "0")}`); m -= 1; if (!m) { m = 12; y -= 1; } }
+      const ST_WD = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+      const ST_PRESETS = [["30g", "30 giorni"], ["3m", "3 mesi"], ["12m", "12 mesi"], ["all", "Tutto"]];
+      const ST_COLORS = ["#4f9be6", "#a97be0", "#66cc70", "#f5a03c", "#e57fa6", "#4cc3c3", "#f3c84b"];
+      const st = { preset: "3m", from: "", to: "", type: null, open: false, data: null, loadingKey: null, docsAt: 0, who: "", agg: {}, cmp: {}, mcache: { shifts: {}, spend: {}, months: new Set() } };
+      try { Object.assign(st, JSON.parse(localStorage.getItem("lifeos-stats-period") || "{}")); if (!["30g", "3m", "12m", "all", "custom"].includes(st.preset)) st.preset = "3m"; st.agg = JSON.parse(localStorage.getItem("lifeos-stats-agg") || "{}"); } catch (e) {}
+      const stSave = () => { try { localStorage.setItem("lifeos-stats-period", JSON.stringify({ preset: st.preset, from: st.from, to: st.to })); localStorage.setItem("lifeos-stats-agg", JSON.stringify(st.agg)); } catch (e) {} };
+      const stMoney = (v) => state.assetsVisible === false ? "•••• €" : new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v || 0);
+      const stNum = (v, d = 1) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: d }).format(Math.round(v * 10 ** d) / 10 ** d);
+      const stAddDays = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+      const stDiff = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+      const stMon = (iso) => { const d = new Date(iso + "T12:00:00Z"), w = (d.getUTCDay() + 6) % 7; return stAddDays(iso, -w); };
+      const stWdOf = (iso) => (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7;
+      const stShortDate = (iso) => `${Number(iso.slice(8))} ${ST_MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+      const stLongDate = (iso) => `${ST_WD[stWdOf(iso)]} ${stShortDate(iso)}`;
+      function stEntries() { return Array.isArray(osPrivate.doc?.entries) ? osPrivate.doc.entries : []; }
+      function stPeriod() {
+        const today = todayIso();
+        let from, to = today;
+        if (st.preset === "30g") from = stAddDays(today, -29);
+        else if (st.preset === "12m") { let [y, m] = today.split("-").map(Number); m -= 11; if (m < 1) { m += 12; y -= 1; } from = `${y}-${String(m).padStart(2, "0")}-01`; }
+        else if (st.preset === "all") { const first = stEntries().map((e) => e.day).filter(Boolean).sort()[0]; from = first && first < today ? first : stAddDays(today, -364); const cap = stAddDays(today, -365 * 3); if (from < cap) from = cap; }
+        else if (st.preset === "custom" && /^\d{4}-\d\d-\d\d$/.test(st.from) && /^\d{4}-\d\d-\d\d$/.test(st.to) && st.from <= st.to) { from = st.from; to = st.to; }
+        else { let [y, m] = today.split("-").map(Number); m -= 2; if (m < 1) { m += 12; y -= 1; } from = `${y}-${String(m).padStart(2, "0")}-01`; }
+        return { from, to, n: stDiff(from, to) + 1 };
+      }
+      const stPrevOf = (p) => ({ from: stAddDays(p.from, -p.n), to: stAddDays(p.from, -1), n: p.n });
+      function stDayList(p) { const out = []; for (let i = 0; i < p.n; i++) out.push(stAddDays(p.from, i)); return out; }
+      function stMonthsOf(p) { const out = []; let [y, m] = p.from.split("-").map(Number); const end = p.to.slice(0, 7); for (;;) { const k = `${y}-${String(m).padStart(2, "0")}`; out.push(k); if (k >= end) break; m += 1; if (m > 12) { m = 1; y += 1; } } return out; }
+      function stBuckets(p) {
+        const weekly = p.n <= 45, keys = [];
+        if (weekly) for (let k = stMon(p.from); k <= p.to; k = stAddDays(k, 7)) keys.push(k);
+        else stMonthsOf(p).forEach((k) => keys.push(k));
+        const of = weekly ? (d) => stMon(d) : (d) => d.slice(0, 7);
+        const label = weekly ? (k) => stShortDate(k) : (k) => ST_MONTHS[Number(k.slice(5)) - 1];
+        return { keys, of, label, weekly };
+      }
+      /* ---- tipi e dati ---- */
+      function stTypes() {
+        const doc = etDoc(), ids = new Set(), out = [];
+        for (const t of doc.types) { ids.add(t.id); out.push(t); }
+        for (const e of stEntries()) { const id = e.type || "incontro"; if (!ids.has(id)) { ids.add(id); out.push({ id, name: id, icon: "sparkles", color: "grey", fields: [], private: false }); } }
         return out;
       }
-      function stDays(months) {
-        const today = todayIso(), out = [];
-        for (const month of months) {
-          const [y, m] = month.split("-").map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
-          for (let d = 1; d <= n; d++) { const day = `${month}-${String(d).padStart(2, "0")}`; if (day <= today) out.push(day); }
+      const stColor = (t, i) => etColor(t.color) || ST_COLORS[i % ST_COLORS.length];
+      function stOf(t, p, who) { return stEntries().filter((e) => (e.type || "incontro") === t.id && e.day >= p.from && e.day <= p.to && (!who || etPeople(e).includes(who))).sort((a, b) => (b.day + (b.time || "")).localeCompare(a.day + (a.time || ""))); }
+      const stIsNum = (f) => f.kind === "number" || f.kind === "duration";
+      const stUnit = (f) => f.kind === "duration" ? "min" : (f.unit || "");
+      const stVals = (f, list) => list.map((e) => e.values?.[f.id]).filter((v) => v != null && v !== "" && !(Array.isArray(v) && !v.length));
+      const stNums = (f, list) => stVals(f, list).map(Number).filter((v) => Number.isFinite(v) && (f.kind !== "rating" || (v >= 1 && v <= 5)));
+      const stAvgField = (f) => /peso|temp|press|glic|batt|livello|ritmo|media|umore|energia|sonno/i.test(f.name || "");
+      const stAggOf = (t, f) => st.agg[t.id + ":" + f.id] || (f.kind === "number" && stAvgField(f) ? "avg" : "sum");
+      const sum = (a) => a.reduce((x, v) => x + v, 0);
+      function stCountDelta(t, p, now) {
+        const first = stEntries().map((e) => e.day).filter(Boolean).sort()[0], prev = stPrevOf(p);
+        if (!first || prev.from < first) return { txt: "", cls: "" };
+        const before = stOf(t, prev).length, d = now - before;
+        return { txt: d === 0 ? "come prima" : (d > 0 ? "+" : "−") + Math.abs(d) + " rispetto a prima", cls: d > 0 ? "up" : d < 0 ? "dn" : "" };
+      }
+      /* ---- piccoli grafici in HTML ---- */
+      function stCols(vals, labels, color, fmt, h = 72) {
+        const max = Math.max(...vals, 0) || 1, every = Math.ceil(vals.length / 12), showNum = vals.length <= 12;
+        return `<div class="s1-cols" role="img" aria-label="Grafico a barre">${vals.map((v, i) => `<div class="s1-col"><b>${showNum && v ? fmt(v) : ""}</b><span class="s1-bar" style="height:${v ? Math.max(3, v / max * h) : 0}px;background:${color}"></span><small>${i % every === 0 ? nbE(labels[i]) : ""}</small></div>`).join("")}</div>`;
+      }
+      function stWeeks(p) { const keys = []; for (let k = stMon(p.from); k <= p.to; k = stAddDays(k, 7)) keys.push(k); return { keys: keys.slice(-12), of: stMon }; }
+      function stSpark(vals, color) {
+        const v = vals.length > 12 ? vals.slice(-12) : vals, max = Math.max(...v, 0) || 1;
+        return `<div class="s1-spark" aria-hidden="true">${v.map((x) => `<i style="height:${x ? Math.max(8, x / max * 100) : 4}%;background:${color}"></i>`).join("")}</div>`;
+      }
+      function stHbars(rows, color, fmt) {
+        const max = Math.max(...rows.map((r) => r.v), 0) || 1;
+        return `<div class="s1-hb">${rows.map((r) => `<div class="s1-hrow${r.dim ? " dim" : ""}"><span>${nbE(r.label)}</span><i><u style="width:${Math.max(r.v ? 3 : 0, r.v / max * 100)}%;background:${color}"></u></i><b>${r.text ?? fmt(r.v)}</b></div>`).join("")}</div>`;
+      }
+      const stInfo = (text) => `<button type="button" class="fb-info" data-fin-info aria-expanded="false" aria-label="Maggiori informazioni: ${nbE(text)}" title="${nbE(text)}">i</button>`;
+      const stNote = (text) => `<p class="fin-note s1-note" data-fin-keep hidden>${nbE(text)}</p>`;
+      function stCard(title, body, info, extra = "") { return `<article class="card s1-card"><h3>${title}${info ? stInfo(info) : ""}${extra ? `<span class="s1-x">${extra}</span>` : ""}</h3>${info ? stNote(info) : ""}${body}</article>`; }
+      function stValText(f, v) {
+        if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "";
+        if (stIsNum(f)) { const u = stUnit(f); return Number.isFinite(Number(v)) ? stNum(Number(v)) + (u ? " " + u : "") : ""; }
+        return etValueText(f, v);
+      }
+      /* ---- schede dei campi ---- */
+      function stFieldCard(t, f, list, p, bk, color) {
+        if (f.kind === "text") return null;
+        const name = nbE(f.name || "Campo");
+        if (stIsNum(f) || f.kind === "rating") {
+          const nums = stNums(f, list);
+          if (nums.length < 3) return null;
+          if (f.kind === "rating") {
+            const avg = sum(nums) / nums.length, dist = [5, 4, 3, 2, 1].map((n) => ({ label: "★".repeat(n), v: nums.filter((x) => x === n).length }));
+            return stCard(`${name} <span class="s1-k">Valutazione</span>`, `<div class="s1-rate"><div><div class="s1-big">${stNum(avg)}<small>/5</small></div><div class="s1-stars">${"★".repeat(Math.round(avg))}${"☆".repeat(5 - Math.round(avg))}</div><div class="s1-mu">${nums.length} valutazioni</div></div>${stHbars(dist, color, (v) => v)}</div>`, "Media di tutte le valutazioni nel periodo e quante ce ne sono per ogni voto.");
+          }
+          const unit = stUnit(f), agg = stAggOf(t, f), u = unit ? `<small>${nbE(unit)}</small>` : "";
+          const per = bk.keys.map(() => []);
+          for (const e of list) { const v = Number(e.values?.[f.id]); if (Number.isFinite(v)) per[bk.keys.indexOf(bk.of(e.day))]?.push(v); }
+          const series = per.map((a) => a.length ? (agg === "avg" ? sum(a) / a.length : sum(a)) : 0);
+          const head = agg === "avg" ? `<div class="s1-big">${stNum(sum(nums) / nums.length)}${u}</div><div class="s1-mu">media · tot ${stNum(sum(nums))}${unit ? " " + nbE(unit) : ""}</div>` : `<div class="s1-big">${stNum(sum(nums))}${u}</div><div class="s1-mu">media ${stNum(sum(nums) / nums.length)} · da ${stNum(Math.min(...nums))} a ${stNum(Math.max(...nums))}</div>`;
+          const tog = `<span class="s1-seg" role="group" aria-label="Somma o media">${[["sum", "Somma"], ["avg", "Media"]].map(([k, l]) => `<button type="button" data-st-agg="${k}" data-st-t="${nbE(t.id)}" data-st-f="${nbE(f.id)}" aria-pressed="${agg === k}">${l}</button>`).join("")}</span>`;
+          return stCard(`${name} <span class="s1-k">${f.kind === "duration" ? "Durata" : "Numero"}${unit ? " · " + nbE(unit) : ""}</span>`, `<div class="s1-head2">${head}</div>${stCols(series, bk.keys.map(bk.label), color, (v) => stNum(v, v >= 100 ? 0 : 1))}`, `${agg === "avg" ? "Media" : "Somma"} per ${bk.weekly ? "settimana" : "mese"}. Con «Somma/Media» scegli come leggere il campo (somma per distanze e importi, media per pesi e misure).`, tog);
         }
-        return out;
-      }
-      function stGroups(days, shifts, privateDays, spend, kcal) {
-        const by = {};
-        for (const day of days) { const k = ST_KINDS.includes(shifts[day]) ? shifts[day] : "none"; (by[k] ||= []).push(day); }
-        return ST_KINDS.filter((k) => by[k]?.length).map((kind) => {
-          const list = by[kind], logged = list.map((d) => kcal[d]).filter((v) => v > 0);
-          const privateCount = list.reduce((a, d) => a + (privateDays[d] || 0), 0);
-          return { kind, days: list.length, privateCount, privateRate: privateCount / list.length,
-            spend: list.reduce((a, d) => a + (spend[d] || 0), 0) / list.length,
-            kcal: logged.length ? logged.reduce((a, v) => a + v, 0) / logged.length : null };
-        });
-      }
-      function stInsights(groups, withPrivate) {
-        const solid = groups.filter((g) => g.days >= 4), total = groups.reduce((a, g) => a + g.days, 0), out = [];
-        if (!total || !solid.length) return out;
-        const avg = groups.reduce((a, g) => a + g.spend * g.days, 0) / total;
-        const top = [...solid].sort((a, b) => b.spend - a.spend)[0];
-        if (avg > 0 && top.spend >= avg * 1.2) out.push(`Nei giorni di ${ST_TITLE[top.kind]} spendi di più: ${stMoney(top.spend)} al giorno contro ${stMoney(avg)} di media.`);
-        const k = solid.filter((g) => g.kcal != null).sort((a, b) => b.kcal - a.kcal);
-        if (k.length >= 2 && k[0].kcal >= k[k.length - 1].kcal * 1.1) out.push(`Mangi di più nei giorni di ${ST_TITLE[k[0].kind]} (${Math.round(k[0].kcal)} kcal) che in quelli di ${ST_TITLE[k[k.length - 1].kind]} (${Math.round(k[k.length - 1].kcal)} kcal).`);
-        if (withPrivate) {
-          const count = groups.reduce((a, g) => a + g.privateCount, 0), rate = count / total;
-          const p = [...solid].sort((a, b) => b.privateRate - a.privateRate)[0];
-          if (count >= 3 && p.privateRate >= rate * 1.3) out.push(`Incontri: più spesso nei giorni di ${ST_TITLE[p.kind]} (${stPer10(p.privateRate)} ogni 10 giorni, in media ${stPer10(rate)}).`);
+        if (f.kind === "bool") {
+          const vs = stVals(f, list).map(Boolean);
+          if (vs.length < 3) return null;
+          const yes = vs.filter(Boolean).length, last = list.filter((e) => e.values?.[f.id] != null && e.values[f.id] !== "").slice(0, 12).reverse();
+          return stCard(`${name} <span class="s1-k">Sì / No</span>`, `<div class="s1-yn"><div class="s1-big">${Math.round(yes / vs.length * 100)}%<small>sì</small></div><span class="s1-track"><i style="width:${yes / vs.length * 100}%"></i></span></div><div class="s1-mu">${yes} sì · ${vs.length - yes} no. Ultimi ${last.length}:</div><div class="s1-dots" aria-hidden="true">${last.map((e) => `<i class="${e.values[f.id] ? "on" : ""}"></i>`).join("")}</div>`, "Quante volte hai risposto sì, sul totale delle volte che hai compilato il campo.");
         }
+        if (f.kind === "choice") {
+          const m = new Map(); for (const v of stVals(f, list)) m.set(String(v), (m.get(String(v)) || 0) + 1);
+          const rows = [...m].sort((a, b) => b[1] - a[1]); if (rows.reduce((a, r) => a + r[1], 0) < 3) return null;
+          const top = rows.slice(0, 6), rest = sum(rows.slice(6).map((r) => r[1]));
+          return stCard(`${name} <span class="s1-k">Scelta</span>`, stHbars([...top.map(([l, v]) => ({ label: l, v })), ...(rest ? [{ label: "Altro", v: rest }] : [])], color, (v) => v), "Quante volte hai scelto ogni opzione.");
+        }
+        if (f.kind === "multi") {
+          const m = new Map(); for (const v of stVals(f, list)) for (const o of Array.isArray(v) ? v : [v]) m.set(String(o), (m.get(String(o)) || 0) + 1);
+          const rows = [...m].sort((a, b) => b[1] - a[1]); if (!rows.length) return null;
+          return stCard(`${name} <span class="s1-k">Scelta multipla</span>`, `<div class="s1-chips">${rows.map(([l, v]) => `<span class="s1-chip">${nbE(l)} <b>${v}</b></span>`).join("")}</div>`, "Quante volte compare ogni opzione.");
+        }
+        return null;
+      }
+      /* ---- confronto ---- */
+      function stMetrics(t) {
+        const out = [{ id: "__count", name: "Eventi ogni 10 giorni", kind: "count" }];
+        for (const f of t.fields || []) { if (stIsNum(f) || f.kind === "rating") out.push({ id: f.id, name: f.name || "Campo", kind: f.kind === "rating" ? "rating" : "num", f }); else if (f.kind === "bool") out.push({ id: f.id, name: (f.name || "Campo") + " (% sì)", kind: "bool", f }); }
+        out.push({ id: "__spend", name: "Spese al giorno", kind: "spend" }, { id: "__kcal", name: "Calorie al giorno", kind: "kcal" });
         return out;
+      }
+      const stGroupsOf = [["turno", "Turno"], ["sett", "Giorno"], ["pers", "Persona"], ["mese", "Mese"]];
+      function stGKey(g, day, d) { return g === "turno" ? (ST_KINDS.includes(d.shifts[day]) ? d.shifts[day] : "none") : g === "sett" ? String(stWdOf(day)) : g === "mese" ? day.slice(0, 7) : ""; }
+      function stGLabel(g, k) { return g === "turno" ? ST_TITLE[k] : g === "sett" ? ST_WD[Number(k)] : g === "mese" ? ST_MONTHS[Number(k.slice(5)) - 1] : k; }
+      /** Righe {k,label,v,n,text}: v = valore del gruppo, n = quanti giorni/eventi lo sostengono. */
+      function stCompare(t, m, g, p, d, who, list) {
+        const days = stDayList(p), rows = new Map(), add = (k) => { if (!rows.has(k)) rows.set(k, { k, vals: [], days: 0, ev: 0, sp: 0, kc: [], n: 0 }); return rows.get(k); };
+        if (m.kind === "spend" || m.kind === "kcal" || m.kind === "count") {
+          if (g === "pers") return [];
+          for (const day of days) { const r = add(stGKey(g, day, d)); r.days++; r.sp += d.spend[day] || 0; if (d.kcal[day] > 0) r.kc.push(d.kcal[day]); }
+          if (m.kind === "count") for (const e of list) { const r = rows.get(stGKey(g, e.day, d)); if (r) r.ev++; }
+        } else {
+          for (const e of list) {
+            const v = m.kind === "bool" ? (e.values?.[m.id] == null || e.values[m.id] === "" ? null : (e.values[m.id] ? 1 : 0)) : (Number.isFinite(Number(e.values?.[m.id])) && e.values?.[m.id] !== "" && e.values?.[m.id] != null ? Number(e.values[m.id]) : null);
+            if (v == null) continue;
+            for (const k of g === "pers" ? (etPeople(e).length ? etPeople(e) : ["Senza nome"]) : [stGKey(g, e.day, d)]) add(k).vals.push(v);
+          }
+        }
+        let out = [...rows.values()].map((r) => {
+          let v = 0, n = 0, text;
+          if (m.kind === "spend") { v = r.days ? r.sp / r.days : 0; n = r.days; text = stMoney(v); }
+          else if (m.kind === "kcal") { v = r.kc.length ? sum(r.kc) / r.kc.length : 0; n = r.kc.length; text = v ? Math.round(v) + " kcal" : "—"; }
+          else if (m.kind === "count") { v = r.days ? r.ev / r.days * 10 : 0; n = r.days; text = stNum(v); }
+          else if (m.kind === "bool") { v = r.vals.length ? sum(r.vals) / r.vals.length * 100 : 0; n = r.vals.length; text = Math.round(v) + "%"; }
+          else { v = r.vals.length ? sum(r.vals) / r.vals.length : 0; n = r.vals.length; text = stNum(v) + (m.kind === "num" && stUnit(m.f) ? " " + stUnit(m.f) : ""); }
+          return { k: r.k, label: stGLabel(g, r.k), v, n, text, dim: n < (m.kind === "count" || m.kind === "spend" || m.kind === "kcal" ? 4 : 3) };
+        }).filter((r) => r.n > 0);
+        if (g === "turno") out.sort((a, b) => ST_KINDS.indexOf(a.k) - ST_KINDS.indexOf(b.k));
+        else if (g === "sett") out.sort((a, b) => Number(a.k) - Number(b.k));
+        else if (g === "mese") out.sort((a, b) => a.k.localeCompare(b.k));
+        else out.sort((a, b) => b.n - a.n);
+        return out;
+      }
+      function stCompareCard(t, p, d, who, list) {
+        const ms = stMetrics(t), cur = st.cmp[t.id] || {}, m = ms.find((x) => x.id === cur.m) || ms.find((x) => x.kind !== "count") || ms[0];
+        const people = new Set(list.flatMap((e) => etPeople(e)));
+        let g = cur.g || "turno"; if (g === "pers" && (!people.size || ["spend", "kcal", "count"].includes(m.kind))) g = "turno";
+        const rows = stCompare(t, m, g, p, d, who, list), id = nbE(t.id);
+        const sel = (kind, opts, val) => `<select class="s1-sel" data-st-cmp="${kind}" data-st-t="${id}" aria-label="${kind === "m" ? "Metrica" : "Raggruppa per"}">${opts.map(([k, l]) => `<option value="${nbE(k)}"${k === val ? " selected" : ""}>${nbE(l)}</option>`).join("")}</select>`;
+        const gopts = stGroupsOf.filter(([k]) => k !== "pers" || (people.size && !["spend", "kcal", "count"].includes(m.kind)));
+        const head = `<span class="s1-cmp">${sel("m", ms.map((x) => [x.id, x.name]), m.id)}<span>per</span>${sel("g", gopts, g)}</span>`;
+        const body = rows.length ? stHbars(rows, "var(--sec-calendar,#f5a03c)", (v) => stNum(v)) + `<p class="s1-mu">Giorni o eventi per gruppo: ${rows.map((r) => r.n).join(", ")}. Le barre spente hanno pochi dati.</p>` : `<p class="s1-mu">Nessun dato per questo confronto nel periodo.</p>`;
+        return `<article class="card s1-card s1-full"><h3>Metti a confronto${stInfo("Una metrica accanto a un raggruppamento: mostra cosa va insieme sugli stessi giorni, non il perché. Con meno di 3-4 giorni o eventi per gruppo il dato è debole.")}</h3>${stNote("Una metrica accanto a un raggruppamento: mostra cosa va insieme sugli stessi giorni, non il perché. Con meno di 3-4 giorni o eventi per gruppo il dato è debole.")}<div class="s1-cmprow">${head}</div>${body}</article>`;
+      }
+      /* ---- frasi «In breve» ---- */
+      function stInsights(types, p, d) {
+        const found = [];
+        const ctx = (g, r) => g === "turno" ? `nei giorni di ${ST_TITLE[r.k]}` : g === "sett" ? `di ${["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"][Number(r.k)]}` : g === "pers" ? `con ${r.label}` : `a ${r.label}`;
+        const bits = [];
+        for (const t of types) {
+          const list = stOf(t, p, ""); if (list.length < 8) continue;
+          for (const m of stMetrics(t).filter((x) => x.kind !== "spend" && x.kind !== "kcal")) for (const [g] of stGroupsOf.filter(([k]) => k !== "mese" && !(m.kind === "count" && k === "sett"))) {
+            if (g === "pers" && m.kind === "count") continue;
+            const rows = stCompare(t, m, g, p, d, "", list); if (rows.length < 2) continue;
+            const solid = rows.filter((r) => r.n >= 4); if (solid.length < 2) continue;
+            const hi = solid.reduce((a, b) => (b.v > a.v ? b : a)), lo = solid.reduce((a, b) => (b.v < a.v ? b : a));
+            const mean = sum(solid.map((r) => r.v)) / solid.length;
+            const eff = m.kind === "bool" ? (hi.v - lo.v) / 100 : mean > 0 ? (hi.v - lo.v) / mean : 0;
+            if (hi.v === lo.v || eff < 0.3) continue;
+            bits.push({ eff, key: t.id + m.id, text: `${t.name} · ${m.kind === "count" ? "frequenza" : m.name}: ${hi.text}${m.kind === "count" ? " ogni 10 giorni" : ""} ${ctx(g, hi)}, ${lo.text} ${ctx(g, lo)}.` });
+          }
+        }
+        for (const [kind, name] of [["spend", "Spese"], ["kcal", "Calorie"]]) {
+          const rows = stCompare({ id: "x", fields: [] }, { kind }, "turno", p, d, "", []).filter((r) => !r.dim); if (rows.length < 2) continue;
+          const hi = rows.reduce((a, b) => (b.v > a.v ? b : a)), lo = rows.reduce((a, b) => (b.v < a.v ? b : a)), mean = sum(rows.map((r) => r.v)) / rows.length;
+          if (mean > 0 && (hi.v - lo.v) / mean >= (kind === "spend" ? 0.25 : 0.12)) bits.push({ eff: (hi.v - lo.v) / mean, key: kind, text: `${name} al giorno: ${hi.text} ${ctx("turno", hi)}, ${lo.text} ${ctx("turno", lo)}.` });
+        }
+        const seen = new Set(), out = [];
+        for (const b of bits.sort((a, b) => b.eff - a.eff)) { if (seen.has(b.key)) continue; seen.add(b.key); out.push(b.text); if (out.length === 3) break; }
+        return out;
+      }
+      /* ---- caricamento ---- */
+      async function stLoadDocs() {
+        if (Date.now() - st.docsAt < 20000 && osPrivate.doc) return;
+        st.docsAt = Date.now();
+        await Promise.all([
+          workerRequest("getSettings", ["private-log"]).then((r) => { osPrivate.doc = { entries: Array.isArray(r?.doc?.entries) ? r.doc.entries : [] }; osPrivate.modified = Number(r?.modified) || osPrivate.modified; }).catch(() => { if (!osPrivate.doc) osPrivate.doc = { entries: [] }; }),
+          workerRequest("getSettings", ["event-types"]).then((r) => { if (r?.doc && Array.isArray(r.doc.types)) { osPrivate.types = r.doc; osPrivate.typesModified = Number(r?.modified) || osPrivate.typesModified; } }).catch(() => {}),
+        ]);
       }
       async function stLoad() {
-        const months = stMonths(st.range), key = months.join(",");
+        const p = stPeriod(), key = p.from + "|" + p.to;
         if (st.loadingKey === key) return;
         st.loadingKey = key;
-        const days = stDays(months), shifts = {}, spend = {}, kcal = {};
-        for (const month of months) {
-          try { for (const r of (await workerRequest("getLifeData", [month])).shifts || []) if (String(r.day).startsWith(month)) shifts[r.day] = r.kind; } catch (e) {}
+        await stLoadDocs();
+        const p2 = stPeriod(), key2 = p2.from + "|" + p2.to;
+        const months = stMonthsOf(p2).slice(-24), c = st.mcache, kcal = {};
+        await Promise.all(months.map(async (month) => {
+          if (c.months.has(month) && month !== todayIso().slice(0, 7)) return;
+          let ok = true;
+          try { for (const r of (await workerRequest("getLifeData", [month])).shifts || []) if (String(r.day).startsWith(month)) c.shifts[r.day] = r.kind; } catch (e) { ok = false; }
           try {
             const data = await workerRequest("getFinanceData", [Number(month.slice(0, 4)), Number(month.slice(5, 7))]);
-            for (const t of data.transactions || []) if (String(t.date || "").startsWith(month) && t.amount < 0 && t.type !== "Entrata") { const d = t.date.slice(0, 10); spend[d] = (spend[d] || 0) - t.amount; }
-          } catch (e) {}
-        }
-        try { for (const e of (await workerRequest("listFoodDiaryDays", [days[0], days[days.length - 1]])).entries || []) { const d = fdRomeDay(new Date(e.at)); kcal[d] = (kcal[d] || 0) + (Number(e.kcal) || 0); } } catch (e) {}
-        let entries = [];
-        try { const r = await workerRequest("getSettings", ["private-log"]); entries = Array.isArray(r?.doc?.entries) ? r.doc.entries : []; } catch (e) {}
-        st.data = { key, months, days, shifts, spend, kcal, entries };
+            for (const k of Object.keys(c.spend)) if (k.startsWith(month)) delete c.spend[k];
+            for (const t of data.transactions || []) if (String(t.date || "").startsWith(month) && t.amount < 0 && t.type !== "Entrata") { const dd = t.date.slice(0, 10); c.spend[dd] = (c.spend[dd] || 0) - t.amount; }
+          } catch (e) { ok = false; }
+          if (ok) c.months.add(month);
+        }));
+        const days = stDayList(p2).slice(-740);
+        try { for (const e of (await workerRequest("listFoodDiaryDays", [days[0], days[days.length - 1]])).entries || []) { const dd = fdRomeDay(new Date(e.at)); kcal[dd] = (kcal[dd] || 0) + (Number(e.kcal) || 0); } } catch (e) {}
+        if (st.loadingKey !== key) return;
+        st.data = { key: key2, shifts: c.shifts, spend: c.spend, kcal, partial: stMonthsOf(p2).length > 24 };
         st.loadingKey = null;
         if (state.view === "stats") renderStats();
       }
-      function stBar(label, share, color) {
-        return `<div class="st-bar"><span><i style="width:${Math.round(Math.max(0, Math.min(1, share)) * 100)}%;background:${color}"></i></span><b>${label}</b></div>`;
+      /* ---- pagina ---- */
+      function stSources(p, d, bk) {
+        const days = stDayList(p), wk = stWeeks(p), per = (fn) => wk.keys.map((k) => fn(days.filter((x) => wk.of(x) === k)));
+        const work = ["morning", "afternoon", "night"], worked = days.filter((x) => work.includes(d.shifts[x])).length;
+        const spendDays = days.length, tot = sum(days.map((x) => d.spend[x] || 0)), kd = days.filter((x) => d.kcal[x] > 0), kAvg = kd.length ? sum(kd.map((x) => d.kcal[x])) / kd.length : 0;
+        const row = (name, val, sub, spark, color) => `<div class="s1-src"><span class="s1-dot" style="background:${color}"></span><div><b>${name}</b><small>${sub}</small></div><div class="s1-sv">${spark}<strong>${val}</strong></div></div>`;
+        return stCard("Dalla tua giornata", row("Turni", `${worked}`, `${days.filter((x) => d.shifts[x] === "rest").length} riposi`, stSpark(per((a) => a.filter((x) => work.includes(d.shifts[x])).length), "var(--sec-calendar,#f5a03c)"), "var(--sec-calendar,#f5a03c)") + row("Spese", stMoney(tot / spendDays), "al giorno", stSpark(per((a) => sum(a.map((x) => d.spend[x] || 0))), "var(--sec-finance,#4f9be6)"), "var(--sec-finance,#4f9be6)") + row("Calorie", kAvg ? Math.round(kAvg) + " kcal" : "—", `al giorno, ${kd.length} con diario`, stSpark(per((a) => { const k = a.filter((x) => d.kcal[x] > 0); return k.length ? sum(k.map((x) => d.kcal[x])) / k.length : 0; }), "var(--sec-nutrition,#66cc70)"), "var(--sec-nutrition,#66cc70)"), "Turni, spese e calorie degli stessi giorni: sono anche le metriche di «Metti a confronto».").replace('class="card s1-card"', 'class="card s1-card s1-srccard"') + (d.partial ? `<p class="s1-mu">Turni, spese e calorie: solo gli ultimi 24 mesi del periodo.</p>` : "");
+      }
+      function stTile(t, i, p, bk) {
+        const list = stOf(t, p, ""), color = stColor(t, i), dl = stCountDelta(t, p, list.length), wk = stWeeks(p), per = wk.keys.map(() => 0);
+        for (const e of list) { const j = wk.keys.indexOf(wk.of(e.day)); if (j >= 0) per[j]++; }
+        return `<button type="button" class="s1-tile${st.type === t.id ? " on" : ""}" data-st-type="${nbE(t.id)}"><span class="s1-th">${etIcon(t)}<b>${nbE(t.name)}</b></span><span class="s1-big">${list.length}<small>${list.length === 1 ? "evento" : "eventi"}</small></span><span class="s1-mu ${dl.cls}">${nbE(dl.txt) || "&nbsp;"}</span>${stSpark(per, color)}</button>`;
+      }
+      function stDetail(t, i, p, d, bk) {
+        const color = stColor(t, i), all = stOf(t, p, ""), who = st.who && all.some((e) => etPeople(e).includes(st.who)) ? st.who : "", list = who ? stOf(t, p, who) : all;
+        const people = new Map(); for (const e of all) for (const n of etPeople(e)) people.set(n, (people.get(n) || 0) + 1);
+        const per = bk.keys.map(() => 0); for (const e of list) per[bk.keys.indexOf(bk.of(e.day))]++;
+        const cards = [], dl = stCountDelta(t, p, list.length);
+        cards.push(stCard(`Eventi`, `<div class="s1-head2"><div class="s1-big">${list.length}<small>${list.length === 1 ? "evento" : "eventi"}</small></div><div class="s1-mu ${dl.cls}">${nbE(dl.txt)}</div></div>${stCols(per, bk.keys.map(bk.label), color, (v) => v)}`, `Quanti eventi di questo tipo per ${bk.weekly ? "settimana" : "mese"}. «Rispetto a prima» confronta con il periodo precedente della stessa lunghezza.`));
+        for (const f of t.fields || []) { const c = stFieldCard(t, f, list, p, bk, color); if (c) cards.push(c); }
+        const withRating = (t.fields || []).find((f) => f.kind === "rating");
+        if (people.size >= 1) {
+          const rows = [...people].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, c]) => { const rs = withRating ? stNums(withRating, all.filter((e) => etPeople(e).includes(n))) : []; return { label: n, v: c, text: rs.length ? `${c} · ★ ${stNum(sum(rs) / rs.length)}` : String(c) }; });
+          cards.push(stCard("Persone", stHbars(rows, color, (v) => v), "Quante volte compare ogni persona" + (withRating ? " e la sua valutazione media." : ".")));
+        }
+        const wd = [0, 0, 0, 0, 0, 0, 0]; for (const e of list) wd[stWdOf(e.day)]++;
+        if (list.length >= 3) cards.push(stCard("Giorno della settimana", stCols(wd, ST_WD, color, (v) => v), "In quali giorni della settimana capita più spesso."));
+        const labels = new Map(); for (const e of list) for (const l of e.labels || []) labels.set(l, (labels.get(l) || 0) + 1);
+        if (labels.size) cards.push(stCard("Etichette", `<div class="s1-chips">${[...labels].sort((a, b) => b[1] - a[1]).map(([l, v]) => `<span class="s1-chip"># ${nbE(l)} <b>${v}</b></span>`).join("")}</div>`, "Le etichette degli eventi."));
+        const n = cards.length, r3 = n % 3, r2 = n % 2;
+        const cls = (idx) => `${idx === n - 1 && r3 === 1 ? " r3a" : ""}${idx >= n - 2 && r3 === 2 ? " r3b" : ""}${idx === n - 1 && r2 === 1 ? " r2a" : ""}`;
+        const grid = cards.map((c, idx) => c.replace('class="card s1-card"', `class="card s1-card${cls(idx)}"`)).join("");
+        const latest = list.slice(0, 6).map((e) => { const vals = (t.fields || []).map((f) => stValText(f, e.values?.[f.id])).filter(Boolean).join(" · "), pp = etPeople(e); return `<div class="s1-last"><b>${stLongDate(e.day)}${e.time ? " " + nbE(e.time) : ""}</b><span>${nbE([pp.join(", "), vals, e.note ? "“" + String(e.note).slice(0, 60) + "”" : ""].filter(Boolean).join(" · "))}</span></div>`; }).join("");
+        const chips = people.size > 1 ? `<div class="s1-who" role="group" aria-label="Persone"><button type="button" data-st-who="" aria-pressed="${!who}">Tutte</button>${[...people].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nme]) => `<button type="button" data-st-who="${nbE(nme)}" aria-pressed="${who === nme}">${nbE(nme)}</button>`).join("")}</div>` : "";
+        return `<div class="s1-dh"><button type="button" class="s1-back" data-st-type="" aria-label="Torna alla panoramica">‹</button>${etIcon(t, "s1-dic")}<h2>${nbE(t.name)}</h2>${chips}</div>
+          ${list.length ? `<div class="s1-cards">${grid}</div>${stCompareCard(t, p, d, who, list)}${stCard("Ultime", `<div class="s1-lasts">${latest}</div>`, "Gli ultimi eventi del periodo. Per correggerli apri il giorno nel Calendario.")}` : `<p class="os-empty">Nessun evento di questo tipo nel periodo.</p>`}`;
       }
       function renderStats() {
         const host = document.getElementById("stats");
         if (!host) return;
-        const months = stMonths(st.range), key = months.join(",");
-        if (!st.data || st.data.key !== key) stLoad();
+        const p = stPeriod(), key = p.from + "|" + p.to;
+        if (!st.data || st.data.key !== key || Date.now() - st.docsAt > 60000) stLoad();
         const d = st.data && st.data.key === key ? st.data : null;
-        const head = `<header class="st-head"><div><p>Turni, spese, calorie ed eventi personali degli stessi giorni, messi a confronto.</p></div>
-          <div class="st-range" role="group" aria-label="Periodo">${[3, 6, 12].map((n) => `<button type="button" data-st-range="${n}" aria-pressed="${n === st.range}">${n} mesi</button>`).join("")}</div></header>`;
-        if (!d) { host.innerHTML = head + `<p class="os-empty" role="status">Sto leggendo i dati…</p>`; stBind(host); return; }
-        const inPeriod = d.entries.filter((e) => d.days.includes(e.day));
-        const privateDays = {}; for (const e of inPeriod) privateDays[e.day] = (privateDays[e.day] || 0) + 1;
-        const groups = stGroups(d.days, d.shifts, privateDays, d.spend, d.kcal);
-        const lines = stInsights(groups, st.open);
-        const work = ["morning", "afternoon", "night"];
-        const perMonth = d.months.map((m) => ({ m, c: work.map((k) => Object.entries(d.shifts).filter(([day, v]) => day.startsWith(m) && v === k).length) }));
-        const maxMonth = Math.max(1, ...perMonth.map((r) => r.c.reduce((a, v) => a + v, 0)));
-        const worked = perMonth.reduce((a, r) => a + r.c.reduce((x, v) => x + v, 0), 0);
-        const topSpend = Math.max(1, ...groups.map((g) => g.spend)), topKcal = Math.max(1, ...groups.map((g) => g.kcal || 0));
-        const people = Object.entries(inPeriod.reduce((a, e) => { for (const n of (etPeople(e).length ? etPeople(e) : ["—"])) a[n] = (a[n] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-        // EVENT-TYPES-CUSTOM-97: personal events by type and by label.
-        osPrivateLoad();
-        const byType = Object.entries(inPeriod.reduce((a, e) => { const k = e.type || "incontro"; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-        const byLabel = Object.entries(inPeriod.reduce((a, e) => { for (const l of e.labels || []) a[l] = (a[l] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-        const topRate = Math.max(0.01, ...groups.map((g) => g.privateRate));
-        const privMonth = d.months.map((m) => ({ m, c: inPeriod.filter((e) => e.day.startsWith(m)).length })), maxPriv = Math.max(1, ...privMonth.map((r) => r.c));
-        const monthLabel = (m) => ST_MONTHS[Number(m.slice(5)) - 1];
-        host.innerHTML = head + `<div class="st-grid">
-          <article class="card st-card st-wide"><h2>In breve</h2><p class="st-sub">Le differenze più nette tra i tipi di giornata.</p>
-            ${lines.length ? `<ul class="st-lines">${lines.map((l) => `<li>${nbE(l)}</li>`).join("")}</ul>` : `<p class="os-empty">Ancora troppi pochi giorni per vedere differenze.</p>`}</article>
-          <article class="card st-card"><h2>Turni</h2><p class="st-sub">${worked} turni lavorati in ${st.range} mesi</p>
-            <div class="st-columns">${perMonth.map((r) => `<div class="st-col"><div class="st-stack" style="height:140px">${r.c.map((v, i) => v ? `<i data-kind="${work[i]}" style="height:${(v / maxMonth) * 100}%" title="${ST_TITLE[work[i]]} ${v}"></i>` : "").join("")}</div><span>${monthLabel(r.m)}</span></div>`).join("")}</div>
-            <div class="st-legend">${work.map((k) => `<span data-kind="${k}"><i></i>${ST_TITLE[k]}</span>`).join("")}${groups.filter((g) => ["rest", "holiday"].includes(g.kind)).map((g) => `<span data-kind="${g.kind}"><i></i>${ST_TITLE[g.kind]} ${g.days}</span>`).join("")}</div></article>
-          <article class="card st-card"><h2>Per tipo di giornata</h2><p class="st-sub">Media al giorno: spese e calorie.</p>
-            ${groups.map((g) => `<div class="st-kind" data-kind="${g.kind === "none" ? "" : g.kind}"><header><i></i><b>${ST_TITLE[g.kind]}</b><small>${g.days} ${g.days === 1 ? "giorno" : "giorni"}</small></header>
-              ${stBar(stMoney(g.spend), g.spend / topSpend, "var(--sec-finance,#3b82f6)")}${stBar(g.kcal == null ? "— kcal" : Math.round(g.kcal) + " kcal", (g.kcal || 0) / topKcal, "var(--sec-nutrition,#3fbf7f)")}</div>`).join("")}</article>
-          <article class="card st-card"><h2>Eventi personali</h2>
-            ${st.open ? `<p class="st-sub">${inPeriod.length} ${inPeriod.length === 1 ? "evento" : "eventi"} in ${st.range} mesi · ${d.entries.length} in tutto</p>
-              <div class="st-columns">${privMonth.map((r) => `<div class="st-col"><div class="st-stack" style="height:90px">${r.c ? `<i style="height:${(r.c / maxPriv) * 100}%;background:var(--ink-3)" title="${r.c}"></i>` : ""}</div><span>${monthLabel(r.m)}</span></div>`).join("")}</div>
-              <div class="st-people">${byType.map(([k, c]) => `<div><span>${etIcon(etType(k))} ${nbE(etType(k).name)}</span><b>${c}</b></div>`).join("")}</div>
-              <div class="st-people">${people.map(([n, c]) => `<div><span>${nbE(n)}</span><b>${c}</b></div>`).join("") || '<p class="os-empty">Nessun evento personale nel periodo.</p>'}</div>
-              ${byLabel.length ? `<div class="st-people">${byLabel.map(([n, c]) => `<div><span># ${nbE(n)}</span><b>${c}</b></div>`).join("")}</div>` : ""}
-              <p class="st-sub">Ogni 10 giorni, per tipo di giornata</p>
-              ${groups.map((g) => stBar(`${ST_TITLE[g.kind]} ${stPer10(g.privateRate)}`, g.privateRate / topRate, g.kind === "none" ? "var(--ink-3)" : `var(--st-${g.kind})`)).join("")}
-              <button type="button" class="os-button st-hide" data-st-private="0">Nascondi</button>`
-            : `<p class="st-sub">Nascosto finché non lo apri.</p><button type="button" class="os-button" data-st-private="1">Mostra</button>`}</article>
-        </div><p class="st-note">Le statistiche mettono vicini dati dello stesso giorno: mostrano cosa va insieme, non il perché. Calorie solo dei giorni con il diario.</p>`;
+        const wide = window.matchMedia("(min-width:1101px)").matches;
+        const dateInputs = `<div class="s1-dates"><label>Dal<input type="date" data-st-from value="${p.from}" max="${p.to}" aria-label="Data di inizio"></label><label>al<input type="date" data-st-to value="${p.to}" min="${p.from}" max="${todayIso()}" aria-label="Data di fine"></label></div>`;
+        const head = `<header class="s1-head"><div class="s1-period"><div class="s1-seg" role="group" aria-label="Periodo">${ST_PRESETS.map(([k, l]) => `<button type="button" data-st-preset="${k}" aria-pressed="${st.preset === k}">${l}</button>`).join("")}</div>${dateInputs}${stInfo("Valori degli eventi personali, turni, spese e calorie nello stesso periodo. Mostrano cosa va insieme, non il perché. Scegli un periodo rapido o le due date.")}</div>${stNote("Valori degli eventi personali, turni, spese e calorie nello stesso periodo. Mostrano cosa va insieme, non il perché. Scegli un periodo rapido o le due date.")}</header>`;
+        if (!d || !osPrivate.doc) { host.innerHTML = `<div class="s1">${head}<p class="os-empty" role="status">Sto leggendo i dati…</p></div>`; stBind(host); return; }
+        const all = stTypes(), hasPriv = all.some((t) => t.private && stOf(t, p, "").length), vis = all.filter((t) => st.open || !t.private);
+        const withData = vis.map((t) => [t, stOf(t, p, "").length]).sort((a, b) => b[1] - a[1]), shown = withData.filter(([, n]) => n > 0).map(([t]) => t);
+        let sel = st.type && st.type !== "__all" && shown.some((t) => t.id === st.type) ? st.type : (st.type === "__all" ? "" : (wide ? (shown[0]?.id || "") : ""));
+        const bk = stBuckets(p), idx = (t) => all.indexOf(t), type = shown.find((t) => t.id === sel);
+        const priv = hasPriv ? `<button type="button" class="s1-priv" data-st-private="${st.open ? 0 : 1}">${st.open ? "Nascondi privati" : "Mostra privati"}</button>` : "";
+        const lock = hasPriv && !st.open ? `<button type="button" class="s1-tile s1-lock" data-st-private="1"><span class="s1-th"><svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Privato</b></span><span class="s1-big">•••</span><span class="s1-mu">Tocca per mostrare</span><span class="s1-spark"></span></button>` : "";
+        const rail = `<aside class="s1-rail"><nav class="s1-nav" aria-label="Tipi di evento"><button type="button" class="s1-ri${sel ? "" : " on"}" data-st-type="__all"><b>Panoramica</b></button>${shown.map((t) => { const n = withData.find(([x]) => x === t)[1]; return `<button type="button" class="s1-ri${sel === t.id ? " on" : ""}" data-st-type="${nbE(t.id)}">${etIcon(t)}<b>${nbE(t.name)}</b><em>${n}</em></button>`; }).join("")}${lock ? `<button type="button" class="s1-ri" data-st-private="1"><b>Privato</b><em>•••</em></button>` : ""}</nav>${stSources(p, d, bk)}</aside>`;
+        let main;
+        if (type) main = stDetail(type, idx(type), p, d, bk);
+        else {
+          const lines = stInsights(shown, p, d), anyEv = shown.length;
+          main = `${stCard("In breve", lines.length ? `<ul class="st-lines">${lines.map((l) => `<li>${nbE(l)}</li>`).join("")}</ul>` : `<p class="s1-mu">Servono più giorni con dati per vedere differenze.</p>`, "Le differenze più nette trovate nel periodo, solo dove ci sono almeno 3-4 giorni o eventi per gruppo.")}
+            <div class="s1-tiles">${shown.map((t) => stTile(t, idx(t), p, bk)).join("")}${lock}</div>${anyEv ? "" : `<p class="os-empty">Nessun evento personale nel periodo.</p>`}${priv}${stSources(p, d, bk)}`;
+        }
+        host.innerHTML = `<div class="s1${sel ? " is-detail" : ""}">${head}<div class="s1-body">${rail}<div class="s1-main">${main}</div></div></div>`;
         stBind(host);
       }
       function stBind(host) {
-        host.querySelectorAll("[data-st-range]").forEach((b) => b.addEventListener("click", () => {
-          st.range = Number(b.dataset.stRange); try { localStorage.setItem("lifeos-stats-months", String(st.range)); } catch (e) {} renderStats();
-        }));
-        host.querySelectorAll("[data-st-private]").forEach((b) => b.addEventListener("click", () => { st.open = b.dataset.stPrivate === "1"; renderStats(); }));
+        const on = (sel, fn) => host.querySelectorAll(sel).forEach((el) => el.addEventListener("click", () => fn(el)));
+        on("[data-st-preset]", (b) => { st.preset = b.dataset.stPreset; stSave(); renderStats(); });
+        const dates = (from, to) => { if (from && to && from <= to) { st.preset = "custom"; st.from = from; st.to = to; stSave(); renderStats(); } };
+        host.querySelectorAll("[data-st-from]").forEach((el) => el.addEventListener("change", () => dates(el.value, host.querySelector("[data-st-to]").value)));
+        host.querySelectorAll("[data-st-to]").forEach((el) => el.addEventListener("change", () => dates(host.querySelector("[data-st-from]").value, el.value)));
+        on("[data-st-type]", (b) => { st.type = b.dataset.stType || "__all"; st.who = ""; renderStats(); });
+        on("[data-st-private]", (b) => { st.open = b.dataset.stPrivate === "1"; renderStats(); });
+        on("[data-st-who]", (b) => { st.who = b.dataset.stWho; renderStats(); });
+        on("[data-st-agg]", (b) => { st.agg[b.dataset.stT + ":" + b.dataset.stF] = b.dataset.stAgg; stSave(); renderStats(); });
+        host.querySelectorAll("[data-st-cmp]").forEach((el) => el.addEventListener("change", () => { const t = el.dataset.stT; st.cmp[t] = { ...(st.cmp[t] || {}), [el.dataset.stCmp]: el.value }; renderStats(); }));
       }
+      try { window.matchMedia("(min-width:1101px)").addEventListener("change", () => { if (state.view === "stats") renderStats(); }); } catch (e) {}
     </script>
     <script id="lifeos-guide95">
       /* GUIDES-INFOGRAPHICS-2026-11-24: one illustrated sheet per area, three steps each. Same content as the app's Guida. */
