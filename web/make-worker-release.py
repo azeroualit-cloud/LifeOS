@@ -22,21 +22,37 @@ OLD = """    salary = Math.round(
       source: "accrediti e cedolini ricostruiti"
     };"""
 # SALARY-MODE-2026-12-05: stipendio solo da accrediti passati (anche con meno di 12 mesi), modo scelto in Admin.
-NEW = '  // SALARY-MODE-2026-12-05: lo stipendio di riferimento viene SOLO da accrediti passati (mai dal foglio Budget né da stime).\n  // Si usano i mesi che hanno un accredito tra i 12 precedenti; se ne mancano, la media è sui mesi presenti e salaryWindow.missing li elenca.\n  // Modo "ordinary" (predefinito): tredicesima (dicembre) e quattordicesima (giugno/luglio), se oltre 1,5 volte la mediana, valgono come un mese normale.\n  // Modo "all": tutto l\'incassato dei mesi presenti, mensilità extra comprese, diviso per il numero di mesi.\n  {\n    const mode = extraPlan?.salaryMode === "all" ? "all" : "ordinary";\n    // Finestra: i 12 mesi interi che precedono il mese del budget (o il mese corrente, se il budget è futuro).\n    const upTo = typeof latestMonth === "string" ? latestMonth : today < key ? today : key;\n    const windowMonths = Array.from({ length: 12 }, (_, i) =>\n      new Date(Date.UTC(Number(upTo.slice(0, 4)), Number(upTo.slice(5, 7)) - i - 2, 1)).toISOString().slice(0, 7),\n    );\n    const present = windowMonths.filter((m) => creditedSalary.has(m)).sort();\n    const missing = windowMonths.filter((m) => !creditedSalary.has(m)).sort();\n    const values = present.map((m) => creditedSalary.get(m)).sort((a, b) => a - b);\n    const median = values.length ? (values.length % 2 ? values[(values.length - 1) / 2] : (values[values.length / 2 - 1] + values[values.length / 2]) / 2) : 0;\n    const extras = [];\n    const monthly = present.map((m) => {\n      const v = creditedSalary.get(m);\n      if (present.length >= 4 && ["12", "06", "07"].includes(m.slice(5)) && median > 0 && v > median * 1.5) {\n        extras.push({ month: m, amount: Math.round((v - median) * 100) / 100 });\n        return mode === "ordinary" ? median : v;\n      }\n      return v;\n    });\n    salary = present.length ? Math.round((monthly.reduce((sum, v) => sum + v, 0) / present.length) * 100) / 100 : 0;\n    salaryWindow = {\n      from: present[0] || null,\n      to: present[present.length - 1] || null,\n      months: present.length,\n      requested: 12,\n      missing,\n      mode,\n      source: "accrediti e cedolini ricostruiti",\n      extrasExcluded: mode === "ordinary",\n      extras,\n    };\n'
-once(COND + OLD, NEW)
+NEW = '  // SALARY-MODE-2026-12-05: lo stipendio di riferimento viene SOLO da accrediti passati (mai dal foglio Budget né da stime).\n  // Si usano i mesi che hanno un accredito tra i 12 precedenti; se ne mancano, la media è sui mesi presenti e salaryWindow.missing li elenca.\n  // Modo "ordinary" (predefinito): tredicesima (dicembre) e quattordicesima (giugno/luglio), se oltre 1,5 volte la mediana, valgono come un mese normale.\n  // Modo "all": tutto l\'incassato dei mesi presenti, mensilità extra comprese, diviso per il numero di mesi.\n  {\n    const mode = extraPlan?.salaryMode === "all" ? "all" : "ordinary";\n    // Finestra: i 12 mesi interi che precedono il mese del budget (o il mese corrente, se il budget è futuro).\n    const upTo = today < key ? today : key;\n    const windowMonths = Array.from({ length: 12 }, (_, i) =>\n      new Date(Date.UTC(Number(upTo.slice(0, 4)), Number(upTo.slice(5, 7)) - i - 2, 1)).toISOString().slice(0, 7),\n    );\n    const present = windowMonths.filter((m) => creditedSalary.has(m)).sort();\n    const missing = windowMonths.filter((m) => !creditedSalary.has(m)).sort();\n    const values = present.map((m) => creditedSalary.get(m)).sort((a, b) => a - b);\n    const median = values.length ? (values.length % 2 ? values[(values.length - 1) / 2] : (values[values.length / 2 - 1] + values[values.length / 2]) / 2) : 0;\n    const extras = [];\n    const monthly = present.map((m) => {\n      const v = creditedSalary.get(m);\n      if (present.length >= 4 && ["12", "06", "07"].includes(m.slice(5)) && median > 0 && v > median * 1.5) {\n        extras.push({ month: m, amount: Math.round((v - median) * 100) / 100 });\n        return mode === "ordinary" ? median : v;\n      }\n      return v;\n    });\n    salary = present.length ? Math.round((monthly.reduce((sum, v) => sum + v, 0) / present.length) * 100) / 100 : 0;\n    salaryWindow = {\n      from: present[0] || null,\n      to: present[present.length - 1] || null,\n      months: present.length,\n      requested: 12,\n      missing,\n      mode,\n      source: "accrediti e cedolini ricostruiti",\n      extrasExcluded: mode === "ordinary",\n      extras,\n    };\n'
+# Lo script parte sia dall'export originale sia da un export che contiene gia' le modifiche precedenti:
+# ogni passo gia' presente viene saltato, ogni stato sconosciuto ferma lo script.
+if NEW not in s:
+    # blocco "solo stipendio mensile" pubblicato il 2026-12-05 (da 4223d51)
+    prev = re.findall(re.escape(COND) + r"    // SALARY-MONTHLY-ONLY-2026-12-04.*?\n      extras\n    \};", s, re.S)
+    if prev:
+        assert len(prev) == 1 and len(prev[0]) < 2000, 'blocco stipendio precedente non riconosciuto'
+        once(prev[0], NEW)
+    else:
+        once(COND + OLD, NEW)
 # lettura del modo (web_settings "budget-salary") accanto alle impostazioni del condominio
-m = re.search(r"^([ \t]*)plan\.condominiumSettings\s*=", s, re.M)
-assert m, "ancora non trovata: plan.condominiumSettings"
-s = s[:m.start()] + m.group(1) + 'try { plan.salaryMode = JSON.parse((await env.DB.prepare("SELECT doc FROM web_settings WHERE key=\'budget-salary\'").first())?.doc || "{}").mode || "ordinary"; } catch { plan.salaryMode = "ordinary"; }\n' + s[m.start():]
+if "plan.salaryMode =" not in s:
+    m = re.search(r"^([ \t]*)plan\.condominiumSettings\s*=", s, re.M)
+    assert m, "ancora non trovata: plan.condominiumSettings"
+    s = s[:m.start()] + m.group(1) + 'try { plan.salaryMode = JSON.parse((await env.DB.prepare("SELECT doc FROM web_settings WHERE key=\'budget-salary\'").first())?.doc || "{}").mode || "ordinary"; } catch { plan.salaryMode = "ordinary"; }\n' + s[m.start():]
 # chiave ammessa da getSettings/saveSettings
-s, c = re.subn(r'(HUB_KEYS\s*=\s*\[[^\]]*?)"event-types"', lambda mm: mm.group(1) + '"event-types", "budget-salary"', s, count=1)
-assert c == 1, "ancora non trovata: HUB_KEYS"
-a = "    item.budgetCommitments = policy.monthlyCommitted;\n"
-once(a, a + "    /* RHYTHM-NORMAL-MONTH-2026-12-04 */\n    item.budgetSpent = policy.monthlySpent;\n")
+if not re.search(r'HUB_KEYS\s*=\s*\[[^\]]*"budget-salary"', s):
+    s, c = re.subn(r'(HUB_KEYS\s*=\s*\[[^\]]*?)"event-types"', lambda mm: mm.group(1) + '"event-types", "budget-salary"', s, count=1)
+    assert c == 1, "ancora non trovata: HUB_KEYS"
+if "item.budgetSpent = policy.monthlySpent;" not in s:
+    a = "    item.budgetCommitments = policy.monthlyCommitted;\n"
+    once(a, a + "    /* RHYTHM-NORMAL-MONTH-2026-12-04 */\n    item.budgetSpent = policy.monthlySpent;\n")
 lp = open(lp_p, encoding='utf-8').read().strip('\n')
-once("async function getFinanceMeta(env) {", lp + "\nasync function getFinanceMeta(env) {")
-r = '      if (method === "getBloom") return response(await getBloom(env));\n'
-once(r, r + '      if (method === "getLinkPreview") return response(await getLinkPreview(env, args[0], args[1]));\n')
+if "async function getLinkPreview(" in s:
+    assert lp in s, 'getLinkPreview nel Worker diversa da link-preview-api.js: aggiornare lo script'
+else:
+    once("async function getFinanceMeta(env) {", lp + "\nasync function getFinanceMeta(env) {")
+if 'method === "getLinkPreview"' not in s:
+    r = '      if (method === "getBloom") return response(await getBloom(env));\n'
+    once(r, r + '      if (method === "getLinkPreview") return response(await getLinkPreview(env, args[0], args[1]));\n')
 html = open(html_p, encoding='utf-8').read()
 s, c = re.subn(r'var APP_HTML = ".*";', lambda _: 'var APP_HTML = ' + json.dumps(html, ensure_ascii=True) + ';', s, count=1)
 assert c == 1
