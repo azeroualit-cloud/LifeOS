@@ -6421,24 +6421,24 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           (t) =>
             (state.type === "Tutti" || t.type === state.type) &&
             (!q ||
-              (t.name + " " + t.category + " " + t.account)
+              (t.name + " " + t.category)
                 .toLocaleLowerCase("it-IT")
                 .includes(q)),
         );
         const target = document.getElementById("movements");
         const focus = document.activeElement?.id === "transaction-search";
         const caret = focus ? document.activeElement.selectionStart : 0;
-        target.innerHTML = `<div class="card pad"><div class="card-title"><h2>${d.transactions.length} movimenti nel mese</h2></div><div class="filters"><input class="search" id="transaction-search" placeholder="Cerca movimento" value="${escapeHtml(state.search)}" aria-label="Cerca movimento"><select id="type-filter" aria-label="Tipo movimento">${["Tutti", "Spesa", "Entrata", "Trasferimento", "Investimento", "Da verificare"].map((t) => `<option ${state.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div><div class="table-scroll mobile-ledger"><table class="tabular"><thead><tr><th>Data</th><th>Movimento</th><th>Categoria</th><th>Conto</th><th>Importo</th></tr></thead><tbody>${items
+        target.innerHTML = `<div class="card pad"><div class="card-title"><h2>${d.transactions.length} movimenti nel mese</h2></div><div class="filters"><input class="search" id="transaction-search" placeholder="Cerca movimento" value="${escapeHtml(state.search)}" aria-label="Cerca movimento"></div><div class="mv-seg" id="type-filter" role="radiogroup" aria-label="Tipo movimento">${["Tutti", "Spesa", "Entrata", "Trasferimento", "Investimento", "Da verificare"].map((t) => `<button type="button" role="radio" data-type-filter="${t}" aria-checked="${state.type === t}">${t}</button>`).join("")}</div><div class="table-scroll mobile-ledger"><table class="tabular"><thead><tr><th>Data</th><th>Movimento</th><th>Categoria</th><th>Importo</th></tr></thead><tbody>${items
           .slice(0, state.movementLimit)
           .map(
             (t) =>
-              `<tr><td>${t.date ? new Date(t.date + "T12:00").toLocaleDateString("it-IT", { day: "2-digit", month: "short" }) : "—"}</td><td class="description"><div class="tx-description-row"><div class="tx-description-text">${escapeHtml(t.name)}<small>${escapeHtml(t.type)}</small></div><div class="tx-actions"><button type="button" class="ghost" data-edit-movement="${t.row}" aria-label="Modifica movimento">Modifica</button><button type="button" class="ghost" data-delete-movement="${t.row}" aria-label="Elimina movimento">Elimina</button></div></div></td><td data-label="Categoria">${escapeHtml(t.category)}</td><td data-label="Conto">${escapeHtml(t.account === "Trade Republic" ? "Conto attuale" : t.account)}</td><td class="num ${amountClass(t.amount)}">${exactEuro(t.amount)}</td></tr>`,
+              `<tr><td>${t.date ? new Date(t.date + "T12:00").toLocaleDateString("it-IT", { day: "2-digit", month: "short" }) : "—"}</td><td class="description"><div class="tx-description-row"><div class="tx-description-text">${escapeHtml(t.name)}<small>${escapeHtml(t.type)}</small></div><div class="tx-actions"><button type="button" class="ghost" data-edit-movement="${t.row}" aria-label="Modifica movimento">Modifica</button><button type="button" class="ghost" data-delete-movement="${t.row}" aria-label="Elimina movimento">Elimina</button></div></div></td><td data-label="Categoria">${escapeHtml(t.category)}</td><td class="num ${amountClass(t.amount)}">${exactEuro(t.amount)}</td></tr>`,
           )
           .join("")}</tbody></table><div class="movement-list">${items
           .slice(0, state.movementLimit)
           .map(
             (t) =>
-              `<div class="movement-compact"><time>${t.date ? new Date(t.date + "T12:00").toLocaleDateString("it-IT", { day: "2-digit", month: "short" }) : "—"}</time><div class="movement-main"><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(t.displayCategory || t.category || t.type)} · ${escapeHtml(t.account === "Trade Republic" ? "Conto attuale" : t.account)}</small></div><b class="${amountClass(t.amount)}">${exactEuro(t.amount)}</b><div class="movement-tools"><button type="button" data-edit-movement="${t.row}" aria-label="Modifica ${escapeHtml(t.name)}" title="Modifica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12-5 1zM14 6l4 4"/></svg></button><button type="button" data-delete-movement="${t.row}" aria-label="Elimina ${escapeHtml(t.name)}" title="Elimina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div></div>`,
+              `<div class="movement-compact"><time>${t.date ? new Date(t.date + "T12:00").toLocaleDateString("it-IT", { day: "2-digit", month: "short" }) : "—"}</time><div class="movement-main"><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(t.displayCategory || t.category || t.type)}</small></div><b class="${amountClass(t.amount)}">${exactEuro(t.amount)}</b><div class="movement-tools"><button type="button" data-edit-movement="${t.row}" aria-label="Modifica ${escapeHtml(t.name)}" title="Modifica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12-5 1zM14 6l4 4"/></svg></button><button type="button" data-delete-movement="${t.row}" aria-label="Elimina ${escapeHtml(t.name)}" title="Elimina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div></div>`,
           )
           .join(
             "",
@@ -6639,6 +6639,46 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         return Object.entries(fields).map(([name,value])=>`<input type="hidden" name="${name}" value="${escapeHtml(String(value))}">`).join("");
       }
 
+      /** Piano di recupero di una spesa anticipata dal budget: sempre modificabile, nessun movimento da collegare. */
+      function recoveryPlanFields(r) {
+        if (r.budgetTreatment !== "recovery") return "";
+        const months = String(r.recoveryMonths || "").split(",").map((v) => v.trim()).filter(Boolean).sort();
+        const total = Math.min(Math.abs(Number(r.amount)) || 0, Number(r.recoveryAmount) || Math.abs(Number(r.amount)) || 0);
+        return `<div class="full rec-plan" id="rec-plan" data-orig="${escapeHtml(months.join(","))}"><div class="rec-head"><strong>Piano di recupero</strong><button type="button" class="ghost" data-rec-off>Togli il piano</button></div><div class="rec-grid"><label>Ancora da recuperare<input type="number" step="0.01" min="0.01" inputmode="decimal" data-rec="total" value="${total}"></label><label>Per quanti mesi<input type="number" step="1" min="1" max="60" inputmode="numeric" data-rec="count" value="${months.length || 1}"></label><label>Primo mese<input type="month" data-rec="start" value="${escapeHtml(months[0] || String(r.actual_date || r.budget_date || "").slice(0, 7))}"></label></div><span class="rec-help">Hai ricevuto un rimborso? Abbassa l’importo: il piano si adegua, senza collegare nessun movimento.</span></div>`;
+      }
+      function syncRecoveryPlan(f, source) {
+        const box = f && f.querySelector("#rec-plan"); if (!box) return;
+        const q = (k) => box.querySelector(`[data-rec="${k}"]`), amount = Number(f.elements.amount?.value) || 0;
+        let total = Number(q("total").value) || 0;
+        if (amount > 0 && total > amount) { total = amount; q("total").value = String(amount); }
+        const count = Math.max(1, Math.min(60, Math.round(Number(q("count").value) || 1)));
+        const spent = String(f.elements.date?.value || "").slice(0, 7);
+        let start = q("start").value || spent; if (spent && start < spent) { start = spent; q("start").value = start; }
+        const orig = (box.dataset.orig || "").split(",").filter(Boolean);
+        let months = orig;
+        if (source !== "amount" || orig.length !== count) {
+          months = []; let [y, m] = start.split("-").map(Number);
+          for (let i = 0; i < count; i++) { months.push(y + "-" + String(m).padStart(2, "0")); if (++m > 12) { m = 1; y++; } }
+        }
+        f.elements.recoveryMonths.value = months.join(", "); f.elements.recoveryAmount.value = total > 0 ? String(total) : "";
+        renderSpendFlow();
+      }
+      document.addEventListener("input", (e) => {
+        const f = e.target.closest?.("#entry-form"); if (!f) return;
+        if (e.target.dataset?.rec) syncRecoveryPlan(f, "plan");
+        else if (e.target.name === "amount") syncRecoveryPlan(f, "amount");
+      });
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest?.("[data-rec-off]"); if (!b) return;
+        const f = b.closest("#entry-form"); if (!f) return;
+        f.elements.budgetTreatment.value = "ordinary"; f.elements.recoveryMonths.value = ""; f.elements.recoveryAmount.value = "";
+        b.closest("#rec-plan").remove(); renderSpendFlow();
+      });
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest?.("[data-type-filter]"); if (!b) return;
+        state.type = b.dataset.typeFilter; state.movementLimit = 100; renderMovements();
+      });
+
       /** Data civile usata dai form, nel fuso Europe/Rome. */
       function todayIso() {
         return new Date().toLocaleDateString("sv-SE", {
@@ -6779,9 +6819,10 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
                   'maxlength="120"',
                   "full",
                 ) +
-                select("Conto", "account", accounts, r.account) +
+                '<input type="hidden" name="account" value="' + escapeHtml(r.account || "Trade Republic") + '">' +
                 select("Categoria", "category", categories, r.category) +
                 movementPolicyMetadata(r) +
+                recoveryPlanFields(r) +
                 '<div id="spend-flow" class="full"></div>' +
                 field(
                   "Data effettiva",
@@ -7356,11 +7397,6 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           ["date", "account", "type"].includes(e.target.name)
         )
           updateSnapshotChoice();
-        if (e.target.id === "type-filter") {
-          state.type = e.target.value;
-          state.movementLimit = 100;
-          renderMovements();
-        }
         if (e.target.matches("[data-extra-status]")) {
           e.target.className =
             "status-select state-tag state-" + statusClass(e.target.value);
@@ -11103,7 +11139,7 @@ main:has(#alerts.active){padding-bottom:26px}
 #alerts #hub-log .hub-log{max-height:300px;overflow:auto}
 #alerts #hub-log .hub-log .kv{padding:6px 0}
 #alerts .hub-alerts > #hub-fin{grid-column:span 8;order:4}
-#alerts #hub-fin .hub-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#alerts #hub-fin .hub-rules{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
 #alerts .hub-alerts > #hub-limits{grid-column:span 4;order:5}
 #alerts .hub-alerts > .errorbox,#alerts .hub-alerts > .hint{order:-1}
 #alerts #hub-mine .hub-templates{display:flex;flex-wrap:wrap;gap:6px}
@@ -14765,6 +14801,19 @@ html:not([data-theme=light]) body:not(:has(#today.active)) .bar b,html:not([data
  #overview .fo-cols>.fo-col>.finance-recent{grid-column:span 5;order:5}
  #overview .fo-cols>.fo-col>.fo-cat{grid-column:span 7;order:6}
 }
+</style>
+<style id="lifeos-movfilter-css">
+#movements .mv-seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+#movements .mv-seg button{flex:0 0 auto;min-height:38px;padding:0 14px;border:.8px solid var(--line);border-radius:999px;background:transparent;color:var(--ink-2);font-size:13px;font-weight:500;cursor:pointer}
+#movements .mv-seg button:hover{background:var(--surface-2);color:var(--ink)}
+#movements .mv-seg button[aria-checked="true"]{background:color-mix(in srgb,var(--acc,#3b82f6) 16%,transparent);border-color:var(--acc,#3b82f6);color:var(--acc,#3b82f6)}
+#movements .mv-seg button:focus-visible{outline:2px solid var(--acc,#3b82f6);outline-offset:1px}
+@media(max-width:700px){#movements .mv-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}#movements .mv-seg::-webkit-scrollbar{display:none}}
+#dialog .rec-plan{display:grid;gap:10px;padding:14px;border:.8px solid var(--line);border-radius:14px}
+#dialog .rec-plan .rec-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dialog .rec-plan .rec-grid{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
+#dialog .rec-plan .rec-help{font-size:12px;color:var(--ink-3)}
+@media(max-width:560px){#dialog .rec-plan .rec-grid{grid-template-columns:1fr}}
 </style>
 <style id="lifeos-vuoti100-css">.fh-mini{margin:0;display:grid;gap:var(--s2)}.fh-mini>div{display:flex;justify-content:space-between;gap:var(--s3);font-size:var(--fs-1)}.fh-mini dt{color:var(--ink-3)}.fh-mini dd{margin:0;font-variant-numeric:tabular-nums}.fh-mini .pos{color:var(--pos,#5ad19a)}.fh-mini .neg{color:var(--neg,#ff6b6b)}</style><style id="lifeos-fullwidth-css">
 /* FULL-WIDTH-2026-12-05: niente fasce vuote ai lati; tutte le pagine riempiono la finestra (limite solo per schermi ultralarghi). */

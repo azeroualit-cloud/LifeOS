@@ -440,3 +440,6 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 
 ## 2026-11-20 - mappa con colori pieni della dashboard (Claude)
 - Treemap con gli stessi colori pieni di dashboard e ciambelle. Solo front-end. Build web 2E83ECE32D0071CD, non distribuita.
+
+## 2026-12-05 - Finanza sito: recupero modificabile, conto unico, filtri a pillole (Claude)
+- Popup Modifica movimento: blocco «Piano di recupero» (importo, mesi, primo mese, Togli il piano); totale limitato alla spesa. Campo Conto tolto (hidden, dati intatti) e colonna Conto tolta dalla tabella; filtri tipo a pillole. Solo front-end, nessuna modifica al Worker. L'app (Swift) non toccata: da valutare. Non deployato.
