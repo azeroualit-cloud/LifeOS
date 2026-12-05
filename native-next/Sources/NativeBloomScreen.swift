@@ -292,9 +292,11 @@ struct NativeBloomDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
-                if NativeBloomRow(item).isQuote { NativeBloomQuoteText(text: item.text("title"), font: .title2) }
-                else { Text(item.text("title")).font(.title) }
-                NativeBloomMediaPager(store: store, item: item, openFile: openRecord)
+                if NativeBloomRow(item).isQuote { quoteBody }
+                else {
+                    Text(item.text("title")).font(.title)
+                    NativeBloomMediaPager(store: store, item: item, openFile: openRecord)
+                }
             }.padding()
         }.navigationTitle("Nota").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -309,6 +311,27 @@ struct NativeBloomDetail: View {
             .confirmationDialog("Eliminare definitivamente la nota dalla Libreria? Restano eventuali copie nei backup.", isPresented: $confirmingDeletion) {
                 Button("Elimina definitivamente", role: .destructive) { do { try store.deleteArchivedNote(id); dismiss() } catch { store.error = error.localizedDescription } }
             }
+    }
+    /// A title-only note: the quotation in one large card, when and where it was saved, and the three actions that matter.
+    private var quoteBody: some View {
+        let title = item.text("title")
+        let names = store.archive.collections.filter { NativeBloomRow.categories(of: item).contains($0.text("id")) }.map { $0.text("name") }
+        let saved = Date(timeIntervalSinceReferenceDate: item.amount("capturedAt"))
+        return VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
+            NativeBloomQuoteText(text: title, font: .title2)
+                .padding(NativeDesign.Space.large)
+                .loCardSurface()
+            Text((["Salvata il " + saved.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "it_IT")))] + names).joined(separator: " · "))
+                .font(.footnote).foregroundStyle(NativeDesign.secondary)
+            HStack(spacing: NativeDesign.Space.small) {
+                Button { UIPasteboard.general.string = title } label: { LOActionLabel(title: "Copia", systemImage: "doc.on.doc") }
+                    .buttonStyle(LOGlassButtonStyle())
+                ShareLink(item: title) { LOActionLabel(title: "Condividi", systemImage: "square.and.arrow.up") }
+                    .buttonStyle(LOGlassButtonStyle())
+                Button { editing = true } label: { LOActionLabel(title: "Modifica", systemImage: "pencil") }
+                    .buttonStyle(LOGlassButtonStyle())
+            }
+        }
     }
     private func openRecord(_ source: Record) {
         do {
