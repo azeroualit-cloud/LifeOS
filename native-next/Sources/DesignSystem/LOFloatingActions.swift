@@ -7,6 +7,7 @@ struct LOFloatingAction: Identifiable {
     let label: String
     var prominent = false
     var disabled = false
+    var identifier: String? = nil
     let action: () -> Void
 }
 
@@ -25,7 +26,7 @@ struct LOFloatingActions: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(NativePressStyle()).disabled(item.disabled)
-                .accessibilityLabel(item.label).accessibilityIdentifier("floating-" + item.id)
+                .accessibilityLabel(item.label).accessibilityIdentifier(item.identifier ?? "floating-" + item.id)
             }
         }
         .padding(NativeDesign.Space.xs)

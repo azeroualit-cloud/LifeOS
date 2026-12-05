@@ -624,6 +624,7 @@ final class NativeInterfaceTests: XCTestCase {
         let heading = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-month-heading-")).firstMatch
         print("CALENDAR_MONTH_STEP initial=\(heading.label)")
         for index in 0..<abs(delta) {
+            app.buttons["calendar-month-menu"].tap()
             app.buttons[delta < 0 ? "Mese precedente" : "Mese successivo"].tap()
             let shifted = calendar.date(byAdding: .month, value: (delta < 0 ? -1 : 1) * (index + 1), to: Date())!
             let formatter = DateFormatter(); formatter.calendar = calendar; formatter.timeZone = calendar.timeZone; formatter.dateFormat = "yyyy-MM"
@@ -1188,6 +1189,7 @@ final class NativeInterfaceTests: XCTestCase {
     func testCalendarTodayRestoresMonthAndSelection() {
         let app = launch(["--dark"])
         app.openOtherDestination("Calendario")
+        app.buttons["calendar-month-menu"].tap()
         app.buttons["Mese precedente"].tap()
         let today = app.buttons["calendar-today"]
         XCTAssertTrue(today.waitForExistence(timeout: 10)); assertMinimumTouchTarget(today); today.tap()

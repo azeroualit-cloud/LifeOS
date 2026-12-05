@@ -76,10 +76,10 @@ struct CalendarScreen: View {
         .overlay(alignment: .bottomTrailing) {
             if !showingDay {
                 LOFloatingActions(items: [
-                    LOFloatingAction(id: "paint", symbol: painting ? "checkmark" : "paintbrush.pointed", label: painting ? "Fine" : "Dipingi turni") {
+                    LOFloatingAction(id: "paint", symbol: painting ? "checkmark" : "paintbrush.pointed", label: painting ? "Fine" : "Dipingi turni", identifier: "toggle-shift-paint") {
                         withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { painting.toggle(); brush = painting ? "morning" : "consult" }
                     },
-                    LOFloatingAction(id: "add", symbol: "plus", label: "Aggiungi evento", prominent: true) { router.sheet = .event(["day": .string(selected)]) }
+                    LOFloatingAction(id: "add", symbol: "plus", label: "Aggiungi evento", prominent: true, identifier: "primary-add") { router.sheet = .event(["day": .string(selected)]) }
                 ])
             }
         }
@@ -148,21 +148,22 @@ struct CalendarScreen: View {
             HStack {
                 // TITLES-MIXED-97: «indietro» only when the calendar is opened from the Dashboard, not as a tab.
                 if router.tab != .calendar { Button { dismiss() } label: { Image(systemName: "chevron.left").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget) }.accessibilityLabel("Torna alla Dashboard").accessibilityIdentifier("other-back") }
-                // ICONS-100: the month arrows are gone; the title opens a month list instead.
+                Text(CivilDate.monthTitle(focusMonth)).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader).accessibilityIdentifier("calendar-month-heading-" + focusMonth)
+                // ICONS-100: the month arrows are gone; this menu lists the months around the visible one.
                 Menu {
+                    Button("Mese precedente") { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: -1) }.disabled(store.busy)
+                    Button("Mese successivo") { jumpMonth = NativeCalendarWindow.offset(focusMonth, by: 1) }.disabled(store.busy)
+                    Divider()
                     ForEach(-6...12, id: \.self) { offset in
                         let month = NativeCalendarWindow.offset(focusMonth, by: offset)
                         Button(CivilDate.monthTitle(month)) { jumpMonth = month }.disabled(store.busy)
                     }
                 } label: {
-                    HStack(spacing: NativeDesign.Space.xs) {
-                        Text(CivilDate.monthTitle(focusMonth)).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .light)).foregroundStyle(NativeDesign.secondary)
-                    }
+                    Image(systemName: "chevron.down").font(.system(size: 15, weight: .light)).foregroundStyle(NativeDesign.secondary)
+                        .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(.isHeader).accessibilityLabel(CivilDate.monthTitle(focusMonth)).accessibilityHint("Scegli il mese")
-                .accessibilityIdentifier("calendar-month-heading-" + focusMonth)
+                .accessibilityLabel("Scegli il mese").accessibilityIdentifier("calendar-month-menu")
                 Spacer(minLength: NativeDesign.Space.small)
             }.padding(.horizontal, CalendarMetrics92.inset)
             brushPanel.padding(.horizontal, CalendarMetrics92.inset)

@@ -219,7 +219,7 @@ final class NativeRevision78UITests: XCTestCase {
         capture("Review 07 Dashboard pinned nutrition", app)
         app.openMainTab("Bloom")
         XCTAssertTrue(app.buttons["bloom-section-library"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["bloom-section-map"].exists)
+        XCTAssertFalse(app.buttons["bloom-section-map"].exists) // ICONS-100: Mappa removed
         XCTAssertFalse(app.buttons["bloom-section-rediscovery"].exists)
         capture("Review 08 Bloom sections", app)
     }
@@ -375,7 +375,7 @@ final class NativeRevision78UITests: XCTestCase {
         app.openMainTab("Bloom")
         let section = app.buttons["bloom-section-library"]
         XCTAssertTrue(section.waitForExistence(timeout: 10))
-        for (id, label) in [("library", "Libreria"), ("map", "Mappa")] {
+        for (id, label) in [("library", "Libreria")] {
             let matches = app.descendants(matching: .any).matching(identifier: "bloom-section-" + id)
             XCTAssertEqual(matches.count, 1, "Each section must expose exactly one identified accessibility element")
             XCTAssertEqual(matches.element(boundBy: 0).label, label)
@@ -410,21 +410,6 @@ final class NativeRevision78UITests: XCTestCase {
         app.terminate(); app.launch(); app.openMainTab("Bloom")
         XCTAssertTrue(note.waitForExistence(timeout: 20))
         capture("78-bloom-import-persisted", app)
-    }
-    func testBloomSectionRespondsAtLowerEdgeOf44PointTouchTarget() {
-        let app = launch()
-        app.openMainTab("Bloom")
-        let section = app.buttons["bloom-section-map"]
-        XCTAssertTrue(section.waitForExistence(timeout: 10))
-        XCTAssertFalse(section.isSelected)
-        let bounds = app.frame
-        let frame = section.frame
-        let target = app.coordinate(withNormalizedOffset: CGVector(
-            dx: (frame.midX - bounds.minX) / bounds.width,
-            dy: (frame.midY + 21 - bounds.minY) / bounds.height
-        ))
-        target.tap()
-        XCTAssertTrue(section.isSelected, "The section button should respond at the lower edge of its 44 pt target.")
     }
 }
 

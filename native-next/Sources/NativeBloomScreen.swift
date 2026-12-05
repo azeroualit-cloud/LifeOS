@@ -161,7 +161,7 @@ struct NativeBloomScreen: View {
     }
     /// Libreria / Mappa in the navigation bar, like a native segmented control.
     private var sectionSwitch: some View {
-        Text("Libreria").font(.headline) // ICONS-100: Mappa removed from the app (plan 1/12)
+        Text("Libreria").font(.headline).frame(minHeight: 44).accessibilityAddTraits(.isButton).accessibilityIdentifier("bloom-section-library") // ICONS-100: Mappa removed from the app (plan 1/12)
     }
     private var mapControls: some View {
         VStack(spacing: NativeDesign.Space.none) {

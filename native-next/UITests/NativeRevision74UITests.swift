@@ -111,7 +111,7 @@ final class NativeRevision74UITests: XCTestCase {
         let second = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "bloom-note-", String(secondName))).firstMatch
         XCTAssertTrue(second.waitForExistence(timeout: 10)); XCTAssertTrue(note.exists)
         XCTAssertFalse(app.buttons["bloom-section-rediscovery"].exists)
-        for name in ["map", "library"] {
+        for name in ["library"] {
             let section = app.buttons["bloom-section-" + name]
             XCTAssertTrue(section.waitForExistence(timeout: 10)); section.tap()
             XCTAssertTrue(section.isSelected)
