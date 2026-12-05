@@ -328,6 +328,6 @@ struct NativeBloomQuoteText: View {
                 Image(systemName: "quote.opening").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.bloomTitle).accessibilityHidden(true)
                 Text(text).font(font.italic()).foregroundStyle(.primary).lineLimit(lineLimit).multilineTextAlignment(.leading)
             }
-        }.fixedSize(horizontal: false, vertical: true)
+        }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
