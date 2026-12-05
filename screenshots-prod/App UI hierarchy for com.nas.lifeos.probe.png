@@ -1,0 +1,136 @@
+Application, 0x105e87b60, pid: 33468, label: 'Life OS' <App element pid: 33468>
+  Window (Main), 0x105da6ba0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4328746672.4>
+    Other, 0x105da7100, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4309818496.5>
+      Other, 0x105da7a20, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4309820576.6>
+        Other, 0x105da3aa0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4329072944.7>
+          Other, 0x105da4c30, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4329868320.8>
+            Other, 0x105da7e20, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4329770960.9>
+              Other, 0x105da5ca0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4329248656.10>
+                Other, 0x105daa220, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4328757024.12>
+                  Other, 0x105daa340, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4309879680.15>
+                    Other, 0x105daa460, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4328671024.40>
+                      Other, 0x105daa580, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4435810480.42>
+                        Other, 0x105daa6a0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4310567616.45>
+                          Other, 0x105daa7c0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4310571984.49>
+                            Other, 0x105daa8e0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4626460816.55>
+                              Other, 0x105daaa00, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4330102784.252>
+                                Other, 0x105daab20, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4330394832.253>
+                                  Button, 0x105daac40, {{16.0, 59.0}, {44.0, 44.0}}, identifier: 'other-back', label: 'Torna alla Dashboard' <AX element pid: 33468, elementOrHash.elementID: 4701833936.254>
+                                  StaticText, 0x105daad60, {{68.0, 64.2}, {102.0, 33.7}}, identifier: 'finance-heading', label: 'Finanza' <AX element pid: 33468, elementOrHash.elementID: 4436253360.255>
+                                  Button, 0x105daae80, {{183.7, 59.0}, {33.0, 44.0}}, identifier: 'finance-month-previous', label: 'Finanza, mese precedente' <AX element pid: 33468, elementOrHash.elementID: 4436262384.256>
+                                  Button, 0x105daafa0, {{216.7, 59.0}, {23.3, 44.0}}, identifier: 'finance-month', label: 'Mese: Dicembre 2026' <AX element pid: 33468, elementOrHash.elementID: 4626394656.257>
+                                    Button, 0x105dab0c0, {{216.7, 59.0}, {23.3, 44.0}} <AX element pid: 33468, elementOrHash.elementID: 4436096368.263>
+                                      StaticText, 0x105dab1e0, {{216.7, 59.0}, {23.3, 44.0}}, label: 'Dic' <AX element pid: 33468, elementOrHash.elementID: 4309872400.272>
+                                  Button, 0x105dab300, {{240.0, 59.0}, {33.0, 44.0}}, identifier: 'finance-month-next', label: 'Finanza, mese successivo' <AX element pid: 33468, elementOrHash.elementID: 4330132000.258>
+                                  Button, 0x105dab420, {{281.0, 59.0}, {44.0, 44.0}}, identifier: 'finance-hide-amounts', label: 'Nascondi importi' <AX element pid: 33468, elementOrHash.elementID: 4627544112.259>
+                                  Button, 0x105dab540, {{333.0, 59.0}, {44.0, 44.0}}, identifier: 'gearshape', label: 'Impostazioni' <AX element pid: 33468, elementOrHash.elementID: 4627462528.260>
+                                  ScrollView, 0x105dab660, {{0.0, 119.0}, {393.0, 733.0}}, identifier: 'finance-scroll' <AX element pid: 33468, elementOrHash.elementID: 4340526080.261>
+                                    Other, 0x105dab780, {{0.0, 119.0}, {393.0, 733.0}} <AX element pid: 33468, elementOrHash.elementID: 4310239296.264>
+                                      Other, 0x105dab8a0, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4330101552.273>
+                                    Other, 0x105dab9c0, {{0.0, 119.0}, {393.0, 733.0}} <AX element pid: 33468, elementOrHash.elementID: 4310064656.265>
+                                      Other, 0x105dabae0, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4330594048.274>
+                                        Other, 0x105dabc00, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4330378192.297>
+                                          Other, 0x105dabd20, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4329850960.335>
+                                        Other, 0x105dabe40, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4330498272.298>
+                                          Other, 0x105dabf60, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4330546896.336>
+                                          Other, 0x105dac080, {{0.0, 644.2}, {393.0, 207.8}} <AX element pid: 33468, elementOrHash.elementID: 4436282880.337>
+                                        Image, 0x105dac1a0, {{-120.0, 657.0}, {633.0, 390.0}}, identifier: 'AdditionalDimmingOverlay' <AX element pid: 33468, elementOrHash.elementID: 4436444576.299>
+                                    Other, 0x105dac2c0, {{0.0, 119.0}, {393.0, 936.3}} <AX element pid: 33468, elementOrHash.elementID: 4627670608.266>
+                                      Other, 0x105dac3e0, {{16.0, 127.0}, {361.0, 150.7}}, identifier: 'budget-hero' <AX element pid: 33468, elementOrHash.elementID: 4330475104.275>
+                                        StaticText, 0x105dac500, {{32.0, 143.0}, {128.0, 18.0}}, label: 'Budget rimanente' <AX element pid: 33468, elementOrHash.elementID: 4330128256.300>
+                                        StaticText, 0x105dac620, {{32.0, 169.0}, {172.0, 48.0}}, identifier: 'finance-budget-value', label: '817,66 €' <AX element pid: 33468, elementOrHash.elementID: 4330555024.301>
+                                        StaticText, 0x105dac740, {{238.3, 192.7}, {122.7, 18.0}}, label: '30,28 € al giorno' <AX element pid: 33468, elementOrHash.elementID: 4330052672.302>
+                                        Other, 0x105dac860, {{32.0, 225.0}, {329.0, 13.0}}, label: 'Budget del mese 930,00 €: speso 112,34 €' <AX element pid: 33468, elementOrHash.elementID: 4330390128.303>
+                                          Other, 0x105dac980, {{32.0, 225.0}, {53.0, 13.0}} <AX element pid: 33468, elementOrHash.elementID: 4330053104.338>
+                                        StaticText, 0x105dacaa0, {{32.0, 246.0}, {170.3, 15.7}}, label: 'speso 112,34 € di 930,00 €' <AX element pid: 33468, elementOrHash.elementID: 4330391232.304>
+                                        Other, 0x105dacbc0, {{255.0, 250.0}, {13.0, 8.0}} <AX element pid: 33468, elementOrHash.elementID: 4330474240.305>
+                                        StaticText, 0x105dacce0, {{276.0, 246.0}, {85.0, 15.7}}, label: 'giorno 5 di 31' <AX element pid: 33468, elementOrHash.elementID: 4330474672.306>
+                                      StaticText, 0x105dace00, {{32.0, 298.7}, {123.7, 15.7}}, label: 'CONTO PRINCIPALE' <AX element pid: 33468, elementOrHash.elementID: 4330475536.276>
+                                      StaticText, 0x105dacf20, {{32.0, 338.3}, {118.7, 20.3}}, label: 'Trade Republic' <AX element pid: 33468, elementOrHash.elementID: 4330380880.277>
+                                      StaticText, 0x105dad040, {{273.7, 338.3}, {46.3, 20.3}}, identifier: 'finance-current-balance', label: '•••• €' <AX element pid: 33468, elementOrHash.elementID: 4329965936.278>
+                                      Button, 0x105dad160, {{315.0, 329.0}, {59.0, 40.7}}, identifier: 'finance-trade-republic-toggle', label: 'Mostra Trade Republic' <AX element pid: 33468, elementOrHash.elementID: 4329862960.279>
+                                      Button, 0x105dad280, {{16.0, 395.7}, {90.3, 78.7}}, identifier: 'finance-budget', label: 'Budget' <AX element pid: 33468, elementOrHash.elementID: 4309861808.280>
+                                        Image, 0x105dad3a0, {{51.3, 414.7}, {20.0, 17.3}}, identifier: 'wallet.bifold', label: 'wallet.bifold' <AX element pid: 33468, elementOrHash.elementID: 4626860384.307>
+                                        StaticText, 0x105dad4c0, {{38.6, 458.7}, {45.0, 15.7}}, label: 'Budget' <AX element pid: 33468, elementOrHash.elementID: 4310079520.308>
+                                      Button, 0x105dad5e0, {{106.3, 395.7}, {90.3, 78.7}}, identifier: 'finance-analysis', label: 'Analisi' <AX element pid: 33468, elementOrHash.elementID: 4626837648.281>
+                                        Image, 0x105dad700, {{142.7, 415.3}, {18.0, 15.7}}, identifier: 'chart.xyaxis.line', label: 'chart.xyaxis.line' <AX element pid: 33468, elementOrHash.elementID: 4626566000.309>
+                                        StaticText, 0x105dad820, {{130.9, 458.7}, {41.0, 15.7}}, label: 'Analisi' <AX element pid: 33468, elementOrHash.elementID: 4626437232.310>
+                                      Button, 0x105dad940, {{196.7, 395.7}, {90.0, 78.7}}, identifier: 'finance-new-plan', label: 'Piani' <AX element pid: 33468, elementOrHash.elementID: 4310013856.282>
+                                        Image, 0x105dada60, {{234.0, 415.7}, {15.3, 15.3}}, identifier: 'square.grid.2x2', label: 'Vista Griglia' <AX element pid: 33468, elementOrHash.elementID: 4626522480.311>
+                                        StaticText, 0x105dadb80, {{226.5, 458.7}, {30.3, 15.7}}, label: 'Piani' <AX element pid: 33468, elementOrHash.elementID: 4309929024.312>
+                                      Button, 0x105dadca0, {{286.7, 395.7}, {90.3, 78.7}}, identifier: 'all-movements', label: 'Mostra tutti i movimenti' <AX element pid: 33468, elementOrHash.elementID: 4309951216.283>
+                                        Image, 0x105daddc0, {{323.3, 417.0}, {17.0, 12.3}}, identifier: 'list.bullet', label: 'Elenco' <AX element pid: 33468, elementOrHash.elementID: 4626490736.313>
+                                        StaticText, 0x105dadee0, {{299.5, 458.7}, {64.7, 15.7}}, label: 'Movimenti' <AX element pid: 33468, elementOrHash.elementID: 4310302800.314>
+                                      StaticText, 0x105dae000, {{16.0, 495.3}, {133.7, 20.3}}, label: 'Ultimi movimenti' <AX element pid: 33468, elementOrHash.elementID: 4626667920.284>
+                                      Button, 0x105dae120, {{16.0, 523.7}, {361.0, 60.0}}, label: 'Stipendio demo, ven 4 dic, 1.800,00 €' <AX element pid: 33468, elementOrHash.elementID: 4626756256.285>
+                                        Image, 0x105dae240, {{39.3, 547.7}, {19.7, 12.3}}, identifier: 'banknote', label: 'banknote' <AX element pid: 33468, elementOrHash.elementID: 4310077344.315>
+                                        StaticText, 0x105dae360, {{79.0, 533.2}, {119.7, 20.3}}, label: 'Stipendio demo' <AX element pid: 33468, elementOrHash.elementID: 4626736784.316>
+                                        StaticText, 0x105dae480, {{79.0, 558.5}, {55.3, 15.7}}, label: 'ven 4 dic' <AX element pid: 33468, elementOrHash.elementID: 4309886832.317>
+                                        StaticText, 0x105dae5a0, {{275.3, 543.5}, {85.7, 20.3}}, label: '1.800,00 €' <AX element pid: 33468, elementOrHash.elementID: 4626367392.318>
+                                      Button, 0x105dae6c0, {{16.0, 583.7}, {361.0, 60.0}}, label: 'Spesa alimentare, sab 5 dic, -12,34 €' <AX element pid: 33468, elementOrHash.elementID: 4310097152.286>
+                                        Image, 0x105dae7e0, {{40.3, 606.3}, {17.0, 14.7}}, identifier: 'cart', label: 'Carrello Della Spesa' <AX element pid: 33468, elementOrHash.elementID: 4435792624.319>
+                                        StaticText, 0x105dae900, {{79.0, 593.2}, {131.0, 20.3}}, label: 'Spesa alimentare' <AX element pid: 33468, elementOrHash.elementID: 4435721776.320>
+                                        StaticText, 0x105daea20, {{79.0, 618.5}, {55.3, 15.7}}, label: 'sab 5 dic' <AX element pid: 33468, elementOrHash.elementID: 4435724880.321>
+                                        StaticText, 0x105daeb40, {{293.0, 603.5}, {68.0, 20.3}}, label: '-12,34 €' <AX element pid: 33468, elementOrHash.elementID: 4435918864.322>
+                                      StaticText, 0x105daec60, {{16.0, 664.7}, {159.0, 20.3}}, identifier: 'finance-salary-map', label: 'Dove va lo stipendio' <AX element pid: 33468, elementOrHash.elementID: 4626406272.287>
+                                      StaticText, 0x105daed80, {{300.0, 666.7}, {77.0, 18.0}}, identifier: 'finance-salary-map', label: '1.800,00 €' <AX element pid: 33468, elementOrHash.elementID: 4310358896.288>
+                                      Button, 0x105daeea0, {{33.0, 715.0}, {145.7, 198.0}}, identifier: 'finance-salary-map', label: 'Libero: 817,66 €, 45% dello stipendio' <AX element pid: 33468, elementOrHash.elementID: 4309844992.289>
+                                        StaticText, 0x105daefc0, {{41.0, 723.0}, {40.0, 15.7}}, label: 'Libero' <AX element pid: 33468, elementOrHash.elementID: 4310359328.323>
+                                        StaticText, 0x105daf0e0, {{41.0, 740.7}, {25.7, 13.3}}, label: '45%' <AX element pid: 33468, elementOrHash.elementID: 4309844560.324>
+                                        StaticText, 0x105daf200, {{41.0, 756.0}, {48.7, 13.3}}, label: '817,66 €' <AX element pid: 33468, elementOrHash.elementID: 4310047632.325>
+                                      Button, 0x105daf320, {{180.7, 715.0}, {179.3, 131.3}}, identifier: 'finance-salary-map', label: 'Impegni del mese: 670,00 €, 37% dello stipendio' <AX element pid: 33468, elementOrHash.elementID: 4626517664.290>
+                                        StaticText, 0x105daf440, {{188.7, 723.0}, {111.0, 15.7}}, label: 'Impegni del mese' <AX element pid: 33468, elementOrHash.elementID: 4310095808.326>
+                                        StaticText, 0x105daf560, {{188.7, 740.7}, {25.7, 13.3}}, label: '37%' <AX element pid: 33468, elementOrHash.elementID: 4310045616.327>
+                                        StaticText, 0x105daf680, {{188.7, 756.0}, {48.7, 13.3}}, label: '670,00 €' <AX element pid: 33468, elementOrHash.elementID: 4310046048.328>
+                                      Button, 0x105daf7a0, {{180.7, 848.3}, {106.0, 64.7}}, identifier: 'finance-salary-map', label: 'Messo da parte: 200,00 €, 11% dello stipendio' <AX element pid: 33468, elementOrHash.elementID: 4329842624.291>
+                                        StaticText, 0x105daf8c0, {{188.7, 856.3}, {89.0, 14.3}}, label: 'Messo da parte' <AX element pid: 33468, elementOrHash.elementID: 4626611856.329>
+                                        StaticText, 0x105daf9e0, {{188.7, 872.7}, {25.7, 13.3}}, label: '11%' <AX element pid: 33468, elementOrHash.elementID: 4330429712.330>
+                                        StaticText, 0x105dafb00, {{188.7, 888.0}, {48.7, 13.3}}, label: '200,00 €' <AX element pid: 33468, elementOrHash.elementID: 4330428128.331>
+                                      Button, 0x105dafc20, {{288.7, 848.3}, {71.3, 64.7}}, identifier: 'finance-salary-map', label: 'Speso: 12,34 €, 0,7% dello stipendio' <AX element pid: 33468, elementOrHash.elementID: 4330449536.292>
+                                        StaticText, 0x105dafd40, {{296.7, 856.3}, {39.3, 15.7}}, label: 'Speso' <AX element pid: 33468, elementOrHash.elementID: 4330424640.332>
+                                        StaticText, 0x105dafe60, {{296.7, 874.0}, {29.3, 13.3}}, label: '0,7%' <AX element pid: 33468, elementOrHash.elementID: 4330056160.333>
+                                        StaticText, 0x105daff80, {{296.7, 889.3}, {41.7, 13.3}}, label: '12,34 €' <AX element pid: 33468, elementOrHash.elementID: 4330056592.334>
+                                      StaticText, 0x105db00a0, {{32.0, 927.0}, {241.7, 15.7}}, identifier: 'finance-salary-map', label: 'Tocca un gruppo per vedere le sue voci.' <AX element pid: 33468, elementOrHash.elementID: 4329891760.293>
+                                      StaticText, 0x105db01c0, {{16.0, 979.7}, {62.7, 25.7}}, label: 'Demo' <AX element pid: 33468, elementOrHash.elementID: 4330050144.294>
+                                    Other, 0x105db02e0, {{360.0, 143.7}, {30.0, 565.3}}, label: 'Barra di scorrimento verticale, 2 pagine', value: 0% <AX element pid: 33468, elementOrHash.elementID: 4626401696.267>
+                                      Other, 0x105db0400, {{387.0, 146.7}, {3.0, 380.0}} <AX element pid: 33468, elementOrHash.elementID: 4626405392.295>
+                                    Other, 0x105db0520, {{360.0, 143.7}, {30.0, 565.3}}, label: 'Barra di scorrimento verticale, 2 pagine', value: 0% <AX element pid: 33468, elementOrHash.elementID: 4626401696.267>
+                                      Other, 0x105db0640, {{387.0, 146.7}, {3.0, 380.0}} <AX element pid: 33468, elementOrHash.elementID: 4626405392.295>
+                                  Button, 0x105db0760, {{21.0, 717.0}, {351.0, 44.0}}, identifier: 'primary-add', label: 'Aggiungi spesa' <AX element pid: 33468, elementOrHash.elementID: 4330393264.262>
+                                    Image, 0x105db0880, {{131.3, 732.7}, {12.7, 12.7}}, identifier: 'plus', label: 'Aggiungi' <AX element pid: 33468, elementOrHash.elementID: 4330392832.268>
+                                    StaticText, 0x105db09a0, {{21.0, 717.0}, {351.0, 44.0}}, label: 'Aggiungi spesa' <AX element pid: 33468, elementOrHash.elementID: 4330393936.269>
+                          Other, 0x105db0ac0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4310573536.50>
+                            Other, 0x105db0be0, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4310576320.56>
+              Other, 0x105db0d00, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329725664.11>
+                Other, 0x105db0e20, {{0.0, 0.0}, {393.0, 852.0}} <AX element pid: 33468, elementOrHash.elementID: 4328730592.13>
+                  TabBar, 0x105db0f40, {{0.0, 769.0}, {393.0, 83.0}}, label: 'Barra pannelli' <AX element pid: 33468, elementOrHash.elementID: 4329066112.16>
+                    Other, 0x105db1060, {{21.0, 769.0}, {351.0, 62.0}} <AX element pid: 33468, elementOrHash.elementID: 4329171808.17>
+                      Other, 0x105db1180, {{21.0, 769.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4329269328.18>
+                      Other, 0x105db12a0, {{21.0, 769.0}, {351.0, 62.0}} <AX element pid: 33468, elementOrHash.elementID: 4329089664.19>
+                        Button, 0x105db13c0, {{25.0, 773.0}, {85.7, 54.0}}, identifier: 'square.grid.2x2', label: 'Dashboard', Selected <AX element pid: 33468, elementOrHash.elementID: 4312676352.21>
+                          Image, 0x105db14e0, {{54.0, 780.3}, {27.0, 25.0}}, identifier: 'square.grid.2x2.fill', label: 'griglia 2x2' <AX element pid: 33468, elementOrHash.elementID: 4329258128.27>
+                        Button, 0x105db1600, {{98.2, 773.0}, {74.0, 54.0}}, identifier: 'checklist', label: 'Attività' <AX element pid: 33468, elementOrHash.elementID: 4320501248.22>
+                          Image, 0x105db1720, {{119.2, 779.3}, {32.0, 27.3}}, identifier: 'checklist', label: 'checklist' <AX element pid: 33468, elementOrHash.elementID: 4309927680.28>
+                        Button, 0x105db1840, {{159.7, 773.0}, {85.3, 54.0}}, identifier: 'calendar', label: 'Calendario' <AX element pid: 33468, elementOrHash.elementID: 4320955904.23>
+                          Image, 0x105db1960, {{187.7, 780.3}, {29.0, 25.0}}, identifier: 'calendar', label: 'calendario' <AX element pid: 33468, elementOrHash.elementID: 4309958160.29>
+                        Button, 0x105db1a80, {{232.5, 773.0}, {74.0, 54.0}}, identifier: 'heart', label: 'Salute' <AX element pid: 33468, elementOrHash.elementID: 4337491456.24>
+                          Image, 0x105db1ba0, {{255.5, 780.7}, {28.7, 25.0}}, identifier: 'heart.fill', label: 'mi piace' <AX element pid: 33468, elementOrHash.elementID: 4329826784.30>
+                        Button, 0x105db1cc0, {{294.0, 773.0}, {74.0, 54.0}}, identifier: 'books.vertical', label: 'Bloom' <AX element pid: 33468, elementOrHash.elementID: 4337222144.25>
+                          Image, 0x105db1de0, {{314.0, 778.0}, {33.3, 29.3}}, identifier: 'books.vertical.fill', label: 'Scaffale' <AX element pid: 33468, elementOrHash.elementID: 4329852944.31>
+                      Other, 0x105db1f00, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4329249168.20>
+                        Other, 0x105db2020, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328607808.26>
+                          Other, 0x105db2140, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4329139728.32>
+                          Other, 0x105db2260, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328732464.33>
+                            Other, 0x105db2380, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328643504.34>
+                              Other, 0x105db24a0, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328645280.36>
+                                Other, 0x105db25c0, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328704912.38>
+                              Other, 0x105db26e0, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328673280.37>
+                            Other, 0x105db2800, {{25.0, 773.0}, {85.7, 54.0}} <AX element pid: 33468, elementOrHash.elementID: 4328616000.35>
+                Other, 0x105db2920, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329771408.14>
+                  Other, 0x105db2a40, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329858480.39>
+                    Other, 0x105db2b60, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329859680.41>
+                      Other, 0x105db2c80, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329797712.43>
+                        Other, 0x105db2da0, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329860976.46>
+                          Other, 0x105db2ec0, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329861824.51>
+                      Other, 0x105db2fe0, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329864064.44>
+                        Other, 0x105db3100, {{0.0, 769.0}, {393.0, 83.0}} <AX element pid: 33468, elementOrHash.elementID: 4329727168.47>
