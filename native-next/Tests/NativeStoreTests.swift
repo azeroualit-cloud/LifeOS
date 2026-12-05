@@ -152,7 +152,7 @@ private final class MockAPI: URLProtocol {
         XCTAssertEqual(store.highlights.first?.text("highlightKind"), "event")
         XCTAssertTrue(store.highlights.filter { $0.text("highlightKind") == "task" }.allSatisfy { $0.text("status") == "todo" })
     }
-    private var payload: Record { ["requestId": .string("regression-12345678"), "type": .string("Spesa"), "name": .string("Spesa da conservare"), "amount": .number(2), "account": .string("Trade Republic"), "category": .string("Altro"), "date": .string(CivilDate.day())] }
+    private var payload: LifeOSProbe.Record { ["requestId": .string("regression-12345678"), "type": .string("Spesa"), "name": .string("Spesa da conservare"), "amount": .number(2), "account": .string("Trade Republic"), "category": .string("Altro"), "date": .string(CivilDate.day())] }
     func testNativeSignInReceivesSecureCookieWithoutLoadingWebPage() async throws {
         let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
         let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
