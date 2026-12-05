@@ -36,10 +36,18 @@ final class NativeFinance93Tests: XCTestCase {
         let group = { (name: String) in items.first { $0.name == name }?.group }
         XCTAssertEqual(group("Assicurazione auto"), 1, "spread over 12 months: set aside")
         XCTAssertEqual(group("Vacanze"), 1)
-        XCTAssertEqual(group("Affitto"), 0); XCTAssertEqual(group("Luce"), 0); XCTAssertEqual(group("Abbonamento palestra"), 0)
+        XCTAssertEqual(group("Affitto"), 0); XCTAssertEqual(group("Luce"), 4, "bills go to Utenze"); XCTAssertEqual(group("Abbonamento palestra"), 4, "subscriptions too")
         XCTAssertEqual(items.filter { $0.name == "Affitto" }.count, 1, "the breakdown row of a plan is not counted twice")
-        XCTAssertEqual(items.first { $0.name == "Altri impegni del mese" }?.value ?? 0, 60, accuracy: 0.001)
-        XCTAssertEqual(items.reduce(0) { $0 + $1.value }, 2000, accuracy: 0.001, "the map still adds up to the salary")
+        XCTAssertNil(items.first { $0.name == "Altri impegni del mese" }, "the unexplained part is a note, not a tile")
+        XCTAssertEqual(NativeSalaryMap.unassigned(summary: summary, plans: plans), 60, accuracy: 0.001)
+        XCTAssertEqual(items.reduce(0) { $0 + $1.value } + 60, 2000, accuracy: 0.001, "tiles plus the note add up to the salary")
+    }
+
+    func testRecoveryPlansFormTheirOwnGroup() {
+        let plan: Record = ["name": .string("Recupero · Dentista"), "kind": .string("recovery"), "contributionCents": .number(8000), "intervalMonths": .number(1)]
+        let items = NativeSalaryMap.items(summary: ["monthlySalary": .number(1500), "monthlySpent": .number(0), "monthlyRemaining": .number(1420)], categories: [], plans: [plan])
+        XCTAssertEqual(items.first { $0.name == "Dentista" }?.group, 5)
+        XCTAssertEqual(NativeSalaryMap.groupTitles[5], "Spese rateizzate")
     }
 
     func testSalaryMapCountsARentPaymentOnceAndCapsSpending() {

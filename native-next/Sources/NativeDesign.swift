@@ -92,10 +92,10 @@ enum NativeDesign {
     }
     /// Salary map only (SALARY-MAP-COLORS-2026-11-23): Impegni, Messo da parte, Speso, Libero as four distinct hues.
     /// Light mode: deep fills with white text (≥ 4.5:1); dark mode: light fills with near-black text.
-    static let salaryGroups: [Color] = [(0xb9a0f2, 0x6d4bbf), (0xf2b65c, 0x9a5d0c), (0xf08c82, 0xb03a32), (0x86d3a6, 0x2b7a4f)].map { dark, light in
+    static let salaryGroups: [Color] = [(0xb9a0f2, 0x6d4bbf), (0xf2b65c, 0x9a5d0c), (0xf08c82, 0xb03a32), (0x86d3a6, 0x2b7a4f), (0x7fc8e8, 0x1f6f8f), (0xe79ad0, 0xa03a86)].map { dark, light in
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? hex(dark) : hex(light) })
     }
-    static let salaryGroupText: [Color] = Array(repeating: Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .white }), count: 4)
+    static let salaryGroupText: [Color] = Array(repeating: Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : .white }), count: 6)
     static let financeBudget: [Color] = [(0xa8c7ff, 0x6c8bc5), (0x8aa9e3, 0x4e6da7), (0x6c8bc5, 0x3b5a94), (0x4e6da7, 0x2a4880)].map { dark, light in
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? hex(dark) : hex(light) })
     }

@@ -12,7 +12,19 @@ struct NativeSalaryItem: Equatable, Identifiable {
 struct NativeSalaryRow: Equatable { let label: String; let value: Double }
 
 enum NativeSalaryMap {
-    static let groupTitles = ["Impegni del mese", "Messo da parte", "Speso", "Libero"]
+    /// Indices 0-3 keep their old meaning (shared with the colours and the expense forms); 4 and 5 are the
+    /// groups added for FINANCE-100 (as on the site): Utenze and Spese rateizzate.
+    static let groupTitles = ["Impegni del mese", "Messo da parte", "Speso", "Libero", "Utenze", "Spese rateizzate"]
+    /// Order shown in the group list (site order): Utenze, Spese rateizzate, Impegni, Messo da parte, Speso, Libero.
+    static let groupOrder = [4, 5, 0, 1, 2, 3]
+    private static let utilityWords = ["utenz", "elettric", "acqua", "abbonam", "bolletta", "internet", "telefon", "luce", "gas"]
+
+    static func isUtility(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return utilityWords.contains { word in
+            word.count > 3 ? lower.contains(word) : lower.split(whereSeparator: { !$0.isLetter }).contains { $0 == Substring(word) }
+        }
+    }
     private static let savingWords = ["accanton", "risparm", "fondo", "messo da parte"]
 
     static func isSaving(_ name: String) -> Bool {
@@ -28,29 +40,47 @@ enum NativeSalaryMap {
         return ["estimated", "advance", "recovery"].contains(kind) || (kind == "fixed" && plan.integer("intervalMonths") <= 1)
     }
 
-    /// Commitments and savings come from the plans' quotas of the month and the breakdown rows without a plan,
-    /// spending from the month's categories (largest four, the rest as "Altro"), the free part from the remaining budget.
-    static func items(summary: Record, categories: [Record], plans: [Record] = []) -> [NativeSalaryItem] {
+    /// Utenze, Spese rateizzate, Impegni, Messo da parte: plan quotas first, then breakdown rows without a plan.
+    /// The part of the budget no plan explains is returned apart: it is a note, never a tile (FINANCE-100).
+    static func commitmentItems(summary: Record, plans: [Record]) -> (items: [NativeSalaryItem], unassigned: Double) {
         var result: [NativeSalaryItem] = []
         for plan in plans {
             let value = Double(plan.integer("contributionCents")) / 100, name = plan.text("name")
             guard value > 0, !name.isEmpty else { continue }
-            result.append(NativeSalaryItem(name: name, group: isMonthlyCommitment(plan) ? 0 : 1, value: value))
+            let kind = plan.text("kind")
+            let group: Int
+            if !isMonthlyCommitment(plan) { group = 1 }
+            else if kind == "recovery" { group = 5 }
+            else if kind == "estimated" || isUtility(plan.text("category")) || isUtility(name) { group = 4 }
+            else { group = 0 }
+            let shown = kind == "recovery" ? name.replacingOccurrences(of: "^Recupero\\s*·\\s*", with: "", options: [.regularExpression, .caseInsensitive]) : name
+            result.append(NativeSalaryItem(name: shown, group: group, value: value))
         }
         for row in summary.records("monthlyBudgetBreakdown") {
             let value = row.amount("amount"), name = row.text("name")
             guard value > 0, !name.isEmpty else { continue }
             // With the plans known, a row tied to a plan is already counted above.
             if !plans.isEmpty, !row.text("planId").isEmpty || row.integer("planId") != 0 { continue }
-            result.append(NativeSalaryItem(name: name, group: isSaving(name) ? 1 : 0, value: value))
+            result.append(NativeSalaryItem(name: name, group: isSaving(name) ? 1 : isUtility(name) ? 4 : 0, value: value))
         }
+        var unassigned = 0.0
         if !plans.isEmpty {
-            // As on the site: what the budget committed but no single plan explains.
             let salary = summary.amount("monthlySalary"), spentNow = max(0, summary.amount("monthlySpent"))
             let committedTotal = max(0, salary - spentNow - summary.amount("monthlyRemaining"))
             let difference = committedTotal - result.reduce(0) { $0 + $1.value }
-            if salary > 0, difference > 0.5 { result.append(NativeSalaryItem(name: "Altri impegni del mese", group: 0, value: difference)) }
+            if salary > 0, difference > 0.5 { unassigned = difference }
         }
+        return (result, unassigned)
+    }
+
+    /// Budget committed but not explained by a plan: shown as a note under the map.
+    static func unassigned(summary: Record, plans: [Record]) -> Double { commitmentItems(summary: summary, plans: plans).unassigned }
+
+
+    /// Commitments and savings come from the plans' quotas of the month and the breakdown rows without a plan,
+    /// spending from the month's categories (largest four, the rest as "Altro"), the free part from the remaining budget.
+    static func items(summary: Record, categories: [Record], plans: [Record] = []) -> [NativeSalaryItem] {
+        var result = commitmentItems(summary: summary, plans: plans).items
         // A commitment (rent, bills) paid this month also appears among the categories:
         // count it once, as a commitment (build 95, «Affitto» was shown twice).
         let committed = Set(result.map { $0.name.lowercased() })
@@ -305,6 +335,11 @@ struct NativeSalaryMapCard: View {
                     NativeSalaryTreemap(entries: groups.map { group in
                         NativeSalaryTreemap.Entry(id: "group-" + String(group.group), title: NativeSalaryMap.groupTitles[group.group], value: group.total, group: group.group)
                     }, salary: salary, hidden: hidden, height: mapHeight) { entry in openGroup = entry.group }
+                    let loose = NativeSalaryMap.unassigned(summary: summary, plans: plans)
+                    if loose > 0.5, !hidden {
+                        Text("Non attribuito a un piano " + loose.euro).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                            .accessibilityIdentifier("finance-salary-unassigned")
+                    }
                     Text("Tocca un gruppo per vedere le sue voci.").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }
                 .padding(.horizontal, NativeDesign.Layout.compactCardInset).padding(.vertical, NativeDesign.Layout.cardInsetVertical)
