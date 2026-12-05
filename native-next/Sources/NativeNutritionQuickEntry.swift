@@ -136,9 +136,9 @@ struct NativeNutritionQuickSheet: View {
                             HStack {
                                 if let detail = selectedFood.displayDetail {
                                     Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                                    Spacer(minLength: NativeDesign.Space.small)
                                 }
-                                Spacer(minLength: NativeDesign.Space.small)
-                                Button { focus = nil; showingCatalog = true } label: { Text("Cambia").font(.subheadline.weight(.semibold)) }
+                                Button { focus = nil; showingCatalog = true } label: { Text("Cambia alimento").font(.subheadline.weight(.semibold)) }
                                     .disabled(nutrition.busy || pending != nil).accessibilityIdentifier("quick-nutrition-catalog")
                             }
                             if let note = selectedFood.dataNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
