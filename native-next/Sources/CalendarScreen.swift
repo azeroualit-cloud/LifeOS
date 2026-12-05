@@ -14,6 +14,7 @@ struct CalendarScreen: View {
     /// Build 92: the month ignores the system tab bar's bottom safe area for
     /// the same reason and keeps a fixed clearance instead.
     @State private var privateDay: NativePrivateDay?
+    @State private var showingStats = false
     @State private var privateDays: Set<String> = []
     /// EVENT-TYPES-CUSTOM-97: day → icons of its personal events; the brush paints the chosen type.
     @State private var personalIcons: [String: [String]] = [:]
@@ -306,6 +307,7 @@ struct CalendarScreen: View {
                         .accessibilityIdentifier("calendar-add-type-" + type.id)
                 }
                 Button("Modifica tipi") { privateDay = NativePrivateDay(day: selected, manageTypes: true) }.accessibilityIdentifier("calendar-event-types")
+                Button("Statistiche") { showingStats = true }.accessibilityIdentifier("calendar-stats")
             } label: {
                 LOActionLabel(title: "Aggiungi", systemImage: "plus", section: .calendar)
             }
@@ -313,6 +315,7 @@ struct CalendarScreen: View {
             .accessibilityIdentifier("calendar-add-event")
         }
         .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes) }
+        .fullScreenCover(isPresented: $showingStats) { NativeLifeStatsScreen() }
     }
 
     private var agendaContent: some View {
