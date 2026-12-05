@@ -11,8 +11,8 @@ import SwiftUI
 enum LOSection {
     case calendar, finance, nutrition, weight, tasks, bloom, neutral
 
-    /// Card titles: white for Salute (colour only on the icon, Nas 5/12); the other sections keep their colour.
-    var titleColor: Color { self == .nutrition || self == .weight ? .primary : color }
+    /// Card titles are white on every page; the section colour lives on the icon only (Nas 5/12).
+    var titleColor: Color { .primary }
     var color: Color {
         switch self {
         case .calendar: return NativeDesign.calendarTitle
