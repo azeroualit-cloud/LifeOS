@@ -189,15 +189,8 @@ struct NativeBudgetHero93: View {
     private var overview: NativeFinanceOverview { NativeFinanceOverview(summary: summary, month: month) }
     private var spent: Double { max(0, summary.amount("monthlySpent")) }
     private var total: Double { spent + max(0, summary.amount("monthlyRemaining")) }
-    /// Up to four shares of what was spent, scaled so that together they equal `spent`.
-    private var parts: [Double] {
-        let values = categories.map { $0.amount("amount") }.filter { $0 > 0 }.sorted(by: >)
-        let sum = values.reduce(0, +)
-        guard sum > 0, spent > 0 else { return spent > 0 ? [spent] : [] }
-        let scaled = values.map { $0 / sum * spent }
-        let head = Array(scaled.prefix(3)), rest = scaled.dropFirst(3).reduce(0, +)
-        return rest > 0.005 ? head + [rest] : head
-    }
+    /// BUDGET-BAR-100: what was spent is one solid light-blue bar, no split by category.
+    private var parts: [Double] { spent > 0 ? [spent] : [] }
     /// Today's share of the month, for the marker on the bar (nil outside the current month).
     private var dayShare: Double? {
         let today = CivilDate.day()

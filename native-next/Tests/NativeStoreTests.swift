@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import Combine
 @testable import LifeOSProbe
 
 private final class MockAPI: URLProtocol {
@@ -10,6 +11,8 @@ private final class MockAPI: URLProtocol {
     static var failAll = false
     static var calls: [String] = []
     static var timeoutOnce: String?
+    static var etags = false
+    static var notModified = 0
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "lifeos-test.invalid" }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
@@ -22,6 +25,16 @@ private final class MockAPI: URLProtocol {
         }
         var status = 200
         var text = "{}"
+        if Self.etags, ["getLifeData", "getFinanceOverview"].contains(method) {
+            Self.lock.unlock()
+            let headers = ["ETag": "\"v1\"", "Content-Type": "application/json"]
+            if request.value(forHTTPHeaderField: "If-None-Match") == "\"v1\"" {
+                Self.notModified += 1
+                client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 304, httpVersion: nil, headerFields: headers)!, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocolDidFinishLoading(self); return
+            }
+            Self.lock.lock()
+        }
         if Self.failAll { status = 401; text = "Sessione scaduta" }
         else if method == "saveActivity" { Self.writes += 1; text = "true" }
         else if method == "setTaskStatus" { text = "true" }
@@ -173,6 +186,28 @@ private final class MockAPI: URLProtocol {
         await store.sync()
         XCTAssertEqual(store.state.refreshedAt, saved)
         XCTAssertEqual(store.financeGeneration, generation)
+    }
+    func testUnchangedServerAnswersNotModifiedAndNothingIsRewritten() async throws {
+        let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
+        MockAPI.etags = true; MockAPI.notModified = 0; defer { MockAPI.etags = false }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        await store.sync()
+        let saved = store.state.refreshedAt
+        await store.sync()
+        XCTAssertEqual(MockAPI.notModified, 2)
+        XCTAssertEqual(store.state.refreshedAt, saved)
+    }
+    func testAutomaticSyncDoesNotRepublishTheSameStatus() async throws {
+        let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        await store.sync()
+        var changes = 0
+        let token = store.$syncStatus.dropFirst().sink { _ in changes += 1 }
+        await store.sync(automatic: true)
+        token.cancel()
+        XCTAssertEqual(changes, 0)
     }
     func testLifeMutationDoesNotFetchFinanceOrAnalytics() async throws {
         let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }

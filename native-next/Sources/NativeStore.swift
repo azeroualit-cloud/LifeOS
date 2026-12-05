@@ -23,6 +23,11 @@ import SwiftUI
     @Published private(set) var weatherDetails: NativeWeather?
     @Published private(set) var weatherDate: Date?
     @Published private(set) var syncStatus = ""
+    /// SYNC-ON-EVENTS-2026-12-05: @Published fires on every assignment; publish the status only when it changes.
+    private func setStatus(_ value: String) { if syncStatus != value { syncStatus = value } }
+    /// ETag per read (method + args) for the two big reads. A 304 skips download, decode, comparison and save.
+    private var etags: [String: String] = [:]
+    private static let etagMethods: Set<String> = ["getLifeData", "getFinanceOverview"]
     @Published private(set) var plansBusy = false
     @Published private(set) var plansError: String?
     @Published private(set) var analysisBusy = false
@@ -255,6 +260,7 @@ import SwiftUI
         } catch { self.error = error.localizedDescription }
     }
     func configure(_ raw: String) throws {
+        etags = [:]
         guard !busy, !syncing else { throw Message(text: "Attendi la fine dell’operazione.") }
         guard let u = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)), u.scheme == "https", let host = u.host,
               u.user == nil, u.password == nil, u.query == nil, u.fragment == nil, u.path.isEmpty || u.path == "/" else {
@@ -369,12 +375,18 @@ import SwiftUI
         request.setValue("2", forHTTPHeaderField: "X-LifeOS-Plans-Version")
         request.httpBody = try JSONEncoder().encode(args)
         request.timeoutInterval = 40
+        let etagKey = Self.etagMethods.contains(method) ? method + (String(data: request.httpBody ?? Data(), encoding: .utf8) ?? "") : nil
+        if let etagKey, let tag = etags[etagKey], !state.life.isEmpty {
+            request.setValue(tag, forHTTPHeaderField: "If-None-Match"); request.cachePolicy = .reloadIgnoringLocalCacheData
+        }
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, http.url?.host == server.host, http.url?.scheme == server.scheme,
               http.url?.port == server.port else {
             throw Message(text: "Accedi a Life OS nelle Impostazioni.")
         }
         if http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" { sharedDatabase = true }
+        if http.statusCode == 304, etagKey != nil { throw NativeNotModified() }
+        if let etagKey { etags[etagKey] = http.value(forHTTPHeaderField: "ETag") }
         guard (200..<300).contains(http.statusCode) else {
             if [429, 500, 502, 503, 504].contains(http.statusCode) { throw NativeServerUnavailable(status: http.statusCode) }
             if http.mimeType == "application/json", let value = try? JSONDecoder().decode(JSONValue.self, from: data),
@@ -389,7 +401,9 @@ import SwiftUI
     }
     private func fetchPart(_ method: String, args: [JSONValue], needed: Bool) async -> Result<JSONValue, Error>? {
         guard needed else { return nil }
-        do { return .success(try await read(method, args: args)) } catch { return .failure(error) }
+        do { return .success(try await read(method, args: args)) }
+        catch is NativeNotModified { return nil } // SYNC-ON-EVENTS: server says unchanged
+        catch { return .failure(error) }
     }
     private func refresh(_ scope: NativeRefreshScope = .all) async throws {
         let version = revision, fm = financeMonth, cm = calendarMonth
@@ -489,7 +503,7 @@ import SwiftUI
         if isDemo { rollover(); return }
         guard server != nil, !busy, !syncing else { return }
         if automatic, !writeTriggered, Date().timeIntervalSince(lastAutomaticSync) < 25 { return }
-        syncing = true; if error != nil { error = nil }; syncStatus = "Sincronizzazione…"; defer { syncing = false }
+        syncing = true; if error != nil { error = nil }; if !automatic || writeTriggered { setStatus("Sincronizzazione…") }; defer { syncing = false }
         var pendingScope = scope
         for write in transferablePending { pendingScope.formUnion(NativeSyncPolicy.scope(for: write.method)) }
         do {
@@ -531,16 +545,16 @@ import SwiftUI
             await NativeOnlineSync.shared.run()
             }
             if let writeFailure { throw writeFailure }
-            syncStatus = transferablePending.isEmpty ? "Aggiornato" : "Modifiche sul dispositivo · in attesa di invio"; notice = transferablePending.isEmpty ? nil : syncStatus
+            setStatus(transferablePending.isEmpty ? "Aggiornato" : "Modifiche sul dispositivo · in attesa di invio"); notice = transferablePending.isEmpty ? nil : syncStatus
             if !transferablePending.isEmpty { scheduleSync() }
-        } catch is CancellationError { lastAutomaticSync = Date(); syncStatus = "Aggiornamento sospeso" }
+        } catch is CancellationError { lastAutomaticSync = Date(); setStatus("Aggiornamento sospeso") }
         catch {
             lastAutomaticSync = Date()
             if NativeSyncPolicy.isTransient(error) {
-                syncStatus = state.pending.isEmpty ? "Dati salvati · riprovo al prossimo aggiornamento" : "Modifiche sul dispositivo · in attesa di rete"
+                setStatus(state.pending.isEmpty ? "Dati salvati · riprovo al prossimo aggiornamento" : "Modifiche sul dispositivo · in attesa di rete")
                 notice = syncStatus
             } else {
-                syncStatus = "Accesso o verifica richiesta"
+                setStatus("Accesso o verifica richiesta")
                 if automatic { notice = error.localizedDescription } else { self.error = error.localizedDescription }
             }
         }
@@ -762,3 +776,6 @@ import SwiftUI
         } catch { weather = "Meteo non disponibile" }
     }
 }
+
+/// The server answered 304 to a conditional read: the cached copy is current.
+struct NativeNotModified: Error {}

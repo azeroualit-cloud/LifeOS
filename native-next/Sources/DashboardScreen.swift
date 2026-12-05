@@ -34,8 +34,7 @@ struct DashboardScreen: View {
                     topCapsule(today: today, now: now)
                 }
             }
-            .refreshable { await health.refresh() }
-
+            .refreshable { await store.sync(); await health.refresh() }
         }.sensoryFeedback(.success, trigger: routineFeedback)
         .task {
             await health.start(demo: NativeHealthLaunchPolicy.simulated)
