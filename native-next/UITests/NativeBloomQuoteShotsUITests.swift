@@ -30,7 +30,7 @@ final class NativeBloomQuoteShotsUITests: XCTestCase {
         }
     }
     func testBloomTabQuotes() {
-        let app = launch(["--bloom-grid-fixture"])
+        let app = launch(["--bloom-grid-fixture", "--bloom-quotes"])
         app.openMainTab("Bloom")
         shot("04 Bloom griglia con citazioni", app)
         if tap(app.buttons["floating-layout"]) { shot("05 Bloom elenco con citazioni", app) }

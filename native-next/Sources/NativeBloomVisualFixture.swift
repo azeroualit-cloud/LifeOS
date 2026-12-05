@@ -20,7 +20,7 @@ enum NativeBloomVisualFixture {
     @MainActor static func seed(_ store: NativeBloomStore) throws {
         // Title-only notes: shown as quotations.
         let quotes = ["La semplicità è la sofisticazione suprema.", "Fai una cosa alla volta, e falla bene.", "Chi non risica non rosica: ma chi risica troppo perde anche il resto."]
-        for (offset, quote) in quotes.enumerated() {
+        for (offset, quote) in quotes.enumerated() where ProcessInfo.processInfo.arguments.contains("--bloom-quotes") {
             try store.save(["id": .string(String(format: "BB000000-0000-4000-8000-%012d", offset)), "kind": .string("text"), "urlString": .string(""), "title": .string(quote), "text": .string(""), "capturedAt": .number(Double(20000 - offset)), "archived": .bool(false), "noteVersion": .int(1)])
         }
         for index in 0..<122 {
