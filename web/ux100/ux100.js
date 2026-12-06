@@ -73,3 +73,19 @@
   /* 5. Origine dei popover: dal punto toccato */
   document.addEventListener("pointerdown", (e) => { const b = e.target.closest?.("button"); if (b) { const r = b.getBoundingClientRect(); document.documentElement.style.setProperty("--ux-ox", `${Math.round(e.clientX - r.left)}px 0`); } }, true);
 })();
+/* Ricerca in Bloom/Nutrizione: un solo render per frame, anche se digiti veloce */
+(() => {
+  let pending = null;
+  document.addEventListener("input", (e) => {
+    const q = e.target.closest?.("[data-nb-q]");
+    if (!q || e.__ux) return;
+    e.stopImmediatePropagation();
+    pending = q;
+    if (q.__uxRaf) return;
+    q.__uxRaf = requestAnimationFrame(() => {
+      q.__uxRaf = 0;
+      const ev = new Event("input", { bubbles: true }); ev.__ux = true;
+      (document.querySelector(`[data-nb-q="${q.dataset.nbQ}"]`) || q).dispatchEvent(ev);
+    });
+  }, true);
+})();

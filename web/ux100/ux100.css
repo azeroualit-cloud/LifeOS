@@ -100,3 +100,7 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important;transition-delay:0s!important}
  body:has(.modal-wrap:not(.hidden)) .shell{transform:none}
 }
+/* Dashboard allineata al resto del sito (Grafite): titoli neutri, un solo accento */
+#today :is(.card-title h2,.os-topline h2,.d-week h2,h2){color:var(--ink)!important;font-weight:600}
+#today :is(.card-title,.os-topline) :is(a,button){color:var(--accent)!important}
+#today .d-habits .os-empty,#today .d-habits .d-empty{color:var(--ink-2)}

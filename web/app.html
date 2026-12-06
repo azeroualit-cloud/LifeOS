@@ -14796,34 +14796,17 @@ details.mc-row>summary.mc-h{cursor:pointer}
 details.mc-row>summary .mc-n::after{content:" ›";color:var(--ink-2);font-weight:400}
 details.mc-row[open]>summary .mc-n::after{content:" ⌄"}
 </style>
-<style id="lifeos-bauhaus100-css">
-/* Bauhaus (solo Dashboard). Valori dalla scala aurea GOLDEN-01; il taglio d'angolo usa il token spazio 26. */
-:root{--ff-b:"Jost","Futura","Century Gothic","Avenir Next",var(--font)}
-body:has(#today.active) :is(h1,h2,h3,.card-title){font-family:var(--ff-b)}
-body:has(#today.active) .top h1{position:relative;padding-left:42px;letter-spacing:-.02em;font-weight:650}
-body:has(#today.active) .top h1::before{content:"";position:absolute;left:0;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:currentColor}
-body:has(#today.active) .top h1::after{content:"";position:absolute;left:16px;top:50%;width:26px;height:26px;margin-top:-2px;background:currentColor;opacity:.5;clip-path:polygon(0 100%,100% 100%,50% 0)}
-body:has(#today.active) .nav button.active{border-radius:0 16px 0 0}
-@media(max-width:860px){body:has(#today.active) .nav button.active{border-radius:26px}}
-#today :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col){background:color-mix(in srgb,var(--acc,var(--ink-3)) 9%,var(--surface))!important;border-color:color-mix(in srgb,var(--acc,var(--ink-3)) 22%,transparent)!important}
-#today :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col):nth-of-type(4n+1){border-radius:0 26px 0 0!important}
-#today :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col):nth-of-type(4n+2){border-radius:0 0 0 26px!important}
-#today :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col):nth-of-type(4n+3){border-radius:26px 0 0 0!important}
-#today :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col):nth-of-type(4n){border-radius:0 0 26px 0!important}
-#today .os-check,#today .home-habit span{border-radius:6px!important}
-#today :is(.day,.os-day,.dd-day){border-radius:0!important}
-</style>
 <style id="lifeos-p1grafite100-css">
-/* P1 Grafite: nero, filo sottile, contrasto alto, un solo accento blu. Dashboard esclusa (Bauhaus). Raggi/pesi/spazi dalla scala GOLDEN-01. */
-html:not([data-theme=light]) body:not(:has(#today.active)){--canvas:#000;--surface:#0c0c0e;--surface-2:#141417;--surface-3:#1d1d21;--line:#ffffff1c;--line-soft:#ffffff10;--ink:#fff;--ink-2:#c4c4cc;--ink-3:#a2a2ab;--accent:#3d8bff;--on-accent:#fff;--acc:#3d8bff;--sec-finance:#3d8bff;--sec-calendar:#3d8bff;--sec-tasks:#3d8bff;--sec-nutrition:#3d8bff;--sec-admin:#3d8bff;--sec-bloom:#3d8bff;--sec-home:#3d8bff;--d-fin:#3d8bff;--d-cal:#3d8bff;--d-task:#3d8bff;--d-blm:#3d8bff;--d-hab:#3d8bff;--d-sky:#3d8bff}
-html:not([data-theme=light]) body:not(:has(#today.active)) .top h1{color:#fff!important;letter-spacing:-.03em;font-weight:650}
-html:not([data-theme=light]) body:not(:has(#today.active)) .sidebar{background:#000!important;border-right:1px solid #ffffff1c!important;box-shadow:none!important}
-html:not([data-theme=light]) body:not(:has(#today.active)) :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col,.finance-recent){background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;box-shadow:0 1px 0 #ffffff12 inset!important}
-html:not([data-theme=light]) body:not(:has(#today.active)) :is(.card,.os-card,.fh-card,.finance-chart) :is(h2,h3,.card-title){color:var(--ink-2)!important;font-weight:400}
-html:not([data-theme=light]) body:not(:has(#today.active)) :is(.fh-card,.finance-chart,.card) :is(strong,.n){color:#fff}
-html:not([data-theme=light]) body:not(:has(#today.active)) .primary-pill,html:not([data-theme=light]) body:not(:has(#today.active)) button.primary{background:#3d8bff!important;color:#fff!important}
-html:not([data-theme=light]) body:not(:has(#today.active)) :is(.card,.os-card,.fh-card,.finance-chart):hover{border-color:#ffffff30!important}
-html:not([data-theme=light]) body:not(:has(#today.active)) .bar b,html:not([data-theme=light]) body:not(:has(#today.active)) .progress>i{background:#3d8bff}
+/* P1 Grafite: nero, filo sottile, contrasto alto, un solo accento blu. Vale anche per la Dashboard (11/12: Bauhaus tolto). Raggi/pesi/spazi dalla scala GOLDEN-01. */
+html:not([data-theme=light]) body{--canvas:#000;--surface:#0c0c0e;--surface-2:#141417;--surface-3:#1d1d21;--line:#ffffff1c;--line-soft:#ffffff10;--ink:#fff;--ink-2:#c4c4cc;--ink-3:#a2a2ab;--accent:#3d8bff;--on-accent:#fff;--acc:#3d8bff;--sec-finance:#3d8bff;--sec-calendar:#3d8bff;--sec-tasks:#3d8bff;--sec-nutrition:#3d8bff;--sec-admin:#3d8bff;--sec-bloom:#3d8bff;--sec-home:#3d8bff;--d-fin:#3d8bff;--d-cal:#3d8bff;--d-task:#3d8bff;--d-blm:#3d8bff;--d-hab:#3d8bff;--d-sky:#3d8bff}
+html:not([data-theme=light]) body .top h1{color:#fff!important;letter-spacing:-.03em;font-weight:650}
+html:not([data-theme=light]) body .sidebar{background:#000!important;border-right:1px solid #ffffff1c!important;box-shadow:none!important}
+html:not([data-theme=light]) body :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col,.finance-recent){background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;box-shadow:0 1px 0 #ffffff12 inset!important}
+html:not([data-theme=light]) body :is(.card,.os-card,.fh-card,.finance-chart) :is(h2,h3,.card-title){color:var(--ink-2)!important;font-weight:400}
+html:not([data-theme=light]) body :is(.fh-card,.finance-chart,.card) :is(strong,.n){color:#fff}
+html:not([data-theme=light]) body .primary-pill,html:not([data-theme=light]) body button.primary{background:#3d8bff!important;color:#fff!important}
+html:not([data-theme=light]) body :is(.card,.os-card,.fh-card,.finance-chart):hover{border-color:#ffffff30!important}
+html:not([data-theme=light]) body .bar b,html:not([data-theme=light]) body .progress>i{background:#3d8bff}
 @media(min-width:1100px){
  #overview .fo-cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s4);align-items:stretch}
  #overview .fo-cols>.fo-col{display:contents}
@@ -15046,6 +15029,10 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important;transition-delay:0s!important}
  body:has(.modal-wrap:not(.hidden)) .shell{transform:none}
 }
+/* Dashboard allineata al resto del sito (Grafite): titoli neutri, un solo accento */
+#today :is(.card-title h2,.os-topline h2,.d-week h2,h2){color:var(--ink)!important;font-weight:600}
+#today :is(.card-title,.os-topline) :is(a,button){color:var(--accent)!important}
+#today .d-habits .os-empty,#today .d-habits .d-empty{color:var(--ink-2)}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
@@ -15122,6 +15109,22 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
   document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
   /* 5. Origine dei popover: dal punto toccato */
   document.addEventListener("pointerdown", (e) => { const b = e.target.closest?.("button"); if (b) { const r = b.getBoundingClientRect(); document.documentElement.style.setProperty("--ux-ox", `${Math.round(e.clientX - r.left)}px 0`); } }, true);
+})();
+/* Ricerca in Bloom/Nutrizione: un solo render per frame, anche se digiti veloce */
+(() => {
+  let pending = null;
+  document.addEventListener("input", (e) => {
+    const q = e.target.closest?.("[data-nb-q]");
+    if (!q || e.__ux) return;
+    e.stopImmediatePropagation();
+    pending = q;
+    if (q.__uxRaf) return;
+    q.__uxRaf = requestAnimationFrame(() => {
+      q.__uxRaf = 0;
+      const ev = new Event("input", { bubbles: true }); ev.__ux = true;
+      (document.querySelector(`[data-nb-q="${q.dataset.nbQ}"]`) || q).dispatchEvent(ev);
+    });
+  }, true);
 })();
 </script>
 </body>
