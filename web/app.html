@@ -2908,7 +2908,7 @@ document.addEventListener("keydown", (e) => {
       const ST_WD = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
       const ST_PRESETS = [["30g", "30 giorni"], ["3m", "3 mesi"], ["12m", "12 mesi"], ["all", "Tutto"]];
       const ST_COLORS = ["#969696", "#959595", "#b1b1b1", "#b5b5b5", "#a4a4a4", "#aeaeae", "#cdcdcd"];
-      const st = { preset: "3m", from: "", to: "", type: null, open: false, data: null, loadingKey: null, docsAt: 0, who: "", agg: {}, cmp: {}, mcache: { shifts: {}, spend: {}, months: new Set() } };
+      const st = { preset: "3m", from: "", to: "", type: null, open: true, data: null, loadingKey: null, docsAt: 0, who: "", agg: {}, cmp: {}, mcache: { shifts: {}, spend: {}, months: new Set() } };
       try { Object.assign(st, JSON.parse(localStorage.getItem("lifeos-stats-period") || "{}")); if (!["30g", "3m", "12m", "all", "custom"].includes(st.preset)) st.preset = "3m"; st.agg = JSON.parse(localStorage.getItem("lifeos-stats-agg") || "{}"); } catch (e) {}
       const stSave = () => { try { localStorage.setItem("lifeos-stats-period", JSON.stringify({ preset: st.preset, from: st.from, to: st.to })); localStorage.setItem("lifeos-stats-agg", JSON.stringify(st.agg)); } catch (e) {} };
       const stMoney = (v) => state.assetsVisible === false ? "•••• €" : new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v || 0);
@@ -3185,8 +3185,8 @@ document.addEventListener("keydown", (e) => {
         const withData = vis.map((t) => [t, stOf(t, p, "").length]).sort((a, b) => b[1] - a[1]), shown = withData.filter(([, n]) => n > 0).map(([t]) => t);
         let sel = st.type && st.type !== "__all" && shown.some((t) => t.id === st.type) ? st.type : (st.type === "__all" ? "" : (wide ? (shown[0]?.id || "") : ""));
         const bk = stBuckets(p), idx = (t) => all.indexOf(t), type = shown.find((t) => t.id === sel);
-        const priv = hasPriv ? `<button type="button" class="s1-priv" data-st-private="${st.open ? 0 : 1}">${st.open ? "Nascondi privati" : "Mostra privati"}</button>` : "";
-        const lock = hasPriv && !st.open ? `<button type="button" class="s1-tile s1-lock" data-st-private="1"><span class="s1-th"><svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Privato</b></span><span class="s1-big">•••</span><span class="s1-mu">Tocca per mostrare</span><span class="s1-spark"></span></button>` : "";
+        const priv = false && hasPriv ? `<button type="button" class="s1-priv" data-st-private="${st.open ? 0 : 1}">${st.open ? "Nascondi privati" : "Mostra privati"}</button>` : "";
+        const lock = false && hasPriv && !st.open ? `<button type="button" class="s1-tile s1-lock" data-st-private="1"><span class="s1-th"><svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Privato</b></span><span class="s1-big">•••</span><span class="s1-mu">Tocca per mostrare</span><span class="s1-spark"></span></button>` : "";
         const rail = `<aside class="s1-rail"><nav class="s1-nav" aria-label="Tipi di evento"><button type="button" class="s1-ri${sel ? "" : " on"}" data-st-type="__all"><b>Panoramica</b></button>${shown.map((t) => { const n = withData.find(([x]) => x === t)[1]; return `<button type="button" class="s1-ri${sel === t.id ? " on" : ""}" data-st-type="${nbE(t.id)}">${etIcon(t)}<b>${nbE(t.name)}</b><em>${n}</em></button>`; }).join("")}${lock ? `<button type="button" class="s1-ri" data-st-private="1"><b>Privato</b><em>•••</em></button>` : ""}</nav>${stSources(p, d, bk)}</aside>`;
         let main;
         if (type) main = stDetail(type, idx(type), p, d, bk);

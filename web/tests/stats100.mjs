@@ -49,8 +49,8 @@ const shot=async(p,f)=>{if(shots)await p.screenshot({path:`${shots}/${f}.png`,fu
 let p=await run(390,844);
 let t=await p.locator('#stats').innerText();
 assert(t.includes('Corsa')&&t.includes('Peso')&&t.includes('tipo-futuro'),'tipi generici in panoramica: '+t.slice(0,300));
-assert.equal(await p.locator('.s1-lock').count(),1,'privato bloccato');
-assert(!(await p.locator('.s1-tile').allInnerTexts()).some(x=>x.includes('Incontro')),'Incontro nascosto');
+assert.equal(await p.locator('.s1-lock').count(),0,'nessuna scheda "Tocca per mostrare" (6/12: privati sempre visibili sul sito)');
+assert((await p.locator('.s1-tile').allInnerTexts()).some(x=>x.includes('Incontro')),'Incontro visibile');
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'niente overflow orizzontale (telefono)');
 await shot(p,'telefono-panoramica');
 await p.click('.s1-tile[data-st-type="corsa"]');await p.waitForSelector('.s1-cards');
@@ -68,7 +68,7 @@ await p.selectOption('[data-st-cmp="g"]','pers');assert.equal(await p.locator('.
 await p.fill('[data-st-from]','2026-11-01');await p.evaluate(()=>document.querySelector('[data-st-from]').dispatchEvent(new Event('change',{bubbles:true})));
 await p.waitForTimeout(500);assert.equal(await p.locator('[data-st-preset][aria-pressed="true"]').count(),0,'periodo personalizzato senza scatto attivo');
 // privati
-await p.click('[data-st-type=""]');await p.click('.s1-priv[data-st-private="1"]');await p.waitForTimeout(200);
+await p.click('[data-st-type=""]');await p.waitForTimeout(200);
 assert((await p.locator('.s1-tile').allInnerTexts()).some(x=>x.includes('Incontro')),'Incontro visibile dopo Mostra');
 await p.click('.s1-tile[data-st-type="incontro"]');await p.waitForSelector('.s1-cards');
 t=await p.locator('#stats').innerText();assert(t.includes('Persone')&&t.includes('Giorno della settimana'),'tipo senza campi: '+t.slice(0,200));
