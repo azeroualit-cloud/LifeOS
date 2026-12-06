@@ -111,3 +111,5 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
  #calendar .os-day{height:96px!important;min-height:96px!important}
 }
 @media (min-width:1101px){#calendar .os-card:not(:has(>:not(.os-month-header):not(.os-weekdays):not(.os-days))){grid-template-columns:minmax(0,1fr)!important}}
+/* Attività: poche voci = suggerimento che insegna */
+#tasks .t99-list:not(:has(.os-task:nth-child(4)))::after{content:"Scrivi sopra e premi Invio per aggiungere. Il cerchio completa l'attività. «Riordina» in alto cambia l'ordine.";display:block;margin-top:var(--s4,16px);padding:12px 14px;border:1px dashed var(--ux-edge);border-radius:12px;color:var(--ink-3);font-size:13px;line-height:1.5;max-width:66ch;text-wrap:pretty}
