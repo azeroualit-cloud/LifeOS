@@ -15137,18 +15137,20 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
 })();
 </script>
 <style id="lifeos-neutral-css">
-/* COLORI-NEUTRI: un solo punto per l'accento. Quando si sceglierà un colore basta cambiare --accent e --on-accent qui sotto. */
-:root{--accent:#e4e4e7!important;--on-accent:#111113!important;--neg:#f2546b;--neg-t:#f2546b;
+/* COLORI-NEUTRI: un solo punto per l'accento. Quando si sceglierà un colore basta cambiare --accent-base e --on-accent-base qui sotto (le definizioni locali di --accent nella pagina sono forzate a questi). */
+:root{--accent-base:#e4e4e7;--on-accent-base:#111113;--neg:#f2546b;--neg-t:#f2546b;
  /* scala di grigi per le serie dei grafici e le mappe (dal più scuro al più chiaro) */
  --sal-fixed:#7c7c83;--sal-util:#8c8c93;--sal-inst:#9c9ca3;--sal-save:#acacb3;--sal-spent:#bcbcc3;--sal-free:#cccdd3;--sal-ink:#0c0c0e;
  --mac-protein:#cccdd3;--mac-carbs:#9c9ca3;--mac-fat:#7c7c83}
-:root[data-theme="light"]{--accent:#2b2b2e!important;--on-accent:#fff!important;--neg:#c4314b;--neg-t:#c4314b;
+:root[data-theme="light"]{--accent-base:#2b2b2e;--on-accent-base:#fff;--neg:#c4314b;--neg-t:#c4314b;
  --sal-fixed:#38383d;--sal-util:#4a4a50;--sal-inst:#5c5c63;--sal-save:#6e6e75;--sal-spent:#808088;--sal-free:#92929a;--sal-ink:#fff;
  --mac-protein:#38383d;--mac-carbs:#5c5c63;--mac-fat:#808088}
-html,html *{--acc:var(--accent)!important;--cal-accent:var(--accent)!important;--nav-accent:var(--accent)!important;--focus:var(--accent)!important;
+html,html *{--accent:var(--accent-base)!important;--on-accent:var(--on-accent-base)!important;--acc:var(--accent)!important;--cal-accent:var(--accent)!important;--nav-accent:var(--accent)!important;--focus:var(--accent)!important;
  --sec-home:var(--accent)!important;--sec-tasks:var(--accent)!important;--sec-calendar:var(--accent)!important;--sec-finance:var(--accent)!important;--sec-nutrition:var(--accent)!important;--sec-bloom:var(--accent)!important;--sec-admin:var(--accent)!important;
  --d-fin:var(--accent)!important;--d-cal:var(--accent)!important;--d-task:var(--accent)!important;--d-hab:var(--accent)!important;--d-sky:var(--accent)!important;--d-blm:var(--accent)!important;
  --a-cal:var(--accent)!important;--a-task:var(--accent)!important}
+/* titoli di sezione e finestre: sempre inchiostro. L'accento resta per stato e azione, non per i titoli. */
+html body .view:not(#n1):not(#n2) :is(h2,h3,summary),html body #dialog .modal-top h2,html body .modal-top h2,html body main #calendar .os-month-header h2{color:var(--ink)!important}
 </style>
 </body>
 </html>

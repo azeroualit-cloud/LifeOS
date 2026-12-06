@@ -1,0 +1,9 @@
+/* PROVA di accento sulla Dashboard (non inclusa nel sito). Regola: l'accento marca solo "dove sei / cosa è attivo" (Kowalski: un solo colore, pochi punti). */
+html #today :is(.card-title,.os-topline) :is(a,button.ghost){color:var(--ink-2)!important}
+html #today :is(.card-title,.os-topline) :is(a,button.ghost):hover{color:var(--accent)!important}
+#today .dd-day.today{border-color:var(--accent)!important}
+#today .dd-day.today b,#today .dd-day.today strong{color:var(--accent)!important}
+#today [class*="bar"]>i:first-child{background:var(--accent)!important}
+.nav button.active{color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 14%,transparent)!important}
+.nav button.active::before{background:var(--accent)!important}
+#today .os-check:hover,#today .os-routine-check:hover{border-color:var(--accent)!important}
