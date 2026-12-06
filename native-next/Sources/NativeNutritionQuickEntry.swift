@@ -114,7 +114,7 @@ struct NativeNutritionQuickSheet: View {
     var body: some View {
         VStack(spacing: NativeDesign.Space.none) {
             HStack(alignment: typeSize.isAccessibilitySize ? .top : .center) {
-                Text("Aggiungi nutrienti").font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text(selectedFood?.name ?? "Aggiungi nutrienti").font(.title.bold()).lineLimit(2).accessibilityAddTraits(.isHeader)
                     .onTapGesture { focus = nil }
                     .accessibilityAction(named: Text("Nascondi tastiera")) { focus = nil }
                 Spacer(minLength: NativeDesign.Space.small)
@@ -123,19 +123,23 @@ struct NativeNutritionQuickSheet: View {
                         .background(NativeDesign.nutritionInput, in: Circle())
                 }.buttonStyle(.plain).disabled(nutrition.busy).accessibilityLabel("Chiudi").accessibilityIdentifier("quick-nutrition-close")
             }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, typeSize.isAccessibilitySize ? NativeDesign.Space.small : NativeDesign.Space.large)
-            if !typeSize.isAccessibilitySize {
+            if !typeSize.isAccessibilitySize && selectedFood == nil {
                 catalogButton
                     .padding(.horizontal, NativeDesign.Layout.screenInset)
                     .padding(.top, NativeDesign.Space.small)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.medium) {
-                    if typeSize.isAccessibilitySize { catalogButton }
+                    if typeSize.isAccessibilitySize && selectedFood == nil { catalogButton }
                     if let selectedFood {
                         VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                            Text(selectedFood.name).font(.headline)
-                            if let detail = selectedFood.displayDetail {
-                                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                            HStack {
+                                if let detail = selectedFood.displayDetail {
+                                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                                    Spacer(minLength: NativeDesign.Space.small)
+                                }
+                                Button { focus = nil; showingCatalog = true } label: { Text("Cambia alimento").font(.subheadline.weight(.semibold)) }
+                                    .disabled(nutrition.busy || pending != nil).accessibilityIdentifier("quick-nutrition-catalog")
                             }
                             if let note = selectedFood.dataNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
                             if let source = selectedFood.sourceURL, let url = URL(string: source), url.scheme == "https" {
@@ -190,6 +194,18 @@ struct NativeNutritionQuickSheet: View {
                             grams(selectedFood.family == .supplement ? selectedFood.quantityUnit.quantityTitle : selectedFood.cocktail == nil ? "Porzione" : "Bicchieri", text: $portionGrams,
                                   field: .portion, unit: selectedFood.cocktail == nil && (selectedFood.family != .supplement || selectedFood.quantityUnit.isMassOrVolume) ? (selectedFood.quantityUnit == .millilitre ? "ml" : "g") : nil)
                                 .disabled(nutrition.busy || pending != nil)
+                            if selectedFood.cocktail == nil && selectedFood.family != .supplement {
+                                HStack(spacing: NativeDesign.Space.xs) {
+                                    ForEach(["50", "100", "150", "200"], id: \.self) { value in
+                                        Button { portionGrams = value } label: {
+                                            Text(value).font(.subheadline).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+                                                .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+                                                .overlay(RoundedRectangle(cornerRadius: NativeDesign.controlRadius).stroke(portionGrams == value ? NativeDesign.nutritionFill : .clear, lineWidth: 1.5))
+                                        }.buttonStyle(.plain).disabled(nutrition.busy || pending != nil)
+                                            .accessibilityLabel(value + (selectedFood.quantityUnit == .millilitre ? " millilitri" : " grammi"))
+                                    }
+                                }
+                            }
                         }
                         if let draft {
                             if let recipe = selectedFood.cocktail, let alcohol = draft.alcoholGrams, let units = draft.standardDrinks {
@@ -204,13 +220,21 @@ struct NativeNutritionQuickSheet: View {
                                 Text("Parte edibile stimata: \(NSDecimalNumber(decimal: edible).doubleValue.formatted(.number.precision(.fractionLength(0)))) g")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
-                            activeNutrients(draft)
+                            DisclosureGroup("Micronutrienti") { activeNutrients(draft).padding(.top, NativeDesign.Space.xs) }
+                                .accessibilityIdentifier("quick-nutrition-micronutrients")
                             if let caffeine = draft.nutrientValues?["caffeine"]?.amount {
                                 Text("Caffeina: \(NSDecimalNumber(decimal: caffeine)) mg").font(.subheadline)
                             }
-                            let fibreText = draft.fibre.map { NSDecimalNumber(decimal: $0).stringValue } ?? "—"
-                            Text(draft.nutritionNotDeclared == true ? "Energia e macronutrienti non dichiarati: non inviati ad Apple Salute" : "P \(NSDecimalNumber(decimal: draft.protein)) · C \(NSDecimalNumber(decimal: draft.carbohydrate)) · G \(NSDecimalNumber(decimal: draft.fat)) · F \(fibreText) g")
-                                .font(.footnote).foregroundStyle(.secondary)
+                            if draft.nutritionNotDeclared == true {
+                                Text("Energia e macronutrienti non dichiarati: non inviati ad Apple Salute").font(.footnote).foregroundStyle(.secondary)
+                            } else {
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.xs), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: NativeDesign.Space.xs) {
+                                    macroTile("Proteine", NSDecimalNumber(decimal: draft.protein).doubleValue)
+                                    macroTile("Carboidrati", NSDecimalNumber(decimal: draft.carbohydrate).doubleValue)
+                                    macroTile("Grassi", NSDecimalNumber(decimal: draft.fat).doubleValue)
+                                    macroTile("Fibre", draft.fibre.map { NSDecimalNumber(decimal: $0).doubleValue })
+                                }.accessibilityElement(children: .contain)
+                            }
                         }
                         Button("Inserisci nutrienti a mano") { self.selectedFood = nil; focus = nil }
                             .frame(minHeight: NativeDesign.Layout.touchTarget)
@@ -266,7 +290,7 @@ struct NativeNutritionQuickSheet: View {
                 Button(action: save) {
                     HStack {
                         if nutrition.busy { ProgressView().accessibilityLabel("Salvataggio") }
-                        Text(pending == nil ? "Aggiungi" : "Riprova").font(.headline)
+                        Text(pending != nil ? "Riprova" : (selectedFood != nil ? draft.flatMap { $0.nutritionNotDeclared == true ? nil : "Aggiungi · " + NSDecimalNumber(decimal: $0.calories).doubleValue.formatted(.number.precision(.fractionLength(0))) + " kcal" } ?? "Aggiungi" : "Aggiungi")).font(.headline)
                     // The sheet draws this a few percent smaller than its layout (42 pt measured for 44,
                     // candidate 94): keep a margin so the save button stays at least 44 pt.
                     }.frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget + NativeDesign.Space.small)
@@ -283,9 +307,15 @@ struct NativeNutritionQuickSheet: View {
         }
         // REVIEW-95B «Macro a mano»: opened without a food, the number pad is ready on Proteine (2×2 grid).
         .task {
-            guard selectedFood == nil, !typeSize.isAccessibilitySize else { return }
+            guard !typeSize.isAccessibilitySize else { return }
             try? await Task.sleep(nanoseconds: 450_000_000)
-            focus = .protein
+            // Alimento già scelto (tap su +): tastiera subito sulla quantità.
+            focus = selectedFood == nil ? .protein : .portion
+        }
+        .onChange(of: showingCatalog) { _, open in
+            // Scelto un alimento dal catalogo: tastiera sulla quantità appena si richiude il catalogo.
+            guard !open, selectedFood != nil, !typeSize.isAccessibilitySize else { return }
+            Task { try? await Task.sleep(nanoseconds: 350_000_000); focus = .portion }
         }
         .sheet(isPresented: $showingCatalog) {
             NavigationStack {
@@ -364,11 +394,25 @@ struct NativeNutritionQuickSheet: View {
         }
     }
 
+    private func macroTile(_ title: String, _ value: Double?) -> some View {
+        VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value.map { $0.formatted(.number.precision(.fractionLength(0...1))) + " g" } ?? "—").font(.headline).monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(NativeDesign.Space.xs)
+        .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+        .accessibilityElement(children: .combine)
+    }
     private func grams(_ title: String, text: Binding<String>, field: Field, unit: String? = "g") -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
             Text(title).font(.footnote).foregroundStyle(.secondary)
             HStack {
                 TextField("0", text: text, prompt: typeSize.isAccessibilitySize ? nil : Text("0").foregroundStyle(NativeDesign.secondary)).keyboardType(.decimalPad).focused($focus, equals: field)
+                    // Il valore di partenza (es. 100) si seleziona da solo: si scrive subito sopra.
+                    .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+                        guard let field = note.object as? UITextField else { return }
+                        DispatchQueue.main.async { field.selectAll(nil) }
+                    }
                     .font(.title.weight(.semibold)).frame(minHeight: NativeDesign.Layout.nutritionInputLine)
                     .accessibilityLabel(unit == nil ? title : unit == "ml" ? title + " in millilitri" : unit == "g" ? title + " in grammi" : title + ", " + (unit ?? "")).accessibilityIdentifier("quick-nutrition-" + title)
                 if let unit { Text(unit).foregroundStyle(.secondary) }

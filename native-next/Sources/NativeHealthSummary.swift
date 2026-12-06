@@ -207,7 +207,7 @@ struct NativeHealthDetail: View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             LOSectionLabel(title: "Sezioni")
             LOListCard {
-                sectionRow("Obiettivi e statistiche", detail: "peso e simulazione · TDEE · calorie · obiettivi", symbol: "chart.xyaxis.line",
+                sectionRow("Obiettivi e statistiche", detail: "peso, TDEE, calorie, obiettivi", symbol: "chart.xyaxis.line",
                            identifier: "health-open-stats", isLast: false) { showingStats = true }
                 sectionRow("Cronologia", detail: "tutti i giorni registrati", symbol: "list.bullet.rectangle",
                            identifier: "health-nutrition-history", isLast: true) { showingHistory = true }
@@ -225,7 +225,7 @@ struct NativeHealthDetail: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
                         Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(2)
+                        Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }.padding(.vertical, NativeDesign.Space.small) // 16 pt above and below, like the cards (user 28/11)
                 Spacer(minLength: NativeDesign.Space.small)
@@ -445,13 +445,15 @@ struct NativeHealthDetail: View {
     }
     /// DIARIO: rows in one grouped card, kcal on the right (preview list).
     private var diary: some View {
-        let rows = diaryRows
+        let all = diaryRows
+        let rows = all.filter { !$0.isSupplement }
+        let supplements = all.filter(\.isSupplement)
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSectionLabel(title: "Diario")
+            LOSectionLabel(title: supplements.isEmpty ? "Diario" : "Diario · cibi")
             LOListCard {
                 if rows.isEmpty {
                     LOListRow(isLast: true) {
-                        Text("Nessun alimento registrato per questo giorno").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                        Text(supplements.isEmpty ? "Nessun alimento registrato per questo giorno" : "Nessun cibo registrato per questo giorno").font(.subheadline).foregroundStyle(NativeDesign.secondary)
                     }
                 }
                 // FOOD-QUICK-ADD-2026-11-23: copy yesterday's foods to this day in one tap.
@@ -468,14 +470,38 @@ struct NativeHealthDetail: View {
                     .disabled(nutrition.busy)
                     .accessibilityIdentifier("health-diary-copy-yesterday")
                 }
-                ForEach(rows) { row in
+                ForEach(rows) { row in diaryRow(row, isLast: row.id == rows.last?.id) }
+            }
+            if !supplements.isEmpty {
+                LOSectionLabel(title: "Diario · integratori")
+                LOListCard {
+                    ForEach(supplements) { row in diaryRow(row, isLast: row.id == supplements.last?.id) }
+                }
+            }
+            if nutrition.busy { ProgressView("Aggiornamento diario") }
+            if let diaryNotice { Text(diaryNotice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
+            if let error = nutrition.error { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }
+        }
+    }
+
+    /// Saves copies one by one (the store accepts one write at a time) and refreshes Apple Health once.
+    private func repeatFoods(_ entries: [NativeNutritionEntry], on day: Date? = nil) {
+        let target = day ?? selectedDate
+        Task {
+            var saved = 0
+            for entry in entries.sorted(by: { $0.date < $1.date }) { if await nutrition.save(entry.repeated(on: target)) { saved += 1 } }
+            diaryNotice = saved == entries.count ? (saved == 1 ? "Alimento ripetuto." : String(saved) + " alimenti copiati.") : "Copiati " + String(saved) + " di " + String(entries.count) + ". Riprova per gli altri."
+            await health.refresh()
+        }
+    }
+    @ViewBuilder private func diaryRow(_ row: DiaryRow, isLast: Bool) -> some View {
                     let editable = row.localID.flatMap { id in row.deletionPending ? nil : nutrition.entries.first(where: { $0.id == id }) }
                     // FOOD-DIARY-SWIPE-98: swipe left for Modifica / Elimina, as in the other lists.
                     LOSwipeRow(actions: editable.map { entry in [
                         LOSwipeAction(id: "health-diary-swipe-edit-" + entry.id.uuidString, title: "Modifica", systemImage: "pencil", tint: NativeDesign.swipeEdit) { editingFood = entry },
                         LOSwipeAction(id: "health-diary-swipe-delete-" + entry.id.uuidString, title: "Elimina", systemImage: "trash", tint: NativeDesign.swipeDelete) { deletingFood = entry.id }
                     ] } ?? [], enabled: editable != nil && !nutrition.busy) {
-                    LOListRow(isLast: row.id == rows.last?.id) {
+                    LOListRow(isLast: isLast) {
                         // FOOD-LOG-EDIT-2026-11-25: tapping the name or the kcal opens Modifica. A tap gesture (not a
                         // Button) keeps the texts visible to VoiceOver and to the UI tests that look them up.
                         HStack(spacing: NativeDesign.Space.small) {
@@ -512,23 +538,6 @@ struct NativeHealthDetail: View {
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("health-diary-entry-" + row.id.uuidString)
-                }
-            }
-            if nutrition.busy { ProgressView("Aggiornamento diario") }
-            if let diaryNotice { Text(diaryNotice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-            if let error = nutrition.error { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }
-        }
-    }
-
-    /// Saves copies one by one (the store accepts one write at a time) and refreshes Apple Health once.
-    private func repeatFoods(_ entries: [NativeNutritionEntry], on day: Date? = nil) {
-        let target = day ?? selectedDate
-        Task {
-            var saved = 0
-            for entry in entries.sorted(by: { $0.date < $1.date }) { if await nutrition.save(entry.repeated(on: target)) { saved += 1 } }
-            diaryNotice = saved == entries.count ? (saved == 1 ? "Alimento ripetuto." : String(saved) + " alimenti copiati.") : "Copiati " + String(saved) + " di " + String(entries.count) + ". Riprova per gli altri."
-            await health.refresh()
-        }
     }
     private struct DiaryRow: Identifiable {
         let id: UUID
@@ -541,6 +550,7 @@ struct NativeHealthDetail: View {
         var quantity: String? = nil
         var localID: UUID? = nil
         var deletionPending = false
+        var isSupplement = false
         var detail: String {
             let time = date.formatted(.dateTime.hour().minute())
             let portion = grams.map { NSDecimalNumber(decimal: $0).doubleValue.formatted(.number.precision(.fractionLength(0...1))) + (weighedWithBone ? " g con osso" : " g") }
@@ -560,7 +570,7 @@ struct NativeHealthDetail: View {
         return (imported + local.map {
             DiaryRow(id: $0.id, name: $0.foodName ?? "Energia alimentare", date: $0.date,
                 source: "LifeOS", calories: $0.nutritionNotDeclared == true ? nil : NSDecimalNumber(decimal: $0.calories).doubleValue, grams: $0.boneInWeightGrams ?? $0.portionGrams,
-                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, localID: $0.id, deletionPending: $0.deletionPending == true)
+                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, localID: $0.id, deletionPending: $0.deletionPending == true, isSupplement: $0.supplementQuantity != nil)
         }).sorted { $0.date > $1.date }
     }
 

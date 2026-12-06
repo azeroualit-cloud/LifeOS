@@ -56,7 +56,8 @@ struct NativeWeightTrendChart: View {
         let values = weighed.compactMap(\.weight) + trend.map(\.value) + forecast.map(\.value)
         let low = ((values.min() ?? 70) - 0.5).rounded(.down), high = ((values.max() ?? 80) + 0.5).rounded(.up)
         let end = max(forecast.last?.date ?? today, today)
-        let green = NativeDesign.nutritionTitle
+        let green = NativeDesign.healthWeight // peso attuale = viola
+        let sim = NativeDesign.estimate // simulazione / previsione = ciano
         let point = selected.flatMap { day in trend.min { abs($0.date.timeIntervalSince(day)) < abs($1.date.timeIntervalSince(day)) } }
         Chart {
             ForEach(trend) { p in
@@ -75,7 +76,7 @@ struct NativeWeightTrendChart: View {
             }
             ForEach(forecast) { p in
                 LineMark(x: .value("Data", p.date), y: .value("Peso", p.value), series: .value("Serie", "Previsione"))
-                    .foregroundStyle(green.opacity(0.6))
+                    .foregroundStyle(sim)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5]))
             }
             RuleMark(x: .value("Oggi", today))
