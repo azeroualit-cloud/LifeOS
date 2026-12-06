@@ -89,3 +89,8 @@
     });
   }, true);
 })();
+/* "‹ Finanza" nella stessa riga del mese (niente riga con un solo tasto) */
+(() => {
+  const nav = document.getElementById("finance-tabs"), meta = document.querySelector(".header-meta");
+  if (nav && meta && nav.parentElement !== meta) meta.insertBefore(nav, meta.firstChild);
+})();

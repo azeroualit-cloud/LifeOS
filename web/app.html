@@ -15062,7 +15062,7 @@ body :is(.adm100-dot,.et99-dot,.s1-dot,.progress>i,.bar b,.fund-meter i,.adm-met
 body :is(.os-shift,.os-day b,.os-shift.no-shift,.os-day.selected b,.os-day.today b){--shift-color:var(--ink-2)}
 body .os-day b[class]:not(.other){background:transparent}
 body .os-shift{background:color-mix(in srgb,var(--ink) 14%,transparent)!important;color:var(--ink)!important}
-body #today .os-day.today b,body #calendar .os-day.today b{background:var(--ink)!important;color:var(--canvas)!important}
+body #today .os-day.today>b:first-child,body #calendar .os-day.today>b:first-child{background:var(--ink)!important;color:var(--canvas)!important}
 body .os-check,body .os-check.checked{border-color:var(--ink-3)!important}
 body .os-check.checked{background:var(--ink)!important}
 /* grafici e mappe: scala di grigi (le etichette restano leggibili) */
@@ -15134,6 +15134,17 @@ button,.os-button,.nb-chip,select,input:not([type=checkbox]):not([type=radio]):n
 }
 #bloom .b100-body,#stats .s1-body{gap:16px;align-items:start}
 #bloom .b100-side,#stats .s1-rail{position:sticky;top:12px;align-self:start}
+/* ===== Calendario: una sola riga di pennelli (niente riga "Dipingi eventi" con un solo tasto) ===== */
+html body main #calendar .os-palette::after{content:none!important;display:none!important}
+html body main #calendar .os-palette .os-paint-personal{order:0!important}
+html body main #calendar .os-palette{align-items:center}
+.header-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.header-meta>#finance-tabs{margin:0!important;padding:0!important;border:0!important;background:none!important;width:auto;flex:0 0 auto}
+.header-meta>.top-right{flex:1 1 auto;min-width:0}
+/* Attività: ⓘ vicino ai pulsanti, riga compatta */
+#tasks .t99-top{justify-content:flex-end;gap:12px}
+#tasks .a100-help{flex:0 0 auto}
+#tasks .t99-top .a100-help{margin-left:auto;width:auto}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
@@ -15226,6 +15237,11 @@ button,.os-button,.nb-chip,select,input:not([type=checkbox]):not([type=radio]):n
       (document.querySelector(`[data-nb-q="${q.dataset.nbQ}"]`) || q).dispatchEvent(ev);
     });
   }, true);
+})();
+/* "‹ Finanza" nella stessa riga del mese (niente riga con un solo tasto) */
+(() => {
+  const nav = document.getElementById("finance-tabs"), meta = document.querySelector(".header-meta");
+  if (nav && meta && nav.parentElement !== meta) meta.insertBefore(nav, meta.firstChild);
 })();
 </script>
 </body>
