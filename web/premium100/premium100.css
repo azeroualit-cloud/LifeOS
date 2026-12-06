@@ -94,11 +94,11 @@ html:not([data-theme=light]) body:not(#a):not(#b) :is(.primary-pill,button.prima
 html:not([data-theme=light]) body:not(#a) .sc-chip{background:linear-gradient(180deg,#ffffff06,#ffffff02)!important;box-shadow:inset 0 1px 0 #ffffff08!important}
 html:not([data-theme=light]) body:not(#a):not(#b) .sc-tile>div{box-shadow:inset 0 1px 0 #ffffff2a,inset 0 -1px 0 #0000004d!important;background-image:linear-gradient(180deg,#ffffff14,#ffffff00 50%)!important}
 /* turni nel Calendario: pillola tinta del colore del turno, testo chiaro della stessa tinta (leggibile) */
-html:not([data-theme=light]) .os-day[data-kind="morning"] .os-shift{--shift-color:var(--st-morning)!important}
-html:not([data-theme=light]) .os-day[data-kind="afternoon"] .os-shift{--shift-color:var(--st-afternoon)!important}
-html:not([data-theme=light]) .os-day[data-kind="night"] .os-shift{--shift-color:var(--st-night)!important}
-html:not([data-theme=light]) .os-day[data-kind="rest"] .os-shift{--shift-color:var(--st-rest)!important}
-html:not([data-theme=light]) .os-day[data-kind="holiday"] .os-shift{--shift-color:var(--st-holiday)!important}
+html:not([data-theme=light]) .os-day[data-kind="morning"],html:not([data-theme=light]) .os-day[data-kind="morning"] .os-shift{--shift-color:var(--st-morning)!important}
+html:not([data-theme=light]) .os-day[data-kind="afternoon"],html:not([data-theme=light]) .os-day[data-kind="afternoon"] .os-shift{--shift-color:var(--st-afternoon)!important}
+html:not([data-theme=light]) .os-day[data-kind="night"],html:not([data-theme=light]) .os-day[data-kind="night"] .os-shift{--shift-color:var(--st-night)!important}
+html:not([data-theme=light]) .os-day[data-kind="rest"],html:not([data-theme=light]) .os-day[data-kind="rest"] .os-shift{--shift-color:var(--st-rest)!important}
+html:not([data-theme=light]) .os-day[data-kind="holiday"],html:not([data-theme=light]) .os-day[data-kind="holiday"] .os-shift{--shift-color:var(--st-holiday)!important}
 html:not([data-theme=light]) body:not(#a):not(#b) #calendar .os-day .os-shift{background:color-mix(in srgb,var(--shift-color) 26%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,#fff)!important;border-radius:6px!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color) 30%,transparent)!important}
 html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #calendar .os-day .os-shift .sh-t{background:transparent!important;color:inherit!important;display:inline!important;opacity:1!important;font-weight:500!important}
 html:not([data-theme=light]) body:not(#a):not(#b) .os-day-shift{background:color-mix(in srgb,var(--shift-color) 26%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,#fff)!important;border-radius:6px!important;padding:2px 8px!important;font-size:12px!important;font-weight:500!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color) 30%,transparent)!important}
@@ -116,3 +116,25 @@ html:not([data-theme=light]) body:not(#a):not(#b) #stats .s1-track,html:not([dat
 @media (min-width:2200px){html body:not(#a):not(#b) #stats .s1-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media (min-width:1500px){html body:not(#a):not(#b):not(#c) #stats .s1-cards>.s1-card:not(.r2a):not(.r3a):not(.s1-full){grid-column:auto!important}html body:not(#a):not(#b):not(#c) #stats .s1-cards>.s1-card:nth-child(1 of .s1-card):not(.x1):not(.x2):not(.x3){grid-column:1/-1!important}}
 @media (min-width:2200px){html body:not(#a):not(#b):not(#c) #stats .s1-cards>.s1-card:nth-child(1 of .s1-card):not(.x1):not(.x2):not(.x3){grid-column:auto!important}}
+
+/* Calendario compatto (Nas 6/12 21:28): agenda sempre a destra (1/3), mese 2/3, celle basse, turno attaccato al numero */
+@media (min-width:1100px){
+ html body:not(#a):not(#b):not(#c) #calendar .os-card{grid-template-columns:minmax(0,2fr) minmax(340px,1fr)!important;align-items:start!important}
+ html body:not(#a):not(#b):not(#c) main #calendar .os-calendar-details{align-self:start!important;position:sticky!important;top:16px!important;min-height:0}
+}
+html body:not(#a):not(#b):not(#c) #calendar .os-day{height:64px!important;min-height:64px!important;display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:center;justify-content:flex-start;gap:4px 6px!important;padding:6px 8px!important;border-radius:8px;text-align:left}
+html body:not(#a):not(#b):not(#c) main #calendar .os-day b{justify-self:auto;margin:0!important;width:auto!important;min-width:22px;height:22px!important;place-items:center start;font-size:14px}
+html body:not(#a):not(#b):not(#c) #calendar .os-day .os-shift{margin:0!important;height:20px!important}
+html body:not(#a):not(#b):not(#c) #calendar .os-day .os-shift.no-shift{display:none!important}
+html body:not(#a):not(#b):not(#c) #calendar .os-day>:is(.os-day-mark,.os-day-events){flex-basis:100%;justify-content:flex-start;margin:0!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #calendar .os-day[data-kind]:not([data-kind=""]):not(.other){background:color-mix(in srgb,var(--shift-color) 8%,transparent)!important}
+html body:not(#a):not(#b):not(#c) #calendar .os-day.other{opacity:.45}
+
+/* Statistiche: «Metti a confronto» e «Ultime» affiancati su schermi larghi */
+@media (min-width:1500px){
+ html body:not(#a):not(#b):not(#c) #stats .s1-main{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ html body:not(#a):not(#b):not(#c) #stats .s1-main>*{grid-column:1/-1}
+ html body:not(#a):not(#b):not(#c) #stats .s1-main>.s1-cards~.s1-card{grid-column:auto!important;margin:0!important}
+ html body:not(#a):not(#b):not(#c) #stats .s1-main>.s1-cards~.s1-card .s1-lasts{grid-template-columns:1fr!important}
+}
+html body:not(#a):not(#b):not(#c) #calendar .os-calendar-week{gap:3px!important;margin-bottom:3px}
