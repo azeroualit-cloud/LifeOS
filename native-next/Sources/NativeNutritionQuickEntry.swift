@@ -45,10 +45,10 @@ struct NativeNutritionQuickEntry: View {
             .padding(.top, NativeDesign.Space.small) // space under the calorie bar, like the card edges (SPACING-SYSTEM-2026-11-23)
             if let notice { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary).accessibilityIdentifier("quick-nutrition-notice") }
         }.sheet(isPresented: $showing) {
-            NativeFoodQuickAddSheet { notice = "Registrazione salvata." }
+            NativeFoodQuickAddSheet { notice = "Registrazione salvata." }.loSheet()
                 .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
         }.sheet(isPresented: $addingWeight) {
-            NativeAddWeightSheet(health: health)
+            NativeAddWeightSheet(health: health).loSheet()
         }.task { await NativeGenericFood.preload() }
     }
 }
@@ -298,9 +298,9 @@ struct NativeNutritionQuickSheet: View {
                 }
             }
         }
-        .sheet(isPresented: $showingHistory) { NavigationStack { NativeNutritionScreen().toolbar { DoneButton() } } }
+        .sheet(isPresented: $showingHistory) { NavigationStack { NativeNutritionScreen().toolbar { DoneButton() } }.loSheet() }
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.fraction(0.72), .large])
-        .presentationDragIndicator(.visible)
+        .loSheet()
         .presentationContentInteraction(.scrolls)
         .interactiveDismissDisabled(nutrition.busy || pending != nil)
     }
@@ -345,7 +345,7 @@ struct NativeNutritionQuickSheet: View {
         }
         .tint(NativeDesign.calendarAccent)
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(NativeDesign.Layout.datePickerSheetHeight), .large])
-        .presentationDragIndicator(.visible)
+        .loSheet()
     }
 
     private var allZero: Bool {

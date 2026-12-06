@@ -119,12 +119,12 @@ struct NativeExpenseRouteSection: View {
                     Spacer()
                     Text((Double(amount) / 100).euro).monospacedDigit().foregroundStyle(Color.primary)
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
             if bill.enabled { Section("Periodo di competenza") {
                 // The competence months carry the bill minus the part kept on savings (same as the server).
                 // BILL-PAST-MONTHS-2026-11-24: the period shows the consumption per month (average and Analisi).
                 NativeUtilityPeriodFields(period: $bill, amountCents: amount)
-            } }
+            }.listRowBackground(NativeDesign.surface) }
         }
         .task(id: query) { await load() }
             .onChange(of: selected) { _, value in
@@ -230,11 +230,11 @@ struct NativeExpenseDestinationEditor: View {
     @State private var issue: String?
     private var amount: Int { Int((abs(record.amount("amount")) * 100).rounded()) }
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 LabeledContent(record.text("description", fallback: record.text("name")), value: (Double(amount) / 100).euro)
                 Text("Modifica il periodo o la provenienza del pagamento. Il movimento bancario rimane unico.").font(NativeDesign.metadata).foregroundStyle(NativeDesign.secondary)
-            }
+            }.listRowBackground(NativeDesign.surface)
             NativeExpenseRouteSection(category: record.text("category"), day: String(record.text("actual_date", fallback: record.text("date")).prefix(10)), amount: amount, movementID: record.integer("source_row") == 0 ? record.integer("row") : record.integer("source_row"), selected: $selected, competenceMonths: $months, ready: $ready, quotedAvailable: $quotedAvailable, bill: $bill).id(quoteGeneration).disabled(submitted)
             if let issue { NativeInlineMessage(text: issue) }
         }.modifier(NativeListAppearance()).navigationTitle(bill.enabled ? "Bolletta" : "Destinazione").navigationBarTitleDisplayMode(.inline)

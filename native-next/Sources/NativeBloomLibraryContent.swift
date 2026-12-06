@@ -118,7 +118,7 @@ struct NativeBloomLibraryContent: View {
             }
         }
             .overlay(alignment: .bottomTrailing) { if !rediscovery { floatingTools } }
-            .sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) } }
+            .sheet(isPresented: $showingCategories) { NavigationStack { NativeBloomCategories(store: store) }.loSheet() }
             .onChange(of: notes.map { $0.text("id") }) { _, ids in selected.formIntersection(ids) }
     }
     /// One row of glass pills: the category opens a native menu
@@ -276,14 +276,14 @@ private struct NativeBloomCategories: View {
     @State private var editing: String?
     @State private var deleting: String?
     var body: some View {
-        Form {
+        LOForm {
             Section(editing == nil ? "Nuova categoria" : "Rinomina categoria") {
                 TextField("Nome", text: $name)
                 Button("Salva") {
                     do { if let editing { try store.renameCategory(editing, name: name) } else { _ = try store.addCategory(name) }; editing = nil; name = "" }
                     catch { store.error = error.localizedDescription }
                 }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Categorie") {
                 ForEach(store.archive.collections.map { NativeBloomRow($0) }) { row in
                     let members = store.archive.items.filter { !$0.flag("archived") && ($0["tagIDs"]?.array.map(\.string) ?? [$0.text("collectionID")]).contains(row.value.text("id")) }
@@ -307,7 +307,7 @@ private struct NativeBloomCategories: View {
                             .contentShape(Rectangle())
                     }.buttonStyle(NativePressStyle()).swipeActions { Button("Elimina", role: .destructive) { deleting = row.value.text("id") }.tint(NativeDesign.swipeDelete) }
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
             if let error = store.error { Text(error).foregroundStyle(.red) }
         }.navigationTitle("Categorie").navigationBarTitleDisplayMode(.inline).toolbar { Button("Fine") { dismiss() } }
             .confirmationDialog("Eliminare la categoria? Le note vengono conservate nella Libreria.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {

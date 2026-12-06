@@ -55,5 +55,6 @@ struct NativeNutrientSourcesSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(title: "Fine") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+        .loSheet()
     }
 }

@@ -55,44 +55,44 @@ struct NativeNutritionScreen: View {
         let weeks = NativeHistoryDays.weeks(macros, start: span.start, end: span.end)
         let meals = NativeNutritionHistory.days(nutrition.entries).filter { NativeHealthWeek.calendar.isDate($0.date, inSameDayAs: day) }
         let pending = nutrition.entries.filter { !$0.confirmed && $0.deletionPending != true }
-        Form {
+        LOForm {
             Section {
                 LOSegmented(options: NativeHistoryRange.allCases.map { (title: $0.title, id: String($0.rawValue)) }, selection: Binding(
                     get: { range.title }, set: { title in range = NativeHistoryRange.allCases.first { $0.title == title } ?? .month; selectedDay = nil; selectedWeek = nil }),
                     identifierPrefix: "nutrition-range-")
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
-            }
+            }.listRowBackground(NativeDesign.surface)
             if range == .custom {
                 Section {
                     DatePicker("Dal", selection: $customFrom, in: ...Date.now, displayedComponents: .date)
                     DatePicker("Al", selection: $customTo, in: ...Date.now, displayedComponents: .date)
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             Section {
                 NativeNutritionCalendar(start: span.start, end: span.end, macros: macros, goal: targets?.calories,
                                         selected: Binding(get: { day }, set: { selectedDay = $0 }))
                     .padding(.vertical, NativeDesign.Space.small)
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 detail(dayBar, targets: targets)
                 Text(mealCount(meals))
                     .font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }
+            }.listRowBackground(NativeDesign.surface)
             ForEach(meals) { group in
                 Section {
                     ForEach(group.entries) { entry in mealRow(entry) }
                 } header: {
                     Text(group.date.formatted(date: .complete, time: .omitted))
                         .accessibilityIdentifier("nutrition-history-day-" + CivilDate.day(group.date))
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             Section {
                 detail(mean, targets: targets)
                 Text("Giorni registrati " + String(mean.days) + " di " + String(NativeHistoryDays.days(span.start, span.end).count))
                     .font(.footnote).foregroundStyle(NativeDesign.secondary)
                     .accessibilityIdentifier("nutrition-range-days")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 HStack {
                     Text("Media per settimana").font(.headline)
@@ -104,7 +104,7 @@ struct NativeNutritionScreen: View {
                 LOStackedColumns(columns: weeks.map(column), goal: targets?.calories, selection: $selectedWeek, identifierPrefix: "nutrition-week-")
                     .padding(.vertical, NativeDesign.Space.small)
                 if let week = weeks.first(where: { key($0) == selectedWeek }) { detail(week, targets: targets) }
-            }
+            }.listRowBackground(NativeDesign.surface)
             if !pending.isEmpty {
                 Section("Da completare") {
                     ForEach(pending) { entry in
@@ -119,7 +119,7 @@ struct NativeNutritionScreen: View {
                         }
                         Button("Modifica e riprova") { load(entry) }.disabled(nutrition.busy)
                     }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             if editing != nil {
                 Section("Modifica quantità consumate") {
@@ -143,14 +143,14 @@ struct NativeNutritionScreen: View {
                         }
                     }.disabled(nutrition.busy || draft == nil || draft?.calories == 0)
                     Button("Annulla modifica", action: clear)
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             if nutrition.busy || notice != nil || nutrition.error != nil {
                 Section {
                     if nutrition.busy { ProgressView("Salvataggio") }
                     if let notice { Text(notice).foregroundStyle(NativeDesign.secondary) }
                     if let error = nutrition.error { Text(error).foregroundStyle(NativeDesign.danger) }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
         }.modifier(NativeListAppearance()).navigationTitle("Cronologia").navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Eliminare questa registrazione e i suoi campioni LifeOS da Apple Salute?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {

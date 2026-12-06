@@ -51,13 +51,13 @@ struct NativePlansScreen: View {
                         if let server = store.server { Text(server.host ?? "").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                         Button("Riprova") { Task { await store.loadFinancePlans() } }
                     }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             // BUDGET-MAP-97: the month at a glance first (map and final budget); the rows stay below for detail.
             Section {
                 NativeBudgetMapCard(flow: flow, month: store.financeMonth, plans: plans, categories: store.finance.records("categories"), hidden: hidden)
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-            }
+            }.listRowBackground(NativeDesign.surface)
             // Build 93 Budget: salary, plans and commitments, budget of the month; then the plans.
             Section {
                 LabeledContent("Stipendio", value: money(flow.salaryCents)).monospacedDigit().accessibilityIdentifier("budget-salary-reference")
@@ -68,7 +68,7 @@ struct NativePlansScreen: View {
                     .accessibilityIdentifier("budget-month-total")
             } footer: {
                 if store.isDemo { Text("Piani demo · nessuna modifica al server") }
-            }
+            }.listRowBackground(NativeDesign.surface)
             // FINANCE-ENTRY-SIMPLIFY-2026-11-24: instalments are expenses split over months, not plans. Same rows
             // and amounts as before (the server computes them); only shown apart, as «Spese a rate».
             let instalments = flow.rows.filter { NativeInstalments.isInstalment($0, plans: plans) }
@@ -80,7 +80,7 @@ struct NativePlansScreen: View {
                             NavigationLink { NativePlanDetail(planID: id) } label: { instalmentRow(row) }.accessibilityIdentifier("instalment-" + id)
                         } else { instalmentRow(row) }
                     }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             Section("Piani del mese") {
                 if planRows.isEmpty { Text("Nessun piano per questo mese").foregroundStyle(NativeDesign.secondary) }
@@ -91,7 +91,7 @@ struct NativePlansScreen: View {
                 }
                 LabeledContent("Spese non già coperte dai piani", value: money(-flow.spentCents))
                 LabeledContent("Budget finale", value: money(flow.remainingCents)).font(.headline).accessibilityIdentifier("budget-final-remaining")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 DisclosureGroup("Altri piani · futuri e conclusi") {
                     ForEach(plans.filter { !flow.planIDs.contains($0.text("id")) }, id: \.textID) { plan in
@@ -100,13 +100,13 @@ struct NativePlansScreen: View {
                         }.accessibilityIdentifier("plan-" + plan.text("id"))
                     }
                 }.accessibilityIdentifier("budget-other-plans")
-            }
+            }.listRowBackground(NativeDesign.surface)
             if !store.allocations.isEmpty {
                 Section("Piani precedenti") {
                     ForEach(Array(Dictionary(grouping: store.allocations, by: { $0.integer("cycle_id") }).values.compactMap(\.first)).sorted { $0.text("name") < $1.text("name") }.map { DisplayRecord($0, key: "cycle_id") }) { item in
                         Button { router.sheet = .extra(item.value) } label: { NativeRowText(title: item.value.text("name"), subtitle: NativeExtraState.title(item.value.text("status"))) }.buttonStyle(NativePressStyle())
                     }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             NativeSavingsSection()
         }.modifier(NativeListAppearance()).navigationTitle("Budget").navigationBarTitleDisplayMode(.inline)
@@ -123,7 +123,7 @@ struct NativePlansScreen: View {
                     NativeIconButton(symbol: "plus", label: "Nuovo piano") { router.sheet = .financePlan }.accessibilityIdentifier("plans-add")
                 }
             }
-            .sheet(isPresented: $info) { NavigationStack { NativePlansInfo() } }
+            .sheet(isPresented: $info) { NavigationStack { NativePlansInfo() }.loSheet() }
             .task(id: store.financeGeneration.description + store.financeMonth) { await store.loadFinancePlans() }
             .refreshable { await store.sync(scope: .finance); await store.loadFinancePlans() }
             .onAppear { router.financeSection = "Budget" }
@@ -191,7 +191,7 @@ struct NativePlanEditor: View {
         do { _ = try budgetDraft.payload(requestID: requestID); return nil } catch { return error.localizedDescription }
     }
     var body: some View {
-        Form {
+        LOForm {
             // PLAN-KINDS-97: four kinds. Anticipa budget, Fondo (optional end, pays from savings), Utenza stimata, Rateizza.
             Section("Cosa vuoi fare?") {
                 ForEach([NativePlanKind.advance, .fund, .estimated, .recovery]) { kind in
@@ -213,7 +213,7 @@ struct NativePlanEditor: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                     .accessibilityIdentifier("plan-kind-" + kind.rawValue)
                 }
-            }.disabled(submitted)
+            }.listRowBackground(NativeDesign.surface).disabled(submitted)
             Section("Dettagli") {
                 LabeledContent("Nome") {
                     TextField("es. Bolletta luce", text: $draft.name).multilineTextAlignment(.trailing).focused($editing).accessibilityIdentifier("plan-name")
@@ -224,7 +224,7 @@ struct NativePlanEditor: View {
                 LabeledContent(draft.kind == .estimated ? "Accantonamento al mese" : draft.kind == .fund ? "Quota al mese" : draft.kind == .fixed ? "Importo per scadenza" : "Importo totale") {
                     TextField("0 €", text: $draft.amount).multilineTextAlignment(.trailing).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-amount").disabled(draft.kind == .recovery && usesExisting)
                 }
-            }.disabled(submitted)
+            }.listRowBackground(NativeDesign.surface).disabled(submitted)
             Section("Mesi del piano") {
                 if draft.kind == .advance { NativeMonthPicker(title: "Mese beneficiario", selection: $draft.beneficiaryMonth) }
                 NativeMonthPicker(title: draft.kind == .advance ? "Recupera da" : "Primo mese", selection: $draft.startMonth)
@@ -238,14 +238,14 @@ struct NativePlanEditor: View {
                 else { Text("Senza scadenza · continua finché interrompi il piano").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                 if draft.kind == .fixed { Stepper("Pagamento ogni \(draft.intervalMonths) mesi", value: $draft.intervalMonths, in: 1...12) }
                 if draft.kind == .estimated { Text("La quota verrà aggiornata dai pagamenti e dai mesi coperti, a partire dal mese successivo. Le quote passate restano invariate.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
-            }.disabled(submitted)
+            }.listRowBackground(NativeDesign.surface).disabled(submitted)
             if draft.kind == .recovery {
                 Section("Pagamento già effettuato") {
                     Picker("Movimento bancario", selection: $usesExisting) { Text("Da registrare").tag(false); Text("Già registrato").tag(true) }.pickerStyle(.segmented)
                     if usesExisting { NativePlanMovementPicker(selection: $movement) }
                     else { DatePicker("Giorno del pagamento", selection: paymentDate, in: ...Date(), displayedComponents: .date) }
                     Text(usesExisting ? "Collega il movimento esistente: il saldo non cambia. Sono disponibili le spese dai risparmi e quelle del mese corrente non già collegate." : "Registra una sola spesa dai risparmi e recupera l’importo nei budget scelti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }.disabled(submitted)
+                }.listRowBackground(NativeDesign.surface).disabled(submitted)
             }
             if offersSavings {
                 Section("Da dove arrivano le quote") {
@@ -261,7 +261,7 @@ struct NativePlanEditor: View {
                     }
                     LabeledContent("Budget, divisi sui mesi", value: (Double(max(0, totalCents - fromSavings)) / 100).euro)
                     Text("La parte dai risparmi non diventa quote: al pagamento la copre il fondo dei risparmi.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }.disabled(submitted)
+                }.listRowBackground(NativeDesign.surface).disabled(submitted)
             }
             Section(draft.kind.finite ? "Anteprima budget" : "Anteprima · primi tre mesi") {
                 ForEach(Array(preview.enumerated()), id: \.offset) { _, row in
@@ -270,11 +270,11 @@ struct NativePlanEditor: View {
                 Text(draft.kind == .recovery ? "Il saldo diminuisce una sola volta, dell’importo pagato. Le quote future modificano solo il budget." : "Queste quote modificano il budget, senza creare un’uscita dal conto.")
                     .font(.footnote).foregroundStyle(NativeDesign.secondary)
                 if preview.isEmpty { Text(validationIssue ?? "Completa nome, importo e mesi per visualizzare l’anteprima.").foregroundStyle(NativeDesign.secondary) }
-            }
+            }.listRowBackground(NativeDesign.surface)
             if !store.isDemo && store.finance.record("plansV2").integer("version") != 2 {
-                Section { Text("Per salvare serve l’aggiornamento del server al sistema Piani. I dati e i piani precedenti rimangono conservati.").foregroundStyle(NativeDesign.secondary) }
+                Section { Text("Per salvare serve l’aggiornamento del server al sistema Piani. I dati e i piani precedenti rimangono conservati.").foregroundStyle(NativeDesign.secondary) }.listRowBackground(NativeDesign.surface)
             }
-            if let error { Section { NativeInlineMessage(text: error) } }
+            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
         }.modifier(NativeListAppearance()).navigationTitle("Nuovo piano").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
@@ -359,7 +359,7 @@ struct NativePlanDetail: View {
                     }
                     }
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Pagamenti") {
                 if payments.isEmpty { Text("Nessun pagamento registrato").foregroundStyle(NativeDesign.secondary) }
                 ForEach(Array(payments.enumerated()), id: \.element.textID) { _, payment in
@@ -377,25 +377,25 @@ struct NativePlanDetail: View {
                         }
                     }
                 }
-            }
+            }.listRowBackground(NativeDesign.surface)
             if plan.text("status") == "active" {
                 Section {
                     if !["advance", "recovery"].contains(plan.text("kind")) { Button("Modifica le quote future") { editingPlan = true }.accessibilityIdentifier("plan-edit") }
                     if plan.text("kind") == "fund" { Button(plan.text("endMonth").isEmpty ? "Aggiungi una fine" : "Cambia la fine") { editingEnd = true }.accessibilityIdentifier("plan-fund-end") }
                     Button(plan.text("kind") == "advance" ? "Annulla l’intero anticipo" : "Interrompi le quote future", role: .destructive) { stopping = true }.disabled(working)
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             // PLAN-DETAIL-RICH-2026-11-26: fund and forecast, month by month, linked movements, below the
             // status and the actions so those stay at the top.
             NativePlanRichSections(plan: plan, payments: payments)
             NativePlanLinkedMovements(payments: payments)
-            if let error { Section { NativeInlineMessage(text: error) } }
+            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
         }.modifier(NativeListAppearance()).navigationTitle("Dettagli piano").navigationBarTitleDisplayMode(.inline)
             .onAppear { router.financeSection = "Budget" }
-            .sheet(isPresented: $editingPlan) { NavigationStack { NativePlanQuotaEditor(plan: plan) } }
-            .sheet(isPresented: $renaming) { NavigationStack { NativePlanRenameSheet(planID: planID, current: plan.text("name")) } }
-            .sheet(isPresented: $editingEnd) { NavigationStack { NativeFundEndSheet(planID: planID, start: plan.text("startMonth"), current: plan.text("endMonth")) } }
-            .sheet(isPresented: $paying) { NavigationStack { NativePlanPaymentEditor(plan: plan) } }
+            .sheet(isPresented: $editingPlan) { NavigationStack { NativePlanQuotaEditor(plan: plan) }.loSheet() }
+            .sheet(isPresented: $renaming) { NavigationStack { NativePlanRenameSheet(planID: planID, current: plan.text("name")) }.loSheet() }
+            .sheet(isPresented: $editingEnd) { NavigationStack { NativeFundEndSheet(planID: planID, start: plan.text("startMonth"), current: plan.text("endMonth")) }.loSheet() }
+            .sheet(isPresented: $paying) { NavigationStack { NativePlanPaymentEditor(plan: plan) }.loSheet() }
             .confirmationDialog("Interrompere il piano? Le quote già maturate e i pagamenti rimangono nello storico. Un anticipo già usato in un mese chiuso non può essere cancellato.", isPresented: $stopping, titleVisibility: .visible) {
                 Button("Conferma", role: .destructive) { Task { await run("stopFinancePlan", ["requestId": .string(stopID), "planId": .string(planID)]) } }
             }
@@ -430,7 +430,7 @@ struct NativePlanPaymentEditor: View {
     private var expectedCents: Int { plan.text("kind") == "goal" && plan["outstandingCents"] != nil ? plan.integer("outstandingCents") : NativePlanRules.rate(plan, month: CivilDate.month()) }
     private var extra: Int { max(0, (amountCents ?? 0) - expectedCents) }
     var body: some View {
-        Form {
+        LOForm {
             Section("Importo effettivo") {
                 Text(plan.text("name")).font(.headline)
                 TextField("Pagato €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-payment-amount").disabled(usesExisting)
@@ -440,7 +440,7 @@ struct NativePlanPaymentEditor: View {
                 if plan.text("kind") == "fixed" && !NativeUtilityPeriodDraft.isCostFund(plan) { NativeMonthPicker(title: "Scadenza pagata", selection: $cycleMonth) }
                 if NativeUtilityPeriodDraft.isCostFund(plan) { NativeUtilityPeriodFields(period: $bill, amountCents: amountCents ?? 0) }
                 Text(usesExisting ? "Collega una spesa esistente senza un secondo addebito. Le quote del piano restano distinte dal saldo." : "Un unico movimento dai risparmi. L’intero pagamento non verrà sottratto una seconda volta dal budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.disabled(submitted)
+            }.listRowBackground(NativeDesign.surface).disabled(submitted)
             if extra > 0 && !usesExisting {
                 // REFERENCE-GAPS-95 «Registra pagamento»: the difference between savings and open budget months.
                 Section("Differenza rispetto al previsto") {
@@ -448,12 +448,12 @@ struct NativePlanPaymentEditor: View {
                     NativeExpenseSplitRows(split: $difference, amount: extra, day: CivilDate.day(Date()), allowsAll: true,
                                            showsMonths: !bill.enabled, budgetTitle: bill.enabled ? "Sui mesi di competenza" : "Budget")
                     Text("Quello che resta sui risparmi non pesa sul budget; la parte sul budget si divide sui mesi scelti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }.disabled(submitted)
+                }.listRowBackground(NativeDesign.surface).disabled(submitted)
             }
             Section {
                 Text(plan.text("kind") == "goal" ? "Il piano si chiude e le quote future si annullano. Il denaro non utilizzato rimane nei risparmi." : "Il piano rimane attivo dopo il pagamento. Il fondo residuo e le quote future continuano.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }
-            if let error { Section { NativeInlineMessage(text: error) } }
+            }.listRowBackground(NativeDesign.surface)
+            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
         }.modifier(NativeListAppearance()).navigationTitle(startsWithExisting ? "Spesa già registrata" : "Registra pagamento").navigationBarTitleDisplayMode(.inline)
             .onAppear { if startsWithExisting { usesExisting = true } }
             .toolbar {
@@ -514,35 +514,35 @@ struct NativePlansInfo: View {
         List {
             Section("La regola di base") {
                 Text("Il budget indica quanto puoi destinare ai mesi. Il saldo è il denaro reale sul conto. Accantonare modifica il budget, pagare registra una sola uscita reale.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("+ · Scegli cosa vuoi fare") {
                 Text("Il + è indipendente dal mese che stai consultando. Prima scegli l’intento, poi nome, importo e mesi. Il giorno serve soltanto per il pagamento.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Anticipa budget") {
                 Text("250 € su ottobre, recuperati da novembre e dicembre: ottobre +250 €, novembre −125 €, dicembre −125 €. Il saldo non cambia. Non puoi cancellare solo le quote future mantenendo l’anticipo di un mese chiuso.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Obiettivo finito") {
                 Text("Distribuisci il totale sui mesi scelti. Quando paghi, confermi l’importo effettivo e chiudi le quote future. Le quote maturate restano nello storico.")
                 Text("Previsti 600 €, pagati 500 €: il residuo rimane nei risparmi. Pagati 700 €: puoi recuperare i soli 100 € in più nei budget futuri; altrimenti restano a carico dei risparmi.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Fondo senza scadenza · manutenzione auto") {
                 Text("Scegli una quota mensile. Il fondo accumula nel tempo. Un pagamento riduce il fondo e il saldo una sola volta; il piano continua. Interrompi ferma le quote future senza generare una spesa e libera l’eventuale residuo nei risparmi generali.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Affitto e utenze") {
                 Text("Affitto: importo e periodicità fissi. Il pagamento chiude una scadenza, non il piano. Per le bollette scegli mese iniziale e finale: 221,79 € da agosto a ottobre pesano 73,93 € su ciascun mese, anche passato. Il costo effettivo sostituisce la stima; il pagamento resta unico e gli accantonamenti del fondo rimangono separati.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Rateizza una spesa") {
                 Text("Il pagamento è una sola uscita dai risparmi. Nei mesi scelti riduci il budget per ricostituirli. Questo piano non ha un secondo pulsante Paga. Se la registrazione è rimasta in sospeso, usa Completa questa registrazione, senza creare un altro pagamento.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Piani precedenti e modifiche") {
                 Text("Affitto, utenze e accantonamenti esistenti vengono adottati una sola volta, senza creare movimenti bancari né riscrivere i mesi chiusi. Il pagamento può essere nuovo oppure collegato a una spesa già registrata. Le modifiche alle quote decorrono da un mese futuro.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Spesa rapida") {
                 Text("Automatico applica le regole ordinarie. Da risparmi evita un nuovo addebito al budget. I piani, i recuperi e i pagamenti pianificati si gestiscono qui.")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Prima di confermare") {
                 Text("Controlla l’anteprima mese per mese. Le quote sono esatte al centesimo. Un anticipo non è un’entrata bancaria. Un piano interrotto non cancella pagamenti già effettuati. L’adozione conserva le identità delle voci esistenti e sostituisce le loro quote dal mese corrente, senza duplicarle. Gli anticipi storici restano consultabili.")
-            }
+            }.listRowBackground(NativeDesign.surface)
         }.modifier(NativeListAppearance()).navigationTitle("Come funzionano i piani").navigationBarTitleDisplayMode(.inline).toolbar { DoneButton() }
             .accessibilityIdentifier("plans-info-content")
     }
@@ -604,15 +604,15 @@ private struct NativePlanQuotaEditor: View {
     @State private var requestID = UUID().uuidString
     @FocusState private var editing: Bool
     var body: some View {
-        Form {
+        LOForm {
             Section("Quote future") {
                 Text(plan.text("name")).font(.headline)
                 TextField(plan.text("kind") == "goal" ? "Nuovo totale previsto €" : plan.text("kind") == "fixed" ? "Importo per scadenza €" : plan.text("kind") == "estimated" ? "Accantonamento mensile €" : "Quota mensile €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-edit-amount")
                 NativeMonthPicker(title: "Decorrenza", selection: $first)
                 if plan.text("kind") == "goal" { NativeMonthPicker(title: "Ultimo mese", selection: $last) }
                 Text("I mesi precedenti alla decorrenza e i pagamenti restano invariati. Per un obiettivo, il nuovo totale viene distribuito sui mesi futuri dopo le quote già maturate.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.disabled(submitted)
-            if let error { Section { NativeInlineMessage(text: error) } }
+            }.listRowBackground(NativeDesign.surface).disabled(submitted)
+            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
         }.modifier(NativeListAppearance()).navigationTitle("Modifica piano").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }

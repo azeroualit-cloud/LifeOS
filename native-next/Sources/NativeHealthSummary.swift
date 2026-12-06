@@ -105,9 +105,9 @@ struct NativeHealthDetail: View {
             .navigationBarTitleDisplayMode(.inline)
             // REVIEW-95: no empty navigation bar above "Oggi"; the history button sits in the day row.
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $addingWeight) { NativeAddWeightSheet(health: health) }
+            .sheet(isPresented: $addingWeight) { NativeAddWeightSheet(health: health).loSheet() }
             .sheet(isPresented: $editingGoals) { NativeNutritionGoalsSheet(health: health) }
-            .sheet(isPresented: $showingNutrition) { NativeFoodQuickAddSheet(initialDate: selectedDate).environmentObject(health) }
+            .sheet(isPresented: $showingNutrition) { NativeFoodQuickAddSheet(initialDate: selectedDate).environmentObject(health).loSheet() }
             // FOOD-LOG-EDIT-2026-11-25: quantity and time of a logged food, without deleting it.
             // «Elimina registrazione» asks for confirmation only after the sheet has gone.
             .sheet(item: $editingFood, onDismiss: { if let id = deleteAfterEdit { deleteAfterEdit = nil; deletingFood = id } }) { entry in

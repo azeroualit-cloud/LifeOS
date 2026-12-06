@@ -92,14 +92,14 @@ struct NativeForecastCard: View {
                     Section("Metodo") {
                         Text("Usa fino a sei mesi completi di flussi effettivi del conto principale. I pagamenti Extra collegati sono separati prima di stimare il flusso ordinario; i valori anomali sono limitati con mediana e deviazione assoluta mediana.")
                         Text("La fascia comprende il centro dell’80% di 2.000 simulazioni dei flussi mensili osservati. Con pochi mesi è indicativa: non misura tutti i rischi futuri e non presume stagionalità.")
-                    }
+                    }.listRowBackground(NativeDesign.surface)
                     Section("Spese Extra") {
                         Text("Gli accantonamenti non diminuiscono il patrimonio. Sono sottratti soltanto i pagamenti futuri pianificati sul conto principale, al termine del periodo di accantonamento; le quote già pagate non sono sottratte di nuovo. Le scadenze arretrate non saldate sono considerate nel primo intervallo.")
                         LabeledContent("Pagamenti noti nei prossimi 6 mesi", value: hidden ? "••••" : model.knownExtra.euro)
                         Text("Nuovi acquisti non pianificati, variazioni di stipendio e date effettive di pagamento possono cambiare il risultato. I pagamenti Extra non collegati restano nei flussi storici.")
-                    }
+                    }.listRowBackground(NativeDesign.surface)
                 }.modifier(NativeListAppearance()).navigationTitle("Previsione").navigationBarTitleDisplayMode(.inline).toolbar { DoneButton() }
-            }
+            }.loSheet()
         }
     }
 }

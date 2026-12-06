@@ -312,7 +312,7 @@ struct CalendarScreen: View {
             .buttonStyle(LOGlassButtonStyle(fillsWidth: true))
             .accessibilityIdentifier("calendar-add-event")
         }
-        .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes) }
+        .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes).loSheet() }
     }
 
     private var agendaContent: some View {

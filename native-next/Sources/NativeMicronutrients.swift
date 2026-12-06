@@ -500,6 +500,7 @@ struct NativeNutrientDetailSheet: View {
             }
         }
         .presentationDetents([.large])
+        .loSheet()
     }
 
     // Split out of body so the compiler type-checks each card on its own.

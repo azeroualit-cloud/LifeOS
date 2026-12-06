@@ -63,8 +63,9 @@ enum NativeDesign {
     // Contrast audit 24/11: system blue is 3.6:1 on the light canvas; the high-contrast blues read on every surface.
     static let calendarAccent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.25, green: 0.61, blue: 1, alpha: 1) : UIColor(red: 0.0, green: 0.25, blue: 0.87, alpha: 1) })
     static func calendarNumber(size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .default) }
-    static let healthCanvas = Color(uiColor: .systemGroupedBackground)
-    static let healthSurface = Color(uiColor: .secondarySystemGroupedBackground)
+    // GRAFITE-100: Salute uses the same canvas and card surface as every page.
+    static let healthCanvas = canvas
+    static let healthSurface = surface
     // Measured from the populated Apple Health dark reference; adapt in light mode.
     static let healthWeight = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.90, green: 0.45, blue: 0.98, alpha: 1) : UIColor(red: 0.50, green: 0.20, blue: 0.68, alpha: 1)

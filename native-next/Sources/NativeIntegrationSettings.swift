@@ -24,7 +24,7 @@ struct NativeIntegrationSettings: View {
             Text(status).font(.footnote).foregroundStyle(NativeDesign.secondary)
             Text("Attività all’orario scelto (altrimenti alle 9 del giorno programmato o della scadenza), eventi 15 minuti prima, turni un’ora prima. Sono programmati i prossimi 48 avvisi dai dati presenti su questo iPhone. Apri l’app dopo modifiche dal web per aggiornarli.").font(.footnote).foregroundStyle(NativeDesign.secondary)
             if let url = URL(string: UIApplication.openSettingsURLString) { Link("Impostazioni notifiche di iPhone", destination: url) }
-            NavigationLink { Form { ShiftCalendarPanel() }.modifier(NativeListAppearance()).navigationTitle("Esporta turni").navigationBarTitleDisplayMode(.inline) } label: {
+            NavigationLink { LOForm { ShiftCalendarPanel() }.modifier(NativeListAppearance()).navigationTitle("Esporta turni").navigationBarTitleDisplayMode(.inline) } label: {
                 Label("Esporta turni su Apple", systemImage: "calendar.badge.plus")
             }.accessibilityIdentifier("shift-export-settings")
             ShortcutsLink()
@@ -35,7 +35,7 @@ struct NativeIntegrationSettings: View {
             }
             Text("Se nella galleria non compare ‘Life OS · Oggi’, la versione dell’estensione installata è ancora quella precedente: reinstalla l’IPA mantenendo l’estensione widget nel servizio di firma.").font(.footnote).foregroundStyle(NativeDesign.secondary)
             Text(widgetStatus).font(.footnote).foregroundStyle(NativeDesign.secondary)
-        }.task { await refreshStatus() }
+        }.listRowBackground(NativeDesign.surface).task { await refreshStatus() }
         .onChange(of: phase) { _, value in if value == .active { Task { await refreshStatus() } } }
     }
     private func refreshStatus() async {

@@ -93,9 +93,9 @@ struct NativeBloomScreen: View {
                 if value == "Riscopri" { showTrash = false; hasOpenedRediscovery = true }
             }
             .toolbar { bloomToolbar }
-            .sheet(isPresented: $showingCaptures) { capturesSheet }
-            .sheet(isPresented: $showingReport) { reportSheet }
-            .sheet(isPresented: $composing) { NavigationStack { NativeBloomComposer(store: store, initial: captureRecord) } }
+            .sheet(isPresented: $showingCaptures) { capturesSheet.loSheet() }
+            .sheet(isPresented: $showingReport) { reportSheet.loSheet() }
+            .sheet(isPresented: $composing) { NavigationStack { NativeBloomComposer(store: store, initial: captureRecord) }.loSheet() }
             .sheet(isPresented: $importing, onDismiss: {
                 pickerHandoff.didDismiss(); prepareSelectedBackup()
             }) {
@@ -108,7 +108,7 @@ struct NativeBloomScreen: View {
                     prepareSelectedBackup()
                 }, onCancel: { pickerHandoff.cancel(); importing = false })
             }
-            .sheet(isPresented: Binding(get: { pendingData != nil }, set: { if !$0 { pendingData = nil } })) { importSheet }
+            .sheet(isPresented: Binding(get: { pendingData != nil }, set: { if !$0 { pendingData = nil } })) { importSheet.loSheet() }
             .fileExporter(isPresented: $exportingPlaces, document: NativeBloomKMLDocument(data: placesData), contentType: NativeBloomKMLDocument.kmlType, defaultFilename: "Luoghi-Bloom") { result in if case .failure(let error) = result { store.error = error.localizedDescription } }
             .fileExporter(isPresented: $exporting, document: NativeBloomDocument(data: exportData), contentType: .json, defaultFilename: "LifeOS-Bloom-backup") { result in if case .failure(let error) = result { store.error = error.localizedDescription } }
     }
@@ -211,7 +211,7 @@ struct NativeBloomScreen: View {
 
     private var reportSheet: some View {
                 NavigationStack {
-                    Form {
+                    LOForm {
                         if let report = store.archive.lifeosImportReports?.last {
                             LabeledContent("Data", value: report.date.formatted())
                             LabeledContent("Aggiunte", value: String(report.added))
@@ -230,8 +230,8 @@ struct NativeBloomScreen: View {
 
     private var importSheet: some View {
                 NavigationStack {
-                    Form {
-                        Section { Text(pendingSummary) }
+                    LOForm {
+                        Section { Text(pendingSummary) }.listRowBackground(NativeDesign.surface)
                         ForEach(importConflicts) { conflict in
                             Section(conflict.title) {
                                 NavigationLink { NativeBloomConflictComparison(conflict: conflict) } label: {
@@ -243,7 +243,7 @@ struct NativeBloomScreen: View {
                                     Text("Sostituisci dal backup").tag("replace")
                                     Text("Conserva una copia").tag("copy")
                                 }
-                            }
+                            }.listRowBackground(NativeDesign.surface)
                         }
                         Button("Importa") {
                             guard let data = pendingData else { return }
@@ -306,7 +306,7 @@ struct NativeBloomDetail: View {
                     do { try store.trash(item, restore: item.flag("archived")); dismiss() } catch { store.error = error.localizedDescription }
                 }
             }
-            .sheet(isPresented: $editing) { NavigationStack { NativeBloomComposer(store: store, initial: item) } }
+            .sheet(isPresented: $editing) { NavigationStack { NativeBloomComposer(store: store, initial: item) }.loSheet() }
             .quickLookPreview($file)
             .confirmationDialog("Eliminare definitivamente la nota dalla Libreria? Restano eventuali copie nei backup.", isPresented: $confirmingDeletion) {
                 Button("Elimina definitivamente", role: .destructive) { do { try store.deleteArchivedNote(id); dismiss() } catch { store.error = error.localizedDescription } }
@@ -365,7 +365,7 @@ private struct NativeBloomComposer: View {
     @State private var primaryFraming = NativeBloomImageFraming().record
     @State private var error: String?
     var body: some View {
-        Form {
+        LOForm {
             TextField("Titolo", text: $title).accessibilityIdentifier("bloom-note-title")
             TextEditor(text: $text).accessibilityIdentifier("bloom-note-text").frame(minHeight: NativeDesign.Layout.activityDescriptionHeight)
             TextField("Link web", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -444,7 +444,7 @@ private struct NativeBloomComposer: View {
                 }
                 TextField("Nuova categoria", text: $categoryName)
                 Button("Crea categoria") { do { tags.insert(try store.addCategory(categoryName)); categoryName = "" } catch { self.error = error.localizedDescription } }.disabled(categoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
+            }.listRowBackground(NativeDesign.surface)
     }
     private var attachmentsSection: some View {
             Section("Allegati") {
@@ -459,7 +459,7 @@ private struct NativeBloomComposer: View {
                 if loadingPhoto { ProgressView("Caricamento foto") }
                 Button("Aggiungi file") { importing = true }.disabled(attachments.count >= 10 || loadingPhoto)
                 PhotosPicker("Aggiungi foto", selection: $photo, matching: .images).disabled(attachments.count >= 10 || loadingPhoto)
-            }
+            }.listRowBackground(NativeDesign.surface)
     }
 
 }

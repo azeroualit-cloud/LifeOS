@@ -16,7 +16,7 @@ struct NativeSettings: View {
     @ObservedObject private var online = NativeOnlineSync.shared
     @ObservedObject private var alerts = NativeFinanceAlerts.shared
     var body: some View {
-        Form {
+        LOForm {
             Section("Dati") {
                 NavigationLink { NativeOnlineDataScreen() } label: {
                     LabeledContent("Dati sul server", value: online.online ? (online.lastError == nil ? "Sincronizzati" : "Da riprovare") : "Sul telefono")
@@ -24,27 +24,27 @@ struct NativeSettings: View {
                 Button("Esporta backup completo") {
                     do { backup = JSONDocument(data: try online.fullBackup(app: try store.backupData())); exporting = true } catch { message = error.localizedDescription }
                 }.accessibilityIdentifier("settings-full-backup")
-            }
+            }.listRowBackground(NativeDesign.surface)
             // GUIDES-INFOGRAPHICS-2026-11-24
             Section("Guida") {
                 NavigationLink { NativeGuideScreen() } label: { Label("Come funziona LifeOS", systemImage: "book") }
                     .accessibilityIdentifier("settings-guide")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Aspetto") {
                 Picker("Tema", selection: $theme) { Text("Automatico").tag("system"); Text("Chiaro").tag("light"); Text("Scuro").tag("dark") }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Avvisi") {
                 NavigationLink { NativeFinanceAlertsScreen() } label: {
                     LabeledContent("Avvisi di Finanza", value: String(alerts.settings.activeCount) + " attivi")
                 }.accessibilityIdentifier("settings-finance-alerts")
-            }
+            }.listRowBackground(NativeDesign.surface)
             NativeIntegrationSettings()
             if !store.state.pending.isEmpty { PendingWritesSection() }
             Section("Modalità") {
                 LabeledContent("Attuale", value: store.isDemo ? "Demo locale" : store.server == nil ? "Snapshot locale" : store.sharedDatabase ? "Condiviso con il sito" : "Server collegato")
                 Button("Apri demo completa") { useDemo = true }.disabled(store.busy)
                 if store.isDemo && store.hasSavedConnection { Button("Torna ai dati precedenti") { do { try store.restoreConnection(); message = "Dati e coda precedenti ripristinati." } catch { message = error.localizedDescription } }.disabled(store.busy) }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Connessione Life OS") {
                 TextField("https://lifeos-native-test.a-zeroual-it.workers.dev", text: $endpoint).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Toggle("Confermo l’indirizzo del mio server Life OS", isOn: $testConfirmed)
@@ -54,18 +54,18 @@ struct NativeSettings: View {
                     Button("Sincronizza") { Task { await store.sync(); message = store.error ?? store.notice ?? "Aggiornamento completato." } }.disabled(store.busy)
                 }
                 Link("Apri Life OS sul web", destination: URL(string: "https://lifeos.a-zeroual-it.workers.dev/")!)
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Importazione") {
                 Button("Importa snapshot JSON") { message = nil; importing = true }.disabled(store.server != nil || store.busy)
                 NavigationLink("Incolla JSON") { PasteJSONScreen() }.disabled(store.server != nil || store.busy)
-            }
-            if let message { Section { Text(message).font(.subheadline).textSelection(.enabled) } }
-            if let notice = store.notice { Section { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary) } }
+            }.listRowBackground(NativeDesign.surface)
+            if let message { Section { Text(message).font(.subheadline).textSelection(.enabled) }.listRowBackground(NativeDesign.surface) }
+            if let notice = store.notice { Section { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary) }.listRowBackground(NativeDesign.surface) }
             Section("Life OS") {
                 LabeledContent("Versione", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
                 LabeledContent("Modifiche da sincronizzare", value: String(store.state.pending.count))
-            }
+            }.listRowBackground(NativeDesign.surface)
         }.modifier(NativeListAppearance()).navigationTitle("Impostazioni").toolbar { DoneButton() }
         .onAppear { endpoint = store.state.endpoint ?? ""; testConfirmed = store.server != nil }
         .confirmationDialog("Aprire la demo con dati simulati? I dati attuali verranno conservati separatamente.", isPresented: $useDemo, titleVisibility: .visible) {
@@ -86,7 +86,7 @@ struct NativeSettings: View {
                     login = false
                     Task { await store.sync() }
                 }
-            }
+            }.loSheet()
         }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .json, defaultFilename: "LifeOS-backup-" + CivilDate.day()) { result in
             switch result { case .success: message = "Backup esportato."; case .failure(let error): message = error.localizedDescription }
@@ -140,8 +140,8 @@ struct PasteJSONScreen: View {
     @State private var text = ""
     @State private var message: String?
     var body: some View {
-        Form {
-            Section("Contenuto dello snapshot") { TextEditor(text: $text).font(.system(.caption, design: .monospaced)).frame(minHeight: 250).autocorrectionDisabled().textInputAutocapitalization(.never) }
+        LOForm {
+            Section("Contenuto dello snapshot") { TextEditor(text: $text).font(.system(.caption, design: .monospaced)).frame(minHeight: 250).autocorrectionDisabled().textInputAutocapitalization(.never) }.listRowBackground(NativeDesign.surface)
             Button("Importa") { do { try store.importFinance(Data(text.utf8)); dismiss() } catch { message = error.localizedDescription } }.disabled(text.isEmpty)
             if let message { Text(message).foregroundStyle(NativeDesign.danger) }
         }.modifier(NativeListAppearance()).navigationTitle("Incolla JSON")
@@ -160,21 +160,21 @@ struct NativeOnlineDataScreen: View {
         bloom.archive.items.reduce(0) { total, item in total + ([item] + item.records("noteFiles")).reduce(0) { $0 + $1.integer("lifeosFileBytes") } }
     }
     var body: some View {
-        Form {
+        LOForm {
             Section("Fonte dei dati") {
                 LabeledContent("Bloom", value: bloom.archive.lifeosTransferred93 == true ? "Server · \(bloom.archive.items.count)" : "Telefono · \(bloom.archive.items.count)")
                 LabeledContent("Alimenti personali", value: (UserDefaults.standard.bool(forKey: NativeOnlineSync.foodsTransferredKey) ? "Server · " : "Telefono · ") + String(foodCount))
                 if waiting > 0 { LabeledContent("In attesa di invio", value: String(waiting)) }
                 if let last = online.lastSync { LabeledContent("Ultimo aggiornamento", value: last.formatted(date: .omitted, time: .shortened)) }
                 if let error = online.lastError { Text(error).foregroundStyle(NativeDesign.danger) }
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section("Allegati di Bloom") {
                 LabeledContent("Sul telefono", value: ByteCountFormatter.string(fromByteCount: Int64(attachmentBytes), countStyle: .file))
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 Button("Aggiorna ora") { Task { await store.sync() } }.disabled(store.busy || store.server == nil)
                     .accessibilityIdentifier("online-data-refresh")
-            }
+            }.listRowBackground(NativeDesign.surface)
         }.modifier(NativeListAppearance()).navigationTitle("Dati")
     }
 }

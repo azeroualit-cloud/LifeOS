@@ -33,7 +33,7 @@ struct NativeActivityEditor: View {
     @State private var deleteSeries = false
     @State private var identity = UUID().uuidString
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 TextField("Titolo", text: $title).focused($focusedField, equals: .title).accessibilityIdentifier("activity-title")
                 VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
@@ -53,13 +53,13 @@ struct NativeActivityEditor: View {
                         }
                     }
                 }.id("dates")
-            }
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 Picker("Categoria", selection: $category) {
                     ForEach(store.categories.map { DisplayRecord($0, key: "key") }) { item in Text(item.value.text("label")).tag(item.value.text("key")) }
                 }
                 TextField("Luogo", text: $location).focused($focusedField, equals: .location)
-            }
+            }.listRowBackground(NativeDesign.surface)
             if hasDate {
                 Section("Avviso evento") {
                     if #available(iOS 26.0, *) {
@@ -68,7 +68,7 @@ struct NativeActivityEditor: View {
                         Text(store.isDemo ? "Le sveglie non vengono programmate nella demo." : frequency != "none" ? "Disponibile per eventi senza ripetizione." : !hasTime ? "Aggiungi un orario per attivarla." : !alarmEligible ? "Scegli una data e un’ora future." : "Suona anche in silenzioso e Full immersion. Solo su questo iPhone.")
                             .font(.footnote).foregroundStyle(NativeDesign.secondary)
                     } else { Text("La sveglia urgente è disponibile da iOS 26.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             if hasDate {
                 Section("Ripetizione") {
@@ -83,7 +83,7 @@ struct NativeActivityEditor: View {
                         Toggle("Modifica da questa occorrenza", isOn: $fromHere)
                         Text("Le occorrenze precedenti restano nello storico.").font(.footnote).foregroundStyle(NativeDesign.secondary)
                     }
-                }.id("repeat")
+                }.listRowBackground(NativeDesign.surface).id("repeat")
             }
             if record.integer("id") > 0, source == "task" {
                 Section("Gestisci attività") {
@@ -94,7 +94,7 @@ struct NativeActivityEditor: View {
                         Task { await store.run("setTaskStatus", ["id": .int(record.integer("id")), "status": .string(NativeTaskList.section(record) == "waiting" ? "todo" : "waiting")]); if store.error == nil { cancelAlarmAndDismiss() } }
                     }
                     Button("Elimina attività", role: .destructive) { deleteTask = true }
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
             if record.integer("id") > 0, source == "event" {
                 Section {
@@ -105,7 +105,7 @@ struct NativeActivityEditor: View {
                         Task { await store.run("setEventOccurrence", ["id": .int(record.integer("id")), "day": .string(record.text("day")), "status": .string("skipped")]); if store.error == nil { cancelAlarmAndDismiss() } }
                     }
                     Button("Elimina intera serie", role: .destructive) { deleteSeries = true }
-                }.id("actions")
+                }.listRowBackground(NativeDesign.surface).id("actions")
             }
             if let failure { NativeInlineMessage(text: failure) }
         }.modifier(NativeListAppearance()).scrollDismissesKeyboard(.interactively)
@@ -118,7 +118,7 @@ struct NativeActivityEditor: View {
             .onChange(of: hasTime) { _, enabled in if !enabled { hasEnd = false } }
         .onChange(of: fromHere) { _, value in date = CivilDate.date(value ? record.text("day") : record.text("series_day", fallback: record.text("day"))) }
             .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
+            .loSheet()
             .confirmationDialog("Eliminare questa attività?", isPresented: $deleteTask, titleVisibility: .visible) {
                 Button("Elimina attività", role: .destructive) { Task { await store.run("deleteTask", args: [.int(record.integer("id"))]); if store.error == nil { cancelAlarmAndDismiss() } } }
             }
@@ -167,7 +167,7 @@ struct NativeActivityEditor: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { presented.wrappedValue = false } } }
             }.tint(NativeDesign.calendarAccent)
                 .presentationDetents([.height(NativeDesign.Layout.datePickerSheetHeight), .large])
-                .presentationDragIndicator(.visible)
+                .loSheet()
         }
     }
 

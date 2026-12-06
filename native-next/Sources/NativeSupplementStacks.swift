@@ -121,7 +121,7 @@ struct NativeSupplementStackStrip: View {
             }
             .padding(.horizontal, NativeDesign.Layout.screenInset)
         }
-        .sheet(item: $editing) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) } }
+        .sheet(item: $editing) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) }.loSheet() }
     }
 }
 
@@ -132,8 +132,8 @@ struct NativeSupplementStackEditor: View {
     @State private var doses: [String: String] = [:]
     private let foods = NativeSupplementStackStore.supplements()
     var body: some View {
-        Form {
-            Section { TextField("es. Stack mattina", text: $stack.name).accessibilityIdentifier("supplement-stack-name") }
+        LOForm {
+            Section { TextField("es. Stack mattina", text: $stack.name).accessibilityIdentifier("supplement-stack-name") }.listRowBackground(NativeDesign.surface)
             Section("Integratori e dose") {
                 ForEach(foods) { food in
                     LabeledContent(food.name) {
@@ -147,7 +147,7 @@ struct NativeSupplementStackEditor: View {
                     }
                 }
                 if foods.isEmpty { Text("Crea prima i tuoi integratori in Aggiungi alimento › Integratori.").foregroundStyle(NativeDesign.secondary) }
-            }
+            }.listRowBackground(NativeDesign.surface)
         }
         .navigationTitle(stack.name.isEmpty ? "Nuova stack" : stack.name).navigationBarTitleDisplayMode(.inline)
         .toolbar {

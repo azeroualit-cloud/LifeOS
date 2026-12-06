@@ -30,13 +30,13 @@ struct NativeBloomConflictComparison: View {
         }
     }
     var body: some View {
-        Form {
+        LOForm {
             Section {
                 Text(conflict.title).font(.headline)
                 Text("Confronta le differenze prima di scegliere quale versione conservare. Nessun dato viene modificato in questa schermata.").font(.subheadline).foregroundStyle(.secondary)
                 Toggle("Mostra anche i campi uguali", isOn: $includeUnchanged)
-            }
-            if keys.isEmpty { Section { Text("I contenuti coincidono. Il conflitto riguarda le categorie collegate alla nota.") } }
+            }.listRowBackground(NativeDesign.surface)
+            if keys.isEmpty { Section { Text("I contenuti coincidono. Il conflitto riguarda le categorie collegate alla nota.") }.listRowBackground(NativeDesign.surface) }
             ForEach(keys, id: \.self) { key in
                 Section(label(key)) {
                     VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
@@ -47,7 +47,7 @@ struct NativeBloomConflictComparison: View {
                         Text("Backup").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         Text(value(conflict.incoming[key], key: key)).textSelection(.enabled)
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                }
+                }.listRowBackground(NativeDesign.surface)
             }
         }.modifier(NativeListAppearance()).navigationTitle("Confronta versioni").navigationBarTitleDisplayMode(.inline)
     }

@@ -43,7 +43,7 @@ struct NativeBloomFramingEditor: View {
     let data: Data
     @Binding var framing: Record
     var body: some View {
-        Form {
+        LOForm {
             NativeBloomFramedImage(data: data, framing: framing)
             Section("Nascondi i bordi") {
                 edge("Alto", key: "top", opposite: "bottom")
@@ -52,7 +52,7 @@ struct NativeBloomFramingEditor: View {
                 edge("Destra", key: "right", opposite: "left")
                 Button("Mostra originale") { framing = NativeBloomImageFraming().record }
                 Text("Il file originale resta intatto. L’inquadratura viene salvata con la nota.").font(.footnote).foregroundStyle(.secondary)
-            }
+            }.listRowBackground(NativeDesign.surface)
         }.navigationTitle("Inquadratura").onAppear { if framing.isEmpty { framing = NativeBloomImageFraming().record } }
     }
     private func edge(_ label: String, key: String, opposite: String) -> some View {

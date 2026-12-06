@@ -240,17 +240,17 @@ struct DashboardScreen: View {
                             Section {
                                 NavigationLink { NativeTimesMonthScreen() } label: { Label("Calendario degli orari", systemImage: "calendar") }
                                     .accessibilityIdentifier("times-month-open")
-                            }
+                            }.listRowBackground(NativeDesign.surface)
                             ForEach(Array(Set([CivilDate.day(now), next.day])).sorted(), id: \.self) { day in
                                 Section("Empoli · " + CivilDate.label(day)) {
                                     ForEach(NativeNextTime.schedule(day: day), id: \.label) { time in
                                         LabeledContent(time.label, value: time.time).monospacedDigit()
                                     }
-                                }
+                                }.listRowBackground(NativeDesign.surface)
                             }
-                            Section { Text("Empoli · Europe/Rome").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                            Section { Text("Empoli · Europe/Rome").font(.footnote).foregroundStyle(NativeDesign.secondary) }.listRowBackground(NativeDesign.surface)
                         }.modifier(NativeListAppearance()).navigationTitle("Orari").navigationBarTitleDisplayMode(.inline).toolbar { DoneButton() }
-                    }.presentationDetents([.medium, .large])
+                    }.presentationDetents([.medium, .large]).loSheet()
                 }
         }
     }
