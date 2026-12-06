@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+**6 dicembre 21:40 — sito, colore come utilità (Nas):** ciò che chiede attenzione è colorato: avvisi in ambra, conteggi Da fare/Abitudini ambra (verde se fatte), Finanza in Dashboard verde/ambra/rosso secondo il ritmo di spesa (data-state), calorie verdi (ambra oltre +10%), voce attiva del menu col colore della sezione (palette app), logo di nuovo indaco.
+
 **6 dicembre 21:30 — sito, Calendario compatto + Statistiche (richiesta Nas):** mese 2/3 e agenda del giorno sempre a destra (1/3, fissa; se il mese non contiene oggi si apre sul giorno 1), celle alte 64 px con turno attaccato al numero e cella tinta del colore del turno; Statistiche: «Metti a confronto» e «Ultime» affiancati sopra 1500 px.
 
 **6 dicembre (notte) — sito, profondità + correzioni (Nas: «ok, top»):** nello strato premium100: fondo #0b0c0e, schede con sfumatura, filo di luce in alto e ombre morbide, hover che solleva; Calendario: turni colorati e leggibili (griglia e pannello a destra); Dashboard: barre macro colorate (proteine blu, carbo giallo, grassi magenta), niente buco prima di Grassi; Statistiche: colori dei tipi evento e ST_COLORS tornano a categoria (prima erano grigi da neutral-hex), binario scuro, schede su 2-3 colonne sopra 1500 px.

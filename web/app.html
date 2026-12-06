@@ -1954,7 +1954,7 @@ body{font-variant-numeric:tabular-nums}
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <span class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116" aria-hidden="true"><defs><linearGradient id="growthMint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dbdbdb"/><stop offset="1" stop-color="#9d9d9d"/></linearGradient><linearGradient id="growthTeal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b3b3b3"/><stop offset="1" stop-color="#7d7d7d"/></linearGradient></defs><path d="M8 6 C26 6 40 20 40 38 L40 110 C20 110 8 99 8 79 Z" fill="url(#growthMint)"/><path d="M44 110 L44 82 C44 58 65 40 94 40 L94 66 C94 92 74 110 44 110 Z" fill="url(#growthTeal)"/></svg></span>
+          <span class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116" aria-hidden="true"><defs><linearGradient id="growthMint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d3d8ff"/><stop offset="1" stop-color="#8d98dc"/></linearGradient><linearGradient id="growthTeal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a5aeed"/><stop offset="1" stop-color="#6977bf"/></linearGradient></defs><path d="M8 6 C26 6 40 20 40 38 L40 110 C20 110 8 99 8 79 Z" fill="url(#growthMint)"/><path d="M44 110 L44 82 C44 58 65 40 94 40 L94 66 C94 92 74 110 44 110 Z" fill="url(#growthTeal)"/></svg></span>
           <span>Life OS</span>
         </div>
         <nav class="nav" aria-label="Navigazione principale">
@@ -2405,7 +2405,8 @@ function homeFinanceCard() {
   const recent = (f.transactions || []).filter((t) => Number(t.amount) < 0).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 2);
   const label = (d) => d === today ? "oggi" : d === fdShift(today, -1) ? "ieri" : new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
   const rows = recent.map((t) => `<div class="hf-row"><span>${nbE(t.name || "Spesa")}<small>${nbE([t.category, label(String(t.date).slice(0, 10))].filter(Boolean).join(" · "))}</small></span><b>${money(Math.abs(Number(t.amount)))}</b></div>`).join("");
-  return `<section class="os-card hf-card hw-wide"><div class="card-title"><h2>Finanza</h2><button class="ghost" data-view="overview">Apri</button></div>
+  const hfDays = new Date(Date.UTC(y, m, 0)).getUTCDate(), hfState = remaining < 0 ? "bad" : share / 100 > (hfDays - left + 1) / hfDays + 0.1 ? "warn" : "ok";
+  return `<section class="os-card hf-card hw-wide" data-state="${hfState}"><div class="card-title"><h2>Finanza</h2><button class="ghost" data-view="overview">Apri</button></div>
     <div class="hf-top"><strong>${money(remaining)}</strong><span>${money(remaining / left)} <small>al giorno</small></span></div>
     <div class="hf-bar" role="img" aria-label="Speso ${Math.round(share)} per cento"><i style="width:${share}%"></i><i></i></div>
     <div class="hf-legend"><span><i></i>Speso ${money(spent)}</span><span>Budget ${money(budget)} · ${left} gg</span></div>
@@ -8010,7 +8011,7 @@ document.addEventListener("keydown", (e) => {
     return `<div class="home100"><p class="d-sub">${safe(subBits.join(' · '))}</p><div class="d-cols">
 <div class="d-left"><section class="os-card home-week d-week">${head('Prossimi giorni','',`<button class="ghost" data-home-day="${today}" aria-label="Apri calendario">Calendario</button>`)}<div class="dd-strip" role="list">${weekRows}</div></section>${alerts}${pair?`<div class="d-pair">${pair}</div>`:''}</div>
 <div class="d-right"><section class="os-card d-todo">${head('Da fare',open.length||'',`<button class="ghost" data-view="tasks">Attività</button>`)}${todoRows}</section>
-<section class="os-card d-habits">${head('Abitudini',habits.length?`${doneH} di ${habits.length}`:'',`<button class="ghost" data-life-routine-manage>Gestisci</button>`)}<div class="d-habit-list">${habitPills}</div></section>
+<section class="os-card d-habits" data-state="${habits.length&&doneH>=habits.length?'done':habits.length?'todo':''}">${head('Abitudini',habits.length?`${doneH} di ${habits.length}`:'',`<button class="ghost" data-life-routine-manage>Gestisci</button>`)}<div class="d-habit-list">${habitPills}</div></section>
 ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
   };
   /* Nutrizione di oggi: stesso diario del sito (listFoodDiaryDays) e stessi obiettivi della pagina Nutrizione. */
@@ -8035,7 +8036,8 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
     const list=nut.entries,sum=k=>list.reduce((n,e)=>n+(Number(e[k])||0),0),g=typeof fdGoals==='function'?fdGoals():null,kcal=sum('kcal');
     const rest=g&&g.kcal>0?(kcal<=g.kcal?` · restano ${fdNum(g.kcal-kcal)}`:` · oltre di ${fdNum(kcal-g.kcal)}`):'';
     const macro=(k,label,color)=>{const v=sum(k),goal=g&&Number(g[k])>0?Number(g[k]):0;return `<div class="d-macro"><span>${label}</span>${goal?`<i class="d-track"><i style="width:${Math.min(100,v/goal*100)}%;background:${color}"></i></i>`:'<i></i>'}<span>${fdNum(v)}${goal?' / '+fdNum(goal):''} g</span></div>`;};
-    return `<section class="os-card d-nut">${head}<div class="d-big"><strong>${fdNum(kcal)}</strong><span>${g&&g.kcal>0?`di ${fdNum(g.kcal)} kcal${rest}`:'kcal'}</span></div>${list.length?'':'<p class="os-empty">Nessun pasto registrato oggi.</p>'}${macro('protein','Proteine','var(--mac-protein,#acacac)')}${macro('carbs','Carboidrati','var(--mac-carbs,#b5b5b5)')}${macro('fat','Grassi','var(--mac-fat,#959595)')}</section>`;
+    const nutState=!(g&&g.kcal>0)||!kcal?'':kcal>g.kcal*1.1?'over':'ok';
+    return `<section class="os-card d-nut" data-state="${nutState}">${head}<div class="d-big"><strong>${fdNum(kcal)}</strong><span>${g&&g.kcal>0?`di ${fdNum(g.kcal)} kcal${rest}`:'kcal'}</span></div>${list.length?'':'<p class="os-empty">Nessun pasto registrato oggi.</p>'}${macro('protein','Proteine','var(--mac-protein,#acacac)')}${macro('carbs','Carboidrati','var(--mac-carbs,#b5b5b5)')}${macro('fat','Grassi','var(--mac-fat,#959595)')}</section>`;
   }
   /* Riscopri da Bloom: lo stesso giro della pagina Bloom (b99Rediscover), caricato dopo la Dashboard. */
   let bloomAsked=false;
@@ -15812,6 +15814,31 @@ html body:not(#a):not(#b):not(#c) #calendar .os-day.other{opacity:.45}
  html body:not(#a):not(#b):not(#c) #stats .s1-main>.s1-cards~.s1-card .s1-lasts{grid-template-columns:1fr!important}
 }
 html body:not(#a):not(#b):not(#c) #calendar .os-calendar-week{gap:3px!important;margin-bottom:3px}
+
+/* COLORE COME UTILITÀ (Nas 6/12 21:30): ciò che chiede attenzione è colorato; numeri chiave della Dashboard colorati per stato */
+html:not([data-theme=light]) body{--u-ok:#4cc38a;--u-warn:#f0a33a;--u-bad:#eb6263}
+/* menu: voce attiva col colore della sezione (palette app) */
+html:not([data-theme=light]) body:not(#a):not(#b) .nav button.active{color:var(--nav-c,#f7f8f8)!important;background:color-mix(in srgb,var(--nav-c,#fff) 14%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nav-c,#fff) 22%,transparent)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .nav button.active svg{color:var(--nav-c)!important;stroke:currentColor}
+.nav button[data-view=today]{--nav-c:#9aa0ff}.nav button[data-view=tasks]{--nav-c:#f3c84b}.nav button[data-view=calendar]{--nav-c:#f2ba87}.nav button[data-view=overview],.nav button[data-view=finance]{--nav-c:#a8c7ff}.nav button[data-view=nutrition]{--nav-c:#4cc38a}.nav button[data-view=bloom]{--nav-c:#8f95ff}.nav button[data-view=alerts]{--nav-c:#f0a33a}.nav button[data-view=stats]{--nav-c:#9887ef}.nav button[data-view=admin]{--nav-c:#d0d6e0}
+/* Avvisi: chiedono attenzione → ambra */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .fa-card .fa-row:not(.quiet)::before{background:var(--u-warn)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--u-warn) 20%,transparent)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .fa-card .fa-row:not(.quiet) b{color:var(--u-warn)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .fa-card{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--u-warn) 55%,transparent),0 8px 24px #0006!important}
+/* Finanza in Dashboard: rimanente e barra colorati per stato */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card{--u:var(--u-ok)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card[data-state=warn]{--u:var(--u-warn)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card[data-state=bad]{--u:var(--u-bad)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-top strong{color:var(--u)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-bar>i:first-child{background:var(--u)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-bar>i:last-child{background:#ffffff14!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-legend i{background:var(--u)!important}
+/* Nutrizione: calorie in verde, ambra se oltre l'obiettivo */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut[data-state=ok] .d-big strong{color:var(--u-ok)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut[data-state=over] .d-big strong{color:var(--u-warn)!important}
+/* Abitudini e Da fare: conteggi da fare in ambra, completate in verde */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-habits[data-state=todo] .card-title small,html:not([data-theme=light]) body:not(#a):not(#b) #today .d-todo .card-title small{color:var(--u-warn)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-habits[data-state=done] .card-title small{color:var(--u-ok)!important}
 </style>
 </body>
 </html>

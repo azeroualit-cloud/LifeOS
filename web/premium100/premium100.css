@@ -138,3 +138,28 @@ html body:not(#a):not(#b):not(#c) #calendar .os-day.other{opacity:.45}
  html body:not(#a):not(#b):not(#c) #stats .s1-main>.s1-cards~.s1-card .s1-lasts{grid-template-columns:1fr!important}
 }
 html body:not(#a):not(#b):not(#c) #calendar .os-calendar-week{gap:3px!important;margin-bottom:3px}
+
+/* COLORE COME UTILITÀ (Nas 6/12 21:30): ciò che chiede attenzione è colorato; numeri chiave della Dashboard colorati per stato */
+html:not([data-theme=light]) body{--u-ok:#4cc38a;--u-warn:#f0a33a;--u-bad:#eb6263}
+/* menu: voce attiva col colore della sezione (palette app) */
+html:not([data-theme=light]) body:not(#a):not(#b) .nav button.active{color:var(--nav-c,#f7f8f8)!important;background:color-mix(in srgb,var(--nav-c,#fff) 14%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nav-c,#fff) 22%,transparent)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .nav button.active svg{color:var(--nav-c)!important;stroke:currentColor}
+.nav button[data-view=today]{--nav-c:#9aa0ff}.nav button[data-view=tasks]{--nav-c:#f3c84b}.nav button[data-view=calendar]{--nav-c:#f2ba87}.nav button[data-view=overview],.nav button[data-view=finance]{--nav-c:#a8c7ff}.nav button[data-view=nutrition]{--nav-c:#4cc38a}.nav button[data-view=bloom]{--nav-c:#8f95ff}.nav button[data-view=alerts]{--nav-c:#f0a33a}.nav button[data-view=stats]{--nav-c:#9887ef}.nav button[data-view=admin]{--nav-c:#d0d6e0}
+/* Avvisi: chiedono attenzione → ambra */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .fa-card .fa-row:not(.quiet)::before{background:var(--u-warn)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--u-warn) 20%,transparent)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .fa-card .fa-row:not(.quiet) b{color:var(--u-warn)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .fa-card{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--u-warn) 55%,transparent),0 8px 24px #0006!important}
+/* Finanza in Dashboard: rimanente e barra colorati per stato */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card{--u:var(--u-ok)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card[data-state=warn]{--u:var(--u-warn)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card[data-state=bad]{--u:var(--u-bad)}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-top strong{color:var(--u)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-bar>i:first-child{background:var(--u)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-bar>i:last-child{background:#ffffff14!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .hf-card .hf-legend i{background:var(--u)!important}
+/* Nutrizione: calorie in verde, ambra se oltre l'obiettivo */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut[data-state=ok] .d-big strong{color:var(--u-ok)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut[data-state=over] .d-big strong{color:var(--u-warn)!important}
+/* Abitudini e Da fare: conteggi da fare in ambra, completate in verde */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-habits[data-state=todo] .card-title small,html:not([data-theme=light]) body:not(#a):not(#b) #today .d-todo .card-title small{color:var(--u-warn)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-habits[data-state=done] .card-title small{color:var(--u-ok)!important}
