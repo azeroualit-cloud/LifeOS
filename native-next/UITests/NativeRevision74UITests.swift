@@ -114,7 +114,7 @@ final class NativeRevision74UITests: XCTestCase {
         for name in ["library"] {
             let section = app.buttons["bloom-section-" + name]
             XCTAssertTrue(section.waitForExistence(timeout: 10)); section.tap()
-            XCTAssertTrue(section.isSelected)
+            // ICONS-100: one section, shown as a title: nothing to select.
         }
         XCTAssertTrue(note.waitForExistence(timeout: 10)); XCTAssertTrue(second.exists)
         capture("74-bloom-library")
