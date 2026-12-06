@@ -163,3 +163,36 @@ html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut[data-state=over]
 /* Abitudini e Da fare: conteggi da fare in ambra, completate in verde */
 html:not([data-theme=light]) body:not(#a):not(#b) #today .d-habits[data-state=todo] .card-title small,html:not([data-theme=light]) body:not(#a):not(#b) #today .d-todo .card-title small{color:var(--u-warn)!important}
 html:not([data-theme=light]) body:not(#a):not(#b) #today .d-habits[data-state=done] .card-title small{color:var(--u-ok)!important}
+
+/* Colore utile in tutte le pagine */
+html:not([data-theme=light]) body:not(#a):not(#b){--mac-protein:#338ced;--mac-carbs:#d28e05;--mac-fat:#e24d8b}
+/* Finanza: Budget rimanente per stato */
+html:not([data-theme=light]) body:not(#a):not(#b) .fo-budget{--u:var(--u-ok)}
+html:not([data-theme=light]) body:not(#a):not(#b) .fo-budget[data-state=warn]{--u:var(--u-warn)}
+html:not([data-theme=light]) body:not(#a):not(#b) .fo-budget[data-state=bad]{--u:var(--u-bad)}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-budget .fh-val{color:var(--u)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-budget .fh-bar .s{background:var(--u)!important}
+/* Nutrizione: calorie e micronutrienti */
+html:not([data-theme=light]) body:not(#a):not(#b) #nutrition{--sec-nutrition:#4cc38a;--over-94:#f0a33a;--warn-94:#f0a33a}
+/* Attività: liste con cose aperte in ambra, scadute rosse, oggi ambra */
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .t99-head small{color:var(--ink-3,#8a8f98)}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .t99-col:has(.os-task:not(.done)) .t99-head small{color:var(--u-warn)!important;background:color-mix(in srgb,var(--u-warn) 14%,transparent)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .due-badge.due-overdue{background:color-mix(in srgb,var(--u-bad) 22%,transparent)!important;color:#ff9a9a!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .due-badge.due-today{background:color-mix(in srgb,var(--u-warn) 22%,transparent)!important;color:#ffc874!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .due-badge.due-tomorrow{background:#ffffff12!important;color:#d0d6e0!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .os-task:has(.due-overdue) .os-check{border-color:var(--u-bad)!important}
+/* Avvisi: interruttori attivi in verde (stato acceso), regole personali attive */
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #alerts input[type=checkbox]:checked{accent-color:var(--u-ok)}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) :is(.hub-switch.on,.fa-switch.on,input:checked+.hub-switch,input:checked+.fa-switch,.al-switch:has(input:checked)){background:var(--u-ok)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c):not(#d) :is(.hub-switch,.fa-switch)[aria-checked=true]{background:var(--u-ok)!important;border-color:transparent!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c):not(#d) :is(.hub-switch,.fa-switch)[aria-checked=true]::after,html:not([data-theme=light]) body:not(#a):not(#b):not(#c):not(#d) :is(.hub-switch,.fa-switch)[aria-checked=true] *{background:#fff!important}
+/* Ritmo di spesa: linea verde se sotto il ritmo ideale */
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-pace:has(small.pos) .oc-line{stroke:var(--u-ok)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-pace:has(small.neg) .oc-line{stroke:var(--u-bad)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-pace small.pos{color:var(--u-ok)!important}html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-pace small.neg{color:var(--u-bad)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fo-pace:has(small.pos) circle{fill:var(--u-ok)!important}
+/* Admin: controlli con problemi in ambra, a posto in verde */
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #admin #dc97 .cat-row.warn .adm100-dot{background:var(--u-warn)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--u-warn) 20%,transparent)}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #admin #dc97 .cat-row.warn b{color:var(--u-warn)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #admin #dc97 .cat-row.ok .adm100-dot{background:var(--u-ok)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #stats{--sec-calendar:#f2ba87;--sec-finance:#a8c7ff;--sec-nutrition:#4cc38a}

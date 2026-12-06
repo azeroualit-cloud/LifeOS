@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+**6 dicembre 22:00 — colore utile in tutte le pagine (Nas «do all pages»):** Finanza: Budget rimanente verde/ambra/rosso (data-state su .fo-budget), linea Ritmo verde se sotto, rossa se sopra; Attività: liste con voci aperte in ambra, Scaduto rosso, Oggi ambra; Avvisi: interruttori accesi verdi; Admin: controlli con problemi ambra, a posto verdi; Nutrizione: anello calorie verde (ambra se oltre), macro blu/giallo/magenta ovunque; Statistiche: mini grafici con i colori di sezione. Bloom invariato (niente che chieda attenzione).
+
 **6 dicembre 21:40 — sito, colore come utilità (Nas):** ciò che chiede attenzione è colorato: avvisi in ambra, conteggi Da fare/Abitudini ambra (verde se fatte), Finanza in Dashboard verde/ambra/rosso secondo il ritmo di spesa (data-state), calorie verdi (ambra oltre +10%), voce attiva del menu col colore della sezione (palette app), logo di nuovo indaco.
 
 **6 dicembre 21:30 — sito, Calendario compatto + Statistiche (richiesta Nas):** mese 2/3 e agenda del giorno sempre a destra (1/3, fissa; se il mese non contiene oggi si apre sul giorno 1), celle alte 64 px con turno attaccato al numero e cella tinta del colore del turno; Statistiche: «Metti a confronto» e «Ultime» affiancati sopra 1500 px.
