@@ -1,0 +1,82 @@
+/* PREMIUM-100 (6/12, Nas: «applica»). Sostituisce lo stile D (hig100), bocciato. Solo tema scuro.
+   Misure prese da Linear/Vercel/Raycast: fondo quasi nero, superfici su 3 gradini, bordi 1px a bassa opacità, testo su 4 grigi,
+   pesi 500-600, pulsanti d'azione rettangolari compatti, una sola azione piena (bianca).
+   REGOLA COLORE (Nas 6/12 19:01): il colore si usa SOLO se distingue dati (categorie di mappe e grafici, gruppi dello stipendio,
+   macro, turni) o uno stato (entrate/ok verde, errore rosso, attenzione ambra). Superfici, testo, pulsanti, cornici, barra: neutri.
+   Palette a categorie: dataviz skill, scura, validata (contrasto, daltonismo), ordine fisso. Turni: stessi colori dell'app. */
+@font-face{font-family:"Inter LO";src:url(data:font/woff2;base64,__INTER__) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html{--font:"Inter LO",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body,button,input,select,textarea{font-family:var(--font)}
+html:not([data-theme=light]) body{
+ --canvas:#08090a;--surface:#0f1011;--surface-2:#151618;--surface-3:#1c1d20;--line:#ffffff12;--line-soft:#ffffff0b;
+ --ink:#f7f8f8;--ink-2:#8a8f98;--ink-3:#62666d;--pos:#4cc38a;--neg:#eb5757;--warn:#e0a03a;
+ --accent:#f7f8f8;--acc:#f7f8f8;--blue:#f7f8f8;--os-accent:#f7f8f8;--ux-accent:#f7f8f8;--nav-accent:#f7f8f8;--on-accent:#08090a;--focus:#8fb4ff;--os-focus:#8fb4ff;
+ --ux-accent-soft:#ffffff0f;--ux-accent-line:#ffffff24;--shadow:none;--ux-edge:#ffffff12;--ux-edge-top:#ffffff06;--section:#f7f8f8;
+ --cat-1:#338ced;--cat-2:#e76624;--cat-3:#00a888;--cat-4:#d28e05;--cat-5:#e24d8b;--cat-6:#0aac23;--cat-7:#9887ef;--cat-8:#eb6263;
+ --sal-util:var(--cat-1);--sal-fixed:var(--cat-2);--sal-save:var(--cat-3);--sal-spent:var(--cat-4);--sal-free:var(--cat-5);--sal-inst:var(--cat-7);
+ --mac-protein:var(--cat-1);--mac-carbs:var(--cat-4);--mac-fat:var(--cat-5);
+ --st-morning:#639bcf;--st-afternoon:#6caf7a;--st-night:#adb2bc;--st-rest:#df986d;--st-holiday:#dec34e;
+ background:#08090a;color:#f7f8f8;font-feature-settings:"tnum","cv11";-webkit-font-smoothing:antialiased}
+/* barra laterale: neutra, voce attiva su grigio */
+html:not([data-theme=light]) .sidebar{background:#08090a!important;border-right:1px solid #ffffff0d!important}
+html:not([data-theme=light]) .nav button{color:#62666d!important;border-color:transparent!important;background:transparent!important}
+html:not([data-theme=light]) .nav button:hover{color:#d0d6e0!important;background:#ffffff08!important}
+html:not([data-theme=light]) .nav button.active{color:#f7f8f8!important;background:#ffffff0f!important;border-color:transparent!important;box-shadow:inset 0 0 0 1px #ffffff0d!important}
+html:not([data-theme=light]) h1{font-size:22px!important;font-weight:600!important;letter-spacing:-.022em!important;color:#f7f8f8!important}
+/* schede: un gradino sopra il fondo, filo 1px, niente ombre */
+html:not([data-theme=light]) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart,.b100-card){background:#0f1011!important;border:1px solid #ffffff12!important;border-radius:10px!important;box-shadow:inset 0 1px 0 #ffffff06!important}
+html:not([data-theme=light]) .modal{background:#0f1011!important;border:1px solid #ffffff1a!important;border-radius:10px!important;box-shadow:0 16px 48px #000a!important}
+html:not([data-theme=light]) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart) h2{font-size:14px!important;font-weight:500!important;color:#d0d6e0!important;letter-spacing:-.006em!important}
+html:not([data-theme=light]) .fh-val{font-size:31px!important;font-weight:600!important;letter-spacing:-.03em!important;color:#f7f8f8!important;line-height:1.1!important}
+html:not([data-theme=light]) .fh-val.pos{color:var(--pos)!important}
+html:not([data-theme=light]) :is(.os-card,.card,.fh-card) :is(p,small,dt){color:#8a8f98}
+html:not([data-theme=light]) .fb-info{width:16px!important;height:16px!important;min-height:0!important;font-size:10px!important;color:#62666d!important;border:1px solid #ffffff1a!important;background:transparent!important;padding:0!important}
+/* pulsanti: pesi più leggeri; azioni rettangolari compatte; una sola piena */
+html:not([data-theme=light]) button,html:not([data-theme=light]) .os-button{font-weight:500}
+html:not([data-theme=light]) .finance-actions button{height:32px!important;min-height:32px!important;padding:0 12px!important;border-radius:6px!important;font-size:14px!important;background:#ffffff06!important;border:1px solid #ffffff14!important;color:#d0d6e0!important;box-shadow:none!important}
+html:not([data-theme=light]) .finance-actions button span{font-weight:400!important;color:#8a8f98!important}
+html:not([data-theme=light]) .finance-actions{gap:6px!important;margin-top:10px!important}
+html:not([data-theme=light]) body:not(#a):not(#b) :is(.primary-pill,button.primary,.os-button.primary,button.save){background:#f7f8f8!important;color:#08090a!important;border-color:#f7f8f8!important}
+html:not([data-theme=light]) body:not(#a):not(#b) :is(.primary-pill,button.primary,.os-button.primary) span{color:#08090a!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .page-fab .fab-button{background:#ffffff08!important;color:#d0d6e0!important;border:1px solid #ffffff14!important;border-radius:8px!important}
+html:not([data-theme=light]) .period{height:32px!important;min-height:32px!important;border-radius:6px!important;background:#ffffff06!important;border:1px solid #ffffff14!important;box-shadow:none!important;padding:0 4px!important;gap:0!important}
+html:not([data-theme=light]) .period button{height:30px!important;width:28px!important;min-height:0!important;color:#8a8f98!important;background:transparent!important;border:0!important}
+html:not([data-theme=light]) .period input{font-size:14px!important;font-weight:500!important;color:#f7f8f8!important;background:transparent!important;border:0!important;height:30px!important}
+/* barre: sottili e neutre (non sono categorie) */
+html:not([data-theme=light]) :is(.fh-bar,.fo2-track,.sc-track){height:4px!important;border-radius:2px!important;background:#ffffff0f!important}
+html:not([data-theme=light]) :is(.fh-bar,.sc-track)>*{border-radius:2px!important}
+html:not([data-theme=light]) :is(.fh-bar>i.s,.sc-track>i,.fo2-track>*){background:#d0d6e0!important}
+/* Finanza: gruppi dello stipendio e mappa = categorie */
+html:not([data-theme=light]) .sc-stack{height:6px!important;gap:2px!important;background:transparent!important}
+html:not([data-theme=light]) .sc-stack>span{border-radius:2px!important}
+html:not([data-theme=light]) .sc-stack .k-util,html:not([data-theme=light]) .sc-chip.k-util .sc-dot{background:var(--sal-util)!important}
+html:not([data-theme=light]) .sc-stack .k-fixed,html:not([data-theme=light]) .sc-chip.k-fixed .sc-dot{background:var(--sal-fixed)!important}
+html:not([data-theme=light]) .sc-stack .k-save,html:not([data-theme=light]) .sc-chip.k-save .sc-dot{background:var(--sal-save)!important}
+html:not([data-theme=light]) .sc-stack .k-spent,html:not([data-theme=light]) .sc-chip.k-spent .sc-dot{background:var(--sal-spent)!important}
+html:not([data-theme=light]) .sc-stack .k-free,html:not([data-theme=light]) .sc-chip.k-free .sc-dot{background:var(--sal-free)!important}
+html:not([data-theme=light]) .sc-stack .k-inst,html:not([data-theme=light]) .sc-chip.k-inst .sc-dot{background:var(--sal-inst)!important}
+html:not([data-theme=light]) .sc-chip{background:transparent!important;border:1px solid #ffffff0d!important;border-radius:8px!important}
+html:not([data-theme=light]) .sc-chip:hover{background:#ffffff05!important}
+html:not([data-theme=light]) .sc-chip :is(b,strong){font-size:14px!important;font-weight:500!important;color:#f7f8f8!important}
+html:not([data-theme=light]) .sc-chip :is(small,em){color:#62666d!important;font-style:normal}
+html:not([data-theme=light]) .sc-dot{width:8px!important;height:8px!important;border-radius:2px!important}
+html:not([data-theme=light]) body:not(#a) .sc-tile{background:transparent!important;border-radius:6px!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .sc-tile>div{background:color-mix(in srgb,var(--c) calc(var(--k,100) * .9% - 14%),#0f1011)!important;box-shadow:none!important;border-radius:6px!important}
+html:not([data-theme=light]) .sc-tile:hover>div{filter:brightness(1.12)}
+html:not([data-theme=light]) body:not(#a):not(#b) .sc-tile :is(span,small,em){color:#ffffffcc!important;font-size:12px!important;font-weight:400!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .sc-tile :is(b,strong){color:#fff!important;font-weight:500!important;font-size:14px!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .sc-tile:not(.xs):not(.sm) :is(b,strong){font-size:19px!important;letter-spacing:-.015em!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .sc-grp[style*="spent"] .sc-tile *{color:#0b0b0b!important}
+/* movimenti: uscite neutre, entrate verdi */
+html:not([data-theme=light]) .finance-recent :is(strong,b){font-weight:500!important;color:#f7f8f8!important}
+html:not([data-theme=light]) .finance-recent .neg{color:#f7f8f8!important}
+html:not([data-theme=light]) .finance-heading button{color:#8a8f98!important;font-weight:500!important}
+html:not([data-theme=light]) svg .oc-line{stroke:#f7f8f8!important}html:not([data-theme=light]) svg .oc-pace{stroke:#62666d!important}html:not([data-theme=light]) svg .fx-grid{stroke:#ffffff0d!important}
+/* turni = categorie: stessi colori dell'app (LifeOSShiftPalette, scuro) */
+html:not([data-theme=light]) :is([data-kind="morning"],.os-palette button[data-life-tool="morning"]){--shift-color:var(--st-morning)!important}
+html:not([data-theme=light]) :is([data-kind="afternoon"],.os-palette button[data-life-tool="afternoon"]){--shift-color:var(--st-afternoon)!important}
+html:not([data-theme=light]) :is([data-kind="night"],.os-palette button[data-life-tool="night"]){--shift-color:var(--st-night)!important}
+html:not([data-theme=light]) :is([data-kind="rest"],.os-palette button[data-life-tool="rest"]){--shift-color:var(--st-rest)!important}
+html:not([data-theme=light]) :is([data-kind="holiday"],.os-palette button[data-life-tool="holiday"]){--shift-color:var(--st-holiday)!important}
+/* importi: uscite neutre, entrate verdi, in tutte le liste di Finanza */
+html:not([data-theme=light]) :is(#movements,#overview,#today) .neg{color:#f7f8f8!important}
