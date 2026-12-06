@@ -1,0 +1,75 @@
+/* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  /* 1. Scroll conservato per vista */
+  const saved = {};
+  if (typeof window.setView === "function") {
+    const orig = window.setView;
+    window.setView = function (view) {
+      const prev = window.state?.view;
+      if (prev) saved[prev] = window.scrollY;
+      const r = orig.apply(this, arguments);
+      requestAnimationFrame(() => window.scrollTo(0, saved[view] || 0));
+      return r;
+    };
+  }
+  /* 2. Bordi sfumati: finestre (verticale) e fasce scorrevoli (orizzontale) */
+  const fade = (el) => {
+    if (el.classList.contains("ux-fade")) {
+      const t = Math.min(el.scrollTop, 20), b = Math.min(el.scrollHeight - el.clientHeight - el.scrollTop, 20);
+      el.style.setProperty("--ux-ft", Math.max(0, t) + "px"); el.style.setProperty("--ux-fb", Math.max(0, b) + "px");
+    } else if (el.classList.contains("ux-fade-x")) {
+      const l = Math.min(el.scrollLeft, 20), r = Math.min(el.scrollWidth - el.clientWidth - el.scrollLeft, 20);
+      el.style.setProperty("--ux-fl", Math.max(0, l) + "px"); el.style.setProperty("--ux-fr", Math.max(0, r) + "px");
+    }
+  };
+  const arm = (root = document) => {
+    root.querySelectorAll(".modal:not([data-ux]),.nb-chips:not([data-ux]),.chart-scroll:not([data-ux])").forEach((el) => {
+      el.dataset.ux = "1";
+      const horizontal = !el.classList.contains("modal");
+      if (horizontal && el.scrollWidth <= el.clientWidth + 2) return;
+      el.classList.add(horizontal ? "ux-fade-x" : "ux-fade");
+      el.addEventListener("scroll", () => fade(el), { passive: true }); fade(el);
+    });
+  };
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === "attributes" && m.target.classList?.contains("modal-wrap") && !m.target.classList.contains("hidden")) {
+        requestAnimationFrame(() => {
+          arm(m.target);
+          /* 3. Fuoco in scena: dopo l'ingresso il cursore va al primo campo (non su touch, per non aprire la tastiera) */
+          if (!matchMedia("(pointer:coarse)").matches) {
+            const f = m.target.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,select");
+            if (f && !m.target.contains(document.activeElement)) setTimeout(() => f.focus({ preventScroll: true }), reduce.matches ? 0 : 140);
+          }
+        });
+      }
+      for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList?.contains("modal") || n.querySelector?.(".modal,.nb-chips,.chart-scroll"))) requestAnimationFrame(() => arm(n.parentNode));
+    }
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  arm();
+  /* 4. Chiudi con Esc e trascinando giù il foglio (telefono), con gomma oltre il bordo */
+  const closeWrap = (w) => { const b = w.querySelector("[data-close],[data-nb-act=close],[aria-label=Chiudi]"); if (b) b.click(); else w.classList.add("hidden"); };
+  let drag = null;
+  document.addEventListener("pointerdown", (e) => {
+    const top = e.target.closest?.(".modal-top"); if (!top || !matchMedia("(max-width:640px)").matches || e.target.closest("button")) return;
+    const modal = top.closest(".modal"); drag = { modal, y0: e.clientY, last: e.clientY, t: performance.now(), v: 0 };
+    top.setPointerCapture?.(e.pointerId); modal.style.transition = "none"; modal.style.animation = "none";
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag) return; const dy = e.clientY - drag.y0;
+    const y = dy > 0 ? dy : -Math.pow(-dy, .7);               /* oltre il bordo alto: resistenza */
+    const now = performance.now(); drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.t); drag.last = e.clientY; drag.t = now;
+    drag.modal.style.transform = `translateY(${y}px)`;
+  });
+  const end = () => {
+    if (!drag) return; const { modal, y0, last, v } = drag; drag = null;
+    modal.style.transition = "transform 280ms cubic-bezier(.32,.72,0,1)";
+    if (last - y0 > 110 || v > .6) { modal.style.transform = "translateY(100%)"; setTimeout(() => { closeWrap(modal.closest(".modal-wrap")); modal.removeAttribute("style"); }, 160); }
+    else { modal.style.transform = ""; setTimeout(() => modal.removeAttribute("style"), 300); }
+  };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+  /* 5. Origine dei popover: dal punto toccato */
+  document.addEventListener("pointerdown", (e) => { const b = e.target.closest?.("button"); if (b) { const r = b.getBoundingClientRect(); document.documentElement.style.setProperty("--ux-ox", `${Math.round(e.clientX - r.left)}px 0`); } }, true);
+})();

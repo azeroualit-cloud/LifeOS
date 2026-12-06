@@ -14943,5 +14943,186 @@ main #analysis .card .an93-cal button.an93-day{background:color-mix(in srgb,var(
 #analysis section.card>.an93-start.stats-from{display:flex;justify-content:flex-end;margin:-34px 0 8px}
 .finance-heading{flex-wrap:wrap;align-items:center}
 </style>
+<style id="lifeos-ux100-css">
+/* UX-100: strato di movimento e finezze. Riferimenti: principi di Emil Kowalski (curve forti, uscite corte, scala 0.95, niente bounce quotidiano). */
+:root{
+ --ux-out:cubic-bezier(.23,1,.32,1);--ux-inout:cubic-bezier(.77,0,.175,1);--ux-drawer:cubic-bezier(.32,.72,0,1);
+ --ux-press:120ms;--ux-hover:160ms;--ux-pop:200ms;--ux-exit:120ms;--ux-view:320ms;
+ --ux-edge:color-mix(in srgb,var(--ink) 11%,transparent);
+ --ux-edge-top:color-mix(in srgb,#fff 7%,transparent);
+ --ux-sh1:0 1px 1px #0000001a,0 2px 4px #00000014,0 8px 16px #0000000f,0 20px 40px #0000000d;
+}
+html[data-theme="light"]{--ux-edge:color-mix(in srgb,var(--ink) 9%,transparent);--ux-edge-top:#ffffffcc}
+/* testo: titoli bilanciati, righe leggibili */
+h1,h2,h3,.card-title h2,.modal-top h2{text-wrap:balance}
+p,.hint,.os-empty,small{text-wrap:pretty}
+.hint,.os-empty,.errorbox,.nb-empty p{max-width:66ch}
+/* pulsanti tattili: premuto = scala 0.97, solo transform e colore */
+button,.os-button,.nb-chip,[role=button]{transition:transform var(--ux-press) var(--ux-out),background-color var(--ux-hover) ease,border-color var(--ux-hover) ease,color var(--ux-hover) ease,opacity var(--ux-hover) ease,box-shadow var(--ux-hover) ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active:not(:disabled),.os-button:active:not(:disabled),.nb-chip:active:not(:disabled),[role=button]:active{transform:scale(.97)}
+.os-check:active,.os-routine-check:active{transform:scale(.9)}
+/* card cliccabili: sollevamento breve, ombra a strati (solo con mouse) */
+@media(hover:hover){
+ button.card:hover,a.card:hover,.dash-kpi:not([aria-disabled]):hover,.nb-food:hover,.nb-grid>article:hover,.home-week .dd-head:hover{transform:translateY(-2px);box-shadow:var(--ux-sh1)}
+ button.card:active,.nb-food:active{transform:translateY(0) scale(.99)}
+}
+/* bordi alpha + luce interna sulle schede */
+.card,.os-card,.modal{border-color:var(--ux-edge);box-shadow:inset 0 1px 0 var(--ux-edge-top),var(--shadow)}
+.modal{box-shadow:inset 0 1px 0 var(--ux-edge-top),0 1px 1px #0000001f,0 4px 8px #00000024,0 16px 32px #0000002e,0 40px 80px #00000038}
+/* raggi concentrici: interno = esterno - padding */
+.os-card,.card{--ux-r:var(--r-lg,16px);--ux-pad:16px}
+.os-card .dd-day,.os-card .d-habit,.os-card .os-home-task,.card .nb-chip{border-radius:max(6px,calc(var(--ux-r) - var(--ux-pad)/1.5))}
+/* ingresso vista: sale con sfocatura leggera, a gradini corti (tetto 240 ms) */
+@keyframes ux-rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.view.enter>*,.view.enter .d-cols>div>*,.view.enter .nb-grid>*{animation:ux-rise var(--ux-view) var(--ux-out) both}
+.view.enter .d-left>*:nth-child(2),.view.enter .d-right>*:nth-child(2),.view.enter>*:nth-child(2){animation-delay:40ms}
+.view.enter .d-left>*:nth-child(3),.view.enter .d-right>*:nth-child(3),.view.enter>*:nth-child(3){animation-delay:80ms}
+.view.enter .d-left>*:nth-child(4),.view.enter .d-right>*:nth-child(4),.view.enter>*:nth-child(4){animation-delay:120ms}
+.view.enter .d-right>*:nth-child(n+5),.view.enter>*:nth-child(n+5){animation-delay:160ms}
+/* le colonne non vanno animate due volte: il contenitore resta fermo */
+.view.enter .d-cols>div,.view.enter .d-cols{animation:none}
+/* giorni della settimana: gradino da sinistra */
+.view.enter .home-week .dd-day{animation:ux-rise var(--ux-view) var(--ux-out) both}
+.view.enter .home-week .dd-day:nth-child(2){animation-delay:60ms}.view.enter .home-week .dd-day:nth-child(3){animation-delay:90ms}
+.view.enter .home-week .dd-day:nth-child(4){animation-delay:120ms}.view.enter .home-week .dd-day:nth-child(5){animation-delay:150ms}
+.view.enter .home-week .dd-day:nth-child(6){animation-delay:180ms}.view.enter .home-week .dd-day:nth-child(n+7){animation-delay:210ms}
+/* barre di avanzamento: si riempiono da sinistra */
+@keyframes ux-fill{from{transform:scaleX(0)}}
+.view.enter :is(.fund-meter i,.adm-meter i,.bar-fill,.os-money-bar i,.dash-bar i,.hw-bar i){transform-origin:left center;animation:ux-fill 520ms var(--ux-out) 120ms both}
+/* finestre: entrano da 0.95 con dissolvenza, escono in 120 ms; il fondo si oscura */
+.modal-wrap{transition:opacity var(--ux-pop) var(--ux-out)}
+.modal-wrap.hidden{display:flex!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--ux-exit) ease-out,visibility 0s linear var(--ux-exit)}
+.modal-wrap:not(.hidden){animation:none}
+.modal-wrap:not(.hidden)>*{animation:ux-pop var(--ux-pop) var(--ux-out) both}
+.modal-wrap.hidden>*{transform:scale(.97);opacity:0;transition:transform var(--ux-exit) ease-out,opacity var(--ux-exit) ease-out}
+@keyframes ux-pop{from{opacity:0;transform:translateY(6px) scale(.95)}to{opacity:1;transform:none}}
+/* sfondo dietro la finestra: si abbassa un poco per mettere a fuoco */
+.shell{transition:grid-template-columns .18s ease,transform 240ms var(--ux-out),opacity 240ms var(--ux-out)}
+body:has(.modal-wrap:not(.hidden)) .shell{transform:scale(.992);opacity:.72}
+@media(max-width:640px){
+ .modal-wrap:not(.hidden)>*{animation:ux-sheet 320ms var(--ux-drawer) both}
+ .modal-wrap.hidden>*{transform:translateY(24px);opacity:0}
+ @keyframes ux-sheet{from{transform:translateY(100%)}to{transform:none}}
+}
+/* tasto principale sempre nello stesso punto: barra azioni fissa in fondo alla finestra, Salva a destra */
+.modal .form-actions{position:sticky;bottom:calc(-1 * var(--s6,24px));margin:var(--s5,20px) calc(-1 * var(--s6,24px)) calc(-1 * var(--s6,24px));padding:var(--s3,12px) var(--s6,24px) calc(var(--s3,12px) + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--surface) 78%,transparent);justify-content:flex-end;gap:var(--s3,12px);z-index:2}
+.modal .form-actions .save,.modal .form-actions .primary{order:99;min-width:112px;min-height:44px}
+.modal .form-actions button{min-height:44px}
+/* azioni distruttive: a sinistra, staccate, mai accanto a Salva */
+.modal .form-actions .danger,.modal .form-actions [data-delete],.modal .form-actions [data-nb-act=trash],.modal .form-actions [data-nb-act=purge]{margin-right:auto;order:-1}
+/* errori: spiegano e si fanno notare */
+.os-form-error:not(:empty){animation:ux-err 180ms var(--ux-out) both;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--neg) 12%,transparent);border:1px solid color-mix(in srgb,var(--neg) 35%,transparent);color:var(--ink);font-size:13px;line-height:1.4}
+@keyframes ux-err{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* campi: etichetta sopra, fuoco ben visibile */
+.os-form label,.modal label{display:flex;flex-direction:column;gap:6px}
+input,select,textarea{transition:border-color var(--ux-hover) ease,box-shadow var(--ux-hover) ease,background-color var(--ux-hover) ease}
+input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 28%,transparent)}
+/* selezione evidente */
+.nb-chip.on,.nb-chip[aria-pressed=true],[aria-pressed=true].os-button{box-shadow:inset 0 0 0 1.5px var(--accent)}
+/* icone: dissolvenza incrociata con sfocatura quando cambia stato */
+@keyframes ux-icon-in{from{opacity:0;transform:scale(.6);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.os-check.checked::after,.os-routine-check.checked .os-routine-tick,.d-habit[aria-pressed=true] span{animation:ux-icon-in 200ms var(--ux-out) both}
+.nav button[data-view].active svg{animation:ux-icon-in 220ms var(--ux-out) both}
+[data-ux-swap]{animation:ux-icon-in 200ms var(--ux-out) both}
+/* compito completato: barra che si disegna */
+.os-task.done .os-home-task-title,.os-task.done .os-task-title,.os-home-task.done .os-home-task-title{transition:color var(--ux-hover) ease,opacity var(--ux-hover) ease}
+/* bordi di scorrimento sfumati */
+.ux-fade{--ux-ft:0px;--ux-fb:0px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--ux-ft),#000 calc(100% - var(--ux-fb)),transparent);mask-image:linear-gradient(to bottom,transparent,#000 var(--ux-ft),#000 calc(100% - var(--ux-fb)),transparent)}
+.ux-fade-x{--ux-fl:0px;--ux-fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--ux-fl),#000 calc(100% - var(--ux-fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--ux-fl),#000 calc(100% - var(--ux-fr)),transparent)}
+.modal,.chart-scroll,.nb-chips{overscroll-behavior:contain}
+/* menu e popover: partono da 0.95 dall'origine, sotto 200 ms */
+[role=menu],.popover,.os-menu{transform-origin:var(--ux-ox,top left);animation:ux-pop 160ms var(--ux-out) both}
+/* stati vuoti che insegnano */
+.os-empty,.nb-empty p{color:var(--ink-2)}
+.ux-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;color:var(--ink-2);font-size:14px;line-height:1.5}
+.ux-empty button{min-height:44px}
+/* bersagli di tocco: minimo 44 px dove si preme col dito */
+@media(pointer:coarse){button,.nb-chip,.os-button,[role=button]{min-height:44px}.os-check{min-width:44px;min-height:44px}}
+/* centratura ottica: icone nei tondi un filo piu su; testo con glifo a sinistra con padding ridotto */
+.os-icon-button,.ghost[aria-label]{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding-bottom:1px}
+button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--s3,12px) - 2px)}
+/* riduzione movimento: resta solo la dissolvenza */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important;transition-delay:0s!important}
+ body:has(.modal-wrap:not(.hidden)) .shell{transform:none}
+}
+</style>
+<script id="lifeos-ux100-js">
+/* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  /* 1. Scroll conservato per vista */
+  const saved = {};
+  if (typeof window.setView === "function") {
+    const orig = window.setView;
+    window.setView = function (view) {
+      const prev = window.state?.view;
+      if (prev) saved[prev] = window.scrollY;
+      const r = orig.apply(this, arguments);
+      requestAnimationFrame(() => window.scrollTo(0, saved[view] || 0));
+      return r;
+    };
+  }
+  /* 2. Bordi sfumati: finestre (verticale) e fasce scorrevoli (orizzontale) */
+  const fade = (el) => {
+    if (el.classList.contains("ux-fade")) {
+      const t = Math.min(el.scrollTop, 20), b = Math.min(el.scrollHeight - el.clientHeight - el.scrollTop, 20);
+      el.style.setProperty("--ux-ft", Math.max(0, t) + "px"); el.style.setProperty("--ux-fb", Math.max(0, b) + "px");
+    } else if (el.classList.contains("ux-fade-x")) {
+      const l = Math.min(el.scrollLeft, 20), r = Math.min(el.scrollWidth - el.clientWidth - el.scrollLeft, 20);
+      el.style.setProperty("--ux-fl", Math.max(0, l) + "px"); el.style.setProperty("--ux-fr", Math.max(0, r) + "px");
+    }
+  };
+  const arm = (root = document) => {
+    root.querySelectorAll(".modal:not([data-ux]),.nb-chips:not([data-ux]),.chart-scroll:not([data-ux])").forEach((el) => {
+      el.dataset.ux = "1";
+      const horizontal = !el.classList.contains("modal");
+      if (horizontal && el.scrollWidth <= el.clientWidth + 2) return;
+      el.classList.add(horizontal ? "ux-fade-x" : "ux-fade");
+      el.addEventListener("scroll", () => fade(el), { passive: true }); fade(el);
+    });
+  };
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === "attributes" && m.target.classList?.contains("modal-wrap") && !m.target.classList.contains("hidden")) {
+        requestAnimationFrame(() => {
+          arm(m.target);
+          /* 3. Fuoco in scena: dopo l'ingresso il cursore va al primo campo (non su touch, per non aprire la tastiera) */
+          if (!matchMedia("(pointer:coarse)").matches) {
+            const f = m.target.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,select");
+            if (f && !m.target.contains(document.activeElement)) setTimeout(() => f.focus({ preventScroll: true }), reduce.matches ? 0 : 140);
+          }
+        });
+      }
+      for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList?.contains("modal") || n.querySelector?.(".modal,.nb-chips,.chart-scroll"))) requestAnimationFrame(() => arm(n.parentNode));
+    }
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  arm();
+  /* 4. Chiudi con Esc e trascinando giù il foglio (telefono), con gomma oltre il bordo */
+  const closeWrap = (w) => { const b = w.querySelector("[data-close],[data-nb-act=close],[aria-label=Chiudi]"); if (b) b.click(); else w.classList.add("hidden"); };
+  let drag = null;
+  document.addEventListener("pointerdown", (e) => {
+    const top = e.target.closest?.(".modal-top"); if (!top || !matchMedia("(max-width:640px)").matches || e.target.closest("button")) return;
+    const modal = top.closest(".modal"); drag = { modal, y0: e.clientY, last: e.clientY, t: performance.now(), v: 0 };
+    top.setPointerCapture?.(e.pointerId); modal.style.transition = "none"; modal.style.animation = "none";
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag) return; const dy = e.clientY - drag.y0;
+    const y = dy > 0 ? dy : -Math.pow(-dy, .7);               /* oltre il bordo alto: resistenza */
+    const now = performance.now(); drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.t); drag.last = e.clientY; drag.t = now;
+    drag.modal.style.transform = `translateY(${y}px)`;
+  });
+  const end = () => {
+    if (!drag) return; const { modal, y0, last, v } = drag; drag = null;
+    modal.style.transition = "transform 280ms cubic-bezier(.32,.72,0,1)";
+    if (last - y0 > 110 || v > .6) { modal.style.transform = "translateY(100%)"; setTimeout(() => { closeWrap(modal.closest(".modal-wrap")); modal.removeAttribute("style"); }, 160); }
+    else { modal.style.transform = ""; setTimeout(() => modal.removeAttribute("style"), 300); }
+  };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+  /* 5. Origine dei popover: dal punto toccato */
+  document.addEventListener("pointerdown", (e) => { const b = e.target.closest?.("button"); if (b) { const r = b.getBoundingClientRect(); document.documentElement.style.setProperty("--ux-ox", `${Math.round(e.clientX - r.left)}px 0`); } }, true);
+})();
+</script>
 </body>
 </html>
