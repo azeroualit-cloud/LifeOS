@@ -2751,8 +2751,14 @@ async function nbSaveItem(form) {
   const tags = [...form.querySelectorAll("input[name=tag]:checked")].map((c) => c.value);
   const payload = { ...orig, id: f.id.value || undefined, title: f.title.value, urlString: f.url.value, text: f.body.value, notes: f.notes.value, tagIDs: tags, kind: orig.kind && orig.kind !== "note" ? orig.kind : f.url.value ? "link" : "note", noteFiles: orig.files, place: orig.place, archived: orig.archived, trashedAt: orig.trashedAt };
   delete payload.files; delete payload.body; delete payload.url; delete payload.tags; delete payload.bodyLength;
-  await workerRequest("saveBloomItem", [payload]);
-  nbClose(); renderBloom(); nbLoad("bloom");
+  const saved = await workerRequest("saveBloomItem", [payload]);
+  const sid = payload.id || saved?.id;
+  const at = nb.bloom && sid ? nb.bloom.items.findIndex((x) => x.id === sid) : -1;
+  if (at >= 0) {
+    /* Nota già in lista: aggiorno solo quella, senza riscaricare la libreria. */
+    nb.bloom.items[at] = { ...nb.bloom.items[at], title: payload.title, url: payload.urlString, body: payload.text, notes: payload.notes, tags: tags, kind: payload.kind };
+    nbClose(); renderBloom();
+  } else { nbClose(); renderBloom(); nbLoad("bloom"); }
 }
 async function nbOpenItem(id) {
   nbOpen("Elemento", '<p class="hint">Caricamento...</p>', true);
