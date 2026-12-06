@@ -303,3 +303,9 @@ html body:not(#u1):not(#u2) :is(.fa-switch,.hub-switch)[aria-checked=true] i{bac
 /* Attività: colonne di liste con la stessa altezza di riga */
 #tasks .t99-board{align-items:stretch}
 #tasks .t99-col{align-self:stretch}
+/* Admin: schede della stessa riga, contenuto centrato in verticale */
+#admin .adm-grid>.adm-space,#admin .adm-grid>.adm-backup,#admin .adm-grid>.app-layout95{display:flex;flex-direction:column;justify-content:center}
+#admin .adm-grid>.adm-space>h2,#admin .adm-grid>.adm-backup>h2{margin-bottom:12px}
+#admin .adm-grid>.app-layout95{justify-content:flex-start}
+/* Statistiche: la colonna sinistra resta in vista mentre scorri */
+@media(min-width:1000px){#stats .s1-rail{position:sticky;top:12px;align-self:start}}
