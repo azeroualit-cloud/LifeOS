@@ -15050,7 +15050,7 @@ html[data-theme=light] body{--accent:#1b1b1f;--on-accent:#fff;--focus:#1b1b1f;--
 /* titoli di scheda: neutri su tutte le pagine */
 :is(.card,.os-card) :is(h2,h3,.card-title h2){color:var(--ink)!important}
 /* pulsanti principali e + : pieno neutro */
-body :is(button.save,.save,button.primary,.primary,.primary-pill,.fab-button,.page-fab,.os-button.primary){background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent!important}
+body :is(button.save,.save,button.primary,.primary,.primary-pill,.fab-button,.os-button.primary){background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent!important}
 /* link e azioni testuali: colore del testo, sottolineate al passaggio */
 body :is(button.ghost,.n98-link,.n98-plus,.os-times-month-open,.card-title a,.card-title .actions button,.os-topline button){color:var(--ink)!important}
 body :is(button.ghost,.n98-link,.os-times-month-open):not(.os-icon-button){border-color:var(--line)!important}
@@ -15087,6 +15087,12 @@ html body :is(.header-tools .fab-button,.fab-button,.page-fab button,button.fab-
 html body :is(.mc-seg button.on,#analysis .an93-day){background:color-mix(in srgb,var(--ink) calc(var(--a,.3) * 60%),var(--surface-2))!important;color:var(--ink)!important}
 html body .sc-tile>div,html body .sc-tile>div *{color:var(--ink)!important}
 html body .sc-tile>div small,html body .sc-tile>div em{color:var(--ink-2)!important}
+html body :is(.fab-button,.header-tools .fab-button){border-radius:50%!important}
+html body .header-tools .page-fab .fab-button.fab-button,html body button.os-button.primary.fab-button{border-radius:50%!important;width:var(--tap,36px);height:var(--tap,36px);padding:0}
+html body :is(#alerts,#admin) :is(.al-slot,.al-opt,label[class*=al-]):not(.al-switch){background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--ink)!important}
+html body :is(#alerts,#admin) :is(.al-slot,.al-opt):has(input:checked){border-color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 10%,var(--surface-2))!important}
+html body #alerts :is(label,div):has(>input[type=checkbox]):not(.al-switch):not(.hub-switch){background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--ink)!important}
+html body #alerts :is(label,div):has(>input[type=checkbox]:checked){border-color:var(--ink-3)!important;background:color-mix(in srgb,var(--ink) 9%,var(--surface-2))!important}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
