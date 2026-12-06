@@ -14,21 +14,6 @@ final class NativeFinanceShotsUITests: XCTestCase {
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         app.openOtherDestination("Finanza")
-        // Recovery plan inside a movement (demo row «Divano anticipato»).
-        if app.buttons["all-movements"].firstMatch.waitForExistence(timeout: 10) {
-            app.buttons["all-movements"].firstMatch.tap()
-            if app.staticTexts["Divano anticipato"].firstMatch.waitForExistence(timeout: 8) {
-                shot("04 Movimenti con spesa anticipata", app)
-                app.staticTexts["Divano anticipato"].firstMatch.tap()
-                if app.staticTexts["Piano di recupero"].firstMatch.waitForExistence(timeout: 8) || app.buttons["recovery-off"].waitForExistence(timeout: 3) {
-                    shot("05 Modifica movimento", app)
-                    app.swipeUp(); shot("06 Piano di recupero", app)
-                }
-            }
-            app.terminate(); app.launch()
-            _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
-            app.openOtherDestination("Finanza")
-        }
         guard app.buttons["finance-budget"].waitForExistence(timeout: 10) else { return }
         app.buttons["finance-budget"].tap()
         guard app.buttons["plans-add"].waitForExistence(timeout: 10) else { return }
@@ -38,5 +23,25 @@ final class NativeFinanceShotsUITests: XCTestCase {
         app.buttons["plan-purpose-pay"].tap()
         shot("02 Nuovo piano, pagare", app)
         if app.buttons["plan-kind-recovery"].waitForExistence(timeout: 5) { app.buttons["plan-kind-recovery"].tap(); shot("03 Nuovo piano, rateizza", app) }
+    }
+
+    /// Recovery plan inside a movement (demo row «Divano anticipato»).
+    func testRecoveryPlan() {
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchArguments = ["--visual-test", "--dark", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
+        app.openOtherDestination("Finanza")
+        shot("10 Finanza", app)
+        let all = app.buttons["all-movements"].firstMatch
+        guard all.waitForExistence(timeout: 10) else { return }
+        all.tap()
+        shot("11 Movimenti", app)
+        let row = app.staticTexts["Divano anticipato"].firstMatch
+        guard row.waitForExistence(timeout: 8) else { return }
+        row.tap()
+        shot("12 Modifica movimento", app)
+        app.swipeUp(); shot("13 Piano di recupero", app)
     }
 }
