@@ -15097,6 +15097,17 @@ html body header :is(i,i.dot){background-color:var(--ink-2)!important}
 html body [data-kind]{--shift-color:var(--ink-3)!important}
 html body .dd-day.today{box-shadow:inset 0 0 0 2px var(--ink)!important}
 html body .os-day-mark{color:var(--ink-3)!important;outline-color:var(--ink-3)!important;border-color:transparent!important}
+/* ===== LAYOUT (concetti 6, 19, 20, 21, 47): colonne pari, ultima scheda riempie, bersagli minimi ===== */
+@media(min-width:1101px){
+ #today .d-cols{align-items:stretch}
+ #today .d-left,#today .d-right{display:flex;flex-direction:column;gap:var(--s4,16px)}
+ #today .d-left>*,#today .d-right>*{margin:0}
+ #today .d-left>:last-child,#today .d-right>:last-child{flex:1 1 auto}
+}
+button,.os-button,.nb-chip,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:32px}
+.nav button,.tabbar button{min-height:44px}
+.modal .form-actions{justify-content:space-between}
+.modal .form-actions .save,.modal .form-actions .primary{margin-left:auto}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
