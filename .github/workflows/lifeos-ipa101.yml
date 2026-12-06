@@ -7,7 +7,7 @@ on:
     branches: ['claude/project-thread-i1q23i']
     paths: ['.github/workflows/lifeos-ipa101.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: lifeos-ipa101-check
@@ -93,5 +93,15 @@ jobs:
           name: LifeOS-101-${{ github.sha }}
           if-no-files-found: error
           path: app/download/
-# run 2: test aligned to latest decisions
-# run 3
+      - name: Publish the IPA on a throwaway branch (so it can be fetched without the artifact store)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          cp app/download/LifeOS-101.ipa app/download/SHA256.txt "$d"/
+          cd "$d"
+          git init -q -b ipa
+          git config user.name ipa; git config user.email ipa@example.invalid
+          git add -A; git commit -qm "LifeOS-101.ipa from ${{ github.sha }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ipa:claude/ipa101-download
