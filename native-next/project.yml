@@ -39,6 +39,8 @@ targets:
         NSFaceIDUsageDescription: Life OS usa Face ID per mostrare il riepilogo delle note private del calendario.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.nas.lifeos.alerts-refresh]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleURLTypes:

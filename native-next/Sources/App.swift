@@ -30,6 +30,7 @@ import UIKit
         if args.contains("--busy-home") { value.seedVisualHome(empty: false) }
         #endif
         NativeNotifications.shared.start()
+        NativeServerAlerts.register() // SERVER-ALERTS-100: background refresh of the alerts document
         _store = StateObject(wrappedValue: value)
     }
     @StateObject private var router = NativeRouter()

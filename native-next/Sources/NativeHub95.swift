@@ -44,6 +44,7 @@ import UserNotifications
         await publishTargets(read, health: health)
         await reportDelivered(read)
         schedule(doc, store: store, health: health)
+        NativeServerAlerts.scheduleNext() // SERVER-ALERTS-100
     }
 
     // MARK: Finance alerts (set in the app, shown and edited on the site too)
@@ -138,7 +139,12 @@ import UserNotifications
     // MARK: Scheduling
 
     private func schedule(_ doc: Record, store: NativeStore, health: NativeHealthStore) {
-        let plan = NativeHubPlan.make(doc: doc, now: Date(), context: NativeHubContext(store: store, health: health))
+        let now = Date()
+        // SERVER-ALERTS-100: messages computed by the Worker (rules the app does not know) join the local plan.
+        let served = NativeHubInbox.messages(doc: doc, now: now).map {
+            NativeHubPlan.Item(id: Self.prefix + $0.id, rule: $0.rule, date: $0.date, title: $0.title, body: $0.body, delivery: $0.delivery)
+        }
+        let plan = Array((NativeHubPlan.make(doc: doc, now: now, context: NativeHubContext(store: store, health: health)) + served).sorted { $0.date < $1.date }.prefix(60))
         Task {
             let center = UNUserNotificationCenter.current()
             let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
