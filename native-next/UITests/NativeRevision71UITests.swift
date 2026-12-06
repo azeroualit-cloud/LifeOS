@@ -90,7 +90,7 @@ final class NativeRevision71UITests: XCTestCase {
         XCTAssertTrue(app.scrollViews["calendar-scroll"].waitForExistence(timeout: 10))
         let today = app.buttons["calendar-day-" + day()]
         reveal(today, in: app.scrollViews["calendar-scroll"], app: app); XCTAssertTrue(today.isSelected)
-        app.buttons["Mese successivo"].tap()
+        app.buttons["calendar-month-menu"].tap(); app.buttons["Mese successivo"].tap()
         let heading = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-month-heading-")).firstMatch
         let browsedMonth = heading.label
         XCUIDevice.shared.press(.home); app.activate()

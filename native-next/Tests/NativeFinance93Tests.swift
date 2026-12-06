@@ -34,7 +34,7 @@ final class NativeFinance93Tests: XCTestCase {
                                                                  .object(row("Abbonamento palestra", 40))])]
         let items = NativeSalaryMap.items(summary: summary, categories: [row("Spesa", 400)], plans: plans)
         let group = { (name: String) in items.first { $0.name == name }?.group }
-        XCTAssertEqual(group("Assicurazione auto"), 1, "spread over 12 months: set aside")
+        XCTAssertEqual(group("Assicurazione auto"), 0, "PLAN-PURPOSE-100: a yearly fixed cost pays someone, so it is a commitment")
         XCTAssertEqual(group("Vacanze"), 1)
         XCTAssertEqual(group("Affitto"), 0); XCTAssertEqual(group("Luce"), 4, "bills go to Utenze"); XCTAssertEqual(group("Abbonamento palestra"), 4, "subscriptions too")
         XCTAssertEqual(items.filter { $0.name == "Affitto" }.count, 1, "the breakdown row of a plan is not counted twice")

@@ -1089,7 +1089,7 @@ final class NativeInterfaceTests: XCTestCase {
         XCTAssertFalse(next.label.localizedCaseInsensitiveContains("preghier"))
         next.tap()
         XCTAssertTrue(app.navigationBars["Orari"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Alba"].exists)
+        XCTAssertTrue(app.staticTexts["Alba"].exists) // the Orari grid lists all six times (calendar v2)
         XCTAssertTrue(app.staticTexts["Pomeriggio"].exists)
         capture("home-neutral-next-time")
     }

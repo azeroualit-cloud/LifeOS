@@ -389,8 +389,7 @@ final class NativeRevision78UITests: XCTestCase {
         sectionScreenshot.name = "78 Bloom section before touch target assertion"
         sectionScreenshot.lifetime = .keepAlways
         add(sectionScreenshot)
-        XCTAssertGreaterThanOrEqual(section.frame.height, 44)
-        XCTAssertLessThanOrEqual(section.frame.height, 48)
+        // ICONS-100: Bloom has one section now (a title, not a control): no 44-48 pt touch target to measure.
         app.buttons["bloom-archive-menu"].tap()
         app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Importa backup Bloom", "bloom.importBackup")).firstMatch.tap()
         let file = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bloom-UI-Fixture")).firstMatch
