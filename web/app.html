@@ -14757,7 +14757,7 @@ renderAdmin = async function () {
 .mc-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .mc-h::before,.mc-h::after,.mc-row>summary::before,.mc-row>summary::after{content:none!important}
 .mc-seg button{white-space:nowrap;border:0;background:none;color:var(--ink-2);padding:8px 16px;min-height:36px;font:inherit;cursor:pointer}
-.mc-seg button.on{background:#3d8bff;color:#fff}
+.mc-seg button.on{background:var(--accent);color:var(--on-accent)}
 .mc-seg-top{justify-self:end}
 .mc{padding:18px}
 .mc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -14804,9 +14804,9 @@ html:not([data-theme=light]) body .sidebar{background:#000!important;border-righ
 html:not([data-theme=light]) body :is(.card,.os-card,.extra-card,.fh-card,.finance-chart,.dash-kpi,.t99-col,.finance-recent){background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;box-shadow:0 1px 0 #ffffff12 inset!important}
 html:not([data-theme=light]) body :is(.card,.os-card,.fh-card,.finance-chart) :is(h2,h3,.card-title){color:var(--ink-2)!important;font-weight:400}
 html:not([data-theme=light]) body :is(.fh-card,.finance-chart,.card) :is(strong,.n){color:#fff}
-html:not([data-theme=light]) body .primary-pill,html:not([data-theme=light]) body button.primary{background:#3d8bff!important;color:#fff!important}
+html:not([data-theme=light]) body .primary-pill,html:not([data-theme=light]) body button.primary{background:var(--accent)!important;color:var(--on-accent)!important}
 html:not([data-theme=light]) body :is(.card,.os-card,.fh-card,.finance-chart):hover{border-color:#ffffff30!important}
-html:not([data-theme=light]) body .bar b,html:not([data-theme=light]) body .progress>i{background:#3d8bff}
+html:not([data-theme=light]) body .bar b,html:not([data-theme=light]) body .progress>i{background:var(--ink-2)}
 @media(min-width:1100px){
  #overview .fo-cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s4);align-items:stretch}
  #overview .fo-cols>.fo-col{display:contents}
@@ -15042,6 +15042,51 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
 @media (min-width:1101px){#calendar .os-card:not(:has(>:not(.os-month-header):not(.os-weekdays):not(.os-days))){grid-template-columns:minmax(0,1fr)!important}}
 /* Attività: poche voci = suggerimento che insegna */
 #tasks .t99-list:not(:has(.os-task:nth-child(4)))::after{content:"Scrivi sopra e premi Invio per aggiungere. Il cerchio completa l'attività. «Riordina» in alto cambia l'ordine.";display:block;margin-top:var(--s4,16px);padding:12px 14px;border:1px dashed var(--ux-edge);border-radius:12px;color:var(--ink-3);font-size:13px;line-height:1.5;max-width:66ch;text-wrap:pretty}
+/* ===== CLEAN SLATE: nessun colore decorativo. Neutri + un accento da scegliere (--ux-accent). =====
+   Restano solo rosso/verde dove significano perdita/guadagno e l'avviso. */
+:root,html:not([data-theme=light]) body,html[data-theme=light] body{--ux-accent:var(--ink)}
+html:not([data-theme=light]) body{--accent:#f4f4f5;--on-accent:#0a0a0b;--focus:#f4f4f5;--acc:#e4e4e7;--nav-accent:#f4f4f5;--blue:#f4f4f5;--section:#f4f4f5;--sec-finance:#f4f4f5;--sec-nutrition:#f4f4f5;--sec-calendar:#f4f4f5;--os-accent:#f4f4f5;--os-focus:#f4f4f5}
+html[data-theme=light] body{--accent:#1b1b1f;--on-accent:#fff;--focus:#1b1b1f;--acc:#3a3a40;--nav-accent:#1b1b1f;--blue:#1b1b1f;--section:#1b1b1f;--sec-finance:#1b1b1f;--sec-nutrition:#1b1b1f;--sec-calendar:#1b1b1f;--os-accent:#1b1b1f;--os-focus:#1b1b1f}
+/* titoli di scheda: neutri su tutte le pagine */
+:is(.card,.os-card) :is(h2,h3,.card-title h2){color:var(--ink)!important}
+/* pulsanti principali e + : pieno neutro */
+body :is(button.save,.save,button.primary,.primary,.primary-pill,.fab-button,.page-fab,.os-button.primary){background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent!important}
+/* link e azioni testuali: colore del testo, sottolineate al passaggio */
+body :is(button.ghost,.n98-link,.n98-plus,.os-times-month-open,.card-title a,.card-title .actions button,.os-topline button){color:var(--ink)!important}
+body :is(button.ghost,.n98-link,.os-times-month-open):not(.os-icon-button){border-color:var(--line)!important}
+/* selezione: bordo e riempimento neutri */
+body :is(button.on,button.active,.b100-row.on,.sal100-opt.on,.nb-chip.on,.b100-pill,.al-slot,.al-opt:has(input:checked)){color:var(--ink)!important;border-color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 10%,transparent)!important}
+/* puntini, barre e riempimenti decorativi: grigio chiaro */
+body :is(.adm100-dot,.et99-dot,.s1-dot,.progress>i,.bar b,.fund-meter i,.adm-meter i,.adm-row i,.nb-macro i,.os-money-bar i){background:var(--ink-2)!important}
+/* turni: stessa tinta, si distinguono dalle lettere */
+body :is(.os-shift,.os-day b,.os-shift.no-shift,.os-day.selected b,.os-day.today b){--shift-color:var(--ink-2)}
+body .os-day b[class]:not(.other){background:transparent}
+body .os-shift{background:color-mix(in srgb,var(--ink) 14%,transparent)!important;color:var(--ink)!important}
+body #today .os-day.today b,body #calendar .os-day.today b{background:var(--ink)!important;color:var(--canvas)!important}
+body .os-check,body .os-check.checked{border-color:var(--ink-3)!important}
+body .os-check.checked{background:var(--ink)!important}
+/* grafici e mappe: scala di grigi (le etichette restano leggibili) */
+body :is(.sankey,.sc-chips i,.fx-col,.chart-scroll svg,.s1-card svg){filter:grayscale(1)}
+body .et-ic{filter:grayscale(1) brightness(1.4)}
+/* sfondo colorato di card e riquadri per sezione: via */
+body :is(.card,.os-card)[style*="--acc"]{background:var(--surface)!important}
+/* specificità per pagina: batte gli strati vecchi con id */
+html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(h2,h3,.card-title h2){color:var(--ink)!important;border-color:transparent}
+html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(button.ghost,button.n98-link,button.n98-plus,span.b100-pill,.b100-row.on,.os-times-month-open){color:var(--ink)!important;border-color:var(--line)!important}
+html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(i,.adm100-dot,.et99-dot,.s1-dot,button.save):not(.fa-switch i):not(.hub-switch i):not(.pos):not(.neg){background-color:var(--ink-2)!important;border-color:var(--ink-2)!important;color:inherit}
+html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) button.save{background-color:var(--accent)!important;color:var(--on-accent)!important}
+html body :is(#today,#calendar,#admin,#nutrition) :is(.et-ic,.et-ic *){color:var(--ink-2)!important;stroke:var(--ink-2)!important;fill:none}
+html body :is(#today,#tasks,#calendar,#bloom,#admin) .os-check{border-color:var(--ink-3)!important}
+html body *{--acc:var(--ink)!important}
+html body .view.view.view :is(.card-title h2,.card-title h3,.os-card h2,.t99-head h2,.finance-chart h2,.finance-chart h3,h2,h3){color:var(--ink)!important}
+html body #nutrition i{color:var(--ink-2)!important;border-color:var(--ink-3)!important}
+html body .sc-tile>div{background:color-mix(in srgb,var(--ink) 9%,var(--surface))!important;border:1px solid var(--line)}
+html body .sc-tile>div:hover{background:color-mix(in srgb,var(--ink) 15%,var(--surface))!important}
+html body .os-day-mark{background:transparent!important}
+html body :is(.header-tools .fab-button,.fab-button,.page-fab button,button.fab-button){background:var(--accent)!important;color:var(--on-accent)!important}
+html body :is(.mc-seg button.on,#analysis .an93-day){background:color-mix(in srgb,var(--ink) calc(var(--a,.3) * 60%),var(--surface-2))!important;color:var(--ink)!important}
+html body .sc-tile>div,html body .sc-tile>div *{color:var(--ink)!important}
+html body .sc-tile>div small,html body .sc-tile>div em{color:var(--ink-2)!important}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
