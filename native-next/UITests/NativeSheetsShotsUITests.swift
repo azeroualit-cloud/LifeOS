@@ -34,15 +34,10 @@ final class NativeSheetsShotsUITests: XCTestCase {
         app.openOtherDestination("Calendario")
         if tap(app.buttons["primary-add"]) { shot("04 Calendario nuova attivita", app); close(app) }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "Europe/Rome")
-        shot("05a Calendario mese", app)
-        let dayID = "calendar-day-" + f.string(from: Date())
-        let cell = app.descendants(matching: .any)[dayID]
-        if cell.waitForExistence(timeout: 6) {
-            cell.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            shot("05b Calendario giorno", app)
-            if tap(app.buttons["calendar-add-event"]) { shot("05c Calendario menu aggiungi", app)
-                if tap(app.buttons["Evento"]) || tap(app.menuItems["Evento"]) { shot("06 Calendario nuovo evento", app); close(app) } else { app.swipeDown() } }
-        }
+        tap(app.buttons["calendar-view-agenda"])
+        shot("05a Calendario agenda", app)
+        if tap(app.buttons["calendar-add-event"]) { shot("05c Calendario menu aggiungi", app)
+            if tap(app.buttons["Evento"]) || tap(app.menuItems["Evento"]) { shot("06 Calendario nuovo evento", app); close(app) } else { app.swipeDown() } }
         app.mainTabBar.buttons["Attività"].tap()
         if tap(app.buttons["task-quick-add"]) { shot("07 Attivita nuova", app); close(app) }
         app.openOtherDestination("Finanza")
