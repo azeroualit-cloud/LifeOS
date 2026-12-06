@@ -96,6 +96,8 @@ enum NativeSheet: Identifiable {
     @Published var bloomCaptureURL: String?
     @Published var sheet: NativeSheet?
     @Published var taskCategory = "action"
+    /// Habit to open straight in the habits sheet (0 = none).
+    @Published var routineFocus = 0
     @Published var financeSection = "Panoramica"
     @Published var calendarDay = CivilDate.day()
     @Published var activationDate = Date()

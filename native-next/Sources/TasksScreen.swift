@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Attività as lists (TASKS-LISTS-98): Da fare / Abitudini, one list at a time, open items with an
 /// inline add row, «In attesa» folded, completed hidden; shopping lists get the cart and «Compra di nuovo».
@@ -271,7 +272,7 @@ struct TasksScreen: View {
                     openIdentifier: "habit-open-\(routine.integer("id"))",
                     completionLabel: "Completa abitudine " + routine.text("title"),
                     onComplete: { if due { checkRoutine(routine) } },
-                    onOpen: { router.sheet = .routines })
+                    onOpen: { router.routineFocus = routine.integer("id"); router.sheet = .routines })
                     .modifier(NativeChecklistListRow(first: index == 0, last: index == routines.count - 1))
                     .disabled(store.busy || !due)
             }
@@ -390,6 +391,7 @@ struct CategoriesEditor: View {
 }
 struct RoutinesEditor: View {
     @EnvironmentObject var store: NativeStore
+    @EnvironmentObject var router: NativeRouter
     @State private var name = ""
     @State private var editingID = 0
     @State private var mode = "daily"
@@ -397,24 +399,15 @@ struct RoutinesEditor: View {
     @State private var weekdays: Set<Int> = []
     @State private var startDate = Date()
     @State private var saving = false
+    @State private var reminderOn = false
+    @State private var reminderTime = NativeHabitReminders.date(clock: NativeHabitReminders.defaultTime)
+    @State private var reminders = NativeHabitReminders.all()
     private var supported: Bool { store.isDemo || store.life.integer("routineScheduleVersion") == 1 }
     private var schedule: NativeRoutineSchedule? { try? NativeRoutineSchedule(.object(["mode": .string(mode), "intervalDays": .int(interval), "weekdays": .array(weekdays.sorted().map(JSONValue.int)), "startDate": .string(mode == "daily" ? "" : CivilDate.day(startDate))])) }
     var body: some View {
         LOForm {
-            Section("Tutte le abitudini") {
-                ForEach(store.routines.map { DisplayRecord($0) }) { item in
-                    Button { edit(item.value) } label: {
-                        VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                            Text(item.value.text("title")).foregroundStyle(Color.primary)
-                            Text((try? NativeRoutineSchedule(item.value["schedule"]).summary) ?? "Programmazione non valida").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                            Text(NativeRoutineSchedule.nextLabel(item.value)).font(.footnote).foregroundStyle(NativeDesign.secondary)
-                                .accessibilityIdentifier("routine-next-\(item.value.integer("id"))")
-                        }
-                    }.accessibilityIdentifier("routine-edit-\(item.value.integer("id"))")
-                        .swipeActions { Button("Elimina", role: .destructive) { Task { await store.run("deleteRoutine", args: [.int(item.value.integer("id"))]) } }.tint(NativeDesign.swipeDelete) }
-                }
-            }.listRowBackground(NativeDesign.surface)
-            Section(editingID == 0 ? "Aggiungi abitudine" : "Modifica abitudine") {
+            // The form comes first: tapping a habit (here or on the dashboard) edits it right at the top.
+            Section {
                 TextField("Nome", text: $name).accessibilityIdentifier("routine-name")
                 VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
                     Text("Ripetizione").font(.footnote).foregroundStyle(NativeDesign.secondary)
@@ -444,23 +437,78 @@ struct RoutinesEditor: View {
                     }
                 }
                 if mode != "daily" { DatePicker("Data di inizio", selection: $startDate, displayedComponents: .date).accessibilityIdentifier("routine-start") }
+                Toggle(isOn: $reminderOn) { Label("Notifica", systemImage: "bell") }.accessibilityIdentifier("routine-reminder")
+                if reminderOn {
+                    DatePicker("Orario", selection: $reminderTime, displayedComponents: .hourAndMinute).accessibilityIdentifier("routine-reminder-time")
+                    Text("Arriva solo nei giorni previsti e solo se non l’hai ancora fatta.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
                 if !supported { Text("Aggiorna il Worker collegato per programmare le abitudini.").foregroundStyle(NativeDesign.warning) }
                 Button("Salva") { save() }.disabled(!supported || schedule == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 60).accessibilityIdentifier("routine-save")
-                if editingID != 0 { Button("Annulla modifica") { reset() } }
+                if editingID != 0 {
+                    Button("Elimina abitudine", role: .destructive) { remove(editingID) }.accessibilityIdentifier("routine-delete")
+                    Button("Nuova abitudine invece") { reset() }.accessibilityIdentifier("routine-new")
+                }
+            } header: { Text(editingID == 0 ? "Nuova abitudine" : "Modifica abitudine") }.listRowBackground(NativeDesign.surface)
+            Section("Le tue abitudini") {
+                ForEach(store.routines.map { DisplayRecord($0) }) { item in
+                    let id = item.value.integer("id")
+                    Button { edit(item.value) } label: {
+                        HStack(spacing: NativeDesign.Space.small) {
+                            VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                                Text(item.value.text("title")).foregroundStyle(Color.primary)
+                                Text((try? NativeRoutineSchedule(item.value["schedule"]).summary) ?? "Programmazione non valida").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                Text(NativeRoutineSchedule.nextLabel(item.value)).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                    .accessibilityIdentifier("routine-next-\(id)")
+                            }
+                            Spacer(minLength: 0)
+                            if let time = reminders[id] { Label(time, systemImage: "bell").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                            Image(systemName: editingID == id ? "pencil.circle.fill" : "chevron.right").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                        }
+                    }.accessibilityIdentifier("routine-edit-\(id)")
+                        .swipeActions { Button("Elimina", role: .destructive) { remove(id) }.tint(NativeDesign.swipeDelete) }
+                }
             }.listRowBackground(NativeDesign.surface)
             Text("La dashboard mostra le abitudini previste oggi. Gli intervalli si contano dalla data di inizio, anche se salti un completamento. Ogni data ha i propri completamenti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.disabled(saving || store.busy).modifier(NativeListAppearance()).navigationTitle("Abitudini").toolbar { DoneButton() }
+        .onAppear {
+            let focus = router.routineFocus; router.routineFocus = 0
+            if focus != 0, let record = store.routines.first(where: { $0.integer("id") == focus }) { edit(record) }
+        }
+        .onChange(of: reminderOn) { _, on in if on { Task { await allowNotifications() } } }
+    }
+    private func allowNotifications() async {
+        let center = UNUserNotificationCenter.current()
+        let status = await center.notificationSettings().authorizationStatus
+        var granted = status == .authorized || status == .provisional
+        if status == .notDetermined { granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false }
+        if granted { UserDefaults.standard.set(true, forKey: "native-reminders-enabled") } else {
+            reminderOn = false
+            store.error = "Le notifiche sono disattivate per LifeOS. Attivale da Impostazioni di iPhone."
+        }
+    }
+    private func refreshReminders() {
+        reminders = NativeHabitReminders.all()
+        NativeNotifications.shared.update(life: store.life, enabled: UserDefaults.standard.bool(forKey: "native-reminders-enabled") && !store.isDemo)
+    }
+    private func remove(_ id: Int) {
+        Task {
+            await store.run("deleteRoutine", args: [.int(id)])
+            NativeHabitReminders.set(id, time: nil); refreshReminders()
+            if editingID == id { reset() }
+        }
     }
     private func edit(_ record: Record) {
         do {
             let value = try NativeRoutineSchedule(record["schedule"])
             editingID = record.integer("id"); name = record.text("title"); mode = value.mode; interval = value.mode == "interval" ? value.intervalDays : 2; weekdays = Set(value.days); startDate = value.startDate.isEmpty ? Date() : CivilDate.date(value.startDate)
+            if let time = NativeHabitReminders.time(for: editingID) { reminderTime = NativeHabitReminders.date(clock: time); reminderOn = true } else { reminderOn = false }
         } catch { store.error = error.localizedDescription }
     }
-    private func reset() { editingID = 0; name = ""; mode = "daily"; interval = 2; weekdays = []; startDate = Date() }
+    private func reset() { editingID = 0; name = ""; mode = "daily"; interval = 2; weekdays = []; startDate = Date(); reminderOn = false; reminderTime = NativeHabitReminders.date(clock: NativeHabitReminders.defaultTime) }
     private func save() {
         guard let schedule, !saving else { return }
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines), id = editingID, previousIDs = Set(store.routines.map { $0.integer("id") })
+        let wantsReminder = reminderOn, clock = NativeHabitReminders.clock(of: reminderTime)
         saving = true
         Task {
             defer { saving = false }
@@ -468,6 +516,8 @@ struct RoutinesEditor: View {
                 try await store.perform("saveRoutine", ["id": .int(id), "title": .string(title), "schedule": schedule.value])
                 let saved = store.routines.first { id == 0 ? !previousIDs.contains($0.integer("id")) && $0.text("title") == title : $0.integer("id") == id }
                 guard let saved, saved.text("title") == title, try NativeRoutineSchedule(saved["schedule"]) == schedule else { throw Message(text: "Operazione inviata. Sincronizza e verifica l’abitudine prima di ripetere il salvataggio.") }
+                NativeHabitReminders.set(saved.integer("id"), time: wantsReminder ? clock : nil)
+                refreshReminders()
                 reset()
             } catch { store.error = error.localizedDescription }
         }

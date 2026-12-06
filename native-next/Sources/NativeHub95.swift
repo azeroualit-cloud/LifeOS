@@ -177,6 +177,8 @@ struct NativeHubContext {
     var shiftByDay: [String: String]
     var intake: [String: Double]
     var goals: [String: Double]
+    /// Habits ticked today (id and lowercase title): a site reminder tied to one of them (params.habit) stays silent.
+    var doneHabits: Set<String> = []
 
     @MainActor init(store: NativeStore, health: NativeHealthStore) {
         let overview = NativeFinanceOverview(summary: store.summary, month: store.financeMonth)
@@ -205,6 +207,7 @@ struct NativeHubContext {
         if let targets = health.goalTargets { goal["kcal"] = targets.calories; goal["protein"] = targets.protein }
         if let fibre = NativeHub95.shared.fibreGoal { goal["fibre"] = fibre }
         goals = goal
+        doneHabits = Set(store.routines.filter { $0.flag("checked") }.flatMap { [String($0.integer("id")), $0.text("title").lowercased()] })
     }
     init(remaining: Double?, daily: Double?, daysLeft: Int, categorySpend: [String: Double], weekSpend: Double, eventsByDay: [String: [String]], shiftByDay: [String: String], intake: [String: Double], goals: [String: Double]) {
         self.remaining = remaining; self.daily = daily; self.daysLeft = daysLeft; self.categorySpend = categorySpend; self.weekSpend = weekSpend
@@ -288,6 +291,8 @@ enum NativeHubPlan {
         case "weeklySummary":
             return (name, "Spesi " + context.weekSpend.euro + " negli ultimi 7 giorni.")
         case "custom":
+            let habit = params.text("habit").lowercased()
+            if !habit.isEmpty, day == CivilDate.day(), context.doneHabits.contains(habit) { return nil }
             let title = params.text("title", fallback: name)
             return (title, params.text("body"))
         default:
