@@ -26,20 +26,20 @@ html:not([data-theme=light]) h1{font-size:22px!important;font-weight:600!importa
 /* schede: un gradino sopra il fondo, filo 1px, niente ombre */
 html:not([data-theme=light]) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart,.b100-card){background:#0f1011!important;border:1px solid #ffffff12!important;border-radius:10px!important;box-shadow:inset 0 1px 0 #ffffff06!important}
 html:not([data-theme=light]) .modal{background:#0f1011!important;border:1px solid #ffffff1a!important;border-radius:10px!important;box-shadow:0 16px 48px #000a!important}
-html:not([data-theme=light]) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart) h2{font-size:14px!important;font-weight:500!important;color:#d0d6e0!important;letter-spacing:-.006em!important}
-html:not([data-theme=light]) .fh-val{font-size:31px!important;font-weight:600!important;letter-spacing:-.03em!important;color:#f7f8f8!important;line-height:1.1!important}
-html:not([data-theme=light]) .fh-val.pos{color:var(--pos)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart) h2{font-size:14px!important;font-weight:500!important;color:#d0d6e0!important;letter-spacing:-.006em!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fh-val{font-size:31px!important;font-weight:600!important;letter-spacing:-.03em!important;color:#f7f8f8!important;line-height:1.1!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .fh-val.pos{color:var(--pos)!important}
 html:not([data-theme=light]) :is(.os-card,.card,.fh-card) :is(p,small,dt){color:#8a8f98}
 html:not([data-theme=light]) .fb-info{width:16px!important;height:16px!important;min-height:0!important;font-size:10px!important;color:#62666d!important;border:1px solid #ffffff1a!important;background:transparent!important;padding:0!important}
 /* pulsanti: pesi più leggeri; azioni rettangolari compatte; una sola piena */
 html:not([data-theme=light]) button,html:not([data-theme=light]) .os-button{font-weight:500}
-html:not([data-theme=light]) .finance-actions button{height:32px!important;min-height:32px!important;padding:0 12px!important;border-radius:6px!important;font-size:14px!important;background:#ffffff06!important;border:1px solid #ffffff14!important;color:#d0d6e0!important;box-shadow:none!important}
-html:not([data-theme=light]) .finance-actions button span{font-weight:400!important;color:#8a8f98!important}
-html:not([data-theme=light]) .finance-actions{gap:6px!important;margin-top:10px!important}
-html:not([data-theme=light]) body:not(#a):not(#b) :is(.primary-pill,button.primary,.os-button.primary,button.save){background:#f7f8f8!important;color:#08090a!important;border-color:#f7f8f8!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .finance-actions button{height:32px!important;min-height:32px!important;padding:0 12px!important;border-radius:6px!important;font-size:14px!important;background:#ffffff06!important;border:1px solid #ffffff14!important;color:#d0d6e0!important;box-shadow:none!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .finance-actions button span{font-weight:400!important;color:#8a8f98!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .finance-actions{gap:6px!important;margin-top:10px!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c):not(#d) :is(.primary-pill,button.primary,.os-button.primary,button.save):not(.fab-button){border-radius:6px;background:#f7f8f8!important;color:#08090a!important;border-color:#f7f8f8!important}
 html:not([data-theme=light]) body:not(#a):not(#b) :is(.primary-pill,button.primary,.os-button.primary) span{color:#08090a!important}
 html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .page-fab .fab-button{background:#ffffff08!important;color:#d0d6e0!important;border:1px solid #ffffff14!important;border-radius:8px!important}
-html:not([data-theme=light]) .period{height:32px!important;min-height:32px!important;border-radius:6px!important;background:#ffffff06!important;border:1px solid #ffffff14!important;box-shadow:none!important;padding:0 4px!important;gap:0!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .period{height:32px!important;min-height:32px!important;border-radius:6px!important;background:#ffffff06!important;border:1px solid #ffffff14!important;box-shadow:none!important;padding:0 4px!important;gap:0!important}
 html:not([data-theme=light]) .period button{height:30px!important;width:28px!important;min-height:0!important;color:#8a8f98!important;background:transparent!important;border:0!important}
 html:not([data-theme=light]) .period input{font-size:14px!important;font-weight:500!important;color:#f7f8f8!important;background:transparent!important;border:0!important;height:30px!important}
 /* barre: sottili e neutre (non sono categorie) */
