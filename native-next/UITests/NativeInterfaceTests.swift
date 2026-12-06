@@ -958,6 +958,7 @@ final class NativeInterfaceTests: XCTestCase {
         app.openOtherDestination("Finanza"); app.buttons["finance-budget"].tap(); app.buttons["plans-add"].tap()
         app.buttons["plan-purpose-keep"].tap()
         let name = app.textFields["plan-name"]; name.tap(); name.typeText("Fondo prova")
+        if app.buttons["Fine"].waitForExistence(timeout: 3) { app.buttons["Fine"].tap() } // the keyboard would cover the amount field
         let amount = app.textFields["plan-amount"]; amount.tap(); amount.typeText("50")
         app.buttons["Fine"].tap(); app.buttons["plan-save"].tap()
         XCTAssertTrue(app.navigationBars["Budget"].waitForExistence(timeout: 10)); app.buttons.containing(.staticText, identifier: "Fondo prova").firstMatch.tap() // BUDGET-MAP-97: the map also shows the name
