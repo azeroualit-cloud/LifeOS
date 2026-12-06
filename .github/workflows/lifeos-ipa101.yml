@@ -105,3 +105,11 @@ jobs:
           git config user.name ipa; git config user.email ipa@example.invalid
           git add -A; git commit -qm "LifeOS-101.ipa from ${{ github.sha }}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ipa:claude/ipa101-download
+      - name: Publish the IPA as a GitHub Release asset (direct download link, no login)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view build-101 --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create build-101 --repo "${{ github.repository }}" --prerelease --target "${{ github.sha }}" --title "LifeOS IPA 101 (non firmata)" --notes "IPA non firmata, build 101 (0.10.39), commit ${{ github.sha }}."
+          gh release upload build-101 app/download/LifeOS-101.ipa --repo "${{ github.repository }}" --clobber
+          echo "https://github.com/${{ github.repository }}/releases/download/build-101/LifeOS-101.ipa"
