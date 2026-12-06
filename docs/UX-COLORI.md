@@ -1,6 +1,6 @@
 # Regole colore (6/12) - scelte da Claude su delega di Nas
 Fonti: Apple HIG (Color), Material 3 (color roles, dark theme, state layers), Refactoring UI (grigi tinti, 1 accento), WCAG 2.2 (1.4.1, 1.4.3, 1.4.11), skill di Emil Kowalski (alpha borders). Citate a memoria.
-1. Un accento solo (indaco, come il logo): #9aa0ff scuro, #4650c8 chiaro. 60-30-10: neutri dominano. (RUI)
+1. [SOSTITUITA 6/12 dallo stile D: colore per sezione come l'app, vedi DESIGN-SYSTEM.md] Un accento solo (indaco, come il logo): #9aa0ff scuro, #4650c8 chiaro. 60-30-10: neutri dominano. (RUI)
 2. Un colore = un significato. L'accento significa "puoi agire / è selezionato / sei qui". (HIG)
 3. Accento solo per: azione primaria, selezione, voce attiva, focus, avanzamento, "oggi", azioni secondarie testuali. (MD3 primary)
 4. Semantici fissi, non cambiano con l'accento: verde = guadagno/ok, rosso = perdita/errore/elimina, ambra = attenzione. (HIG system colors)

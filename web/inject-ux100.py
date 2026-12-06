@@ -7,6 +7,7 @@ css = (w / "ux100/ux100.css").read_text(encoding="utf8"); js = (w / "ux100/ux100
 s = re.sub(r'<style id="lifeos-ux100-css">.*?</style>\n?', "", s, flags=re.S)
 s = re.sub(r'<script id="lifeos-ux100-js">.*?</script>\n?', "", s, flags=re.S)
 block = f'<style id="lifeos-ux100-css">\n{css}</style>\n<script id="lifeos-ux100-js">\n{js}</script>\n'
-i = s.rindex("</body>")
+i = s.find('<style id="lifeos-hig100-css">')
+if i < 0: i = s.rindex("</body>")  # ux100 resta prima di hig100
 app.write_text(s[:i] + block + s[i:], encoding="utf8")
 print("ok", len(block))

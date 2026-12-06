@@ -62,3 +62,7 @@ Richiesto dall'utente il 2026-11-20. Vale per ogni schermata nuova o modificata.
 - Nessun valore fuori scala (es. 10,5 px, 20 px, 40 px) senza motivo scritto.
 - App iOS: richiesto per tutta l'app, ma entra in conflitto con la regola attuale (scala 4 pt, testi Body 17 e Footnote 13, Dynamic Type). Prima di applicarlo all'app serve la conferma dell'utente su come riconciliarle (META-01). Nel frattempo vale per il sito.
 - Verifica: controllo automatico dei valori fuori scala in `web/ui.css` e screenshot prima della consegna.
+
+## Sito: stile D «Apple HIG» (6/12, scelto da Nas)
+
+Tema scuro del sito = livelli Apple: fondo #000, scheda #1c1c1e, elemento dentro scheda #2c2c2e, separatori #38383a; niente bordi visibili né ombre (su scuro sembrano alone). Testo: bianco, secondario #ebebf599, terziario #ebebf566. Semantici di sistema: verde #30d158, rosso #ff453a, ambra #ff9f0a. Un colore per sezione, uguale all'app (Attività #f3c84b, Calendario #f2ba87, Finanza #a8c7ff, Salute #33cc6b, Bloom #8f95ff, Dashboard e altre pagine bianco): solo su icona della barra, voce attiva e azione principale della pagina; titoli sempre bianchi. Raggi 16 fuori / 10 dentro (GOLDEN-01). Font Inter incorporato. Codice: `web/hig100/hig100.css`. Il tema chiaro non è toccato.

@@ -1,0 +1,33 @@
+/* HIG-100 (6/12): stile D scelto da Nas, riferimento Apple HIG (skill raintree-technology/apple-hig-skills: color, dark-mode, materials).
+   Solo tema scuro. Fondo nero, schede a livelli (#1c1c1e, dentro #2c2c2e) senza bordi pesanti, etichette grigie di sistema,
+   verde/rosso/ambra di sistema, colore della sezione (palette app 5/12) su icone, link e azione principale. Raggi GOLDEN-01: 16 fuori, 10 dentro.
+   Font Inter incorporato (latin, ~48 KB) così Windows non usa Segoe UI. Va iniettato DOPO ux100 (inject-hig100.py). */
+@font-face{font-family:"Inter LO";src:url(data:font/woff2;base64,__INTER__) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html{--font:"Inter LO",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body,button,input,select,textarea{font-family:var(--font)}
+html:not([data-theme=light]) body{
+ --canvas:#000;--surface:#1c1c1e;--surface-2:#2c2c2e;--surface-3:#3a3a3c;--line:#38383a;--line-soft:#ffffff14;
+ --ink:#fff;--ink-2:#ebebf599;--ink-3:#ebebf566;--pos:#30d158;--neg:#ff453a;--warn:#ff9f0a;
+ --r-lg:16px;--r-md:10px;--shadow:none;--ux-edge:transparent;--ux-edge-top:transparent;
+ --c-dash:#f5f5f7;--c-att:#f3c84b;--c-cal:#f2ba87;--c-fin:#a8c7ff;--c-sal:#33cc6b;--c-bloom:#8f95ff;
+ --sc-acc:#f5f5f7;--sc-on:#000;
+ --accent:var(--sc-acc);--acc:var(--sc-acc);--blue:var(--sc-acc);--os-accent:var(--sc-acc);--focus:var(--sc-acc);--os-focus:var(--sc-acc);--nav-accent:var(--sc-acc);--ux-accent:var(--sc-acc);--on-accent:var(--sc-on);
+ --ux-accent-soft:color-mix(in srgb,var(--sc-acc) 14%,transparent);--ux-accent-line:color-mix(in srgb,var(--sc-acc) 45%,transparent);
+ background:#000;font-variant-numeric:tabular-nums}
+/* colore della pagina aperta */
+html:not([data-theme=light]) body:has(#tasks.active){--sc-acc:var(--c-att);--sc-on:#2a1f00}
+html:not([data-theme=light]) body:has(#calendar.active){--sc-acc:var(--c-cal);--sc-on:#2b1605}
+html:not([data-theme=light]) body:has(#overview.active),html:not([data-theme=light]) body:has(#budget.active),html:not([data-theme=light]) body:has(#movements.active),html:not([data-theme=light]) body:has(#analysis.active),html:not([data-theme=light]) body:has(#extras.active){--sc-acc:var(--c-fin);--sc-on:#08172e}
+html:not([data-theme=light]) body:has(#nutrition.active){--sc-acc:var(--c-sal);--sc-on:#03200d}
+html:not([data-theme=light]) body:has(#bloom.active){--sc-acc:var(--c-bloom);--sc-on:#0e0f33}
+/* superfici: livelli invece di bordi; niente ombre (su scuro sembrano alone), solo un filo interno quasi invisibile (Hallmark, dark-mode) */
+html:not([data-theme=light]) .os-card,html:not([data-theme=light]) .card,html:not([data-theme=light]) .b100-card{background:var(--surface)!important;border-color:transparent!important;box-shadow:inset 0 0 0 1px #ffffff0d!important;border-radius:var(--r-lg)!important}
+html:not([data-theme=light]) .modal{background:var(--surface)!important;border-color:#ffffff1f!important;border-radius:var(--r-lg)!important}
+html:not([data-theme=light]) .os-card .dd-day,html:not([data-theme=light]) .d-week .dd-day{background:var(--surface-2)!important;border-color:transparent!important}
+html:not([data-theme=light]) .sidebar{background:#000!important;border-right:1px solid var(--line)!important}
+/* barra laterale: ogni voce col suo colore, voce attiva piena */
+.nav button[data-view=today]{--sc:var(--c-dash)}.nav button[data-view=tasks]{--sc:var(--c-att)}.nav button[data-view=calendar]{--sc:var(--c-cal)}.nav button[data-view=overview]{--sc:var(--c-fin)}.nav button[data-view=nutrition]{--sc:var(--c-sal)}.nav button[data-view=bloom]{--sc:var(--c-bloom)}
+html:not([data-theme=light]) .nav button{color:var(--sc,#8e8e93)!important}
+html:not([data-theme=light]) .nav button.active{color:var(--sc,#fff)!important;background:color-mix(in srgb,var(--sc,#fff) 16%,transparent)!important;border-color:transparent!important}
+/* titoli delle schede sempre bianchi (un solo colore per i titoli) */
+html:not([data-theme=light]) .os-card h2,html:not([data-theme=light]) .card h2{color:#fff!important}
