@@ -58,7 +58,6 @@ final class NativePersonalEventsShotsUITests: XCTestCase {
                     shot("10 Tipi di evento", app)
                     app.swipeUp(velocity: .slow); shot("11 Persone", app)
                     _ = tap(app.buttons["person-rename-0"]); shot("12 Persone rinomina", app)
-                    _ = tap(app.buttons["person-merge-1"]); shot("13 Persone unisci", app)
                 }
             }
         }

@@ -402,15 +402,6 @@ struct NativeEventTypesScreen: View {
                     Spacer(minLength: NativeDesign.Space.small)
                     NativeIconButton(symbol: renaming == index ? "checkmark" : "pencil", label: renaming == index ? "Fine" : "Rinomina") { renaming = renaming == index ? nil : index }
                         .accessibilityIdentifier("person-rename-" + String(index))
-                    Menu {
-                        ForEach(Array((draft?.people ?? []).enumerated()).filter { $0.offset != index && !$0.element.name.isEmpty }, id: \.offset) { other in
-                            Button(other.element.name) { draft?.people[index].name = other.element.name }
-                        }
-                    } label: {
-                        Image(systemName: "arrow.triangle.merge").font(NativeDesign.symbol).foregroundStyle(NativeDesign.accent)
-                            .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Unisci con un'altra persona").accessibilityIdentifier("person-merge-" + String(index))
                     NativeIconButton(symbol: person.archived ? "arrow.uturn.backward" : "archivebox", label: person.archived ? "Ripristina" : "Archivia") { draft?.people[index].archived.toggle() }
                         .accessibilityIdentifier("person-archive-" + String(index))
                 }
@@ -419,7 +410,7 @@ struct NativeEventTypesScreen: View {
                 draft?.people.append(NativeEventPerson(name: "", original: "")); renaming = (draft?.people.count ?? 1) - 1
             } label: { Label("Nuova persona", systemImage: "plus") }.accessibilityIdentifier("person-add")
         } header: { Text("Persone") } footer: {
-            Text("Matita: rinomina la persona in tutti i suoi eventi. Unisci: la persona diventa un'altra e gli elenchi si uniscono. Archivia: sparisce dai menu, gli eventi restano. I riepiloghi sono in Statistiche.")
+            Text("Matita: rinomina la persona in tutti i suoi eventi. Archivia: sparisce dai menu, gli eventi restano. I riepiloghi sono in Statistiche.")
         }
     }
     private func save() async {
