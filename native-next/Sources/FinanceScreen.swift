@@ -8,7 +8,7 @@ struct FinanceScreen: View {
     @ScaledMetric(relativeTo: .largeTitle) private var budgetAmountSize = NativeDesign.Layout.budgetAmount
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var search = ""
-    @State private var account = "Tutti"
+    @State private var movementType = "Tutti"
     @State private var movementCategory = "Tutte"
     @AppStorage("native-hide-money") private var hidden = false
     /// TRADE-REPUBLIC-HIDDEN-97: Trade Republic starts hidden, with its own Mostra/Nascondi.
@@ -63,6 +63,27 @@ struct FinanceScreen: View {
             totals[row.text("displayCategory", fallback: row.text("category", fallback: "Altro")), default: 0] += -row.amount("amount")
         }
         return totals.map { ["name": .string($0.key), "amount": .number($0.value)] }
+    }
+    /// MOVEMENT-FILTERS-100: the type filter as Grafite pills (one account only, so no «Conto» filter).
+    private var typePills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: NativeDesign.Space.small) {
+                ForEach([("Tutti", "Tutti"), ("Spesa", "Spese"), ("Entrata", "Entrate"), ("Rimborso", "Rimborsi"), ("Trasferimento", "Trasferimenti")], id: \.0) { value, title in
+                    let on = movementType == value
+                    Button { movementType = value } label: {
+                        Text(title).font(.subheadline.weight(on ? .semibold : .regular))
+                            .foregroundStyle(on ? Color(uiColor: .systemBackground) : Color.primary)
+                            .padding(.horizontal, NativeDesign.Space.medium)
+                            .frame(minHeight: NativeDesign.Layout.compactControl)
+                            .background(Capsule().fill(on ? Color.primary : NativeDesign.barTrack))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("movements-type-" + value)
+                }
+            }
+        }
     }
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
@@ -198,15 +219,9 @@ struct FinanceScreen: View {
                         }
                     }
                 }
-                LOFilterPill(title: "Conto", value: account == "Tutti" ? "Tutti i conti" : account, isActive: true, identifier: "movements-account") {
-                    ForEach(["Tutti", "Trade Republic", "Revolut", "IsyBank"], id: \.self) { name in
-                        Button { account = name } label: {
-                            if account == name { Label(name == "Tutti" ? "Tutti i conti" : name, systemImage: "checkmark") } else { Text(name == "Tutti" ? "Tutti i conti" : name) }
-                        }
-                    }
-                }
                 Spacer(minLength: 0)
             }
+            typePills
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: NativeDesign.Space.none, leading: 0, bottom: NativeDesign.Space.none, trailing: 0))
@@ -228,7 +243,7 @@ struct FinanceScreen: View {
             }.listRowBackground(NativeDesign.surface)
         }
         let rows = store.transactions.filter {
-            (account == "Tutti" || $0.text("account") == account) &&
+            (movementType == "Tutti" || $0.text("movement_type", fallback: $0.text("type")) == movementType) &&
             (movementCategory == "Tutte" || $0.text("displayCategory", fallback: $0.text("category")) == movementCategory) &&
             (search.isEmpty || ($0.text("name") + $0.text("category")).localizedCaseInsensitiveContains(search))
         }
@@ -347,7 +362,7 @@ struct MovementEditor: View {
     @State private var bill = NativeUtilityPeriodDraft()
     @State private var quotedAvailable = 0
     @State private var changingDestination = false
-    private enum InputField { case amount, name, note }
+    private enum InputField { case amount, name, note, recovery }
     @FocusState private var editingInput: InputField?
     @State private var name = ""
     @State private var amount = ""
@@ -363,6 +378,10 @@ struct MovementEditor: View {
     @ScaledMetric(relativeTo: .largeTitle) private var amountHeroSize = NativeDesign.Layout.budgetAmount
     @State private var recovery = ""
     @State private var recoveryAmount = ""
+    /// RECOVERY-EDIT-100: first month and number of months of the recovery plan, always editable from the movement.
+    @State private var recStart = ""
+    @State private var recCount = 1
+    @State private var recOriginal: [String] = []
     @State private var included = false
     @State private var saving = false
     @State private var loaded = false
@@ -375,6 +394,29 @@ struct MovementEditor: View {
         NativeCategoryCatalog.choices(type: type, current: category)
     }
     private var snapshotChoice: Bool { NativeValidation.canIncludeInSnapshot(store.summary, account: account, type: type, day: CivilDate.day(date), editing: editing) }
+    /// RECOVERY-EDIT-100: a partial refund lowers «Da recuperare»; nothing to link, never above the expense.
+    private var recoverySection: some View {
+        let spent = Input.cents(amount) ?? 0
+        let over = spent > 0 && (Input.cents(recoveryAmount) ?? 0) > spent
+        return Section {
+            LabeledContent("Da recuperare") {
+                TextField("0 €", text: $recoveryAmount).multilineTextAlignment(.trailing).keyboardType(.decimalPad).focused($editingInput, equals: .recovery).accessibilityIdentifier("recovery-amount")
+            }
+            Stepper("Mesi: \(recCount)", value: $recCount, in: 1...60).accessibilityIdentifier("recovery-months")
+            NativeMonthPicker(title: "Primo mese", selection: $recStart)
+            Button("Togli il piano", role: .destructive) { treatment = "ordinary"; recovery = ""; recoveryAmount = "" }.accessibilityIdentifier("recovery-off")
+        } header: { Text("Piano di recupero") } footer: {
+            // The cap applies when saving, never while typing (typing 97 passes through 9).
+            Text(over ? "L'importo da recuperare supera la spesa: al salvataggio diventa " + (Double(spent) / 100).euro + "." : "Per un rimborso parziale abbassa l'importo da recuperare: non serve collegare movimenti. Non può superare la spesa.").font(.footnote)
+        }
+    }
+    private static func monthList(from start: String, count: Int) -> [String] {
+        var year = Int(start.prefix(4)) ?? 2026, month = Int(start.suffix(2)) ?? 1
+        return (0..<max(1, count)).map { _ in
+            defer { month += 1; if month > 12 { month = 1; year += 1 } }
+            return String(format: "%04d-%02d", year, month)
+        }
+    }
     private var editorForm: some View {
         LOForm {
             if linkedPayment {
@@ -411,7 +453,7 @@ struct MovementEditor: View {
                     ForEach(editing ? ["Spesa", "Entrata", "Rimborso", "Trasferimento", "Investimento", "Da verificare"] : ["Spesa", "Entrata", "Rimborso", "Trasferimento"], id: \.self) { Text($0) }
                 }
                 DatePicker("Data", selection: $date, in: ...Date(), displayedComponents: .date)
-                if editing { Picker("Conto", selection: $account) { ForEach(["Trade Republic", "Revolut", "IsyBank"], id: \.self) { Text($0) } } }
+                // SINGLE-ACCOUNT-100: only Trade Republic is used, so no «Conto» row; the stored account stays in the data.
                 // ACCOUNT-ROW-2026-11-23: a new movement always uses the one account, so no «Conto» row.
                 if type == "Trasferimento" { Picker("Destinazione", selection: $counterpart) { ForEach(editing ? ["Trade Republic", "Revolut", "IsyBank"] : ["Trade Republic"], id: \.self) { Text($0) } } }
                 else {
@@ -470,6 +512,7 @@ struct MovementEditor: View {
                     if !destinationUnchanged { Text("Salva le modifiche al movimento prima di cambiare destinazione.").font(NativeDesign.metadata) }
                 }.listRowBackground(NativeDesign.surface)
             }
+            if editing && type == "Spesa" && treatment == "recovery" { recoverySection }
             if snapshotChoice {
                 Section {
                     Toggle("Già inclusa nel saldo rilevato", isOn: $included)
@@ -526,10 +569,17 @@ struct MovementEditor: View {
         date = CivilDate.date(r.text("actual_date", fallback: r.text("date", fallback: CivilDate.day())))
         note = r.text("notes", fallback: r.text("note")); months = NativeExpenseRouting.coveredMonths(r)
         if !r.text("planPreset").isEmpty { destination = r.text("planPreset") } // FINANCE-ENTRY-SIMPLIFY: from «Paga con Nuova spesa»
-        treatment = editing ? r.text("budgetTreatment", fallback: "auto") : "ordinary"; recovery = r.text("recoveryMonths"); recoveryAmount = String(r.amount("recoveryAmount")); counterpart = r.text("counterparty_account", fallback: r.text("counterpart", fallback: "Trade Republic"))
+        treatment = editing ? r.text("budgetTreatment", fallback: "auto") : "ordinary"; recovery = r.text("recoveryMonths")
+        recOriginal = recovery.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.sorted()
+        recStart = recOriginal.first ?? String(CivilDate.day(CivilDate.date(r.text("actual_date", fallback: r.text("date", fallback: CivilDate.day())))).prefix(7)); recCount = max(1, recOriginal.count)
+        let recoverable = r.amount("recoveryAmount"); recoveryAmount = recoverable > 0 ? String(format: "%.2f", recoverable) : String(format: "%.2f", abs(r.amount("amount"))); counterpart = r.text("counterparty_account", fallback: r.text("counterpart", fallback: "Trade Republic"))
     }
     private func save() async {
         guard let cents = Input.cents(amount) else { return }
+        if editing && type == "Spesa" && treatment == "recovery" {
+            let spendMonth = String(CivilDate.day(date).prefix(7))
+            if recStart < spendMonth { error = "Il primo mese non può precedere la spesa."; return }
+        }
         saving = true; defer { saving = false }
         var payload: Record = ["requestId": .string(requestID), "row": .int(record.integer("row")), "name": .string(name), "amount": .number(Double(cents) / 100), "type": .string(type),
             "account": .string(editing ? account : type == "Trasferimento" ? "Revolut" : "Trade Republic"), "category": .string(category), "date": .string(CivilDate.day(date)), "months": .int(months), "note": .string(note),
@@ -557,7 +607,10 @@ struct MovementEditor: View {
             }
         }
         if treatment == "recovery" && type == "Spesa" {
-            payload["recoveryMonths"] = .string(recovery)
+            let unchanged = !recOriginal.isEmpty && recStart == recOriginal.first && recCount == recOriginal.count
+            payload["recoveryMonths"] = .string(unchanged ? recOriginal.joined(separator: ", ") : Self.monthList(from: recStart, count: recCount).joined(separator: ", "))
+            // The cap applies only now, never while typing.
+            if let recover = Input.cents(recoveryAmount), recover > cents { recoveryAmount = String(format: "%.2f", Double(cents) / 100) }
             if !recoveryAmount.isEmpty { guard let recoverCents = Input.cents(recoveryAmount) else { error = "Importo di recupero non valido."; return }; payload["recoveryAmount"] = .number(Double(recoverCents) / 100) }
         }
         do { try await store.perform(editing ? "editMovement" : type == "Spesa" && bill.enabled ? "saveUtilityBill" : "saveTransaction", payload); dismiss() }

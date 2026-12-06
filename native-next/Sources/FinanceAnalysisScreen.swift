@@ -122,7 +122,7 @@ struct FinanceAnalysisScreen: View {
         .accessibilityIdentifier("finance-category-choice")
     }
     private var categories: some View {
-        LOAnalysisCard(title: "Spese per categoria", trailing: categoryTrailing, identifier: "finance-categories", accessory: AnyView(categoryPicker)) {
+        LOAnalysisCard(title: "Spesa media al mese", trailing: categoryTrailing, identifier: "finance-categories", accessory: AnyView(categoryPicker)) {
             LOSegmented(options: [("3 mesi", "3"), ("6 mesi", "6"), ("12 mesi", "12")], selection: Binding(
                 get: { String(categoryRange) + " mesi" },
                 set: { categoryRange = Int($0.prefix(while: { $0.isNumber })) ?? 3 }), identifierPrefix: "category-period-")

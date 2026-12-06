@@ -27,6 +27,8 @@ struct NativeExpenseRouteSection: View {
     @State private var loading = false
     @State private var issue: String?
     @State private var retry = 0
+    /// A new category or day gets the suggested destination once its plans arrive, without blanking the rows meanwhile.
+    @State private var suggestOnLoad = false
     // Offered only when the connected server declares it, never for bills with a period or existing movements.
     @State private var savingsSupported = false
     private var offersSavings: Bool { savingsSupported && movementID == 0 && !bill.enabled }
@@ -56,7 +58,6 @@ struct NativeExpenseRouteSection: View {
         Group {
             // FUNDING-BLOCK-2026-11-21: "Da dove arrivano i soldi" with the split between plan, savings and budget.
             Section {
-                if loading { ProgressView("Verifico fondi e piani…") }
                 if let issue {
                     NativeInlineMessage(text: issue)
                     Button("Riprova") { retry += 1 }
@@ -116,6 +117,8 @@ struct NativeExpenseRouteSection: View {
             } header: {
                 HStack {
                     Text("Da dove arrivano i soldi")
+                    // FINANCE-CATEGORY-FEEL-100: the check runs in the header, so the rows below do not jump.
+                    if loading { ProgressView().controlSize(.small).accessibilityLabel("Verifico fondi e piani") }
                     Spacer()
                     Text((Double(amount) / 100).euro).monospacedDigit().foregroundStyle(Color.primary)
                 }
@@ -137,8 +140,7 @@ struct NativeExpenseRouteSection: View {
                 updateReady()
             }
             .onChange(of: bill.enabled) { _, _ in split.wrappedValue = defaultSplit(selected) }
-            .onChange(of: category + day) { _, _ in selected = ""; ready = false }
-            .onChange(of: category) { _, _ in plans = []; selected = ""; ready = false }
+            .onChange(of: category + day) { _, _ in ready = false; suggestOnLoad = true }
     }
     /// Plan, savings and budget parts of the amount, as the selected destination pays it.
     private var funding: (plan: Int, savings: Int, budget: Int) {
@@ -198,7 +200,7 @@ struct NativeExpenseRouteSection: View {
             }
             try Task.checkCancellation()
             plans = rows
-            if selected.isEmpty { selected = NativeExpenseRouting.suggestion(rows) }
+            if selected.isEmpty || suggestOnLoad { selected = NativeExpenseRouting.suggestion(rows); suggestOnLoad = false }
             // A plan payment starts with all the uncovered part on savings, as before.
             if rows.contains(where: { $0.text("id") == selected }) || selected == NativeExpenseRouting.ordinary { split.wrappedValue = defaultSplit(selected, in: rows) }
             else if selected == NativeExpenseRouting.savings { if !offersSavings { selected = NativeExpenseRouting.suggestion(rows) } }

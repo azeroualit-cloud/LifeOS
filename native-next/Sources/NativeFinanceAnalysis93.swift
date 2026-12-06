@@ -257,7 +257,7 @@ struct NativeFundRunwayCard: View {
     }
 }
 
-/// Spese per categoria: bars per category, tap for the monthly average.
+/// Spese per categoria: bars per category as monthly average, tap for the total of the period.
 struct NativeCategoryBars93: View {
     let rows: [Record]
     let months: Int
@@ -265,11 +265,13 @@ struct NativeCategoryBars93: View {
     @State private var selected: String?
     var body: some View {
         let sorted = rows.filter { $0.amount("amount") > 0 }.sorted { $0.amount("amount") > $1.amount("amount") }
-        let top = max(sorted.first?.amount("amount") ?? 1, 0.01)
+        // CATEGORY-MONTHLY-100: the bars show the monthly average over the chosen months; the total goes to the detail line.
+        let divisor = Double(max(months, 1))
+        let top = max((sorted.first?.amount("amount") ?? 1) / divisor, 0.01)
         let current = sorted.first { $0.text("name") == selected } ?? sorted.first
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             ForEach(Array(sorted.prefix(8).enumerated()), id: \.offset) { index, row in
-                let name = row.text("name"), value = row.amount("amount"), on = current?.text("name") == name
+                let name = row.text("name"), value = row.amount("amount") / divisor, on = current?.text("name") == name
                 Button { selected = name } label: {
                     HStack(spacing: NativeDesign.Space.small) {
                         HStack(spacing: NativeDesign.Space.xs) {
@@ -290,9 +292,9 @@ struct NativeCategoryBars93: View {
             }
             if let current, months > 0 {
                 HStack {
-                    Text(current.text("name") + " · media al mese").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                    Text(current.text("name") + " · totale " + (months == 1 ? "del mese" : "su " + String(months) + " mesi")).font(.subheadline).foregroundStyle(NativeDesign.secondary)
                     Spacer()
-                    Text(hidden ? "••••" : (current.amount("amount") / Double(months)).euro).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    Text(hidden ? "••••" : current.amount("amount").euro).font(.subheadline.weight(.semibold)).monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("finance-category-average")

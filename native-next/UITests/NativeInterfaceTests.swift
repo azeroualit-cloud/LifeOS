@@ -916,6 +916,7 @@ final class NativeInterfaceTests: XCTestCase {
         app.navigationBars.buttons["Fine"].tap()
         app.buttons["plans-add"].tap()
         XCTAssertTrue(app.navigationBars["Nuovo piano"].waitForExistence(timeout: 10))
+        app.buttons["plan-purpose-pay"].tap()
         app.buttons["plan-kind-advance"].tap()
         let name = app.textFields["plan-name"]
         // The kind change re-lays out the form: wait for the field, then tap until it has the keyboard.
@@ -940,20 +941,22 @@ final class NativeInterfaceTests: XCTestCase {
         let app = launch(["--dark"])
         app.openOtherDestination("Finanza"); app.buttons["finance-budget"].tap()
         app.buttons["plans-add"].tap()
-        XCTAssertTrue(app.buttons["plan-kind-fund"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["plan-kind-advance"].exists); XCTAssertTrue(app.buttons["plan-kind-estimated"].exists)
+        XCTAssertTrue(app.buttons["plan-purpose-keep"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["plan-purpose-pay"].exists)
+        app.buttons["plan-purpose-pay"].tap()
+        XCTAssertTrue(app.buttons["plan-kind-advance"].waitForExistence(timeout: 5)); XCTAssertTrue(app.buttons["plan-kind-estimated"].exists)
         XCTAssertTrue(app.buttons["plan-kind-recovery"].exists)
         XCTAssertFalse(app.buttons["plan-kind-goal"].exists); XCTAssertFalse(app.buttons["plan-kind-fixed"].exists)
-        app.buttons["plan-kind-fund"].tap()
+        app.buttons["plan-purpose-keep"].tap()
         let end = app.switches["plan-fund-has-end"]
         XCTAssertTrue(end.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["plan-kind-fund"].isSelected)
+        XCTAssertTrue(app.buttons["plan-purpose-keep"].isSelected)
         capture("plans-four-kinds")
     }
     func testPlansFundCanEditFutureQuotaAndLinkAnExistingMovement() {
         let app = launch(["--dark"])
         app.openOtherDestination("Finanza"); app.buttons["finance-budget"].tap(); app.buttons["plans-add"].tap()
-        app.buttons["plan-kind-fund"].tap()
+        app.buttons["plan-purpose-keep"].tap()
         let name = app.textFields["plan-name"]; name.tap(); name.typeText("Fondo prova")
         let amount = app.textFields["plan-amount"]; amount.tap(); amount.typeText("50")
         app.buttons["Fine"].tap(); app.buttons["plan-save"].tap()
