@@ -93,3 +93,4 @@ jobs:
           name: LifeOS-101-${{ github.sha }}
           if-no-files-found: error
           path: app/download/
+# run 2: test aligned to latest decisions
