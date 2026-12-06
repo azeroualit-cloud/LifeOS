@@ -426,3 +426,6 @@ Aggiornamento 4 novembre: risultato visivo H-GRID-01 accettato tramite «ok, pro
 ## Quick add nutrizione approvato
 
 Render approvato, implementazione del pulsante + Nutrizione → pannello con quattro totali in grammi e kcal automatiche completata per la verifica. Storico mantenuto; nuovo inserimento per 100 g sospeso anche nell’editor Salute. Stato: compilazione/QA pending. Dettagli in [NUTRITION-QUICK-REVIEW.md](NUTRITION-QUICK-REVIEW.md). Nessuna nuova IPA o deploy.
+
+## Calendario ed eventi personali — 5 dicembre 2026 (ramo claude/project-thread-bd71ca)
+Base: Grafite (73d6sh) + calendar-align-100 uniti. Fatto: Agenda su giorno passato (solo quel giorno), orari 3x2 più compatti. Già risolti nei rami: badge lettera turno, etichette tolte, persone modificabili in Tipi. Non compilato qui (niente Swift). Aperto: sesto orario (file NativeNextTime mancante), mockup B08/B09 in attesa del via di Nas.

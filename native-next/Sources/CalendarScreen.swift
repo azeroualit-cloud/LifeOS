@@ -133,7 +133,7 @@ struct CalendarScreen: View {
             guard !Task.isCancelled else { return }
             await loadMonth(target)
             // The agenda looks 30 days ahead: load the following month too.
-            if showingDay {
+            if showingDay, selected >= CivilDate.day() {
                 let ahead = String(CivilDate.adding(NativeCalendarAgendaRange.days, to: selected).prefix(7))
                 if ahead != target, !Task.isCancelled { await loadMonth(ahead) }
             }
@@ -296,16 +296,15 @@ struct CalendarScreen: View {
             agendaContent
         }
         .loBottomActions {
-            // EVENTI-PERSONALI-100: one «Aggiungi» for everything in the agenda: event, task and the personal types.
+            // EVENTI-PERSONALI-100 (v2, user 6/12): «Aggiungi» offers only two choices. Tasks are added from Attività.
             Menu {
-                Button("Evento") { router.sheet = .event(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-event-item")
-                Button("Attività") { router.sheet = .task(["day": .string(selected)]) }.accessibilityIdentifier("calendar-add-task")
-                Divider()
-                ForEach(eventDoc.active) { type in
-                    Button { privateDay = NativePrivateDay(day: selected, addType: type.id) } label: { Label(type.name, systemImage: type.icon) }
-                        .accessibilityIdentifier("calendar-add-type-" + type.id)
-                }
-                Button("Modifica tipi") { privateDay = NativePrivateDay(day: selected, manageTypes: true) }.accessibilityIdentifier("calendar-event-types")
+                Button { router.sheet = .event(["day": .string(selected)]) } label: { Label("Evento", systemImage: "calendar") }
+                    .accessibilityIdentifier("calendar-add-event-item")
+                Button {
+                    if let first = eventDoc.active.first { privateDay = NativePrivateDay(day: selected, addType: first.id) }
+                    else { privateDay = NativePrivateDay(day: selected, manageTypes: true) }
+                } label: { Label("Evento personale", systemImage: "lock") }
+                    .accessibilityIdentifier("calendar-add-personal")
             } label: {
                 LOActionLabel(title: "Aggiungi", systemImage: "plus", section: .calendar)
             }
@@ -339,7 +338,9 @@ struct CalendarScreen: View {
     /// The next 30 days after the selected one that have at least one event or task
     /// (user request 22/11/2026: the agenda lists only days with commitments). Only loaded months count.
     private var followingDays: [String] {
-        (1...NativeCalendarAgendaRange.days).map { CivilDate.adding($0, to: selected) }.filter { day in
+        // Past day picked (e.g. from search): show only that day, not the whole list after it.
+        guard selected >= CivilDate.day() else { return [] }
+        return (1...NativeCalendarAgendaRange.days).map { CivilDate.adding($0, to: selected) }.filter { day in
             guard monthData[String(day.prefix(7))] != nil else { return false }
             let events = (eventsByDay[day] ?? []).filter { $0.text("occurrence_status") != "skipped" }
             return !events.isEmpty || !(tasksByDay[day] ?? []).isEmpty || !NativeIslamicDays.events(on: day).isEmpty || !(personalByDay[day] ?? []).isEmpty
@@ -868,17 +869,18 @@ struct CalendarDayCell: View, Equatable {
                 if appearance == .week {
                     NativeShiftBadge(shift: item.shift)
                 } else {
-                    Capsule()
-                        .fill(item.shift.map { $0.color.opacity(item.isWeekend ? 0.76 : 1) } ?? .clear)
-                        .frame(height: CalendarMetrics92.xs)
-                        .padding(.horizontal, NativeDesign.Space.xxs)
-                        .padding(.vertical, CalendarMetrics92.xs)
+                    // Alignment with the site: a compact chip with the shift letter.
+                    Text(item.shift?.letter ?? " ").font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.black.opacity(0.85))
+                        .frame(maxWidth: .infinity).frame(height: 16)
+                        .background(item.shift.map { $0.color.opacity(item.isWeekend ? 0.76 : 1) } ?? .clear, in: RoundedRectangle(cornerRadius: NativeDesign.badgeRadius))
+                        .padding(.horizontal, NativeDesign.Space.xs)
                         .accessibilityHidden(true)
                 }
             }
             eventDots
-            if !item.personal.isEmpty && appearance == .month { NativeEventDayIcons(icons: item.personal) }
         }.frame(maxWidth: .infinity)
+            .overlay(alignment: .topTrailing) { if !item.personal.isEmpty && appearance == .month { NativeEventDayIcons(icons: Array(item.personal.prefix(1))).padding(.trailing, NativeDesign.Space.xxs) } }
             .frame(minHeight: NativeDesign.Layout.calendarDayHeight, alignment: appearance == .month ? .top : .center)
             .contentShape(Rectangle()).opacity(appearance != .month || item.isCurrentMonth ? 1 : 0.38)
             .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: active)

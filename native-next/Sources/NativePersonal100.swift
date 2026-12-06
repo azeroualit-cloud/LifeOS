@@ -205,11 +205,16 @@ struct NativePrivateDaySheet: View {
 
     // MARK: form
     @ViewBuilder private var formSections: some View {
-        Section(editing == nil ? "Nuovo evento" : "Modifica") {
+        Section("Tipo") {
             NativeEventChips(items: doc.active.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) }, isOn: { $0 == currentType.id },
                              toggle: { switchType($0) }, identifier: "event-type-")
+            Button { managing = true } label: { Label("Gestisci tipi", systemImage: "gearshape") }.font(.footnote).accessibilityIdentifier("event-types-open")
+        }
+        Section("Quando") {
             Toggle("Con un orario", isOn: $hasTime.animation())
             if hasTime { DatePicker("Ora", selection: $time, displayedComponents: .hourAndMinute) }
+        }
+        Section("Con chi") {
             if unlocked {
                 let people = NativeEventTypes.knownPeople(entries: entries, doc: doc) + chosenPeople.filter { name in !NativeEventTypes.knownPeople(entries: entries, doc: doc).contains(name) }.sorted()
                 if !people.isEmpty {
@@ -217,7 +222,7 @@ struct NativePrivateDaySheet: View {
                                      toggle: { name in if chosenPeople.contains(name) { chosenPeople.remove(name) } else { chosenPeople.insert(name) } }, identifier: "event-person-")
                 }
                 HStack {
-                    TextField("Altra persona", text: $newPerson).textInputAutocapitalization(.words).accessibilityIdentifier("private-person")
+                    TextField("Nuova persona", text: $newPerson).textInputAutocapitalization(.words).accessibilityIdentifier("private-person")
                     Button("Aggiungi") {
                         let n = newPerson.trimmingCharacters(in: .whitespaces)
                         if !n.isEmpty { chosenPeople.insert(n) }
@@ -237,6 +242,8 @@ struct NativePrivateDaySheet: View {
         }
         Section {
             TextField("Nota (facoltativa)", text: $note).accessibilityIdentifier("private-note")
+        }
+        Section {
             Button(editing == nil ? "Aggiungi " + currentType.name : "Salva") { Task { await saveForm() } }.disabled(busy).accessibilityIdentifier("private-add")
             if let editing, let entry = entries.first(where: { $0.text("id") == editing }) {
                 Button("Togli", role: .destructive) { Task { await remove(entry); form = false } }
@@ -322,6 +329,8 @@ struct NativeEventTypesScreen: View {
     @State private var message: String?
     @State private var busy = false
     @State private var openType: String?
+    @State private var renaming: Int?
+    @State private var counts: [String: Int] = [:]
 
     var body: some View {
         List {
@@ -344,6 +353,7 @@ struct NativeEventTypesScreen: View {
             do { let r = try await NativeEventTypes.read(store); draft = r.doc; base = r.doc }
             catch { message = error.localizedDescription }
             if let entries = try? await NativePrivateLog.read(store).entries, var d = draft {
+                for e in entries { for name in NativeEventTypes.people(e) { counts[name, default: 0] += 1 } }
                 for name in NativeEventTypes.knownPeople(entries: entries, doc: d) where !d.people.contains(where: { $0.name == name }) {
                     d.people.append(NativeEventPerson(name: name, original: name))
                 }
@@ -376,11 +386,32 @@ struct NativeEventTypesScreen: View {
     }
     private var peopleSection: some View {
         Section {
-            ForEach(Array((draft?.people ?? []).enumerated()), id: \.offset) { index, _ in
-                TextField("Nome", text: Binding(get: { draft?.people[index].name ?? "" }, set: { draft?.people[index].name = $0 }))
-                    .textInputAutocapitalization(.words)
+            ForEach(Array((draft?.people ?? []).enumerated()), id: \.offset) { index, person in
+                HStack(spacing: NativeDesign.Space.small) {
+                    if renaming == index {
+                        TextField("Nome", text: Binding(get: { draft?.people[index].name ?? "" }, set: { draft?.people[index].name = $0 }))
+                            .textInputAutocapitalization(.words).submitLabel(.done).onSubmit { renaming = nil }
+                            .accessibilityIdentifier("person-name-" + String(index))
+                    } else {
+                        VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                            Text(person.name.isEmpty ? "Nuova persona" : person.name).font(.headline).foregroundStyle(person.archived ? NativeDesign.secondary : Color.primary)
+                            let detail = [person.archived ? "Archiviata" : "", counts[person.original].flatMap { $0 > 0 ? NativeLifeStats.count($0, "evento", "eventi") : nil } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                            if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                        }
+                    }
+                    Spacer(minLength: NativeDesign.Space.small)
+                    NativeIconButton(symbol: renaming == index ? "checkmark" : "pencil", label: renaming == index ? "Fine" : "Rinomina") { renaming = renaming == index ? nil : index }
+                        .accessibilityIdentifier("person-rename-" + String(index))
+                    NativeIconButton(symbol: person.archived ? "arrow.uturn.backward" : "archivebox", label: person.archived ? "Ripristina" : "Archivia") { draft?.people[index].archived.toggle() }
+                        .accessibilityIdentifier("person-archive-" + String(index))
+                }
             }
-        } header: { Text("Persone") } footer: { Text("Rinominare una persona la rinomina in tutti i suoi eventi. Se scrivi il nome di un'altra persona, le due si uniscono. I riepiloghi sono in Statistiche.") }
+            Button {
+                draft?.people.append(NativeEventPerson(name: "", original: "")); renaming = (draft?.people.count ?? 1) - 1
+            } label: { Label("Nuova persona", systemImage: "plus") }.accessibilityIdentifier("person-add")
+        } header: { Text("Persone") } footer: {
+            Text("Matita: rinomina la persona in tutti i suoi eventi. Archivia: sparisce dai menu, gli eventi restano. I riepiloghi sono in Statistiche.")
+        }
     }
     private func save() async {
         guard let d = draft else { return }
@@ -395,6 +426,9 @@ struct NativeEventTypesScreen: View {
         for t in base.types where !t.archived && !d.types.contains(where: { $0.id == t.id }) { ops.append(["op": .string("removeType"), "id": .string(t.id)]) }
         let renames = d.people.filter { !$0.original.isEmpty && $0.original != $0.name.trimmingCharacters(in: .whitespaces) }
         for p in renames { ops.append(["op": .string("renamePerson"), "from": .string(p.original), "to": .string(p.name.trimmingCharacters(in: .whitespaces))]) }
+        for p in d.people where !p.original.isEmpty && p.name.trimmingCharacters(in: .whitespaces) == p.original && p.archived != (base.people.first { $0.name == p.original }?.archived ?? false) {
+            ops.append(["op": .string("archivePerson"), "name": .string(p.original), "archived": .bool(p.archived)])
+        }
         let added = d.people.filter { $0.original.isEmpty && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }.map { JSONValue.string($0.name.trimmingCharacters(in: .whitespaces)) }
         if !added.isEmpty { ops.append(["op": .string("addPeople"), "names": .array(added)]) }
         guard !ops.isEmpty else { dismiss(); return }

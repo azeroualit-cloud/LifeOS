@@ -47,13 +47,18 @@ final class NativePersonalEventsShotsUITests: XCTestCase {
         app.swipeUp(velocity: .slow)
         shot("06 Dettagli del modulo", app)
         close(app); close(app)
-        // New code: the single «Aggiungi» menu and the types screen.
+        // v2: «Aggiungi» has two choices; the personal one opens the form, from there the types and the people.
         if tap(app.buttons["calendar-add-event"]) {
             shot("07 Menu Aggiungi", app)
-            if tap(app.buttons["Modifica tipi"]) {
-                shot("08 Tipi di evento", app)
-                let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "event-type-row-")).firstMatch
-                if tap(row) { shot("09 Modifica tipo", app); app.swipeUp(velocity: .slow); shot("10 Campi del tipo", app) }
+            if tap(app.buttons["calendar-add-personal"]) {
+                shot("08 Nuovo evento personale", app)
+                app.swipeUp(velocity: .slow); shot("09 Evento personale sotto", app)
+                app.swipeDown(velocity: .fast)
+                if tap(app.buttons["event-types-open"]) {
+                    shot("10 Tipi di evento", app)
+                    app.swipeUp(velocity: .slow); shot("11 Persone", app)
+                    _ = tap(app.buttons["person-rename-0"]); shot("12 Persone rinomina", app)
+                }
             }
         }
     }

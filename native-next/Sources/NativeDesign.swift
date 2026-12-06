@@ -216,9 +216,9 @@ enum NativeDesign {
         static let allDayChipWidth: CGFloat = 200
         static let agendaIndent: CGFloat = 12
         static let calendarDateNumber: CGFloat = 20
-        static let calendarDateLine: CGFloat = 32
-        static let calendarMonthDayHeight: CGFloat = 88
-        static let calendarDayHeight: CGFloat = 54
+        static let calendarDateLine: CGFloat = 28
+        static let calendarMonthDayHeight: CGFloat = 72
+        static let calendarDayHeight: CGFloat = 60
         static let calendarMarker: CGFloat = 3
         static let statusDot: CGFloat = 6
         static let scrollClearance = Space.bottom + Space.large

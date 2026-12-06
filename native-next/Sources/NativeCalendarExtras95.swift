@@ -2,71 +2,6 @@ import SwiftUI
 import UserNotifications
 import LocalAuthentication
 
-// MARK: - TIMES-MONTH-CALENDAR-2026-11-24
-
-/// The times of every day of a month, with the same neutral labels as the «Orari» sheet.
-struct NativeTimesMonthScreen: View {
-    @State private var month = CivilDate.month()
-
-    var body: some View {
-        let days = Self.days(of: month), today = CivilDate.day()
-        let labels = NativeNextTime.schedule(day: days.first ?? today).map(\.label)
-        List {
-            Section {
-                ForEach(days, id: \.self) { day in
-                    let times = NativeNextTime.schedule(day: day)
-                    VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                        HStack(spacing: NativeDesign.Space.small) {
-                            Text(CivilDate.agendaTitle(day)).font(.subheadline.weight(day == today ? .bold : .semibold))
-                                .foregroundStyle(day == today ? NativeDesign.calendarTitle : .primary)
-                            ForEach(NativeIslamicDays.events(on: day), id: \.self) { NativeIslamicTag(title: $0) }
-                        }
-                        Grid(alignment: .leading, horizontalSpacing: NativeDesign.Space.small, verticalSpacing: NativeDesign.Space.xxs) {
-                            GridRow {
-                                ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, time in cell(time) }
-                            }
-                            GridRow {
-                                ForEach(Array(times.dropFirst(3).prefix(3).enumerated()), id: \.offset) { _, time in cell(time) }
-                            }
-                        }
-                    }
-                    .padding(.vertical, NativeDesign.Space.xxs)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("times-month-" + day)
-                }
-            } footer: {
-                Text("Empoli · orari indicativi calcolati sul dispositivo. Colonne: " + labels.joined(separator: ", ") + ".")
-            }
-        }
-        .modifier(NativeListAppearance())
-        .navigationTitle(CivilDate.monthTitle(month))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { month = Self.shift(month, -1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Mese precedente")
-                Button { month = Self.shift(month, 1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Mese successivo")
-            }
-        }
-        .accessibilityIdentifier("times-month")
-    }
-
-    private func cell(_ time: (label: String, time: String)) -> some View {
-        VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
-            Text(time.label).font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.8)
-            Text(time.time).font(.footnote.weight(.medium)).monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    static func days(of month: String) -> [String] {
-        let first = month + "-01"
-        return (0..<31).map { CivilDate.adding($0, to: first) }.filter { $0.hasPrefix(month) }
-    }
-    static func shift(_ month: String, _ count: Int) -> String {
-        String(CivilDate.adding(count, to: month + "-01", component: .month).prefix(7))
-    }
-}
-
 // MARK: - CALENDAR-RAMADAN-EID-2026-11-24 (explicit names, user's choice)
 
 enum NativeIslamicDays {
@@ -167,3 +102,5 @@ struct NativePrivateMark: View {
             .accessibilityHidden(true)
     }
 }
+
+
