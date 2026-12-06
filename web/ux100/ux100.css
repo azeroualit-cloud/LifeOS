@@ -165,3 +165,6 @@ html body :is(#alerts,#admin) :is(.al-slot,.al-opt):has(input:checked){border-co
 html body #alerts :is(label,div):has(>input[type=checkbox]):not(.al-switch):not(.hub-switch){background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--ink)!important}
 html body #alerts :is(label,div):has(>input[type=checkbox]:checked){border-color:var(--ink-3)!important;background:color-mix(in srgb,var(--ink) 9%,var(--surface-2))!important}
 html body header :is(i,i.dot){background-color:var(--ink-2)!important}
+html body [data-kind]{--shift-color:var(--ink-3)!important}
+html body .dd-day.today{box-shadow:inset 0 0 0 2px var(--ink)!important}
+html body .os-day-mark{color:var(--ink-3)!important;outline-color:var(--ink-3)!important;border-color:transparent!important}
