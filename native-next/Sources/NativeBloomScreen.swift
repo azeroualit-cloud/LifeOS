@@ -364,6 +364,40 @@ private struct NativeBloomComposer: View {
     @State private var primaryImage: Data?
     @State private var primaryFraming = NativeBloomImageFraming().record
     @State private var error: String?
+    @State private var draftID = UUID().uuidString
+    @State private var draftCaptured = Date().timeIntervalSinceReferenceDate
+    @State private var saveTask: Task<Void, Never>?
+    @State private var saveStatus = ""
+    @State private var lastSaved = ""
+    // NOTE-LAG-2026-12-06: autosave. The note is saved ~600 ms after the last edit and when the sheet closes.
+    private var nothingToSave: Bool { readFailed || loadingPhoto || (title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && link.isEmpty && attachments.isEmpty && initial.text("lifeosFileSHA256").isEmpty) }
+    private var signature: String { [title, text, link, tags.sorted().joined(separator: ","), pinned.sorted().joined(separator: ","), String(attachments.count)].joined(separator: "\u{1}") }
+    private func scheduleSave() {
+        guard signature != lastSaved else { return }
+        saveTask?.cancel(); saveStatus = "Salvo…"
+        saveTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            _ = persist(strict: false)
+        }
+    }
+    @discardableResult private func persist(strict: Bool) -> Bool {
+        guard !nothingToSave else { return false }
+        var item = initial
+                    if item.isEmpty { item = ["id": .string(draftID), "kind": .string("text"), "urlString": .string(""), "capturedAt": .number(draftCaptured), "archived": .bool(false), "noteVersion": .int(1)] }
+                    if !link.isEmpty {
+                        guard let url = URL(string: link), ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { if strict { error = "Inserisci un link HTTP o HTTPS valido." }; return false }
+                        if item.text("kind") == "link" { item["urlString"] = .string(link) }
+                        else { item["noteLinks"] = .array([.string(link)] + otherLinks) }
+                    } else if item.text("kind") != "link" { item["noteLinks"] = .array(otherLinks) }
+                    if primaryImage != nil { item["imageFraming"] = .object(primaryFraming) }
+                    item["tagIDs"] = .array(tags.sorted().map(JSONValue.string))
+                    item["pinnedCategoryIDs"] = .array(pinned.intersection(tags).sorted().map(JSONValue.string))
+                    item["collectionID"] = tags.sorted().first.map(JSONValue.string) ?? .null
+                    item["noteFiles"] = .array(attachments.map(JSONValue.object))
+                    item["title"] = .string(title); item[item.text("kind") == "text" ? "text" : "notes"] = .string(text); item["modifiedAt"] = .number(Date().timeIntervalSinceReferenceDate)
+                    do { try store.save(item); lastSaved = signature; saveStatus = "Salvato"; return true } catch { store.error = error.localizedDescription; saveStatus = "Non salvato"; return false }
+    }
     var body: some View {
         Form {
             TextField("Titolo", text: $title).accessibilityIdentifier("bloom-note-title")
@@ -401,25 +435,13 @@ private struct NativeBloomComposer: View {
                     } catch { self.error = error.localizedDescription }
                 }
             }
+            .onChange(of: signature) { _, _ in scheduleSave() }
+            .onDisappear { saveTask?.cancel(); if signature != lastSaved { persist(strict: false) } }
             .navigationTitle(initial.isEmpty ? "Nuova nota" : "Modifica nota")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm {
-                    var item = initial
-                    if item.isEmpty { item = ["id": .string(UUID().uuidString), "kind": .string("text"), "urlString": .string(""), "capturedAt": .number(Date().timeIntervalSinceReferenceDate), "archived": .bool(false), "noteVersion": .int(1)] }
-                    if !link.isEmpty {
-                        guard let url = URL(string: link), ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { error = "Inserisci un link HTTP o HTTPS valido."; return }
-                        if item.text("kind") == "link" { item["urlString"] = .string(link) }
-                        else { item["noteLinks"] = .array([.string(link)] + otherLinks) }
-                    } else if item.text("kind") != "link" { item["noteLinks"] = .array(otherLinks) }
-                    if primaryImage != nil { item["imageFraming"] = .object(primaryFraming) }
-                    item["tagIDs"] = .array(tags.sorted().map(JSONValue.string))
-                    item["pinnedCategoryIDs"] = .array(pinned.intersection(tags).sorted().map(JSONValue.string))
-                    item["collectionID"] = tags.sorted().first.map(JSONValue.string) ?? .null
-                    item["noteFiles"] = .array(attachments.map(JSONValue.object))
-                    item["title"] = .string(title); item[item.text("kind") == "text" ? "text" : "notes"] = .string(text); item["modifiedAt"] = .number(Date().timeIntervalSinceReferenceDate)
-                    do { try store.save(item); dismiss() } catch { store.error = error.localizedDescription }
-                }.disabled(readFailed || loadingPhoto || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && link.isEmpty && attachments.isEmpty && initial.text("lifeosFileSHA256").isEmpty) }
+                ToolbarItem(placement: .principal) { Text(saveStatus).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("bloom-note-status") }
+                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm { saveTask?.cancel(); if persist(strict: true) { dismiss() } }.disabled(nothingToSave) }
             }.onAppear {
                 guard !didLoad else { return }; didLoad = true
                 title = initial.text("title"); text = initial.text("text", fallback: initial.text("notes"))
@@ -431,6 +453,7 @@ private struct NativeBloomComposer: View {
                     let hydrated = try store.hydrated(initial); attachments = hydrated.records("noteFiles")
                     if initial.text("kind") == "image" { primaryImage = Data(base64Encoded: hydrated.text("data")); primaryFraming = initial.record("imageFraming").isEmpty ? NativeBloomImageFraming().record : initial.record("imageFraming") }
                 } catch { readFailed = true; self.error = error.localizedDescription }
+                lastSaved = signature
             }
     }
     private var categorySection: some View {
