@@ -196,3 +196,12 @@ button,.os-button,.nb-chip,select,input:not([type=checkbox]):not([type=radio]):n
 }
 #today .home100 .card-title>button{font-weight:600;color:var(--ink-2)!important}
 #today .home100 .card-title>button:hover{color:var(--ink)!important}
+/* ===== LAYOUT su tutte le pagine: righe pari, nessun buco, stessa spaziatura ===== */
+@media(min-width:1101px){
+ :is(#admin .adm-grid,#analysis .budget-flow,#nutrition .n98-bento,#alerts .al-cols,#overview .fo-cols){align-items:stretch!important;grid-auto-flow:row dense;gap:16px}
+ :is(#admin .adm-grid,#analysis .budget-flow,#nutrition .n98-bento)>:is(.card,section){display:flex;flex-direction:column;gap:12px;margin:0!important}
+ #alerts .al-main,#alerts .al-side{display:flex;flex-direction:column;gap:16px}
+ #alerts .al-main>*,#alerts .al-side>*{margin:0!important}
+}
+#bloom .b100-body,#stats .s1-body{gap:16px;align-items:start}
+#bloom .b100-side,#stats .s1-rail{position:sticky;top:12px;align-self:start}
