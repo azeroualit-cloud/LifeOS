@@ -43,5 +43,18 @@ final class NativeFinanceShotsUITests: XCTestCase {
         row.tap()
         shot("12 Modifica movimento", app)
         app.swipeUp(); shot("13 Piano di recupero", app)
+        // Typing digit by digit must not be capped on the way: 1, 9, 97 stay as typed (spent 97).
+        let field = app.textFields["recovery-amount"]
+        if field.waitForExistence(timeout: 5) {
+            field.tap()
+            if let text = field.value as? String, !text.isEmpty {
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+            }
+            field.typeText("1"); XCTAssertEqual(field.value as? String, "1")
+            field.typeText("9"); XCTAssertEqual(field.value as? String, "19")
+            field.typeText("7")
+            XCTAssertEqual(field.value as? String, "197", "no cap while typing")
+            shot("14 Recupero digitato oltre la spesa", app)
+        }
     }
 }

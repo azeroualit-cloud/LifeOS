@@ -397,19 +397,17 @@ struct MovementEditor: View {
     /// RECOVERY-EDIT-100: a partial refund lowers «Da recuperare»; nothing to link, never above the expense.
     private var recoverySection: some View {
         let spent = Input.cents(amount) ?? 0
-        let capped = Binding<String>(get: { recoveryAmount }, set: { value in
-            recoveryAmount = value
-            if let cents = Input.cents(value), spent > 0, cents > spent { recoveryAmount = String(format: "%.2f", Double(spent) / 100) }
-        })
+        let over = spent > 0 && (Input.cents(recoveryAmount) ?? 0) > spent
         return Section {
             LabeledContent("Da recuperare") {
-                TextField("0 €", text: capped).multilineTextAlignment(.trailing).keyboardType(.decimalPad).focused($editingInput, equals: .recovery).accessibilityIdentifier("recovery-amount")
+                TextField("0 €", text: $recoveryAmount).multilineTextAlignment(.trailing).keyboardType(.decimalPad).focused($editingInput, equals: .recovery).accessibilityIdentifier("recovery-amount")
             }
             Stepper("Mesi: \(recCount)", value: $recCount, in: 1...60).accessibilityIdentifier("recovery-months")
             NativeMonthPicker(title: "Primo mese", selection: $recStart)
             Button("Togli il piano", role: .destructive) { treatment = "ordinary"; recovery = ""; recoveryAmount = "" }.accessibilityIdentifier("recovery-off")
         } header: { Text("Piano di recupero") } footer: {
-            Text("Per un rimborso parziale abbassa l'importo da recuperare: non serve collegare movimenti. Non può superare la spesa.").font(.footnote)
+            // The cap applies when saving, never while typing (typing 97 passes through 9).
+            Text(over ? "L'importo da recuperare supera la spesa: al salvataggio diventa " + (Double(spent) / 100).euro + "." : "Per un rimborso parziale abbassa l'importo da recuperare: non serve collegare movimenti. Non può superare la spesa.").font(.footnote)
         }
     }
     private static func monthList(from start: String, count: Int) -> [String] {
@@ -611,7 +609,8 @@ struct MovementEditor: View {
         if treatment == "recovery" && type == "Spesa" {
             let unchanged = !recOriginal.isEmpty && recStart == recOriginal.first && recCount == recOriginal.count
             payload["recoveryMonths"] = .string(unchanged ? recOriginal.joined(separator: ", ") : Self.monthList(from: recStart, count: recCount).joined(separator: ", "))
-            if let recover = Input.cents(recoveryAmount), recover > cents { error = "Il recupero non può superare la spesa."; return }
+            // The cap applies only now, never while typing.
+            if let recover = Input.cents(recoveryAmount), recover > cents { recoveryAmount = String(format: "%.2f", Double(cents) / 100) }
             if !recoveryAmount.isEmpty { guard let recoverCents = Input.cents(recoveryAmount) else { error = "Importo di recupero non valido."; return }; payload["recoveryAmount"] = .number(Double(recoverCents) / 100) }
         }
         do { try await store.perform(editing ? "editMovement" : type == "Spesa" && bill.enabled ? "saveUtilityBill" : "saveTransaction", payload); dismiss() }
