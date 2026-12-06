@@ -24,3 +24,18 @@ nbSaveItem: workerRequest("saveBloomItem") poi nb.bloom = null; renderBloom() ->
 - Sito: chiusura dialog subito (optimistic), aggiornare la lista in locale, ricarico in background.
 ## Editor minimal (da mockup prima/dopo)
 Titolo + testo a pagina intera, niente Form; salvataggio automatico con debounce ~600 ms e al chiudere; categorie/link/allegati dietro un pulsante.
+
+## Misure (CI, simulatore iPhone, NativeBloomSaveTimingTests, mediana di 5 Salva)
+- 100 note (117 KB): 3,5 ms
+- 1.000 note (1,2 MB): 24 ms
+- 5.000 note (5,9 MB): 89 ms (55 ms solo codifica JSON dell'archivio)
+Conclusione: il Salva locale non è il lag con librerie normali. Il resto è sync e ricarico sul sito (rete, da misurare nel browser di Nas).
+
+## Fatto (nessuna IPA, nessun deploy)
+- App: sync Bloom con debounce 0,8 s (NativeOnlineSync.soon).
+- App: autosalvataggio nell'editor (600 ms dopo l'ultima modifica e alla chiusura, "Salvo…/Salvato", nota vuota non salvata).
+- App: editor a pagina intera (titolo grande, testo libero) e barra sopra la tastiera (Link, File, Foto, Fine).
+- Sito (ramo claude/lag-note-site): Salva aggiorna solo la nota cambiata, niente ricarico libreria.
+- Test: NativeBloomSaveTimingTests; il test NativeStoreTests:198 è rosso da prima, non c'entra.
+- Mockup: /mnt/project-files/lag-note/ (editor prima/dopo, 15 varianti di scheda).
+Aperto: scrittura su disco in background (guadagno solo oltre ~1.000 note); mostrare l'anteprima link/immagine dentro l'editor (mockup B-D).

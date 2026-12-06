@@ -368,6 +368,7 @@ private struct NativeBloomComposer: View {
     @State private var draftCaptured = Date().timeIntervalSinceReferenceDate
     @State private var saveTask: Task<Void, Never>?
     @State private var saveStatus = ""
+    @FocusState private var linkFocused: Bool
     @State private var lastSaved = ""
     // NOTE-LAG-2026-12-06: autosave. The note is saved ~600 ms after the last edit and when the sheet closes.
     private var nothingToSave: Bool { readFailed || loadingPhoto || (title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && link.isEmpty && attachments.isEmpty && initial.text("lifeosFileSHA256").isEmpty) }
@@ -407,7 +408,7 @@ private struct NativeBloomComposer: View {
                 if text.isEmpty { Text("Scrivi qualcosa…").foregroundStyle(.tertiary).padding(.top, NativeDesign.Space.small).padding(.leading, NativeDesign.Space.xs).allowsHitTesting(false) }
                 TextEditor(text: $text).scrollContentBackground(.hidden).accessibilityIdentifier("bloom-note-text")
             }.frame(minHeight: NativeDesign.Layout.activityDescriptionHeight * 2).listRowBackground(Color.clear).listRowSeparator(.hidden)
-            TextField("Link web", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextField("Link web", text: $link).focused($linkFocused).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             categorySection
             if let primaryImage { NavigationLink("Inquadratura immagine principale") { NativeBloomFramingEditor(data: primaryImage, framing: $primaryFraming) } }
             attachmentsSection
@@ -445,6 +446,13 @@ private struct NativeBloomComposer: View {
             .navigationTitle(initial.isEmpty ? "Nuova nota" : "Modifica nota")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() } }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Button("Link") { linkFocused = true }
+                    Button("File") { importing = true }.disabled(attachments.count >= 10 || loadingPhoto)
+                    PhotosPicker("Foto", selection: $photo, matching: .images).disabled(attachments.count >= 10 || loadingPhoto)
+                    Spacer()
+                    Button("Fine") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                }
                 ToolbarItem(placement: .principal) { Text(saveStatus).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("bloom-note-status") }
                 ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm { saveTask?.cancel(); if persist(strict: true) { dismiss() } }.disabled(nothingToSave) }
             }.onAppear {
