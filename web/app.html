@@ -15066,7 +15066,7 @@ body #today .os-day.today>b:first-child,body #calendar .os-day.today>b:first-chi
 body .os-check,body .os-check.checked{border-color:var(--ink-3)!important}
 body .os-check.checked{background:var(--ink)!important}
 /* grafici e mappe: scala di grigi (le etichette restano leggibili) */
-body :is(.sankey,.sc-chips i,.fx-col,.chart-scroll svg,.s1-card svg){filter:grayscale(1)}
+body :is(.sc-chips i){filter:grayscale(1)}
 body .et-ic{filter:grayscale(1) brightness(1.4)}
 /* sfondo colorato di card e riquadri per sezione: via */
 body :is(.card,.os-card)[style*="--acc"]{background:var(--surface)!important}
@@ -15145,6 +15145,43 @@ html body main #calendar .os-palette{align-items:center}
 #tasks .t99-top{justify-content:flex-end;gap:12px}
 #tasks .a100-help{flex:0 0 auto}
 #tasks .t99-top .a100-help{margin-left:auto;width:auto}
+/* ===== COLORE (6/12): un accento indaco, neutri tinti, semantici fissi. Regole in docs/UX-COLORI.md =====
+   Contrasti misurati: accento scuro su superficie 8,2:1; testo su accento 8,3:1; accento chiaro su bianco 6,5:1. */
+html:not([data-theme=light]) body{--accent:#9aa0ff;--on-accent:#0b0b14;--focus:#9aa0ff;--acc:#9aa0ff;--nav-accent:#aab0ff;--blue:#9aa0ff;--os-accent:#9aa0ff;--os-focus:#9aa0ff;--ux-accent-soft:color-mix(in srgb,#9aa0ff 14%,transparent);--ux-accent-line:color-mix(in srgb,#9aa0ff 55%,transparent)}
+html[data-theme=light] body{--accent:#4650c8;--on-accent:#fff;--focus:#4650c8;--acc:#4650c8;--nav-accent:#3b44b0;--blue:#4650c8;--os-accent:#4650c8;--os-focus:#4650c8;--ux-accent-soft:color-mix(in srgb,#4650c8 10%,transparent);--ux-accent-line:color-mix(in srgb,#4650c8 55%,transparent)}
+html body *{--acc:var(--ink)!important}
+/* ruoli dell'accento: azione primaria, selezione, stato attivo, focus, avanzamento, oggi */
+html body:not(#u1):not(#u2) :is(button.save,.save,button.primary,.primary,.primary-pill,.fab-button,.os-button.primary,.page-fab button){background:var(--accent)!important;color:var(--on-accent)!important}
+html body:not(#u1):not(#u2) :is(button.on,button.active,.b100-row.on,.sal100-opt.on,.nb-chip.on,.b100-pill,.al-slot,.al-opt:has(input:checked),[aria-pressed=true]:not(.os-check):not(.os-routine-check):not(.theme-toggle)){color:var(--ink)!important;border-color:var(--ux-accent-line)!important;background:var(--ux-accent-soft)!important}
+html body:not(#u1):not(#u2) .nav button[data-view].active,html body .nav #admin-link.active{color:var(--nav-accent)!important;background:var(--ux-accent-soft)!important}
+html body:not(#u1):not(#u2) :is(.nav button[data-view].active svg){color:var(--nav-accent)}
+html body:not(#u1):not(#u2) :is(input,select,textarea):focus-visible,html body button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;box-shadow:none}
+html body:not(#u1):not(#u2) :is(.progress>i,.bar b,.fund-meter i,.adm-meter i,.nb-macro i,.os-money-bar i,.fo-budget .bar i,.dash-bar i){background:var(--accent)!important}
+html body:not(#u1):not(#u2) :is(#today .dd-day.today,.dd-day.today){box-shadow:inset 0 0 0 2px var(--accent)!important}
+html body:not(#u1):not(#u2) :is(#calendar .os-day.today>b:first-child,#today .os-day.today>b:first-child){background:var(--accent)!important;color:var(--on-accent)!important}
+html body:not(#u1):not(#u2) #calendar .os-day.selected{box-shadow:inset 0 0 0 1.5px var(--accent)!important}
+html body:not(#u1):not(#u2) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--accent)}
+html body:not(#u1):not(#u2) .os-check.checked,html body .os-routine-check.checked .os-routine-tick{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--on-accent)!important}
+html body:not(#u1):not(#u2) :is(.hub-switch.on,.fa-switch.on,input:checked+.hub-switch,input:checked+.fa-switch){background:var(--accent)!important}
+/* azioni testuali secondarie nelle schede (Apri, Gestisci, Calendario...): accento */
+html body:not(#u1):not(#u2) :is(#today,#overview,#nutrition,#bloom,#alerts,#admin,#stats) :is(.card-title>button,.card-title a,.os-topline>button,.n98-link,.fb-link){color:var(--accent)!important}
+html body:not(#u1):not(#u2) #today .home100 .card-title>button{color:var(--accent)!important;font-weight:600}
+html body:not(#u1):not(#u2) #today .home100 .card-title>button:hover{filter:brightness(1.15)}
+/* link di testo */
+html body:not(#u1):not(#u2) :is(.hint a,p a,.s1-mu a,a.link){color:var(--accent)}
+/* mappa Finanza: scala sequenziale dell'accento per quota (la più grande più piena), testo sempre leggibile */
+html body:not(#u1):not(#u2) .sc-tile>div{background:color-mix(in srgb,var(--accent) 16%,var(--surface))!important;border:1px solid color-mix(in srgb,var(--accent) 32%,transparent)}
+html body:not(#u1):not(#u2) .sc-tile:nth-child(1)>div{background:color-mix(in srgb,var(--accent) 30%,var(--surface))!important}
+html body:not(#u1):not(#u2) .sc-tile:nth-child(2)>div{background:color-mix(in srgb,var(--accent) 22%,var(--surface))!important}
+html body:not(#u1):not(#u2) .sc-tile:nth-child(3)>div{background:color-mix(in srgb,var(--accent) 17%,var(--surface))!important}
+html body:not(#u1):not(#u2) .sc-tile:nth-child(n+4)>div{background:color-mix(in srgb,var(--accent) 12%,var(--surface))!important}
+html body:not(#u1):not(#u2) .sc-tile>div:hover{background:color-mix(in srgb,var(--accent) 38%,var(--surface))!important}
+/* semantica fissa: guadagno verde, perdita rossa, attenzione ambra (non cambiano con l'accento) */
+html body:not(#u1):not(#u2) :is(#today,#overview,#budget,#analysis,#nutrition) :is(.hf-bar>i:first-child,.fh-bar i.s,.fm-bar>i,.d-track>i,.n98-bar i,.progress>i,.os-money-bar i){background-color:var(--accent)!important;border-color:transparent!important}
+
+html body:not(#u1):not(#u2) :is(.b100-actions .primary,.b100-actions button:last-child,#bloom button.primary,#bloom .b100-add,.primary-pill,#overview .primary-pill,button.primary.os-button){background:var(--accent)!important;color:var(--on-accent)!important}
+html body:not(#u1):not(#u2) :is(.n98-bar i,.n98-bar b,.n98-bar span,.fh-bar i,.hf-bar i:first-child){background:var(--accent)!important}
+html[data-theme=light] body{--pos:#267a3e;--neg:#c42a45;--warn:#9a5a0c}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
