@@ -15098,16 +15098,33 @@ html body [data-kind]{--shift-color:var(--ink-3)!important}
 html body .dd-day.today{box-shadow:inset 0 0 0 2px var(--ink)!important}
 html body .os-day-mark{color:var(--ink-3)!important;outline-color:var(--ink-3)!important;border-color:transparent!important}
 /* ===== LAYOUT (concetti 6, 19, 20, 21, 47): colonne pari, ultima scheda riempie, bersagli minimi ===== */
-@media(min-width:1101px){
- #today .d-cols{align-items:stretch}
- #today .d-left,#today .d-right{display:flex;flex-direction:column;gap:var(--s4,16px)}
- #today .d-left>*,#today .d-right>*{margin:0}
- #today .d-left>:last-child,#today .d-right>:last-child{flex:1 1 auto}
 }
 button,.os-button,.nb-chip,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:32px}
 .nav button,.tabbar button{min-height:44px}
 .modal .form-actions{justify-content:space-between}
 .modal .form-actions .save,.modal .form-actions .primary{margin-left:auto}
+
+/* ===== DASHBOARD: griglia a 12 colonne, righe pari, un'azione per scheda, spazio coerente (concetti 1-5,11,17,19,20) ===== */
+@media(min-width:1101px){
+ #today .home100{max-width:1320px;gap:12px}
+ #today .d-cols{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;gap:16px;align-items:stretch}
+ #today :is(.d-left,.d-right,.d-pair){display:contents!important}
+ #today .d-week{grid-column:1/9;grid-row:1}
+ #today .d-todo{grid-column:9/13;grid-row:1}
+ #today .hf-card{grid-column:1/5;grid-row:2/4}
+ #today .d-nut{grid-column:5/9;grid-row:2/4}
+ #today .d-habits{grid-column:9/13;grid-row:2}
+ #today .fa-card{grid-column:9/13;grid-row:3}
+ #today .d-bloom{grid-column:1/13;grid-row:4}
+ #today .home100 .os-card{display:flex;flex-direction:column;gap:12px;padding:20px;min-width:0}
+ #today .home100 .os-card>.card-title{margin:0}
+ #today .home100 .os-card>*:last-child{margin-bottom:0}
+ #today .d-week .dd-day{min-height:148px}
+ #today .hf-card .d-big,#today .hf-card strong:first-of-type{font-size:40px;line-height:1.05;letter-spacing:-.02em}
+ #today .d-nut .d-big strong{font-size:40px;line-height:1.05;letter-spacing:-.02em}
+}
+#today .home100 .card-title>button{font-weight:600;color:var(--ink-2)!important}
+#today .home100 .card-title>button:hover{color:var(--ink)!important}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
