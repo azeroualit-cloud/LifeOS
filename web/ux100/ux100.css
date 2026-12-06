@@ -387,3 +387,77 @@ html body:not(#u1):not(#u2) #nutrition .n98-week>button{overflow:hidden}
 html body:not(#u1):not(#u2) #nutrition .n98-week i{max-height:110px!important}
 @media(min-width:1101px){html body:not(#u1):not(#u2) #overview .finance-actions{top:-68px!important}
  html body:not(#u1):not(#u2) #overview .finance-actions>*{height:42px;min-height:42px;box-sizing:border-box}}
+/* FINPAN-100 (6/12): Panoramica Finanza a 4 righe su 12 colonne (container "fin"). Griglia: 4 tessere | stipendio 7 + lato 5 | categorie, scadenze, piani | entrate/uscite 8 + patrimonio 4. */
+#overview .fo2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch}
+#overview .fo2>*{margin:0!important;min-width:0;width:auto!important;max-width:none!important}
+#overview .fo2>.fh-card{grid-column:span 3}
+#overview .fo2>.sankey{grid-column:span 7}
+#overview .fo2>.fo-side{grid-column:span 5;display:flex;flex-direction:column;gap:16px}
+#overview .fo2>.fo-side>.finance-recent{flex:1 1 auto}
+#overview .fo2>.fo-cat,#overview .fo2>.fo-due,#overview .fo2>.fo-plans{grid-column:span 4}
+#overview .fo2>.fo-flow{grid-column:span 8}
+#overview .fo2>.fo-wealth{grid-column:span 4;display:flex;flex-direction:column}
+#overview .fo2>.fo-wealth svg{margin-top:auto}
+#overview .fo2 .fo2-big{display:block;font-size:31px;font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:2px 0 6px}
+/* tessere in alto: stessa altezza, numero grande, barra sottile */
+#overview .fo2>.fh-card .fh-g{margin-top:auto;padding-top:6px}
+#overview .fo2>.fh-card .fh-val.pos{color:var(--pos)}#overview .fo2>.fh-card .fh-val.neg{color:var(--neg)}
+.fo2-track{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:6px 0 2px}
+.fo2-track>span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.fo2-track.neg>span{background:var(--neg)}
+#overview .fo-next .fh-g small,#overview .fo-month .fh-g small{font-size:12px;color:var(--ink-3)}
+/* Dove va lo stipendio: barra unica + 6 righe con spiegazione, in 2 colonne */
+.sc-stack{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;margin:2px 0 10px}
+.sc-stack>span{display:block;min-width:3px;height:100%}
+.sc-stack>.k-util,.sc-dot-util{background:#8c8c8c}.sc-stack>.k-inst{background:#6b6b6b}.sc-stack>.k-fixed{background:#5a5d8f}.sc-stack>.k-save{background:#7a7fd0}.sc-stack>.k-spent{background:#c9c9c9}.sc-stack>.k-free{background:var(--accent)}
+.sankey .sc-chips{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows,3),auto);gap:0 26px;margin:0 0 12px}
+.sankey .sc-chips>.sc-chip{display:grid;grid-template-columns:10px minmax(0,1fr) auto 38px;gap:0 10px;align-items:center;min-height:48px;padding:6px 4px;margin:0 -4px;border-radius:10px;background:transparent;border-bottom:.8px solid var(--line)}
+.sankey .sc-chips>.sc-chip:hover{background:var(--surface-2)}
+.sankey .sc-chips>.sc-chip:nth-child(3n),.sankey .sc-chips>.sc-chip:last-child{border-bottom-color:transparent}
+.sankey .sc-chip .sc-dot{width:10px;height:10px;border-radius:3px;background:#8c8c8c}
+.sankey .sc-chip.k-inst .sc-dot{background:#6b6b6b}.sankey .sc-chip.k-fixed .sc-dot{background:#5a5d8f}.sankey .sc-chip.k-save .sc-dot{background:#7a7fd0}.sankey .sc-chip.k-spent .sc-dot{background:#c9c9c9}.sankey .sc-chip.k-free .sc-dot{background:var(--accent)}
+.sankey .sc-chip .sc-nm{display:flex;flex-direction:column;min-width:0}
+.sankey .sc-chip .sc-nm b{font-size:14px;font-weight:650;color:var(--ink);grid-column:auto;line-height:1.25}
+.sankey .sc-chip .sc-nm small{font-size:12px;font-weight:400;color:var(--ink-3);line-height:1.25}
+.sankey .sc-chip>strong{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;grid-column:auto}
+.sankey .sc-chip>em{grid-column:auto;grid-row:auto;text-align:right;font-style:normal;font-size:12px;color:var(--ink-3)}
+@media(min-width:900px){#overview .sankey>.sc-tm{aspect-ratio:26/16;height:auto}}
+/* Spese per categoria a barre */
+.fx-bars{display:flex;flex-direction:column;gap:2px}
+.fx-bar{display:grid;grid-template-columns:minmax(70px,104px) minmax(0,1fr) auto;gap:10px;align-items:center;min-height:38px;font-size:14px}
+.fx-bar>span{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-bar .fx-tr{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}.fx-bar .fx-tr>span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.fx-bar>b{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+/* Scadenze e piani */
+.fo2-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-height:48px;padding:6px 0;border-bottom:.8px solid var(--line)}
+.fo2-row:last-child{border-bottom:0}.fo2-row strong{font-size:14px;font-weight:650}.fo2-row small{display:block;font-size:12px;color:var(--ink-3)}.fo2-row b{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.fo2-pl{padding:8px 0;border-bottom:.8px solid var(--line)}.fo2-pl:last-child{border-bottom:0}
+.fo2-pl-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.fo2-pl-h strong{font-size:14px;font-weight:650}.fo2-pl-h b{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fo2-pl small{display:block;font-size:12px;color:var(--ink-3)}
+#overview .fo2>.fo-due .empty,#overview .fo2>.fo-plans .empty{font-size:12px;color:var(--ink-3)}
+#overview .fo2 .finance-movement{min-height:48px}
+/* Telefono e schermi stretti */
+@container fin (max-width:1000px){
+  #overview .fo2>.fh-card{grid-column:span 6}
+  #overview .fo2>.sankey,#overview .fo2>.fo-side,#overview .fo2>.fo-flow,#overview .fo2>.fo-wealth{grid-column:1/-1}
+  #overview .fo2>.fo-cat,#overview .fo2>.fo-due{grid-column:span 6}
+  #overview .fo2>.fo-plans{grid-column:1/-1}
+}
+@container fin (max-width:640px){
+  #overview .fo2>*,#overview .fo2>.fh-card,#overview .fo2>.fo-cat,#overview .fo2>.fo-due,#overview .fo2>.fo-plans{grid-column:1/-1}
+  .sankey .sc-chips{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  .sankey .sc-chips>.sc-chip{border-bottom:.8px solid var(--line)!important}
+}
+/* FINPAN-100: rifiniture */
+#overview .fo2>.fo-side>.finance-recent{display:flex;flex-direction:column}
+#overview .fo2 .finance-recent .finance-movement{flex:1 1 48px;max-height:72px}
+#overview .fo2>:is(.fo-cat,.fo-due,.fo-plans){display:flex;flex-direction:column}
+#overview .fo2 .fx-bars{flex:1 1 auto}
+#overview .fo2 .fx-bar{flex:1 1 38px;max-height:60px}
+#overview .fo2>.fo-due .fo2-row,#overview .fo2>.fo-plans .fo2-pl{flex:1 1 auto;max-height:84px}
+#overview .fo2>.fo-flow .fx-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#overview .fo2 .finance-heading>button{align-self:baseline;min-height:0;padding:0 4px;position:relative}
+#overview .fo2 .finance-heading>button::after{content:"";position:absolute;inset:-14px -8px}
+#overview .fo2>.fo-budget .fh-legend{flex-direction:column;align-items:flex-start;gap:2px}
+@container fin (max-width:1000px){#overview .fo2>.fo-wealth svg{max-height:240px}#overview .fo2>.fo-flow .fx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#overview .fo2>*,#overview .fo2 :is(.finance-recent,.fo-pace){order:0}

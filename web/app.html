@@ -6074,11 +6074,13 @@ document.addEventListener("keydown", (e) => {
       /** Panoramica essenziale: saldo Trade Republic, impegnato, spendibile, patrimonio e flussi TR. */
       function overview(d) {
         const s = d.summary, daily = dailyBudgetRange(s);
-        const recent = (d.transactions || []).slice(0, 3);
-const hero = finHero(d, daily), ch = overviewCharts(d);
+        const recent = (d.transactions || []).slice(0, 8);
+        const hero = finHero(d, daily), ch = overviewCharts(d);
+        const MES = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"], dshort = (iso) => /^\d{4}-\d{2}-\d{2}/.test(iso || "") ? Number(iso.slice(8, 10)) + " " + MES[Number(iso.slice(5, 7)) - 1] : String(iso || "");
+        /* FINPAN-100 (6/12): Panoramica in 4 righe: situazione (4 tessere), stipendio | movimenti+ritmo, categorie | scadenze | piani, storico. */
         return `<div class="finance-open fo100">
         <div class="finance-actions"><button data-new-transaction="Spesa" class="primary-pill"><span aria-hidden="true">+</span>Nuova spesa</button><button data-new-extra><span aria-hidden="true">+</span>Nuovo piano</button><button data-view="budget"><span aria-hidden="true">◔</span>Budget</button><button data-view="analysis"><span aria-hidden="true">≋</span>Analisi</button></div>
-        <div class="fo-cols"><div class="fo-col fo-a">${hero.a}${hero.b}${ch.pace}</div><div class="fo-col fo-b">${budgetSankey(d)}${ch.flow}${ch.wealth}</div><div class="fo-col fo-c"><section class="finance-recent"><div class="finance-heading"><h2>Ultimi movimenti</h2><button data-view="movements">Vedi tutti</button></div>${recent.length ? recent.map(t => `<button class="finance-movement" data-edit-movement="${Number(t.row)}"><span><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(t.date || '')} · ${escapeHtml(t.category || t.type || '')}</small></span><b class="${amountClass(t.amount)}">${state.assetsVisible ? exactEuro(t.amount) : '•••• €'}</b></button>`).join('') : '<p class="empty">Nessun movimento nel mese.</p>'}</section>${ch.cat}</div></div></div>`;
+        <div class="fo-cols fo2">${hero.a}${hero.b}${finMonthCard(d)}${finNextSalary(d)}${budgetSankey(d)}<div class="fo-side"><section class="finance-recent"><div class="finance-heading"><h2>Ultimi movimenti</h2><button data-view="movements">Vedi tutti</button></div>${recent.length ? recent.map(t => `<button class="finance-movement" data-edit-movement="${Number(t.row)}"><span><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(dshort(t.date))} · ${escapeHtml(t.category || t.type || '')}</small></span><b class="${amountClass(t.amount)}">${state.assetsVisible ? exactEuro(t.amount) : '•••• €'}</b></button>`).join('') : '<p class="empty">Nessun movimento nel mese.</p>'}</section>${ch.pace}</div>${ch.cat}${finDue(d)}${finPlans(d)}${ch.flow}${ch.wealth}</div></div>`;
       }
 
       /** Nome categoria allineato all'elenco attuale (le vecchie categorie dello storico vengono ricondotte). */
@@ -6149,6 +6151,80 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         })()}</div></section>`;
         const heroB = `<section class="fh-card fo-saldo"><h2>Saldo attuale${finInfo("Ultima sincronizzazione, non legato al mese scelto.")}</h2>${privacyButton()}<strong class="fh-val">${fmt(s.budget)}</strong>${spark ? `<div class="fh-g">${spark}</div>` : ""}<p class="fin-note" hidden>Ultima sincronizzazione, non legato al mese scelto.</p></section>`;
         return { a: heroA, b: heroB };
+      }
+      /* FINPAN-100: tessere nuove della Panoramica. Nessun dato inventato: se manca, la scheda lo dice. */
+      const finMes = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"], finMesL = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+      const finFmt0 = (v) => state.assetsVisible === false ? "•••• €" : Math.round(v).toLocaleString("it-IT", { useGrouping: "always" }) + " €";
+      /** Entrate e uscite del mese: stessi numeri del grafico «Entrate e uscite» (accrediti in cassa), altrimenti dai movimenti. */
+      function finMonthStats(d) {
+        const key = d.key || `${d.year}-${String(d.month).padStart(2, "0")}`, row = (d.lifetime?.series || []).find((m) => m.month === key);
+        const audit = (d.lifetime?.incomeAudit || []), cash = audit.filter((a) => String(a.date || "").slice(0, 7) === key).reduce((n, a) => n + (Number(a.amount) || 0), 0);
+        let inc = audit.length ? cash : row?.income, out = row?.spent;
+        if (!Number.isFinite(inc) || !Number.isFinite(out)) {
+          const tx = (d.transactions || []).filter((t) => t.type !== "Trasferimento" && String(t.date || "").slice(0, 7) === key);
+          inc = tx.filter((t) => t.amount > 0).reduce((n, t) => n + t.amount, 0); out = tx.filter((t) => t.amount < 0).reduce((n, t) => n - t.amount, 0);
+        }
+        return { key, inc: Number(inc) || 0, out: Number(out) || 0 };
+      }
+      function finMonthCard(d) {
+        const hide = !state.assetsVisible, fmt = (v) => hide ? "•••• €" : exactEuro(v), m = finMonthStats(d), net = m.inc - m.out, pctOut = m.inc > 0 ? Math.min(100, Math.round(m.out / m.inc * 100)) : 0;
+        const now = m.key === todayIso().slice(0, 7);
+        return `<section class="fh-card fo-month"><h2>${now ? "Mese in corso" : "Netto del mese"}</h2><strong class="fh-val ${net >= 0 ? "pos" : "neg"}">${hide ? "•••• €" : (net >= 0 ? "+" : "−") + exactEuro(Math.abs(net))}</strong><p>entrate ${fmt(m.inc)} · uscite ${fmt(m.out)}</p><div class="fh-g"><div class="fo2-track neg" role="img" aria-label="Uscite pari al ${pctOut}% delle entrate"><span style="width:${pctOut}%"></span></div><small>${m.inc > 0 ? `uscite = ${pctOut}% delle entrate` : "nessuna entrata nel mese"}</small></div></section>`;
+      }
+      /** Prossimo stipendio dagli accrediti «Stipendio» (giorno 1-15 = cedolino del mese prima, arriva 9-11). Importo = mediana degli ultimi 6. */
+      function finNextSalary(d) {
+        const hide = !state.assetsVisible, fmt = (v) => hide ? "•••• €" : exactEuro(v), today = todayIso(), ty = Number(today.slice(0, 4)), tm = Number(today.slice(5, 7)), td = Number(today.slice(8, 10));
+        const cr = (d.lifetime?.incomeAudit || []).filter((a) => a.source === "Stipendio" && Number(a.amount) > 0 && /^\d{4}-\d{2}-\d{2}/.test(a.date || "") && Number(a.date.slice(8, 10)) <= 15).sort((a, b) => a.date < b.date ? -1 : 1);
+        const head = `<section class="fh-card fo-next"><h2>Prossimo stipendio${finInfo("Giorno e importo si ricavano dagli ultimi accrediti di stipendio: sono una stima, non una data certa.")}</h2>`;
+        if (!cr.length) return head + `<strong class="fh-val">—</strong><p>Servono accrediti di stipendio nei mesi scorsi.</p><p class="fin-note" hidden>Giorno e importo si ricavano dagli ultimi accrediti di stipendio: sono una stima, non una data certa.</p></section>`;
+        const last6 = cr.slice(-6), days = last6.map((a) => Number(a.date.slice(8, 10))), lo = Math.min(...days), hi = Math.max(...days), amts = last6.map((a) => Number(a.amount)).sort((a, b) => a - b), med = amts.length % 2 ? amts[(amts.length - 1) / 2] : (amts[amts.length / 2 - 1] + amts[amts.length / 2]) / 2;
+        const arrived = cr.filter((a) => a.date.slice(0, 7) === today.slice(0, 7)).at(-1);
+        let ty2 = ty, tm2 = tm; if (arrived || td > 15) { tm2 += 1; if (tm2 > 12) { tm2 = 1; ty2 += 1; } }
+        const comp = finMesL[(tm2 + 10) % 12], range = lo === hi ? `${lo}` : `${lo}-${hi}`, big = `${range} ${finMes[tm2 - 1]}`;
+        const t0 = Date.UTC(ty, tm - 1, td), dl = Math.round((Date.UTC(ty2, tm2 - 1, lo) - t0) / 864e5), dh = Math.round((Date.UTC(ty2, tm2 - 1, hi) - t0) / 864e5);
+        const plural = (n) => n === 1 ? "1 giorno" : n + " giorni";
+        let when;
+        if (dh < 0) when = `in ritardo di ${plural(-dh)} rispetto al solito`; else if (dl <= 0) when = dh === 0 ? "può arrivare oggi" : `può arrivare oggi o entro ${plural(dh)}`; else when = dl === dh ? `tra ${plural(dl)}` : `tra ${dl}-${plural(dh)}`;
+        const base = `<strong class="fh-val">${big}</strong><p>${fmt(med)} circa · cedolino di ${comp}</p><div class="fh-g"><small>${arrived ? `${Number(arrived.date.slice(8, 10))} ${finMes[Number(arrived.date.slice(5, 7)) - 1]} già arrivato (${fmt(Number(arrived.amount))}) · prossimo ${when}` : when}</small></div><p class="fin-note" hidden>Giorno e importo si ricavano dagli ultimi accrediti di stipendio: sono una stima, non una data certa.</p></section>`;
+        return head + base;
+      }
+      /** Piani attivi (plansV2) con quota mensile, avanzamento dell'accantonato e mesi rimasti. Le scadenze hanno solo il mese: i piani non hanno un giorno. */
+      function finPlanList(d) {
+        const key = d.key || `${d.year}-${String(d.month).padStart(2, "0")}`, md = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
+        return (d.plansV2?.plans || []).filter((p) => !p.status || p.status === "active").map((p) => ({ p, key, md }));
+      }
+      function finPlans(d) {
+        const list = finPlanList(d).map(({ p, key, md }) => {
+          const quota = Number(p.contributionCents) / 100 || 0, amount = Number(p.amountCents) / 100 || 0, fund = Number.isFinite(Number(p.fundCents)) && p.fundCents !== undefined && p.fundCents !== null ? Number(p.fundCents) / 100 : null;
+          const left = p.endMonth && p.endMonth >= key ? md(key, p.endMonth) : null;
+          let bar = null, sub = "";
+          if (p.kind === "recovery") sub = Number(p.outstandingCents) > 0 ? `restano ${finFmt0(Number(p.outstandingCents) / 100)}` : "";
+          else if (amount > 0 && fund !== null) { bar = Math.max(0, Math.min(100, fund / amount * 100)); sub = `${finFmt0(fund)} di ${finFmt0(amount)}`; }
+          else if (amount > 0) sub = `da coprire ${finFmt0(amount)}`;
+          if (left !== null) sub += (sub ? " · " : "") + (left === 0 ? "ultimo mese" : left === 1 ? "ancora 1 mese" : `ancora ${left} mesi`);
+          else if (Number(p.intervalMonths) > 1) sub += (sub ? " · " : "") + `ogni ${p.intervalMonths} mesi`;
+          return { name: p.name, quota, bar, sub };
+        }).sort((a, b) => b.quota - a.quota).slice(0, 5);
+        const body = list.length ? list.map((x) => `<div class="fo2-pl"><div class="fo2-pl-h"><strong>${escapeHtml(x.name)}</strong><b>${x.quota > 0 ? finFmt0(x.quota) + " / mese" : ""}</b></div>${x.bar === null ? "" : `<div class="fo2-track" role="img" aria-label="${Math.round(x.bar)}% accantonato"><span style="width:${x.bar.toFixed(1)}%"></span></div>`}<small>${escapeHtml(x.sub)}</small></div>`).join("") : `<p class="empty">Nessun piano attivo.</p>`;
+        return `<section class="finance-chart fo-plans"><div class="finance-heading"><h2>Piani e messo da parte</h2><button data-view="budget">Apri</button></div>${body}</section>`;
+      }
+      function finDue(d) {
+        const key = d.key || `${d.year}-${String(d.month).padStart(2, "0")}`, md = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)), plus = (m, n) => { const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
+        const rows = [];
+        for (const p of d.plansV2?.plans || []) {
+          if (p.status && p.status !== "active") continue;
+          const amount = Number(p.amountCents) / 100 || 0, every = Number(p.intervalMonths) || 0; if (!(amount > 0)) continue;
+          let due = null;
+          if (p.kind === "fixed" && every > 1 && p.startMonth) { due = p.startMonth; while (due < key) due = plus(due, every); }
+          else if (p.kind === "goal" && p.endMonth && p.endMonth >= key) due = p.endMonth;
+          if (!due) continue;
+          const fund = Number(p.fundCents) / 100;
+          rows.push({ name: p.name, due, amount, fund: Number.isFinite(fund) && fund > 0 ? fund : 0, n: md(key, due) });
+        }
+        rows.sort((a, b) => a.due < b.due ? -1 : 1);
+        const hide = !state.assetsVisible, shown = rows.slice(0, 5);
+        const body = shown.length ? shown.map((r) => `<div class="fo2-row"><span><strong>${escapeHtml(r.name)}</strong><small>${finMes[Number(r.due.slice(5, 7)) - 1]} ${r.due.slice(0, 4)} · ${r.n === 0 ? "questo mese" : r.n === 1 ? "tra 1 mese" : `tra ${r.n} mesi`}${r.fund ? " · accantonati " + finFmt0(r.fund) : ""}</small></span><b>${hide ? "•••• €" : exactEuro(r.amount)}</b></div>`).join("") : `<p class="empty">Nessuna scadenza dei piani nei prossimi mesi.</p>`;
+        return `<section class="finance-chart fo-due"><div class="finance-heading"><h2>Prossime scadenze</h2><small>dei piani, per mese</small></div>${body}</section>`;
       }
       /** Layout squarified: restituisce i rettangoli (x,y,w,h) nello spazio W x H, area proporzionale al valore. */
       function tmLayout(list, W, H) {
@@ -6245,15 +6321,16 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         else if (diff > 0.5) unassigned = diff;
         const free = Math.max(0, rem), over = rem < 0 ? -rem : 0, sp = spentBreakdown(d, spent);
         const groups = [
-          { k: "util", label: "Utenze", hint: "bollette e abbonamenti", color: "var(--sal-util)", items: util },
-          { k: "inst", label: "Spese rateizzate", hint: "recupero di spese a rate", color: "var(--sal-inst)", items: inst },
-          { k: "fixed", label: "Impegni del mese", hint: "affitto e altre quote mensili", color: "var(--sal-fixed)", items: fixed },
-          { k: "save", label: "Messo da parte", hint: "accantonamenti per spese future", color: "var(--sal-save)", items: save },
-          { k: "spent", label: "Speso", hint: "spese del mese", color: "var(--sal-spent)", items: sp },
+          { k: "util", label: "Utenze", hint: "luce, gas, abbonamenti", color: "var(--sal-util)", items: util },
+          { k: "inst", label: "Spese rateizzate", hint: "rate in corso", color: "var(--sal-inst)", items: inst },
+          { k: "fixed", label: "Impegni del mese", hint: "affitto e quote fisse", color: "var(--sal-fixed)", items: fixed },
+          { k: "save", label: "Messo da parte", hint: "per spese future", color: "var(--sal-save)", items: save },
+          { k: "spent", label: "Speso", hint: "spese libere fatte", color: "var(--sal-spent)", items: sp },
           { k: "free", label: over ? "Sforamento" : "Libero", hint: over ? "oltre lo stipendio" : "ancora da spendere", color: over ? "var(--neg)" : "var(--sal-free)", items: [], rows: [{ label: "Stipendio di riferimento", sub: "", value: S }, { label: "Utenze", sub: "meno", value: -util.reduce((n, x) => n + x.value, 0) }, { label: "Spese rateizzate", sub: "meno", value: -inst.reduce((n, x) => n + x.value, 0) }, { label: "Impegni del mese", sub: "meno", value: -fixed.reduce((n, x) => n + x.value, 0) }, ...(unassigned > 0 ? [{ label: "Non attribuito", sub: "meno", value: -unassigned }] : []), ...(covered > 0 ? [{ label: "Quote già coperte", sub: "più", value: covered }] : []), { label: "Messo da parte", sub: "meno", value: -save.reduce((n, x) => n + x.value, 0) }, { label: "Speso", sub: "meno", value: -spent }] }
         ].map((g) => ({ ...g, value: g.k === "free" ? over || free : g.items.reduce((n, x) => n + x.value, 0) })).filter((g) => g.value > 0.005);
         const total = groups.reduce((n, g) => n + g.value, 0) || 1, pct = (v) => Math.round(v / total * 100);
-        const chips = groups.map((g) => `<button type="button" class="sc-chip" data-g="${escapeHtml(g.label)}" aria-haspopup="dialog" aria-label="${escapeHtml(g.label)}: ${escapeHtml(fmt0(g.value))}, ${pct(g.value)}%. Apri la mappa del gruppo" style="--c:${g.color}"><i></i><span>${g.label}</span><b>${fmt0(g.value)}</b><em>${pct(g.value)}%</em></button>`).join("");
+        const stack = `<div class="sc-stack" role="img" aria-label="Come si divide lo stipendio">${groups.map((g) => `<span class="k-${g.k}" style="width:${(g.value / total * 100).toFixed(2)}%"></span>`).join("")}</div>`;
+        const chips = groups.map((g) => `<button type="button" class="sc-chip k-${g.k}" data-g="${escapeHtml(g.label)}" aria-haspopup="dialog" aria-label="${escapeHtml(g.label)}: ${escapeHtml(fmt0(g.value))}, ${pct(g.value)}%. Apri la mappa del gruppo" style="--c:${g.color}"><span class="sc-dot"></span><span class="sc-nm"><b>${g.label}</b><small>${g.hint}</small></span><strong>${fmt0(g.value)}</strong><em>${pct(g.value)}%</em></button>`).join("");
         const map = scMap(groups, S, fmt, fmt0) + (unassigned > 0 ? `<p class="sc-note">Non attribuito a un piano ${fmt(unassigned)}</p>` : "") + (covered > 0 ? `<p class="sc-note">Quote già coperte −${fmt(covered)}</p>` : "");
         const isNow = `${state.year}-${String(state.month).padStart(2, "0")}` === todayIso().slice(0, 7), dim = new Date(Date.UTC(state.year, state.month, 0)).getUTCDate(), day = Number(todayIso().slice(8));
         let pace = "";
@@ -6262,7 +6339,7 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           const proj = day >= 4 ? spent / mp : null, end = proj === null ? null : spendable - proj;
           pace = `<div class="sc-pace"><div class="sc-pace-bars"><label><span>Mese trascorso</span><div class="sc-track"><i style="width:${(mp * 100).toFixed(0)}%"></i></div><b>${day}/${dim}</b></label><label><span>Budget speso</span><div class="sc-track ${fast ? "warn" : ""}"><i style="width:${Math.min(100, bp * 100).toFixed(0)}%"></i></div><b>${Math.round(bp * 100)}%</b></label></div>${end === null ? "" : `<p class="sc-msg ${end >= 0 ? "ok" : "bad"}">${end >= 0 ? `Di questo passo chiudi il mese con circa ${fmt0(end)} liberi.` : `Di questo passo sfori il budget di circa ${fmt0(-end)}.`}</p>`}</div>`;
         }
-        return `<section class="card pad sankey"><div class="card-title"><h2>Dove va lo stipendio</h2><span class="sk-total">Stipendio <b>${fmt0(S)}</b></span></div><div class="sc-chips">${chips}</div>${map}${pace}</section>`;
+        return `<section class="card pad sankey"><div class="card-title"><h2>Dove va lo stipendio</h2><span class="sk-total">Stipendio <b>${fmt0(S)}</b></span></div>${stack}<div class="sc-chips" style="--rows:${Math.ceil(groups.length / 2)}">${chips}</div>${map}${pace}</section>`;
       }
       globalThis.lifeOSSankey = budgetSankey;
       /** Popup della voce: solo quella voce (dettaglio e composizione). */
@@ -6361,7 +6438,7 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
           const sum = f => flowRows.reduce((t, m) => t + f(m), 0), avgI = sum(inc) / n, avgS = sum(sp) / n, totNet = sum(net), rate = sum(inc) ? totNet / sum(inc) * 100 : 0;
           const last = flowRows[n - 1], prev = flowRows.slice(0, -1), avgPrevS = prev.length ? prev.reduce((t, m) => t + sp(m), 0) / prev.length : null;
           const best = flowRows.reduce((a, m) => net(m) > net(a) ? m : a), worst = flowRows.reduce((a, m) => net(m) < net(a) ? m : a);
-          const W = mob ? 420 : 960, H = mob ? 270 : 300, L = 40, R = W - 8, T = 22, B = H - 56, mx = Math.max(100, ...flowRows.flatMap(m => [inc(m), sp(m)])) * 1.12;
+          const W = mob ? 420 : 880, H = mob ? 270 : 250, L = 40, R = W - 8, T = 22, B = H - 56, mx = Math.max(100, ...flowRows.flatMap(m => [inc(m), sp(m)])) * 1.12;
           const Y = v => B - v / mx * (B - T), slot = (R - L) / n, bw = Math.min(mob ? 12 : 18, slot * 0.3), sgn = v => (v >= 0 ? "+" : "−") + compact(Math.abs(v));
           const grid = [0, .5, 1].map(f => `<line class="fx-grid" x1="${L}" x2="${R}" y1="${Y(mx / 1.12 * f)}" y2="${Y(mx / 1.12 * f)}"/><text class="fx-ytick" x="${L - 8}" y="${Y(mx / 1.12 * f) + 4}" text-anchor="end">${compact(mx / 1.12 * f)}</text>`).join("");
           const avg = `<line class="fx-avg fx-avg-out" x1="${L}" x2="${R}" y1="${Y(avgS)}" y2="${Y(avgS)}"/><text class="fx-avgl" x="${R}" y="${Y(avgS) - 6}" text-anchor="end">Media uscite ${compact(avgS)}</text>`;
@@ -6387,12 +6464,12 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         const wr = series.filter(m => Number.isFinite(m.wealth));
         let wealth = "";
         if (wr.length > 1) {
-          const W = mob ? 420 : 960, H = mob ? 200 : 200, L = 8, R = W - 8, T = 18, B = H - 28, lo = Math.min(...wr.map(m => m.wealth)), hi = Math.max(...wr.map(m => m.wealth)), span = Math.max(1, hi - lo);
+          const W = 420, H = mob ? 200 : 380, L = 8, R = W - 8, T = 18, B = H - 28, lo = Math.min(...wr.map(m => m.wealth)), hi = Math.max(...wr.map(m => m.wealth)), span = Math.max(1, hi - lo);
           const X = i => L + i / (wr.length - 1) * (R - L), Y = v => B - (v - lo + span * .1) / (span * 1.2) * (B - T);
           const pts = wr.map((m, i) => [X(i), Y(m.wealth)]);
           const line = pts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
           const delta = wr.at(-1).wealth - wr[0].wealth;
-          wealth = `<section class="finance-chart wide fo-wealth"><div class="finance-heading"><h2>Patrimonio</h2><small class="${delta >= 0 ? "pos" : "neg"}">${delta >= 0 ? "+" : "−"}${fmt(Math.abs(delta))} in ${wr.length - 1} mesi</small></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del patrimonio"><defs><linearGradient id="fxw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sec-finance)" stop-opacity=".35"/><stop offset="1" stop-color="var(--sec-finance)" stop-opacity="0"/></linearGradient></defs><path d="${line} L${R} ${B} L${L} ${B} Z" fill="url(#fxw)"/><path class="oc-line" d="${line}"/><circle class="oc-dot" cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="4.5"/>${[0, wr.length - 1].map(i => `<text class="fx-xtick" x="${X(i)}" y="${H - 8}" text-anchor="${i ? "end" : "start"}">${mlabel(wr[i].month)}</text>`).join("")}</svg></section>`;
+          wealth = `<section class="finance-chart wide fo-wealth"><div class="finance-heading"><h2>Patrimonio</h2><small class="${delta >= 0 ? "pos" : "neg"}">${delta >= 0 ? "+" : "−"}${fmt(Math.abs(delta))} in ${wr.length - 1} mesi</small></div><strong class="fo2-big">${fmt(wr.at(-1).wealth)}</strong><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del patrimonio"><defs><linearGradient id="fxw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sec-finance)" stop-opacity=".35"/><stop offset="1" stop-color="var(--sec-finance)" stop-opacity="0"/></linearGradient></defs><path d="${line} L${R} ${B} L${L} ${B} Z" fill="url(#fxw)"/><path class="oc-line" d="${line}"/><circle class="oc-dot" cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="4.5"/>${[0, wr.length - 1].map(i => `<text class="fx-xtick" x="${X(i)}" y="${H - 8}" text-anchor="${i ? "end" : "start"}">${mlabel(wr[i].month)}</text>`).join("")}</svg></section>`;
         }
         // 3) categorie: ciambella + legenda
         const tx = (d.transactions || []).filter(t => t.type === "Spesa" && t.amount < 0);
@@ -6402,9 +6479,8 @@ const hero = finHero(d, daily), ch = overviewCharts(d);
         let catCard;
         if (!tot) catCard = `<section class="finance-chart fo-cat"><div class="finance-heading"><h2>Spese per categoria</h2></div><p class="empty">Nessuna spesa nel mese.</p></section>`;
         else {
-          const Rr = 54, C = 2 * Math.PI * Rr; let off = 0;
-          const arcs = top.map(([n, v], i) => { const len = v / tot * C, el = `<circle class="fx-seg fx-c${i}" cx="70" cy="70" r="${Rr}" stroke-dasharray="${Math.max(0, len - 3)} ${C}" stroke-dashoffset="${-off}"><title>${escapeHtml(n)}: ${fmt(v)}</title></circle>`; off += len; return el; }).join("");
-          catCard = `<section class="finance-chart fo-cat"><div class="finance-heading"><h2>Spese per categoria</h2></div><div class="fx-donut"><svg viewBox="0 0 140 140" role="img" aria-label="Spese per categoria"><g transform="rotate(-90 70 70)">${arcs}</g><text x="70" y="66" text-anchor="middle" class="fx-dt">${fmt(tot)}</text><text x="70" y="84" text-anchor="middle" class="fx-ds">spesi</text></svg><ul>${top.map(([n, v], i) => `<li><i class="fx-c${i}"></i><span>${escapeHtml(n)}</span><b>${fmt(v)}</b></li>`).join("")}</ul></div></section>`;
+          const mxv = Math.max(...top.map((r) => r[1]));
+          catCard = `<section class="finance-chart fo-cat"><div class="finance-heading"><h2>Spese per categoria</h2><small>${fmt(tot)} spesi</small></div><div class="fx-bars">${top.map(([n, v]) => `<div class="fx-bar"><span>${escapeHtml(n)}</span><div class="fx-tr"><span style="width:${(v / mxv * 100).toFixed(1)}%"></span></div><b>${fmt(v)}</b></div>`).join("")}</div></section>`;
         }
         // 4) ritmo di spesa
         const days = new Date(Date.UTC(d.year, d.month, 0)).getUTCDate(), per = Array(days + 1).fill(0);
@@ -15322,6 +15398,80 @@ html body:not(#u1):not(#u2) #nutrition .n98-week>button{overflow:hidden}
 html body:not(#u1):not(#u2) #nutrition .n98-week i{max-height:110px!important}
 @media(min-width:1101px){html body:not(#u1):not(#u2) #overview .finance-actions{top:-68px!important}
  html body:not(#u1):not(#u2) #overview .finance-actions>*{height:42px;min-height:42px;box-sizing:border-box}}
+/* FINPAN-100 (6/12): Panoramica Finanza a 4 righe su 12 colonne (container "fin"). Griglia: 4 tessere | stipendio 7 + lato 5 | categorie, scadenze, piani | entrate/uscite 8 + patrimonio 4. */
+#overview .fo2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch}
+#overview .fo2>*{margin:0!important;min-width:0;width:auto!important;max-width:none!important}
+#overview .fo2>.fh-card{grid-column:span 3}
+#overview .fo2>.sankey{grid-column:span 7}
+#overview .fo2>.fo-side{grid-column:span 5;display:flex;flex-direction:column;gap:16px}
+#overview .fo2>.fo-side>.finance-recent{flex:1 1 auto}
+#overview .fo2>.fo-cat,#overview .fo2>.fo-due,#overview .fo2>.fo-plans{grid-column:span 4}
+#overview .fo2>.fo-flow{grid-column:span 8}
+#overview .fo2>.fo-wealth{grid-column:span 4;display:flex;flex-direction:column}
+#overview .fo2>.fo-wealth svg{margin-top:auto}
+#overview .fo2 .fo2-big{display:block;font-size:31px;font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:2px 0 6px}
+/* tessere in alto: stessa altezza, numero grande, barra sottile */
+#overview .fo2>.fh-card .fh-g{margin-top:auto;padding-top:6px}
+#overview .fo2>.fh-card .fh-val.pos{color:var(--pos)}#overview .fo2>.fh-card .fh-val.neg{color:var(--neg)}
+.fo2-track{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:6px 0 2px}
+.fo2-track>span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.fo2-track.neg>span{background:var(--neg)}
+#overview .fo-next .fh-g small,#overview .fo-month .fh-g small{font-size:12px;color:var(--ink-3)}
+/* Dove va lo stipendio: barra unica + 6 righe con spiegazione, in 2 colonne */
+.sc-stack{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;margin:2px 0 10px}
+.sc-stack>span{display:block;min-width:3px;height:100%}
+.sc-stack>.k-util,.sc-dot-util{background:#8c8c8c}.sc-stack>.k-inst{background:#6b6b6b}.sc-stack>.k-fixed{background:#5a5d8f}.sc-stack>.k-save{background:#7a7fd0}.sc-stack>.k-spent{background:#c9c9c9}.sc-stack>.k-free{background:var(--accent)}
+.sankey .sc-chips{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows,3),auto);gap:0 26px;margin:0 0 12px}
+.sankey .sc-chips>.sc-chip{display:grid;grid-template-columns:10px minmax(0,1fr) auto 38px;gap:0 10px;align-items:center;min-height:48px;padding:6px 4px;margin:0 -4px;border-radius:10px;background:transparent;border-bottom:.8px solid var(--line)}
+.sankey .sc-chips>.sc-chip:hover{background:var(--surface-2)}
+.sankey .sc-chips>.sc-chip:nth-child(3n),.sankey .sc-chips>.sc-chip:last-child{border-bottom-color:transparent}
+.sankey .sc-chip .sc-dot{width:10px;height:10px;border-radius:3px;background:#8c8c8c}
+.sankey .sc-chip.k-inst .sc-dot{background:#6b6b6b}.sankey .sc-chip.k-fixed .sc-dot{background:#5a5d8f}.sankey .sc-chip.k-save .sc-dot{background:#7a7fd0}.sankey .sc-chip.k-spent .sc-dot{background:#c9c9c9}.sankey .sc-chip.k-free .sc-dot{background:var(--accent)}
+.sankey .sc-chip .sc-nm{display:flex;flex-direction:column;min-width:0}
+.sankey .sc-chip .sc-nm b{font-size:14px;font-weight:650;color:var(--ink);grid-column:auto;line-height:1.25}
+.sankey .sc-chip .sc-nm small{font-size:12px;font-weight:400;color:var(--ink-3);line-height:1.25}
+.sankey .sc-chip>strong{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;grid-column:auto}
+.sankey .sc-chip>em{grid-column:auto;grid-row:auto;text-align:right;font-style:normal;font-size:12px;color:var(--ink-3)}
+@media(min-width:900px){#overview .sankey>.sc-tm{aspect-ratio:26/16;height:auto}}
+/* Spese per categoria a barre */
+.fx-bars{display:flex;flex-direction:column;gap:2px}
+.fx-bar{display:grid;grid-template-columns:minmax(70px,104px) minmax(0,1fr) auto;gap:10px;align-items:center;min-height:38px;font-size:14px}
+.fx-bar>span{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-bar .fx-tr{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}.fx-bar .fx-tr>span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.fx-bar>b{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+/* Scadenze e piani */
+.fo2-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-height:48px;padding:6px 0;border-bottom:.8px solid var(--line)}
+.fo2-row:last-child{border-bottom:0}.fo2-row strong{font-size:14px;font-weight:650}.fo2-row small{display:block;font-size:12px;color:var(--ink-3)}.fo2-row b{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.fo2-pl{padding:8px 0;border-bottom:.8px solid var(--line)}.fo2-pl:last-child{border-bottom:0}
+.fo2-pl-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.fo2-pl-h strong{font-size:14px;font-weight:650}.fo2-pl-h b{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fo2-pl small{display:block;font-size:12px;color:var(--ink-3)}
+#overview .fo2>.fo-due .empty,#overview .fo2>.fo-plans .empty{font-size:12px;color:var(--ink-3)}
+#overview .fo2 .finance-movement{min-height:48px}
+/* Telefono e schermi stretti */
+@container fin (max-width:1000px){
+  #overview .fo2>.fh-card{grid-column:span 6}
+  #overview .fo2>.sankey,#overview .fo2>.fo-side,#overview .fo2>.fo-flow,#overview .fo2>.fo-wealth{grid-column:1/-1}
+  #overview .fo2>.fo-cat,#overview .fo2>.fo-due{grid-column:span 6}
+  #overview .fo2>.fo-plans{grid-column:1/-1}
+}
+@container fin (max-width:640px){
+  #overview .fo2>*,#overview .fo2>.fh-card,#overview .fo2>.fo-cat,#overview .fo2>.fo-due,#overview .fo2>.fo-plans{grid-column:1/-1}
+  .sankey .sc-chips{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  .sankey .sc-chips>.sc-chip{border-bottom:.8px solid var(--line)!important}
+}
+/* FINPAN-100: rifiniture */
+#overview .fo2>.fo-side>.finance-recent{display:flex;flex-direction:column}
+#overview .fo2 .finance-recent .finance-movement{flex:1 1 48px;max-height:72px}
+#overview .fo2>:is(.fo-cat,.fo-due,.fo-plans){display:flex;flex-direction:column}
+#overview .fo2 .fx-bars{flex:1 1 auto}
+#overview .fo2 .fx-bar{flex:1 1 38px;max-height:60px}
+#overview .fo2>.fo-due .fo2-row,#overview .fo2>.fo-plans .fo2-pl{flex:1 1 auto;max-height:84px}
+#overview .fo2>.fo-flow .fx-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#overview .fo2 .finance-heading>button{align-self:baseline;min-height:0;padding:0 4px;position:relative}
+#overview .fo2 .finance-heading>button::after{content:"";position:absolute;inset:-14px -8px}
+#overview .fo2>.fo-budget .fh-legend{flex-direction:column;align-items:flex-start;gap:2px}
+@container fin (max-width:1000px){#overview .fo2>.fo-wealth svg{max-height:240px}#overview .fo2>.fo-flow .fx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#overview .fo2>*,#overview .fo2 :is(.finance-recent,.fo-pace){order:0}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
