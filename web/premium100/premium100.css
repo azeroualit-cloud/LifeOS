@@ -80,3 +80,39 @@ html:not([data-theme=light]) :is([data-kind="rest"],.os-palette button[data-life
 html:not([data-theme=light]) :is([data-kind="holiday"],.os-palette button[data-life-tool="holiday"]){--shift-color:var(--st-holiday)!important}
 /* importi: uscite neutre, entrate verdi, in tutte le liste di Finanza */
 html:not([data-theme=light]) :is(#movements,#overview,#today) .neg{color:#f7f8f8!important}
+html:not([data-theme=light]) body{--canvas:#0b0c0e!important;background:#0b0c0e!important}
+html:not([data-theme=light]) .sidebar{background:#0b0c0e!important}
+html:not([data-theme=light]) body:not(#a) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart,.b100-card){
+ border:1px solid transparent!important;
+ background:linear-gradient(180deg,#15161a 0%,#111215 60%,#101113 100%) padding-box,linear-gradient(180deg,#ffffff24 0%,#ffffff0d 40%,#ffffff08 100%) border-box!important;
+ box-shadow:inset 0 1px 0 #ffffff0f,0 1px 1px #00000066,0 4px 8px #00000040,0 16px 32px #00000040!important}
+@media(hover:hover){html:not([data-theme=light]) body:not(#a) :is(.os-card,.fh-card,.finance-recent,.finance-chart,.b100-card,.card):hover{
+ background:linear-gradient(180deg,#18191d 0%,#131417 60%,#111215 100%) padding-box,linear-gradient(180deg,#ffffff33 0%,#ffffff12 40%,#ffffff0a 100%) border-box!important;
+ box-shadow:inset 0 1px 0 #ffffff14,0 1px 1px #00000066,0 8px 16px #00000050,0 24px 48px #00000050!important}}
+html:not([data-theme=light]) body:not(#a):not(#b) .finance-actions button,html:not([data-theme=light]) body:not(#a) .period,html:not([data-theme=light]) body:not(#a):not(#b):not(#c) .page-fab .fab-button{background:linear-gradient(180deg,#ffffff0d,#ffffff05)!important;box-shadow:inset 0 1px 0 #ffffff0f,0 1px 2px #0006!important}
+html:not([data-theme=light]) body:not(#a):not(#b) :is(.primary-pill,button.primary,.os-button.primary){background:linear-gradient(180deg,#ffffff,#e4e6ea)!important;box-shadow:inset 0 1px 0 #fff,0 1px 2px #0008,0 4px 12px #ffffff14!important}
+html:not([data-theme=light]) body:not(#a) .sc-chip{background:linear-gradient(180deg,#ffffff06,#ffffff02)!important;box-shadow:inset 0 1px 0 #ffffff08!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .sc-tile>div{box-shadow:inset 0 1px 0 #ffffff2a,inset 0 -1px 0 #0000004d!important;background-image:linear-gradient(180deg,#ffffff14,#ffffff00 50%)!important}
+/* turni nel Calendario: pillola tinta del colore del turno, testo chiaro della stessa tinta (leggibile) */
+html:not([data-theme=light]) .os-day[data-kind="morning"] .os-shift{--shift-color:var(--st-morning)!important}
+html:not([data-theme=light]) .os-day[data-kind="afternoon"] .os-shift{--shift-color:var(--st-afternoon)!important}
+html:not([data-theme=light]) .os-day[data-kind="night"] .os-shift{--shift-color:var(--st-night)!important}
+html:not([data-theme=light]) .os-day[data-kind="rest"] .os-shift{--shift-color:var(--st-rest)!important}
+html:not([data-theme=light]) .os-day[data-kind="holiday"] .os-shift{--shift-color:var(--st-holiday)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #calendar .os-day .os-shift{background:color-mix(in srgb,var(--shift-color) 26%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,#fff)!important;border-radius:6px!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color) 30%,transparent)!important}
+html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #calendar .os-day .os-shift .sh-t{background:transparent!important;color:inherit!important;display:inline!important;opacity:1!important;font-weight:500!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .os-day-shift{background:color-mix(in srgb,var(--shift-color) 26%,transparent)!important;color:color-mix(in srgb,var(--shift-color) 45%,#fff)!important;border-radius:6px!important;padding:2px 8px!important;font-size:12px!important;font-weight:500!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color) 30%,transparent)!important}
+html:not([data-theme=light]) body:not(#a):not(#b) .os-day-shift::before{display:none!important}
+
+/* Dashboard · Nutrizione: macro con i colori dei dati, niente buco prima di Grassi */
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut{--mac-protein:#338ced;--mac-carbs:#d28e05;--mac-fat:#e24d8b}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut>.d-macro:last-child{margin-top:0!important}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut>.d-big{margin-bottom:auto}
+html:not([data-theme=light]) body:not(#a):not(#b) #today .d-nut .d-track{background:#ffffff0f!important}
+
+/* Statistiche: binario scuro, barre col colore del tipo; su schermi larghi 2 colonne */
+html:not([data-theme=light]) body:not(#a):not(#b) #stats .s1-track,html:not([data-theme=light]) body:not(#a):not(#b) #stats .s1-hrow>i{background:#ffffff0d!important}
+@media (min-width:1500px){html body:not(#a):not(#b) #stats .s1-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (min-width:2200px){html body:not(#a):not(#b) #stats .s1-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (min-width:1500px){html body:not(#a):not(#b):not(#c) #stats .s1-cards>.s1-card:not(.r2a):not(.r3a):not(.s1-full){grid-column:auto!important}html body:not(#a):not(#b):not(#c) #stats .s1-cards>.s1-card:nth-child(1 of .s1-card):not(.x1):not(.x2):not(.x3){grid-column:1/-1!important}}
+@media (min-width:2200px){html body:not(#a):not(#b):not(#c) #stats .s1-cards>.s1-card:nth-child(1 of .s1-card):not(.x1):not(.x2):not(.x3){grid-column:auto!important}}
