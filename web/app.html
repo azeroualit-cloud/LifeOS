@@ -15251,6 +15251,16 @@ html body:not(#u1):not(#u2) :is(.fa-switch,.hub-switch)[aria-checked=true] i{bac
  #budget .fo-cols>.fo-col>*{width:auto!important;max-width:none!important}
 }
 @media(min-width:1101px){html body:not(#u1):not(#u2) #budget .fo-cols>.fo-col>*{align-self:stretch!important}}
+/* Avvisi: due colonne pari, l'ultima scheda a sinistra riempie */
+@media(min-width:1000px){
+ #alerts .al-cols{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch!important}
+ #alerts .al-main,#alerts .al-side{display:flex;flex-direction:column;gap:16px;width:auto!important;min-width:0}
+ #alerts .al-main>.card:last-child{flex:1}
+ #alerts .al-side>.card:last-child{flex:1}
+}
+/* Dashboard: schede alte, contenuto distribuito */
+#today :is(.hf-card,.d-nut){display:flex;flex-direction:column}
+#today .hf-card>:last-child,#today .d-nut>:last-child{margin-top:auto}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
