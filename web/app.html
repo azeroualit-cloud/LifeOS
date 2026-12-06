@@ -15182,6 +15182,56 @@ html body:not(#u1):not(#u2) :is(#today,#overview,#budget,#analysis,#nutrition) :
 html body:not(#u1):not(#u2) :is(.b100-actions .primary,.b100-actions button:last-child,#bloom button.primary,#bloom .b100-add,.primary-pill,#overview .primary-pill,button.primary.os-button){background:var(--accent)!important;color:var(--on-accent)!important}
 html body:not(#u1):not(#u2) :is(.n98-bar i,.n98-bar b,.n98-bar span,.fh-bar i,.hf-bar i:first-child){background:var(--accent)!important}
 html[data-theme=light] body{--pos:#267a3e;--neg:#c42a45;--warn:#9a5a0c}
+
+/* ===== CORREZIONI DA SCREENSHOT DI NAS (6/12) ===== */
+/* Avvisi: il testo dei pulsanti pieni non deve prendere il colore dell'accento (era invisibile) */
+html body:not(#u1):not(#u2) :is(.primary,.save,button.primary,button.save,.os-button.primary,.primary-pill) {color:var(--on-accent)!important}
+html body:not(#u1):not(#u2) :is(#alerts,#admin,#nutrition,#bloom,#today,#overview,#stats) :is(.card-title,.b100-head,.fa-actions) :is(button.primary,button.save,.primary,.save){color:var(--on-accent)!important}
+/* interruttori acceso = accento */
+html body:not(#u1):not(#u2) :is(.fa-switch[aria-checked=true],.hub-switch[aria-checked=true],[role=switch][aria-checked=true]){background:var(--accent)!important}
+html body:not(#u1):not(#u2) :is(.fa-switch,.hub-switch)[aria-checked=true] i{background:var(--on-accent)!important}
+/* Finanza: via l'occhio inutile; i pulsanti d'azione salgono nella riga del mese */
+#overview .privacy-toggle{display:none!important}
+@media(min-width:1101px){
+ #overview .fo100{position:relative}
+ #overview .finance-actions{position:absolute;top:-70px;left:224px;margin:0;gap:8px;z-index:2}
+ #overview .finance-actions>button{min-height:40px;height:40px;padding:0 16px}
+ #overview .fo-cols{margin-top:0}
+}
+/* Finanza: ciambella a sinistra, legenda a destra (niente colonna alta e vuota) */
+#overview .fo-cat .fx-donut{display:flex;flex-direction:row;align-items:center;gap:24px}
+#overview .fo-cat .fx-donut>svg{flex:0 0 190px;width:190px;height:190px}
+#overview .fo-cat .fx-donut>ul{flex:1 1 auto;min-width:0;margin:0}
+@media(max-width:640px){#overview .fo-cat .fx-donut{flex-direction:column}}
+#overview .finance-recent{display:flex;flex-direction:column}
+/* Statistiche: schede a due colonne senza buchi (masonry) */
+@media(min-width:700px){
+ #stats .s1-cards{display:block!important;column-count:2;column-gap:16px}
+ #stats .s1-cards>.s1-card{break-inside:avoid;margin:0 0 16px;display:block}
+ #stats .s1-cards>.s1-card.r2a,#stats .s1-cards>.s1-card.r3a{column-span:all}
+}
+@media(min-width:1500px){#stats .s1-cards{column-count:3}}
+/* Bloom: Riscopri in una sola riga sottile */
+#bloom .b100-redis{display:flex!important;flex-direction:row;align-items:center;gap:16px;padding:12px 16px!important;min-height:0}
+#bloom .b100-redis>*:first-child{flex:0 0 auto;margin:0}
+#bloom .b100-redis .b100-redis-row{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:12px;margin:0}
+#bloom .b100-redis .b100-redis-item{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;min-height:36px}
+#bloom .b100-redis .b100-redis-item *{display:inline;white-space:nowrap}
+/* Nutrizione: Stack subito sotto il testo, macro centrate */
+#nutrition .n98-stk{flex:0 0 auto!important}
+#nutrition .n98-stack,#nutrition .n98-c:has(.n98-go){justify-content:flex-start;gap:12px}
+#nutrition .n98-c:has(.n98-go)>.n98-go{margin-top:4px;align-self:stretch}
+#nutrition .n98-bento>.n98-c:has(.n98-macro,.n98-mbar){align-content:center}
+/* Admin: Persone in due colonne, così la colonna è bassa quanto la lista Tipi */
+#admin #et97 .et99-split+*,#admin #et97 .et97-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+#bloom .b100-redis .b100-redis-row>button:not(.b100-redis-item){flex:0 0 auto;white-space:nowrap;min-width:92px}
+#bloom .b100-redis .b100-redis-item q,#bloom .b100-redis .b100-redis-item b{font-size:15px}
+#bloom .b100-redis .b100-redis-item small{margin-left:8px}
+/* Budget: la colonna destra non si allunga a vuoto (schede alte quanto il contenuto) */
+@media(min-width:1101px){#budget .fo-cols{align-items:start!important}#budget .fo-cols>.fo-col>*{align-self:start}}
+/* Attività: colonne di liste con la stessa altezza di riga */
+#tasks .t99-board{align-items:stretch}
+#tasks .t99-col{align-self:stretch}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */

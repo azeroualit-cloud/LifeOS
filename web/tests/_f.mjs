@@ -1,0 +1,13 @@
+import {chromium} from 'playwright';import fs from 'node:fs';
+const html=fs.readFileSync('/home/user/LifeOS/web/app.html','utf8');
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+const fixture=fs.readFileSync('/home/user/LifeOS/web/tests/interface.mjs','utf8').match(/const d=(\{.*?\});\r?\nstate\.year/s)[1];
+const p=await (await b.newContext({viewport:{width:1280,height:1100}})).newPage();
+await p.route('**/*',async r=>{const q=r.request();if(q.isNavigationRequest())return r.fulfill({body:html,contentType:'text/html'});const u=new URL(q.url());const m=u.pathname.slice(5);const args=q.postData()?JSON.parse(q.postData()):[];const fx=eval('('+fixture+')');if(['getFinanceData','getFinanceOverview','getFinanceExtras'].includes(m))return r.fulfill({json:{...fx,year:args[0],month:args[1],key:args[0]+'-'+String(args[1]).padStart(2,'0')}});return r.fulfill({json:true})});
+await p.goto('http://lifeos.local');await p.waitForTimeout(300);
+await p.evaluate(()=>{document.getElementById('loading')?.classList.add('hidden');life.data={today:'2026-10-17',shifts:[],events:[],tasks:[],categories:[],routines:[]};setView('overview')});
+await p.waitForTimeout(1200);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('.fo-saldo,.finance-recent,.fo-cat')].map(e=>e.className+' => '+e.innerHTML.replace(/<svg[\s\S]*?<\/svg>/g,'<svg/>').slice(0,700)).join('\n\n')));
+console.log(await p.evaluate(()=>{const o=[];(function w(e,d){if(d>3)return;for(const c of e.children){const bb=c.getBoundingClientRect();if(bb.width>0)o.push(' '.repeat(d*2)+c.tagName.toLowerCase()+'.'+[...c.classList].slice(0,3).join('.')+(c.id?'#'+c.id:'')+` ${Math.round(bb.x)},${Math.round(bb.y)} ${Math.round(bb.width)}x${Math.round(bb.height)}`);w(c,d+1)}})(document.querySelector('main')||document.body,0);return o.slice(0,60).join('\n')}));
+await p.screenshot({path:'/tmp/fin-full.png',fullPage:true});
+await b.close();
