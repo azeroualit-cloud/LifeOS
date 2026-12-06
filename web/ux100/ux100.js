@@ -94,3 +94,30 @@
   const nav = document.getElementById("finance-tabs"), meta = document.querySelector(".header-meta");
   if (nav && meta && nav.parentElement !== meta) meta.insertBefore(nav, meta.firstChild);
 })();
+/* Attività: trascina le schede (liste) per cambiarne l'ordine */
+(() => {
+  let d = null;
+  document.addEventListener("pointerdown", (e) => {
+    const head = e.target.closest?.("#tasks .t99-head"); if (!head || e.target.closest("button,input,a")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    d = { col: head.closest("[data-t99-col]"), x: e.clientX, y: e.clientY, on: false };
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!d) return;
+    if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.on = true; d.col.classList.add("ux-col-drag"); }
+    const at = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-t99-col]");
+    if (at && at !== d.col && at.parentElement === d.col.parentElement) {
+      const r = at.getBoundingClientRect(), after = (e.clientX - r.left) / r.width > .5 && Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 2;
+      const before = [...d.col.parentElement.children].indexOf(d.col) > [...d.col.parentElement.children].indexOf(at);
+      d.col.parentElement.insertBefore(d.col, before ? at : at.nextSibling);
+    }
+    e.preventDefault();
+  }, { passive: false });
+  const end = async () => {
+    if (!d) return; const x = d; d = null; x.col.classList.remove("ux-col-drag");
+    if (!x.on) return;
+    const keys = [...x.col.parentElement.querySelectorAll("[data-t99-col]")].map((c) => c.dataset.t99Col);
+    try { await osWrite("reorderCategories", { keys }); renderLifeOS(); } catch (_) { renderLifeOS(); }
+  };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+})();

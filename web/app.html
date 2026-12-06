@@ -10370,7 +10370,7 @@ ${typeof homeFinanceCard==='function'?homeFinanceCard():''}</div></div></div>`;
    (regole create dall'utente e notifiche degli orari). Salvato sul server (web_settings); l'iPhone legge
    regole e obiettivi e mostra le notifiche. */
 const hub = { goals: null, targets: null, alerts: null, log: null, stacks: null, supplements: null, stackEdit: null, busy: "", error: "", editing: null, msg: "" };
-const HUB_PRAYERS = [["fajr", "Fajr (alba)"], ["sunrise", "Sorgere del sole"], ["dhuhr", "Dhuhr (mezzogiorno)"], ["asr", "Asr (pomeriggio)"], ["maghrib", "Maghrib (tramonto)"], ["isha", "Isha (notte)"]];
+const HUB_PRAYERS = [["fajr", "Fajr (alba)"], ["sunrise", "Shuruq (sorgere del sole)"], ["dhuhr", "Dhuhr (mezzogiorno)"], ["asr", "Asr (pomeriggio)"], ["maghrib", "Maghrib (tramonto)"], ["isha", "Isha (notte)"]];
 const HUB_DAYS = [[1, "L"], [2, "M"], [3, "M"], [4, "G"], [5, "V"], [6, "S"], [7, "D"]];
 /* ALERTS-CLARITY-2026-11-24: come arriva ogni avviso e modelli pronti. */
 const HUB_DELIVERY = { sound: ["Con suono", "Notifica con il suono delle notifiche"], silent: ["Senza suono", "Notifica normale, senza suono"], quiet: ["Discreta", "Nessun suono, non accende lo schermo: solo nel Centro notifiche"] };
@@ -15261,6 +15261,59 @@ html body:not(#u1):not(#u2) :is(.fa-switch,.hub-switch)[aria-checked=true] i{bac
 /* Dashboard: schede alte, contenuto distribuito */
 #today :is(.hf-card,.d-nut){display:flex;flex-direction:column}
 #today .hf-card>:last-child,#today .d-nut>:last-child{margin-top:auto}
+
+/* ===== FEEDBACK DI NAS 6/12 (2) ===== */
+/* Dashboard e Bloom: via Riscopri */
+#today .d-bloom,#bloom .b100-redis,#bloom .b100-seg{display:none!important}
+/* Attività: niente Riordina; barra in alto sulla riga del titolo; maniglie sempre presenti */
+#tasks [data-life-reorder]{display:none!important}
+#tasks .a100-help p{display:none}
+@media(min-width:900px){
+ #tasks{position:relative}
+ #tasks .t99{position:static}
+ #tasks .t99-top{position:absolute;top:-58px;right:100px;left:auto;z-index:3}
+ #tasks .t99-top .actions{margin:0}
+ #tasks .a100-help{flex:none}
+}
+#tasks .t99-list .os-drag-handle{opacity:.35;pointer-events:auto;width:18px;min-width:18px;left:-6px}
+#tasks .t99-list .os-task:hover .os-drag-handle{opacity:.9}
+#tasks .t99-list .os-task{padding-left:14px}
+#tasks .t99-list .os-drag-handle{cursor:grab;touch-action:none}
+#tasks .t99-head{cursor:grab;touch-action:pan-y}
+#tasks .t99-col.ux-col-drag{opacity:.7;box-shadow:0 12px 32px #0008!important;cursor:grabbing}
+#tasks .t99-list p.os-task-empty::after{content:none}
+/* Calendario: celle più basse, etichette turno corte, frecce mese accanto al titolo */
+html body:not(#u1):not(#u2) #calendar .os-day{min-height:72px}
+html body:not(#u1):not(#u2) #calendar .os-day .os-shift{width:fit-content!important;min-width:0;padding:0 8px!important;margin-inline:auto}
+html body:not(#u1):not(#u2) #calendar .os-month-header{display:flex;align-items:center;gap:8px}
+html body:not(#u1):not(#u2) #calendar .os-month-header h2{flex:0 0 auto!important;margin:0 4px!important;order:0}
+html body:not(#u1):not(#u2) #calendar .os-month-header>button[data-life-month]{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;flex:none}
+html body:not(#u1):not(#u2) #calendar .os-month-header>button[data-life-month="-1"]{order:0}
+html body:not(#u1):not(#u2) #calendar .os-month-header h2{order:1!important;flex:0 0 auto!important}
+html body:not(#u1):not(#u2) #calendar .os-month-header>button[data-life-month="1"]{order:2!important}
+html body:not(#u1):not(#u2) #calendar .os-month-header .os-times-month-open{margin-left:auto!important;order:3!important}
+/* Nutrizione: macro in una riga sola, settimana bassa */
+html body:not(#u1):not(#u2) #nutrition .n98-macs{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+html body:not(#u1):not(#u2) #nutrition .n98-bento{grid-auto-rows:min-content!important}
+html body:not(#u1):not(#u2) #nutrition .n98-bento>.n98-c{min-height:0!important;height:auto!important}
+html body:not(#u1):not(#u2) #nutrition .n98-kcal{display:flex!important;flex-direction:row!important;align-items:center;gap:16px}
+html body:not(#u1):not(#u2) #nutrition .n98-week{min-height:0}
+html body:not(#u1):not(#u2) #nutrition .n98-week{height:auto!important;min-height:0!important}
+html body:not(#u1):not(#u2) #nutrition .n98-week>button{height:170px!important;min-height:0!important;max-height:170px!important}
+/* Statistiche: schede della griglia sempre pari, anche con un solo record */
+@media(min-width:700px){
+ #stats .s1-cards{display:grid!important;column-count:auto!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+ #stats .s1-cards>.s1-card{margin:0!important;break-inside:auto;height:100%}
+ #stats .s1-cards>.s1-card:last-child:nth-child(odd){grid-column:1/-1}
+}
+/* Admin Tipi di evento: via Etichette, Persone compatte */
+#admin #et97 .a100-side>.a100-box:first-child{display:none}
+#admin #et97 .a100-cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+#admin #et97 .a100-side .a100-box{max-height:220px;overflow:auto}
+html body:not(#u1):not(#u2) #tasks .t99-list:not(:has(.os-task:nth-child(4)))::after{content:"Trascina la maniglia a sinistra per riordinare le attività, o l'intestazione per riordinare le liste."}
+html body:not(#u1):not(#u2) #calendar .os-month-header{display:flex!important;align-items:center}
+html body:not(#u1):not(#u2) #nutrition .n98-week>button{overflow:hidden}
+html body:not(#u1):not(#u2) #nutrition .n98-week i{max-height:110px!important}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
@@ -15358,6 +15411,33 @@ html body:not(#u1):not(#u2) :is(.fa-switch,.hub-switch)[aria-checked=true] i{bac
 (() => {
   const nav = document.getElementById("finance-tabs"), meta = document.querySelector(".header-meta");
   if (nav && meta && nav.parentElement !== meta) meta.insertBefore(nav, meta.firstChild);
+})();
+/* Attività: trascina le schede (liste) per cambiarne l'ordine */
+(() => {
+  let d = null;
+  document.addEventListener("pointerdown", (e) => {
+    const head = e.target.closest?.("#tasks .t99-head"); if (!head || e.target.closest("button,input,a")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    d = { col: head.closest("[data-t99-col]"), x: e.clientX, y: e.clientY, on: false };
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!d) return;
+    if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.on = true; d.col.classList.add("ux-col-drag"); }
+    const at = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-t99-col]");
+    if (at && at !== d.col && at.parentElement === d.col.parentElement) {
+      const r = at.getBoundingClientRect(), after = (e.clientX - r.left) / r.width > .5 && Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 2;
+      const before = [...d.col.parentElement.children].indexOf(d.col) > [...d.col.parentElement.children].indexOf(at);
+      d.col.parentElement.insertBefore(d.col, before ? at : at.nextSibling);
+    }
+    e.preventDefault();
+  }, { passive: false });
+  const end = async () => {
+    if (!d) return; const x = d; d = null; x.col.classList.remove("ux-col-drag");
+    if (!x.on) return;
+    const keys = [...x.col.parentElement.querySelectorAll("[data-t99-col]")].map((c) => c.dataset.t99Col);
+    try { await osWrite("reorderCategories", { keys }); renderLifeOS(); } catch (_) { renderLifeOS(); }
+  };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
 })();
 </script>
 </body>
