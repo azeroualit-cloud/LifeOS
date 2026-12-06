@@ -1,5 +1,5 @@
 name: LifeOS Finanza screenshots (dark tour, iPhone 15 Pro simulator)
-# Review material only (Nuovo piano e recupero, v4, digitazione): photographs the dark screen tour (Finanza, Nuovo piano, Nuova spesa, Analisi) on the branch. No package, no release.
+# Review material only (Nuovo piano e recupero, v5, digitazione con cursore a fine campo): photographs the dark screen tour (Finanza, Nuovo piano, Nuova spesa, Analisi) on the branch. No package, no release.
 on:
   workflow_dispatch:
   push:

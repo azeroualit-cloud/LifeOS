@@ -46,7 +46,7 @@ final class NativeFinanceShotsUITests: XCTestCase {
         // Typing digit by digit must not be capped on the way: 1, 9, 97 stay as typed (spent 97).
         let field = app.textFields["recovery-amount"]
         if field.waitForExistence(timeout: 5) {
-            field.tap()
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap() // caret at the end
             if let text = field.value as? String, !text.isEmpty {
                 field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
             }
