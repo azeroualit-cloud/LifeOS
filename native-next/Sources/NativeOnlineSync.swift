@@ -44,9 +44,18 @@ import Foundation
         await run()
     }
 
+    private var soonTask: Task<Void, Never>?
+    /// Changes in quick succession (typing, several saves) leave as one sync after a short pause.
+    var soonDelay: Duration = .milliseconds(800)
     func soon() {
         guard reader != nil else { return }
-        Task { await self.run() }
+        soonTask?.cancel()
+        let delay = soonDelay
+        soonTask = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self.run()
+        }
     }
 
     private var current: Task<Void, Never>?
