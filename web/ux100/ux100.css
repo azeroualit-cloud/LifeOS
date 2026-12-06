@@ -104,3 +104,10 @@ button:has(>svg:first-child):not(:has(>svg:only-child)){padding-left:calc(var(--
 #today :is(.card-title h2,.os-topline h2,.d-week h2,h2){color:var(--ink)!important;font-weight:600}
 #today :is(.card-title,.os-topline) :is(a,button){color:var(--accent)!important}
 #today .d-habits .os-empty,#today .d-habits .d-empty{color:var(--ink-2)}
+/* Calendario: mese e pannello del giorno alti uguali, niente buco sotto il pannello */
+@media (min-width:1101px){
+ #calendar .os-card{grid-template-columns:minmax(0,1fr) minmax(360px,420px)!important;align-items:stretch!important}
+ #calendar .os-card>:not(.os-month-header):not(.os-weekdays):not(.os-days){display:flex;flex-direction:column;gap:12px;grid-column:2;grid-row:1/span 3;align-self:stretch;position:sticky;top:12px}
+ #calendar .os-day{height:96px!important;min-height:96px!important}
+}
+@media (min-width:1101px){#calendar .os-card:not(:has(>:not(.os-month-header):not(.os-weekdays):not(.os-days))){grid-template-columns:minmax(0,1fr)!important}}
