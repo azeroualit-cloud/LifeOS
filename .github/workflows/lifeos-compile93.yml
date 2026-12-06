@@ -38,6 +38,7 @@ jobs:
         working-directory: app
         run: |
           grep -E "Executed [0-9]+ tests" build/unit.log | tail -1 | sed 's/^/::notice::/' || true
+          grep -a "BLOOMTIMING" build/unit.log | sed 's/^/::notice::/' || true
           grep -E "error: -\[" build/unit.log | sed -E 's#^/Users/runner/work/[^ ]*/##' | sort -u | head -30 | cut -c1-400 | sed 's/^/::error::/' || true
       - uses: actions/upload-artifact@v4
         if: always()
