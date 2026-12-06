@@ -1,0 +1,13 @@
+diff --git a/web/app.html b/web/app.html
+index 19fff51..eaedd54 100644
+--- a/web/app.html
++++ b/web/app.html
+@@ -2752,7 +2752,7 @@ async function nbSaveItem(form) {
+   const payload = { ...orig, id: f.id.value || undefined, title: f.title.value, urlString: f.url.value, text: f.body.value, notes: f.notes.value, tagIDs: tags, kind: orig.kind && orig.kind !== "note" ? orig.kind : f.url.value ? "link" : "note", noteFiles: orig.files, place: orig.place, archived: orig.archived, trashedAt: orig.trashedAt };
+   delete payload.files; delete payload.body; delete payload.url; delete payload.tags; delete payload.bodyLength;
+   await workerRequest("saveBloomItem", [payload]);
+-  nb.bloom = null; nbClose(); renderBloom();
++  nbClose(); renderBloom(); nbLoad("bloom");
+ }
+ async function nbOpenItem(id) {
+   nbOpen("Elemento", '<p class="hint">Caricamento...</p>', true);
