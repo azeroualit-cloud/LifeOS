@@ -121,3 +121,57 @@
   };
   document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
 })();
+/* Bloom: selezione multipla (Seleziona, Ctrl/Cmd/Shift+clic), barra azioni */
+(() => {
+  const sel = new Set(); let on = false, last = null, bar = null, busy = false;
+  const cards = () => [...document.querySelectorAll("#bloom .b100-card[data-nb-item]")];
+  const paint = () => { cards().forEach((c) => c.classList.toggle("ux-sel", sel.has(c.dataset.nbItem))); document.querySelector("#bloom")?.classList.toggle("ux-selecting", on); const b = document.querySelector("[data-ux-select]"); if (b) { b.setAttribute("aria-pressed", on); b.textContent = on ? "Fine" : "Seleziona"; } draw(); };
+  const stop = () => { on = false; sel.clear(); last = null; paint(); };
+  function draw() {
+    if (!on && !sel.size) { bar?.remove(); bar = null; return; }
+    if (!bar) { bar = document.createElement("div"); bar.className = "ux-selbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Azioni sulla selezione"); document.body.appendChild(bar); }
+    const cols = (typeof nb !== "undefined" && nb.bloom?.collections) || [], n = sel.size;
+    bar.innerHTML = `<b>${n} selezionat${n === 1 ? "a" : "e"}</b><button type="button" data-ux-all>Tutte</button><button type="button" data-ux-act="archive" ${n && !busy ? "" : "disabled"}>Archivia</button>
+      <select data-ux-cat aria-label="Cambia categoria" ${n && !busy ? "" : "disabled"}><option value="">Cambia categoria…</option>${cols.map((c) => `<option value="${c.id}">${String(c.name).replace(/</g, "&lt;")}</option>`).join("")}</select>
+      <button type="button" class="ux-danger" data-ux-act="trash" ${n && !busy ? "" : "disabled"}>Elimina</button><button type="button" data-ux-cancel>Annulla</button><span data-ux-msg role="status"></span>`;
+  }
+  async function run(label, fn) {
+    if (busy || !sel.size) return; busy = true; draw();
+    const ids = [...sel], msg = () => bar?.querySelector("[data-ux-msg]"); let done = 0, failed = 0;
+    for (const id of ids) { try { await fn(id); done++; } catch (_) { failed++; } if (msg()) msg().textContent = `${label} ${done + failed} di ${ids.length}…`; }
+    busy = false; sel.clear(); on = false; nb.bloom = null; nb.error = failed ? `${failed} elementi non aggiornati: riprova.` : ""; renderBloom(); setTimeout(paint, 50);
+  }
+  const save = async (id, patch) => { const it = await workerRequest("getBloomItem", [id]); await workerRequest("saveBloomItem", [{ ...it, urlString: it.url, text: it.body, tagIDs: it.tags, noteFiles: it.files, ...patch }]); };
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("[data-ux-select]")) { on ? stop() : (on = true, paint()); return; }
+    if (t.closest("[data-ux-cancel]")) return stop();
+    if (t.closest("[data-ux-all]")) { cards().forEach((c) => sel.add(c.dataset.nbItem)); return paint(); }
+    const a = t.closest("[data-ux-act]");
+    if (a) {
+      if (a.dataset.uxAct === "archive") run("Archivio", (id) => save(id, { archived: true }));
+      else if (confirm(`Eliminare ${sel.size} elementi? Vanno nel Cestino e si possono ripristinare da lì.`)) run("Elimino", (id) => workerRequest("trashBloomItem", [id, true]));
+      return;
+    }
+    const c = t.closest("#bloom .b100-card[data-nb-item]");
+    if (c && (on || e.ctrlKey || e.metaKey || e.shiftKey)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const id = c.dataset.nbItem, list = cards().map((x) => x.dataset.nbItem);
+      if (e.shiftKey && last && list.includes(last)) { const [a0, b0] = [list.indexOf(last), list.indexOf(id)].sort((x, y) => x - y); list.slice(a0, b0 + 1).forEach((x) => sel.add(x)); }
+      else { sel.has(id) ? sel.delete(id) : sel.add(id); }
+      last = id; if (!on) on = true; paint();
+    }
+  }, true);
+  document.addEventListener("change", (e) => {
+    const s = e.target.closest?.("[data-ux-cat]"); if (!s || !s.value) return;
+    const v = s.value, name = s.options[s.selectedIndex].text; s.value = "";
+    if (confirm(`Spostare ${sel.size} elementi in «${name}»?`)) run("Sposto", (id) => save(id, { tagIDs: [v] }));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (on || sel.size) && !document.querySelector(".modal-wrap:not(.hidden)")) stop(); });
+  const addBtn = () => {
+    const act = document.querySelector("#bloom .b100-actions"); if (!act || act.querySelector("[data-ux-select]")) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.dataset.uxSelect = ""; b.setAttribute("aria-pressed", on); b.textContent = on ? "Fine" : "Seleziona"; act.insertBefore(b, act.firstChild);
+  };
+  new MutationObserver(() => { if (!document.querySelector("#bloom")) return; addBtn(); cards().forEach((c) => c.classList.toggle("ux-sel", sel.has(c.dataset.nbItem))); }).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("hashchange", stop);
+})();

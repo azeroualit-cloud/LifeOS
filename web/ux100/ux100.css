@@ -461,3 +461,22 @@ html body:not(#u1):not(#u2) #nutrition .n98-week i{max-height:110px!important}
 #overview .fo2>.fo-budget .fh-legend{flex-direction:column;align-items:flex-start;gap:2px}
 @container fin (max-width:1000px){#overview .fo2>.fo-wealth svg{max-height:240px}#overview .fo2>.fo-flow .fx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #overview .fo2>*,#overview .fo2 :is(.finance-recent,.fo-pace){order:0}
+
+/* Bloom: selezione multipla */
+#bloom .b100-card.ux-sel{outline:2px solid var(--accent);outline-offset:-2px;background:var(--ux-accent-soft)!important}
+#bloom.ux-selecting .b100-card{cursor:pointer}
+#bloom.ux-selecting .b100-card.ux-sel::after{content:"✓";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700}
+#bloom .b100-card{position:relative}
+.ux-selbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:18px;background:var(--surface-2,#1a1a1c);border:.8px solid var(--line);box-shadow:0 12px 40px #000a;animation:ux-selin .22s var(--ux-out)}
+@keyframes ux-selin{from{opacity:0;transform:translate(-50%,12px)}}
+.ux-selbar b{padding:0 8px;font-size:14px}
+.ux-selbar button,.ux-selbar select{min-height:40px;padding:0 14px;border-radius:999px;border:.8px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.ux-selbar button:disabled,.ux-selbar select:disabled{opacity:.4}
+.ux-selbar .ux-danger{color:var(--neg,#ff6b6b)}
+.ux-selbar [data-ux-msg]{font-size:12px;color:var(--ink-3)}
+@media(prefers-reduced-motion:reduce){.ux-selbar{animation:none}}
+.ux-selbar select{width:auto!important;flex:0 0 auto;max-width:200px}
+.ux-selbar{flex-wrap:nowrap}
+@media(max-width:700px){.ux-selbar{flex-wrap:wrap}}
+#bloom.ux-selecting .b100-card.ux-sel::after{top:auto;bottom:10px}
+.ux-selbar b{white-space:nowrap}
