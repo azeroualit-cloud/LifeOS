@@ -15238,6 +15238,19 @@ html body:not(#u1):not(#u2) :is(.fa-switch,.hub-switch)[aria-checked=true] i{bac
 #admin .adm-grid>.app-layout95{justify-content:flex-start}
 /* Statistiche: la colonna sinistra resta in vista mentre scorri */
 @media(min-width:1000px){#stats .s1-rail{position:sticky;top:12px;align-self:start}}
+/* Mappa Finanza/Budget: altezza contenuta, niente blocco enorme */
+@media(min-width:900px){
+ html body:not(#u1):not(#u2) .sankey>.sc-tm{height:clamp(300px,40vh,400px)}
+ html body:not(#u1):not(#u2) #budget .sankey>.sc-tm{height:clamp(340px,46vh,460px)}
+ #tasks .t99-col{max-height:none!important}
+}
+/* Budget: due colonne che riempiono la larghezza */
+@media(min-width:1101px){
+ #budget .fo-cols{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start!important}
+ #budget .fo-cols>.fo-col{width:auto!important;max-width:none!important;min-width:0}
+ #budget .fo-cols>.fo-col>*{width:auto!important;max-width:none!important}
+}
+@media(min-width:1101px){html body:not(#u1):not(#u2) #budget .fo-cols>.fo-col>*{align-self:stretch!important}}
 </style>
 <script id="lifeos-ux100-js">
 /* UX-100: comportamenti. Nessuna dipendenza, nessun timer a ciclo. */
