@@ -401,12 +401,12 @@ private struct NativeBloomComposer: View {
     var body: some View {
         Form {
             // NOTE-LAG-2026-12-06: Apple Notes style. Large title, plain text below, no boxes.
-            TextField("Titolo", text: $title, axis: .vertical).font(.title2.weight(.semibold)).accessibilityIdentifier("bloom-note-title")
+            TextField("Titolo", text: $title, axis: .vertical).font(.title.weight(.semibold)).accessibilityIdentifier("bloom-note-title")
                 .listRowBackground(Color.clear).listRowSeparator(.hidden)
             ZStack(alignment: .topLeading) {
-                if text.isEmpty { Text("Scrivi qualcosa…").foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) }
+                if text.isEmpty { Text("Scrivi qualcosa…").foregroundStyle(.tertiary).padding(.top, NativeDesign.Space.small).padding(.leading, NativeDesign.Space.xs).allowsHitTesting(false) }
                 TextEditor(text: $text).scrollContentBackground(.hidden).accessibilityIdentifier("bloom-note-text")
-            }.frame(minHeight: 260).listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }.frame(minHeight: NativeDesign.Layout.activityDescriptionHeight * 2).listRowBackground(Color.clear).listRowSeparator(.hidden)
             TextField("Link web", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             categorySection
             if let primaryImage { NavigationLink("Inquadratura immagine principale") { NativeBloomFramingEditor(data: primaryImage, framing: $primaryFraming) } }
