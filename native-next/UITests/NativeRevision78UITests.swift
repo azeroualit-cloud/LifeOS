@@ -202,7 +202,9 @@ final class NativeRevision78UITests: XCTestCase {
         let manualEntry = app.buttons["food-quick-manual"].firstMatch; XCTAssertTrue(manualEntry.waitForExistence(timeout: 10)); manualEntry.tap() // FOOD-QUICK-ADD-2026-11-23
         let date = app.buttons["quick-nutrition-date"]
         XCTAssertTrue(date.waitForExistence(timeout: 10))
-        let previousWeekDay = Calendar.current.date(byAdding: .day, value: -7, to: Date())
+        // IPA-102: «Settimana precedente» lands on the Sunday before this week's Monday.
+        var weekCalendar = Calendar.current; weekCalendar.firstWeekday = 2
+        let previousWeekDay = weekCalendar.dateInterval(of: .weekOfYear, for: Date()).flatMap { weekCalendar.date(byAdding: .day, value: -1, to: $0.start) }
         let format = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "it_IT"))
         XCTAssertEqual(date.value as? String, previousWeekDay?.formatted(format))
         let form = app.scrollViews["quick-nutrition-scroll"]
