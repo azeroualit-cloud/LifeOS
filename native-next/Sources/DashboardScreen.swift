@@ -7,6 +7,8 @@ struct DashboardScreen: View {
     @State private var routineBusy: Int?
     @State private var routineFeedback = false
     @State private var showingTimes = false
+    @State private var showingFood = false
+    @State private var foodNotice: String?
     @EnvironmentObject private var health: NativeHealthStore
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.nativeReduceMotion) private var reduceMotion
@@ -21,11 +23,19 @@ struct DashboardScreen: View {
                     // DASHBOARD-93-2026-11-26: week, things to do, nutrition, finance; no appointments, no Statistiche.
                     rollingCalendar(today, now: now)
                     checklist(today: today)
-                    NativeNutritionQuickEntry()
-                    financeOverview
+                    // DASHBOARD-APP-107 (Nas 7/12): Nutrizione and Finanza on one row, equal height.
+                    let pair = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: NativeDesign.Space.section))
+                        : AnyLayout(HStackLayout(spacing: NativeDesign.Space.medium))
+                    pair {
+                        NativeNutritionQuickEntry()
+                        financeOverview
+                    }
+                    .fixedSize(horizontal: false, vertical: !typeSize.isAccessibilitySize)
                     if !layout.inBar(.bloom) { bloomCard }
                     NativeConnectionBadge()
                     if let notice = store.notice { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                    if let foodNotice { Text(foodNotice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                 }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Layout.scrollClearance)
             }
             .background(NativeDesign.canvas).scrollBounceBehavior(.basedOnSize).accessibilityIdentifier("dashboard-scroll")
@@ -269,17 +279,11 @@ struct DashboardScreen: View {
         return Button { router.open(.finance) } label: {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
                 LOCardHeader(title: "Finanza", systemImage: "chart.bar", section: .finance, showsChevron: true)
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small) {
-                        financeAmount(amount)
-                        Spacer(minLength: NativeDesign.Space.small)
-                        financeDaily(daily, overview: overview)
-                    }
-                    VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                        financeAmount(amount)
-                        financeDaily(daily, overview: overview)
-                    }
+                VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                    financeAmount(amount)
+                    financeDaily(daily, overview: overview)
                 }
+                Spacer(minLength: NativeDesign.Space.none)
                 if fraction != nil, !hiddenMoney {
                     // BUDGET-BAR-100: same bar as Finanza (spent, days gone by, rest).
                     NativeBudgetBar(spent: spent, total: spent + max(overview.remaining ?? 0, 0), month: store.financeMonth, hidden: hiddenMoney)
@@ -287,7 +291,7 @@ struct DashboardScreen: View {
                 }
             }
             .padding(.horizontal, NativeDesign.Layout.cardInset).padding(.vertical, NativeDesign.Layout.cardInsetVertical)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .modifier(NativeSurface())
             .contentShape(Rectangle())
         }
@@ -299,10 +303,6 @@ struct DashboardScreen: View {
     private func financeLegend(spent: Double, remaining: Double?, days: Int) -> some View {
         HStack(spacing: NativeDesign.Space.xs) {
             Text("speso " + spent.euro + (remaining.map { " di " + (spent + $0).euro } ?? "")).monospacedDigit()
-            Spacer(minLength: NativeDesign.Space.small)
-            // IPA-102: «oggi: X € · Y € oltre/sotto il ritmo», as on the site.
-            if let remaining, let pace = NativeBudgetBar.paceText(spent: spent, total: spent + max(remaining, 0), month: store.financeMonth) { Text(pace).monospacedDigit() }
-            else { Text(NativeBudgetBar.dayLabel(month: store.financeMonth)).monospacedDigit() }
         }
         .font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)

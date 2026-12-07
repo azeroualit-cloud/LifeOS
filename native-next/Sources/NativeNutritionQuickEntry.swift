@@ -53,6 +53,48 @@ struct NativeNutritionQuickEntry: View {
     }
 }
 
+/// DASHBOARD-APP-107 (Nas 7/12): half-width Nutrizione card next to Finanza. The three quick actions
+/// (Peso, Alimento, Nuova spesa) live in the floating pill of the Dashboard, not in the card.
+struct NativeNutritionQuickEntry: View {
+    @EnvironmentObject private var health: NativeHealthStore
+    @EnvironmentObject private var router: NativeRouter
+    @ObservedObject private var nutrition = NativeNutritionUIFixture.current
+
+    var body: some View {
+        // NUTRITION-GOALS-93-2026-11-21: today's totals against the goals.
+        let targets = health.goalTargets
+        let kcal = health.todayCalories
+        let kcalText = kcal.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—"
+        let goalText = targets.map { $0.calories.formatted(.number.precision(.fractionLength(0))) }
+        Button { router.tab = .health } label: {
+            VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+                LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition, showsChevron: true)
+                VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                    Text(kcalText).font(.title.bold()).monospacedDigit().foregroundStyle(.primary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("home-nutrition-value")
+                    Text("kcal oggi").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                }
+                Spacer(minLength: NativeDesign.Space.none)
+                // CALORIE-CARD-FITIA-97: same Fitia colours as Salute (green reached, yellow still below).
+                LOProgressBar(value: kcal ?? 0, total: targets?.calories, color: NativeCalorieBand.of(kcal, goal: targets?.calories).color, warnAbove: NativeNutritionLimits.calories)
+                if let goalText {
+                    Text("su " + goalText + " kcal").font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .padding(.horizontal, NativeDesign.Layout.cardInset).padding(.vertical, NativeDesign.Layout.cardInsetVertical)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .modifier(NativeSurface())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NativePressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? "nessun dato" : kcalText) + (goalText.map { " di " + $0 } ?? ""))
+        .accessibilityIdentifier("home-nutrition")
+        .task { await NativeGenericFood.preload() }
+    }
+}
+
 /// One identity survives write failure/retry; dismissal happens only after confirmation.
 struct NativeNutritionQuickSheet: View {
     @Environment(\.dismiss) private var dismiss
