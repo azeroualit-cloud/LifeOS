@@ -12128,7 +12128,7 @@ function n98Oggi(list) {
     <div class="n98-kt">${left != null ? `<span>${left >= 0 ? "Restano" : "Oltre di"}</span><b>${fdNum(Math.abs(left))} kcal</b>` : `<span>Obiettivo</span><b>dall'iPhone</b>`}<span>${last ? "ultimo alle " + last : "nessuna voce"}</span></div>`, "Calorie"));
   // Macros
   const mac = (l, k, goal, c) => { const v = n98Sum(list, k); return `<div class="n98-m"><span>${l}</span><b>${fdNum(v)} <small>${goal ? "/ " + fdNum(goal) + " g" : "g"}</small></b>${n98Bar(v, goal || v || 1, fdMacroColor(v, goal, c))}</div>`; };
-  cards.push(n98Card([5, 8, 6], "", `<div class="n98-macs">${mac("Proteine", "protein", g?.protein, "var(--mac-protein)")}${mac("Carboidrati", "carbs", g?.carbs, "var(--mac-carbs)")}${mac("Grassi", "fat", g?.fat, "var(--mac-fat)")}${mac("Fibre", "fibre", fd.fibreGoal || 30, "var(--sec-nutrition)")}</div>`, "Macronutrienti"));
+  cards.push(n98Card([5, 8, 6], "", `<div class="n98-macs">${mac("Proteine", "protein", g?.protein, "var(--mac-protein)")}${mac("Carboidrati", "carbs", g?.carbs, "var(--mac-carbs)")}${mac("Grassi", "fat", g?.fat, "var(--mac-fat)")}${mac("Fibre", "fibre", fd.fibreGoal || 30, "var(--mac-fibre)")}</div>`, "Macronutrienti"));
   // Micronutrients at a glance
   const micro = n98MicroPct(list), ok = micro.filter((m) => m.p >= 100).length;
   cards.push(n98Card([4, 4, 12], "", n98Head("Micronutrienti", list.length ? `${ok} su ${micro.length} coperti` : "", `<button type="button" class="n98-link" data-n98-view="micro">Dettagli ›</button>`)
@@ -12137,7 +12137,7 @@ function n98Oggi(list) {
   if (fd.loading && fd.entries === null) cards.push(n98Card([6, 8, 12], "", `<p class="n98-hint">Caricamento del diario…</p>`));
   if (fd.error) cards.push(n98Card([12, 12, 12], "", `<div class="errorbox">${nbE(fd.error)} <button type="button" data-fd-retry>Riprova</button></div>`));
   const listCard = (title, rows, w, add, label) => n98Card(w, "", n98Head(title, rows.length ? rows.length + (rows.length === 1 ? " voce" : " voci") : "", fdNum(n98Sum(rows, "kcal")) + " kcal")
-    + `<div class="n98-mm"><i style="color:var(--mac-protein)">P ${fdNum(n98Sum(rows, "protein"))}</i><i style="color:var(--mac-carbs)">C ${fdNum(n98Sum(rows, "carbs"))}</i><i style="color:var(--mac-fat)">G ${fdNum(n98Sum(rows, "fat"))}</i>${add}</div>
+    + `<div class="n98-mm"><i style="color:var(--mac-protein)">P ${fdNum(n98Sum(rows, "protein"))}</i><i style="color:var(--mac-carbs)">C ${fdNum(n98Sum(rows, "carbs"))}</i><i style="color:var(--mac-fat)">G ${fdNum(n98Sum(rows, "fat"))}</i><i style="color:var(--mac-fibre)">F ${fdNum(n98Sum(rows, "fibre"))}</i>${add}</div>
       ${rows.length ? `<div class="n98-items${rows.length >= 6 && w[0] >= 6 ? " two" : ""}">${rows.map(n98Row).join("")}</div>` : `<p class="n98-hint">Nessun alimento registrato.</p>`}`, label);
   const foodsToday = list.filter((e) => !n98EntryIsSup(e)), sups = list.filter(n98EntryIsSup);
   cards.push(listCard("Alimenti", foodsToday, [6, 8, 12], `<button type="button" class="n98-plus" data-n98-find aria-label="Aggiungi un alimento">+</button>`, "Alimenti di oggi"));
@@ -12268,20 +12268,20 @@ function n98Alimenti() {
     <label class="n98-sel">Calorie al massimo ${opt("xkcal", n98.xkcal, [[0, "qualsiasi"], [100, "100"], [250, "250"], [400, "400"]])}</label>
     <div class="n98-chips"><button type="button" class="n98-chip${n98.xfibre ? " on" : ""}" data-n98-xtoggle="xfibre">Fibre ≥ 5 g</button><button type="button" class="n98-chip${n98.xmicro ? " on" : ""}" data-n98-xtoggle="xmicro">Con micronutrienti</button></div>
     <h5 class="n98-lbl">Ordina</h5><div class="n98-chips">${[["used", "Più usati"], ["name", "Nome"], ["protein", "Proteine/kcal"], ["recent", "Recenti"]].map(([k, l]) => `<button type="button" class="n98-chip${n98.xsort === k && !q ? " on" : ""}" data-n98-xsort="${k}">${l}</button>`).join("")}</div>`, "Filtri");
-  const sel = foods.find((f) => f.id === n98.xsel) || rows[0];
+  const sel = foods.find((f) => f.id === n98.xsel);
   const split = (f) => { const p = (f.protein || 0) * 4, c = (f.carbs || 0) * 4, g = (f.fat || 0) * 9, t = p + c + g; return t ? `<span class="n98-split"><i style="flex:${p / t};background:var(--mac-protein)"></i><i style="flex:${c / t};background:var(--mac-carbs)"></i><i style="flex:${g / t};background:var(--mac-fat)"></i></span>` : ""; };
   const table = n98Card([6, 8, 12], "n98-table n98-fill", n98Head(`${rows.length} ${rows.length === 1 ? "alimento" : "alimenti"}${q ? ` per «${nbE(q)}»` : ""}`, q ? "ordinati per somiglianza" : "")
     + `<div class="n98-tw n98-scroll"><table><thead><tr><th>Alimento</th><th>kcal</th><th>P</th><th>C</th><th>G</th><th>P · C · G</th><th>Usato</th></tr></thead><tbody>
     ${rows.slice(0, 300).map((f) => { const v = nbView(f), u = n98Use(f); return `<tr class="${sel && f.id === sel.id ? "sel" : ""}" data-n98-xsel="${nbE(f.id)}" tabindex="0"><td>${n98Mark(f.name, q)}<small>${nbE([NB_FAM[f.family]?.[1], f.brand].filter(Boolean).join(" · "))}${n98IsSup(f) ? " · per " + (N98_UNITS[n98SupUnit(f)] || N98_UNITS.legacyServing)[0] : ""}</small></td><td>${fdNum(v.kcal)}</td><td>${fdNum(v.protein, 1)}</td><td>${fdNum(v.carbs, 1)}</td><td>${fdNum(v.fat, 1)}</td><td>${split(v)}</td><td>${u.n ? u.n + "×" : "—"}</td></tr>`; }).join("")}
     </tbody></table>${rows.length > 300 ? `<p class="n98-hint">Mostro i primi 300: restringi con la ricerca o i filtri.</p>` : ""}${rows.length ? "" : `<p class="n98-hint">Nessun alimento con questi filtri.</p>`}</div>`, "Alimenti");
-  let detail = n98Card([3, 12, 12], "", `<p class="n98-hint">Scegli un alimento.</p>`);
+  let detail = "";
   if (sel) {
     const v = nbView(sel), p = (v.protein || 0) * 4, c = (v.carbs || 0) * 4, g = (v.fat || 0) * 9, t = p + c + g || 1;
     const donut = `conic-gradient(var(--mac-protein) 0 ${p / t * 100}%,var(--mac-carbs) 0 ${(p + c) / t * 100}%,var(--mac-fat) 0 100%)`;
     const per = n98IsSup(sel) ? "per " + (N98_UNITS[n98SupUnit(sel)] || N98_UNITS.legacyServing)[0] : "per 100 " + (sel.basis === "ml" ? "ml" : "g");
     detail = n98Card([3, 12, 12], "n98-detail", n98Head(nbE(sel.name), nbE(sel.brand || NB_FAM[sel.family]?.[1] || ""))
       + `<div class="n98-dt"><div class="n98-donut" style="background:${t > 1 ? donut : "var(--surface-3)"}"><div><b>${fdNum(v.kcal)}</b><small>kcal ${per}</small></div></div>
-      <div class="n98-prev"><span style="color:var(--mac-protein)">P ${fdNum(v.protein, 1)} g</span><span style="color:var(--mac-carbs)">C ${fdNum(v.carbs, 1)} g</span><span style="color:var(--mac-fat)">G ${fdNum(v.fat, 1)} g</span><span>Fibre ${fdNum(v.fibre, 1)} g</span></div></div>
+      <div class="n98-prev"><span style="color:var(--mac-protein)">P ${fdNum(v.protein, 1)} g</span><span style="color:var(--mac-carbs)">C ${fdNum(v.carbs, 1)} g</span><span style="color:var(--mac-fat)">G ${fdNum(v.fat, 1)} g</span><span style="color:var(--mac-fibre)">F ${fdNum(v.fibre, 1)} g</span></div></div>
       <div class="n98-kvs">${Object.entries(v.micro || {}).map(([k, val]) => { const m = NB_MICRO.find(([x]) => x === k); return m ? `<div class="n98-kv"><span>${nbE(m[1])}</span><b>${fdNum(val, 2)} ${m[2]}</b></div>` : ""; }).join("") || `<p class="n98-hint">Nessun micronutriente registrato.</p>`}</div>
       ${(sel.aliases || []).length ? `<div class="n98-chips">${sel.aliases.map((a) => `<span class="n98-chip">${nbE(a)}</span>`).join("")}</div>` : ""}
       <div class="n98-acts"><button type="button" class="save n98-go" data-n98-addfood="${nbE(sel.id)}">Aggiungi al diario</button><button type="button" data-nb-food="${nbE(sel.id)}">Modifica</button></div>`, "Dettaglio");
@@ -13352,6 +13352,61 @@ nbItemForm = function (i, full) {
 #nb-dialog .nb-import .nb-step{margin:0}
 #nb-dialog .nb-import .nb-step button[data-nb-copy-prompt]{flex:none}
 </style>
+<script id="lifeos-nutrizione101">
+/* NUTRIZIONE-101 (7/12): «Aggiungi» non è più una pagina ma un popup sopra la scheda in cui sei; la «Settimana» colora le barre
+   secondo l'obiettivo (verde nell'obiettivo, ambra oltre). Dati, salvataggio e obiettivi invariati. */
+(() => {
+  const k = N98_VIEWS.findIndex((v) => v[0] === "aggiungi"); if (k >= 0) N98_VIEWS.splice(k, 1);
+  const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+  function popup(root, wantFocus, keep) {
+    document.body.classList.toggle("n98-lock", !!n98.pop);
+    root.querySelector(":scope > .n98-pop")?.remove();
+    if (!n98.pop) return;
+    const list = (fd.entries || []).slice().sort((a, b) => a.at.localeCompare(b.at));
+    const day = n98DayLabel(fd.day || fdRomeDay());
+    const msg = n98.msg ? `<p class="n98-msg" role="status">${nbE(n98.msg)}${n98.undo ? ` <button type="button" class="n98-link" data-n98-undo>Annulla</button>` : ""}</p>` : "";
+    const el = document.createElement("div");
+    el.className = "n98-pop"; if (keep) el.classList.add("still");
+    el.innerHTML = `<div class="n98-pop-box" role="dialog" aria-modal="true" aria-label="Aggiungi al diario"><div class="n98-pop-head"><b>Aggiungi al diario</b><span>${nbE(day.toLowerCase())}</span><button type="button" class="n98-pop-x" data-n98-close aria-label="Chiudi">×</button></div>${msg}${n98Aggiungi(list)}</div>`;
+    root.appendChild(el);
+    root.querySelector(".n98 > .n98-msg")?.remove();
+    const box = el.querySelector(".n98-pop-box");
+    if (keep) { const r = el.querySelector(".n98-res"); if (r && keep.res) r.scrollTop = keep.res; }
+    const f = keep && keep.key && el.querySelector(`[data-${kebab(keep.key)}]`);
+    if (f) { f.focus({ preventScroll: true }); try { if (keep.caret != null) f.setSelectionRange(keep.caret, keep.caret); } catch (e) {} }
+    else if (wantFocus) el.querySelector("[data-n98-q]")?.focus({ preventScroll: true });
+  }
+  const prev = renderNutrition;
+  renderNutrition = function () {
+    const opening = n98.view === "aggiungi";
+    if (opening) { n98.view = n98.back || "oggi"; n98.pop = true; } else n98.back = n98.view;
+    const a = document.activeElement, inPop = a && a.closest && a.closest(".n98-pop") && !opening;
+    const keep = inPop ? { key: a.dataset && Object.keys(a.dataset)[0], caret: a.selectionStart, res: document.querySelector(".n98-pop .n98-res")?.scrollTop } : null;
+    const was = !!document.querySelector("#nutrition > .n98-pop");
+    const wantFocus = n98.focusSearch;
+    prev.apply(this, arguments);
+    const root = document.getElementById("nutrition");
+    if (root) popup(root, wantFocus || opening, was && !opening ? (keep || { res: 0 }) : null);
+  };
+  const close = () => { n98.pop = false; n98.sel = null; n98.q = ""; n98.msg = ""; n98.undo = null; renderNutrition(); };
+  document.addEventListener("click", (e) => {
+    const t = e.target; if (!t.closest || !t.closest("#nutrition")) return;
+    if (t.closest("[data-n98-close]") || t.classList?.contains("n98-pop")) close();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && n98.pop && document.querySelector("#nutrition > .n98-pop")) { e.stopPropagation(); close(); } }, true);
+  /* Settimana: colore secondo l'obiettivo */
+  const w0 = renderNutrition;
+  renderNutrition = function () {
+    w0.apply(this, arguments);
+    const g = fdGoals();
+    document.querySelectorAll("#nutrition .nu-week button[data-fd-goto]").forEach((b) => {
+      const m = /: ([\d.\s]+) kcal/.exec(b.getAttribute("aria-label") || ""), v = m ? Number(m[1].replace(/\D/g, "")) : 0;
+      b.dataset.band = v > 0 ? fdBand(v, g?.kcal) : "none";
+    });
+  };
+})();
+</script>
+<style id="lifeos-nutrizione101-css-base">/* vedi lifeos-nutrizione101-css in fondo */</style>
 <style id="lifeos-navphone100-css">
 /* NAV-PHONE-100 (4/12): sul telefono 4 voci + Altro; le altre pagine stanno in un foglio sopra la barra. */
 .nav-more,.nav-more-sheet{display:none}
@@ -15189,13 +15244,12 @@ body :is(.card,.os-card)[style*="--acc"]{background:var(--surface)!important}
 /* specificità per pagina: batte gli strati vecchi con id */
 html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(h2,h3,.card-title h2){color:var(--ink)!important;border-color:transparent}
 html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(button.ghost,button.n98-link,button.n98-plus,span.b100-pill,.b100-row.on,.os-times-month-open){color:var(--ink)!important;border-color:var(--line)!important}
-html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(i,.adm100-dot,.et99-dot,.s1-dot,button.save):not(.fa-switch i):not(.hub-switch i):not(.pos):not(.neg){background-color:var(--ink-2)!important;border-color:var(--ink-2)!important;color:inherit}
+html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) :is(i,.adm100-dot,.et99-dot,.s1-dot,button.save):not(.fa-switch i):not(.hub-switch i):not(.pos):not(.neg):not(#nutrition i){background-color:var(--ink-2)!important;border-color:var(--ink-2)!important;color:inherit}
 html body :is(#today,#tasks,#calendar,#overview,#movements,#budget,#analysis,#extras,#admin,#alerts,#stats,#nutrition,#bloom) button.save{background-color:var(--accent)!important;color:var(--on-accent)!important}
 html body :is(#today,#calendar,#admin,#nutrition) :is(.et-ic,.et-ic *){color:var(--ink-2)!important;stroke:var(--ink-2)!important;fill:none}
 html body :is(#today,#tasks,#calendar,#bloom,#admin) .os-check{border-color:var(--ink-3)!important}
 html body *{--acc:var(--ink)!important}
 html body .view.view.view :is(.card-title h2,.card-title h3,.os-card h2,.t99-head h2,.finance-chart h2,.finance-chart h3,h2,h3){color:var(--ink)!important}
-html body #nutrition i{color:var(--ink-2)!important;border-color:var(--ink-3)!important}
 html body .sc-tile>div{background:color-mix(in srgb,var(--ink) 9%,var(--surface))!important;border:1px solid var(--line)}
 html body .sc-tile>div:hover{background:color-mix(in srgb,var(--ink) 15%,var(--surface))!important}
 html body .os-day-mark{background:transparent!important}
@@ -15293,10 +15347,10 @@ html body:not(#u1):not(#u2) .sc-tile:nth-child(3)>div{background:color-mix(in sr
 html body:not(#u1):not(#u2) .sc-tile:nth-child(n+4)>div{background:color-mix(in srgb,var(--accent) 12%,var(--surface))!important}
 html body:not(#u1):not(#u2) .sc-tile>div:hover{background:color-mix(in srgb,var(--accent) 38%,var(--surface))!important}
 /* semantica fissa: guadagno verde, perdita rossa, attenzione ambra (non cambiano con l'accento) */
-html body:not(#u1):not(#u2) :is(#today,#overview,#budget,#analysis,#nutrition) :is(.hf-bar>i:first-child,.fh-bar i.s,.fm-bar>i,.d-track>i,.n98-bar i,.progress>i,.os-money-bar i){background-color:var(--accent)!important;border-color:transparent!important}
+html body:not(#u1):not(#u2) :is(#today,#overview,#budget,#analysis,#nutrition) :is(.hf-bar>i:first-child,.fh-bar i.s,.fm-bar>i,.d-track>i,.progress>i,.os-money-bar i){background-color:var(--accent)!important;border-color:transparent!important}
 
 html body:not(#u1):not(#u2) :is(.b100-actions .primary,.b100-actions button:last-child,#bloom button.primary,#bloom .b100-add,.primary-pill,#overview .primary-pill,button.primary.os-button){background:var(--accent)!important;color:var(--on-accent)!important}
-html body:not(#u1):not(#u2) :is(.n98-bar i,.n98-bar b,.n98-bar span,.fh-bar i,.hf-bar i:first-child){background:var(--accent)!important}
+html body:not(#u1):not(#u2) :is(.n98-bar b,.n98-bar span,.fh-bar i,.hf-bar i:first-child){background:var(--accent)!important}
 html[data-theme=light] body{--pos:#267a3e;--neg:#c42a45;--warn:#9a5a0c}
 
 /* ===== CORREZIONI DA SCREENSHOT DI NAS (6/12) ===== */
@@ -15413,9 +15467,6 @@ html body:not(#u1):not(#u2) #nutrition .n98-macs{grid-template-columns:repeat(4,
 html body:not(#u1):not(#u2) #nutrition .n98-bento{grid-auto-rows:min-content!important}
 html body:not(#u1):not(#u2) #nutrition .n98-bento>.n98-c{min-height:0!important;height:auto!important}
 html body:not(#u1):not(#u2) #nutrition .n98-kcal{display:flex!important;flex-direction:row!important;align-items:center;gap:16px}
-html body:not(#u1):not(#u2) #nutrition .n98-week{min-height:0}
-html body:not(#u1):not(#u2) #nutrition .n98-week{height:auto!important;min-height:0!important}
-html body:not(#u1):not(#u2) #nutrition .n98-week>button{height:170px!important;min-height:0!important;max-height:170px!important}
 /* Statistiche: schede della griglia sempre pari, anche con un solo record */
 @media(min-width:700px){
  #stats .s1-cards{display:grid!important;column-count:auto!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
@@ -15428,8 +15479,6 @@ html body:not(#u1):not(#u2) #nutrition .n98-week>button{height:170px!important;m
 #admin #et97 .a100-side .a100-box{max-height:220px;overflow:auto}
 html body:not(#u1):not(#u2) #tasks .t99-list:not(:has(.os-task:nth-child(4)))::after{content:"Trascina la maniglia a sinistra per riordinare le attività, o l'intestazione per riordinare le liste."}
 html body:not(#u1):not(#u2) #calendar .os-month-header{display:flex!important;align-items:center}
-html body:not(#u1):not(#u2) #nutrition .n98-week>button{overflow:hidden}
-html body:not(#u1):not(#u2) #nutrition .n98-week i{max-height:110px!important}
 @media(min-width:1101px){html body:not(#u1):not(#u2) #overview .finance-actions{top:-68px!important}
  html body:not(#u1):not(#u2) #overview .finance-actions>*{height:42px;min-height:42px;box-sizing:border-box}}
 /* FINPAN-100 (6/12): Panoramica Finanza a 4 righe su 12 colonne (container "fin"). Griglia: 4 tessere | stipendio 7 + lato 5 | categorie, scadenze, piani | entrate/uscite 8 + patrimonio 4. */
@@ -16363,5 +16412,51 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next{border:0!im
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".c1-host #os-event-editor")) osClose(); });
 })();
 </script>
+<style id="lifeos-nutrizione101-css">
+/* NUTRIZIONE-101: colore come utilità (macro = 4 colori fissi), settimana leggibile, popup «Aggiungi». Specificità alta per battere gli strati neutri. */
+html body:not(#u1):not(#u2):not(#u3) #nutrition,html body:not(#u1):not(#u2):not(#u3) .n98-pop{--mac-protein:#338ced;--mac-carbs:#d28e05;--mac-fat:#e24d8b;--mac-fibre:#9887ef}
+html[data-theme=light] body:not(#u1):not(#u2):not(#u3) #nutrition,html[data-theme=light] body:not(#u1):not(#u2):not(#u3) .n98-pop{--mac-protein:#1f6fd1;--mac-carbs:#a86a00;--mac-fat:#c42a6d;--mac-fibre:#6d58d6}
+/* Quadratini sotto «Alimenti»: ora sono le etichette P C G F colorate */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-mm{gap:12px;font-weight:650;font-variant-numeric:tabular-nums}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-mm i{background:none!important;width:auto;height:auto;border:0!important}
+/* Settimana: sette colonne, barre colorate secondo l'obiettivo */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week{gap:6px!important;align-items:stretch!important;height:auto!important;max-height:none!important;margin:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week>button{height:auto!important;max-height:none!important;overflow:visible!important;grid-template-rows:auto auto auto;gap:6px;padding:8px 0 6px;border-radius:12px;background:transparent}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week>button.on{background:var(--surface-2)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t{width:min(54%,56px);height:132px;border-radius:8px;box-shadow:none!important;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t i{max-height:100%!important;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--sec-nutrition) 55%,transparent)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=within] .nu-t i{background:var(--sec-nutrition)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=over] .nu-t i{background:var(--over-94)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=under] .nu-t i{background:color-mix(in srgb,var(--sec-nutrition) 50%,transparent)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button:disabled .nu-t{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 12%,transparent)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t::after{left:-4px;right:-4px;opacity:.55}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-v{font-size:13px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-goalnote{margin-top:2px}
+/* Popup Aggiungi */
+body.n98-lock{overflow:hidden}
+#nutrition .n98-pop{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:n98fade .15s ease-out}
+#nutrition .n98-pop.still,#nutrition .n98-pop.still .n98-pop-box{animation:none}
+#nutrition .n98-pop-box{width:min(1020px,100%);max-height:min(88vh,860px);overflow:auto;padding:20px 22px 22px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 64px #000a;animation:n98pop .15s ease-out;transform-origin:center}
+@keyframes n98fade{from{opacity:0}}
+@keyframes n98pop{from{opacity:0;transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){#nutrition .n98-pop,#nutrition .n98-pop-box{animation:none}}
+#nutrition .n98-pop-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+#nutrition .n98-pop-head b{font-size:17px;font-weight:650;color:var(--ink)}
+#nutrition .n98-pop-head span{font-size:12px;color:var(--ink-3)}
+#nutrition .n98-pop-x{margin-left:auto;align-self:center;width:44px;height:44px;min-height:44px;margin-top:-10px;margin-right:-10px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;border-radius:50%}
+#nutrition .n98-pop-x:hover{background:var(--surface-2);color:var(--ink)}
+#nutrition .n98-pop .n98-msg{margin:0 0 10px}
+#nutrition .n98-pop .n98-bento{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:14px!important;align-items:start}
+#nutrition .n98-pop .n98-bento>.n98-c{grid-column:auto!important;min-width:0;margin:0!important;height:auto!important;background:var(--surface-2)!important;border:0!important;border-radius:12px!important;padding:14px!important}
+#nutrition .n98-pop .n98-bento>.n98-c:first-child{grid-row:1/3}
+#nutrition .n98-pop .n98-res{max-height:min(44vh,400px);overflow:auto}
+@media(max-width:760px){
+ #nutrition .n98-pop{align-items:flex-end;padding:0}
+ #nutrition .n98-pop-box{width:100%;max-height:92vh;border-radius:16px 16px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+ #nutrition .n98-pop .n98-bento{grid-template-columns:minmax(0,1fr)!important}
+ #nutrition .n98-pop .n98-bento>.n98-c:first-child{grid-row:auto}
+ #nutrition .n98-pop .n98-res{max-height:34vh}
+}
+</style>
 </body>
 </html>
