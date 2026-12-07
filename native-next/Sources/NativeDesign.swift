@@ -12,9 +12,10 @@ enum NativeDesign {
     /// the track in dark mode; grey keeps UI-LOOK-92 (no accent colour) and the knob stays visible.
     static let switchTint = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.52, alpha: 1) : UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1) })
     // System grouped colours: they follow Increase Contrast and dark mode by themselves.
-    /// GRAFITE-100: pure black canvas in dark, near-black cards outlined by a hairline.
+    /// GRAFITE-100: pure black canvas in dark. IPA-102 (Nas 7/12, «Apple non consiglia i bordi»): cards are a fill only,
+    /// no outline, like the site; the fill is Apple's dark grouped grey (#1C1C1E) so a card still reads on black.
     static let canvas = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .systemGroupedBackground })
-    static let surface = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.055, alpha: 1) : .secondarySystemGroupedBackground })
+    static let surface = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1) : .secondarySystemGroupedBackground })
     static let hairline = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : UIColor.separator })
     static let hairlineWidth: CGFloat = 1
     /// The Dashboard keeps its hybrid look (rounder cards, soft shadow, no outline).
@@ -72,14 +73,12 @@ enum NativeDesign {
     })
     // Contrast audit 24/11: system orange is 2:1 on white; the light theme uses a darker orange (≥ 4.5:1).
     static let healthAccent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemOrange : UIColor(red: 0.72, green: 0.33, blue: 0.0, alpha: 1) })
-    // Macro colours of the build 93 preview: protein green, carbohydrates orange, fat purple.
-    static let macroProtein = foodGreen
-    static let macroCarbohydrate = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(red: 0.96, green: 0.63, blue: 0.24, alpha: 1) : UIColor(red: 0.60, green: 0.33, blue: 0.0, alpha: 1)
-    })
-    static let macroFat = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(red: 0.71, green: 0.55, blue: 0.92, alpha: 1) : UIColor(red: 0.45, green: 0.27, blue: 0.70, alpha: 1)
-    })
+    // IPA-102: macro colours as on the site (Nas 7/12): protein blue, carbohydrates amber, fat pink, fibre violet.
+    // Dark #338ced #d28e05 #e24d8b #9887ef, light #1f6fd1 #a86a00 #c42a6d #6d58d6.
+    static let macroProtein = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.200, green: 0.549, blue: 0.929, alpha: 1) : UIColor(red: 0.122, green: 0.435, blue: 0.820, alpha: 1) })
+    static let macroCarbohydrate = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.824, green: 0.557, blue: 0.020, alpha: 1) : UIColor(red: 0.659, green: 0.416, blue: 0.000, alpha: 1) })
+    static let macroFat = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.886, green: 0.302, blue: 0.545, alpha: 1) : UIColor(red: 0.769, green: 0.165, blue: 0.427, alpha: 1) })
+    static let macroFibre = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.596, green: 0.529, blue: 0.937, alpha: 1) : UIColor(red: 0.427, green: 0.345, blue: 0.839, alpha: 1) })
     /// Track behind progress bars (#3a3a3c in dark).
     static let barTrack = Color(uiColor: .tertiarySystemFill)
     /// Over a goal: orange like the preview, never red (red is for outflows).

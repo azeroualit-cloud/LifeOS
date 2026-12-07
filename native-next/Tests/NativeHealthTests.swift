@@ -85,6 +85,14 @@ final class NativeHealthTests: XCTestCase {
         XCTAssertEqual(NativeHealthWeek.calendar.component(.weekday, from: try XCTUnwrap(dates.first)), 2)
         XCTAssertNil(NativeHealthWeek.moving(now, weeks: 1, now: now))
         XCTAssertNotNil(NativeHealthWeek.moving(now, weeks: -1, now: now))
+        // IPA-102: back lands on the Sunday of the previous week, forward on the Monday of the next one.
+        let monday = try XCTUnwrap(dates.first)
+        let back = try XCTUnwrap(NativeHealthWeek.moving(monday, weeks: -1, now: now))
+        XCTAssertEqual(NativeHealthWeek.calendar.component(.weekday, from: back), 1)
+        XCTAssertEqual(NativeHealthWeek.calendar.dateComponents([.day], from: back, to: monday).day, 1)
+        let lastWeek = try XCTUnwrap(NativeHealthWeek.calendar.date(byAdding: .day, value: -10, to: monday))
+        let forward = try XCTUnwrap(NativeHealthWeek.moving(lastWeek, weeks: 1, now: now))
+        XCTAssertEqual(NativeHealthWeek.calendar.component(.weekday, from: forward), 2)
     }
     func testMaintenanceRecoversRecordedIntake() throws {
         let result = try XCTUnwrap(NativeHealthMath.estimate(history(), now: now, calendar: calendar))

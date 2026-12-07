@@ -40,8 +40,8 @@ struct NativeSurface: ViewModifier {
         } else if material {
             content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
         } else {
+            // IPA-102: fill only, no border (Apple HIG grouped style).
             content.background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous).strokeBorder(NativeDesign.hairline, lineWidth: NativeDesign.hairlineWidth))
         }
     }
 }

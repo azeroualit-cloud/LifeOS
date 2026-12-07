@@ -28,7 +28,8 @@ enum NativeCalorieBand: Equatable {
     /// Macros: Fitia green, no yellow below the goal (user 28/11); orange only when really excessive (NUTRITION-TOLERANT).
     static func macroColor(_ value: Double?, goal: Double?, base: Color, limit: Double = NativeNutritionLimits.macro) -> Color {
         guard let goal, goal > 0, let value, value > 0 else { return base }
-        return value > goal * limit ? NativeDesign.overGoal : NativeDesign.nutritionFill
+        // IPA-102: each macro keeps its own colour (site parity); orange only when really excessive.
+        return value > goal * limit ? NativeDesign.overGoal : base
     }
     /// The arc runs to twice the goal. The recommended range is drawn wider than its share (user 28/11: more space
     /// between the two limits): 0…low on the first 40 %, the range on the middle 20 %, high…2× goal on the last 40 %.

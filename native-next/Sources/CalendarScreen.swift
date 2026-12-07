@@ -741,6 +741,7 @@ struct CalendarScreen: View {
         get { router.calendarPainting }
         nonmutating set { router.calendarPainting = newValue }
     }
+    private var canUndoPaint: Bool { paintMeetings ? lastMeetingID != nil : lastShift != nil }
     private var brushPanel: some View {
         brushPanelContent
     }
@@ -764,7 +765,9 @@ struct CalendarScreen: View {
                     viewSwitch
                 }
             }
-            if typeSize.isAccessibilitySize || painting { HStack(spacing: NativeDesign.Space.large) {
+            // IPA-102 (Nas 7/12): the row only exists when it holds something (Oggi in large text, or «Annulla»).
+            // Before, painting always added an empty 44 pt row: the big gap between Oggi/Mese/Agenda and Turni/Personali.
+            if typeSize.isAccessibilitySize || (painting && canUndoPaint) { HStack(spacing: NativeDesign.Space.large) {
                 if typeSize.isAccessibilitySize {
                     Button(action: goToToday) {
                         Text("Oggi").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())

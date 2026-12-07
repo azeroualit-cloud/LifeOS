@@ -14,12 +14,15 @@ enum NativeHealthWeek {
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
 
+    /// IPA-102 (Nas 7/12): back goes to the LAST day (Sunday) of the previous week, so on Monday one tap shows yesterday
+    /// (to copy it); forward goes to the first day (Monday) of the next week, never past today.
     static func moving(_ date: Date, weeks: Int, now: Date = .now) -> Date? {
         let calendar = calendar
         let today = calendar.startOfDay(for: now)
-        guard let next = calendar.date(byAdding: .day, value: weeks * 7, to: date),
-              let monday = days(containing: next).first, monday <= today else { return nil }
-        return min(next, today)
+        guard weeks != 0, let shifted = calendar.date(byAdding: .day, value: weeks * 7, to: date) else { return nil }
+        let week = days(containing: shifted)
+        guard let monday = week.first, let sunday = week.last, monday <= today else { return nil }
+        return weeks < 0 ? min(sunday, today) : min(monday, today)
     }
 }
 
@@ -186,9 +189,9 @@ struct NativeHealthDetail: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: NativeDesign.Space.small))
             : AnyLayout(HStackLayout(alignment: .top, spacing: NativeDesign.Space.medium))
         return layout {
-            macro("Proteine", values[.dietaryProtein], targets?.protein, NativeDesign.nutritionFill, .dietaryProtein, centered)
-            macro("Carboidrati", values[.dietaryCarbohydrates], targets?.carbohydrate, NativeDesign.nutritionFill, .dietaryCarbohydrates, centered)
-            macro("Grassi", values[.dietaryFatTotal], targets?.fat, NativeDesign.nutritionFill, .dietaryFatTotal, centered)
+            macro("Proteine", values[.dietaryProtein], targets?.protein, NativeDesign.macroProtein, .dietaryProtein, centered)
+            macro("Carboidrati", values[.dietaryCarbohydrates], targets?.carbohydrate, NativeDesign.macroCarbohydrate, .dietaryCarbohydrates, centered)
+            macro("Grassi", values[.dietaryFatTotal], targets?.fat, NativeDesign.macroFat, .dietaryFatTotal, centered)
         }
     }
     private func macro(_ title: String, _ value: Double?, _ goal: Double?, _ fallback: Color,

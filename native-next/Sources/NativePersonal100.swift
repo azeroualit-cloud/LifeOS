@@ -15,7 +15,7 @@ extension NativePrivateLog {
             return (r.record("doc").records("entries"), r.amount("modified"))
         } catch {
             let text = error.localizedDescription.lowercased()
-            guard text.contains("sconosciut") || text.contains("unknown") else { throw error }
+            guard NativePrivateLog.isMissingOperation(text) else { throw error }
             // Older Worker: whole-document save, but now the outcome is checked.
             let fresh = try await read(store)
             let list = applyLocally(ops, to: fresh.entries)
@@ -24,6 +24,11 @@ extension NativePrivateLog {
             if r["saved"] != nil, !r.flag("saved") { throw NativeEventTypesError(errorDescription: "Non salvato: i dati erano cambiati altrove. Riprova.") }
             return (list, r.amount("modified"))
         }
+    }
+    /// IPA-102 (Nas 7/12, «Operazione non riuscita» adding a personal event): the app's Worker (lifeos-native-test) is older than
+    /// applyEventOps and answers «Operazione non disponibile.» for unknown operations. Treat that like «sconosciuta» and fall back.
+    nonisolated static func isMissingOperation(_ lowercased: String) -> Bool {
+        lowercased.contains("sconosciut") || lowercased.contains("unknown") || lowercased.contains("non disponibile")
     }
     static func applyLocally(_ ops: [Record], to list: [Record]) -> [Record] {
         var out = list
@@ -47,8 +52,15 @@ extension NativeEventTypes {
     /// upsertType / removeType / addPeople / renamePerson (the Worker archives a type that has events instead of deleting it).
     static func applyTypes(_ store: NativeStore, _ ops: [Record], current: NativeEventTypesDoc) async throws -> (doc: NativeEventTypesDoc, modified: Double) {
         if store.isDemo { return (current, 0) }
-        let r = try await store.read("applyTypeOps", args: [.array(ops.map(JSONValue.object))]).object
-        return (NativeEventTypesDoc(r.record("doc")), r.amount("modified"))
+        do {
+            let r = try await store.read("applyTypeOps", args: [.array(ops.map(JSONValue.object))]).object
+            return (NativeEventTypesDoc(r.record("doc")), r.amount("modified"))
+        } catch {
+            guard NativePrivateLog.isMissingOperation(error.localizedDescription.lowercased()) else { throw error }
+            // Older Worker: save the edited document whole, on top of the latest revision.
+            let fresh = try await read(store)
+            return try await save(store, current, after: fresh.modified)
+        }
     }
 }
 
@@ -305,7 +317,10 @@ struct NativePrivateDaySheet: View {
         }
         guard await run([op]) else { return }
         let known = Set(doc.people.map(\.name)), fresh = people.filter { !known.contains($0) }
-        if !fresh.isEmpty, let r = try? await NativeEventTypes.applyTypes(store, [["op": .string("addPeople"), "names": .array(fresh.map(JSONValue.string))]], current: doc) { doc = r.doc }
+        if !fresh.isEmpty {
+            var next = doc; next.people += fresh.map { NativeEventPerson(name: $0, archived: false, original: $0) }
+            if let r = try? await NativeEventTypes.applyTypes(store, [["op": .string("addPeople"), "names": .array(fresh.map(JSONValue.string))]], current: next) { doc = r.doc }
+        }
         form = false; editing = nil
     }
     private func remove(_ entry: Record) async {

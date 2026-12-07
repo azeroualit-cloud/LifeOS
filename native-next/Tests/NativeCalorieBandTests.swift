@@ -16,13 +16,13 @@ final class NativeCalorieBandTests: XCTestCase {
     func testMacroColourIsFitiaGreenYellowAndOrangeOnlyFarAbove() {
         // CALORIE-CARD-FITIA-97: yellow while below the range, green once reached (a gram over changes nothing),
         // orange only far above (NUTRITION-TOLERANT limits kept).
-        let base = NativeDesign.nutritionFill
-        XCTAssertEqual(NativeCalorieBand.macroColor(80, goal: 100, base: base), NativeDesign.nutritionFill)
-        XCTAssertEqual(NativeCalorieBand.macroColor(90, goal: 100, base: base), NativeDesign.nutritionFill)
-        XCTAssertEqual(NativeCalorieBand.macroColor(127, goal: 126, base: base), NativeDesign.nutritionFill)
-        XCTAssertEqual(NativeCalorieBand.macroColor(150, goal: 100, base: base), NativeDesign.nutritionFill)
+        let base = NativeDesign.macroCarbohydrate
+        XCTAssertEqual(NativeCalorieBand.macroColor(80, goal: 100, base: base), base)
+        XCTAssertEqual(NativeCalorieBand.macroColor(90, goal: 100, base: base), base)
+        XCTAssertEqual(NativeCalorieBand.macroColor(127, goal: 126, base: base), base)
+        XCTAssertEqual(NativeCalorieBand.macroColor(150, goal: 100, base: base), base)
         XCTAssertEqual(NativeCalorieBand.macroColor(151, goal: 100, base: base), NativeDesign.overGoal)
-        XCTAssertEqual(NativeCalorieBand.macroColor(190, goal: 100, base: base, limit: NativeNutritionLimits.protein), NativeDesign.nutritionFill)
+        XCTAssertEqual(NativeCalorieBand.macroColor(190, goal: 100, base: base, limit: NativeNutritionLimits.protein), base)
         XCTAssertEqual(NativeCalorieBand.macroColor(50, goal: nil, base: base), base)
         XCTAssertEqual(NativeCalorieBand.within.color, NativeDesign.nutritionFill)
         XCTAssertEqual(NativeCalorieBand.under.color, NativeDesign.nutritionUnder)

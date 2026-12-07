@@ -244,12 +244,14 @@ struct NativeNutrientRing: View {
     let title: String
     let fraction: Double
     let detail: String
+    /// IPA-102: fibre keeps its macro colour (violet), like the site.
+    var tint: Color? = nil
     var body: some View {
         VStack(spacing: NativeDesign.Space.xxs) {
             ZStack {
                 Circle().stroke(NativeDesign.nutritionTrack, lineWidth: NativeDesign.Space.xs)
                 Circle().trim(from: 0, to: max(0, min(fraction, 1)))
-                    .stroke(fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder, style: StrokeStyle(lineWidth: NativeDesign.Space.xs, lineCap: .round))
+                    .stroke(tint ?? (fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder), style: StrokeStyle(lineWidth: NativeDesign.Space.xs, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text(String(Int((min(fraction, 9.99) * 100).rounded())) + "%").font(.caption2.weight(.semibold)).monospacedDigit()
             }
@@ -275,7 +277,7 @@ struct NativePinnedNutrientRings: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.small), count: min(4, max(1, NativeNutrientOrdering.keys(favorites).count + 1)))
         LazyVGrid(columns: columns, spacing: NativeDesign.Space.medium) {
             NativeNutrientRing(title: "Fibre", fraction: (fibre ?? 0) / max(1, fibreGoal),
-                               detail: (fibre.map { $0.formatted(.number.precision(.fractionLength(0...1))) } ?? "—") + " di " + fibreGoal.formatted(.number.precision(.fractionLength(0))) + " g")
+                               detail: (fibre.map { $0.formatted(.number.precision(.fractionLength(0...1))) } ?? "—") + " di " + fibreGoal.formatted(.number.precision(.fractionLength(0))) + " g", tint: NativeDesign.macroFibre)
                 .accessibilityIdentifier("health-nutrient-" + "HKQuantityTypeIdentifierDietaryFiber")
             ForEach(NativeNutrientOrdering.keys(favorites)) { nutrient in
                 let period = NativeNutrientPeriod(nutrient, days: days)
