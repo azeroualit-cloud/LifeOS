@@ -183,6 +183,7 @@ struct NativeHealthDetail: View {
         .buttonStyle(NativePressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(caloriesSpoken)
+        .accessibilityAddTraits(.isButton) // children: .ignore drops the button trait
         .accessibilityIdentifier("health-calories-goals")
     }
     private var caloriesMacros: some View {
@@ -552,6 +553,7 @@ struct NativePinnedNutrientPill: View {
         .buttonStyle(NativePressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("health-progress-" + nutrient.rawValue)
     }
 }

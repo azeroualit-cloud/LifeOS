@@ -347,6 +347,7 @@ struct NativeStatsRow: View {
         .buttonStyle(NativePressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isButton) // children: .ignore drops the button trait
         .accessibilityIdentifier("health-summary-" + metric.id)
     }
 }

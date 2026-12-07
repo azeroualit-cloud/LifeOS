@@ -156,8 +156,10 @@ final class NativeRevision78UITests: XCTestCase {
         app.openHealthStats()
         app.buttons["stats-edit-metrics"].tap()
         let magnesium = app.buttons["stats-pick-magnesium"]
-        XCTAssertTrue(magnesium.waitForExistence(timeout: 10))
-        for _ in 0..<12 where !magnesium.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["stats-pick-done"].waitForExistence(timeout: 10))
+        // The list is lazy: a row exists only once it scrolls into view.
+        for _ in 0..<12 where !(magnesium.exists && magnesium.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(magnesium.isHittable)
         magnesium.tap()
         XCTAssertTrue(magnesium.isSelected)
         app.buttons["stats-pick-done"].tap()
@@ -250,7 +252,7 @@ final class NativeRevision78UITests: XCTestCase {
         app.openHealthStats()
         app.buttons["stats-edit-metrics"].tap()
         let omega = app.buttons["stats-pick-epaDha"].firstMatch
-        XCTAssertTrue(omega.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["stats-pick-done"].waitForExistence(timeout: 10))
         for _ in 0..<12 where !(omega.exists && omega.isHittable) { app.swipeUp() }
         XCTAssertTrue(omega.isHittable)
         capture("Review 11 Omega-3 in Statistiche", app)
