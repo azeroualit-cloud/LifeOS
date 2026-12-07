@@ -633,7 +633,7 @@ struct CalendarScreen: View {
                     ForEach(0..<7, id: \.self) { index in
                         let item = days[week * 7 + index]
                         let displayed = CalendarDayPresentation(day: item.day, label: item.label, shift: item.shift, eventCount: item.eventCount, isToday: item.isToday, isWeekend: item.isWeekend, isCurrentMonth: true,
-                                                                personal: personalIcons[item.day] ?? [])
+                                                                personal: personalIcons[item.day] ?? [], personalCount: personalByDay[item.day]?.count ?? 0)
                             Button {
                                 if !store.busy { store.calendarMonth = String(item.day.prefix(7)) }
                                 selected = item.day
@@ -844,6 +844,8 @@ struct CalendarDayPresentation: Equatable {
     let isCurrentMonth: Bool
     /// EVENT-TYPES-CUSTOM-97: icons of the day's personal events ("symbol|colour"), never any text.
     var personal: [String] = []
+    /// IPA-102: how many personal events the day has (icons show at most two types; the rest is «+N»).
+    var personalCount = 0
 }
 enum NativeCalendarDayAppearance { case month, week }
 
@@ -876,18 +878,17 @@ struct CalendarDayCell: View, Equatable {
                 if appearance == .week {
                     NativeShiftBadge(shift: item.shift)
                 } else {
-                    // Alignment with the site: a compact chip with the shift letter.
+                    // IPA-102, site choice A (Nas 7/12): the shift is a full bar under the number, same height in every cell.
                     Text(item.shift?.letter ?? " ").font(.caption2.weight(.bold))
                         .foregroundStyle(Color.black.opacity(0.85))
-                        .frame(maxWidth: .infinity).frame(height: 16)
+                        .frame(maxWidth: .infinity).frame(height: 18)
                         .background(item.shift.map { $0.color.opacity(item.isWeekend ? 0.76 : 1) } ?? .clear, in: RoundedRectangle(cornerRadius: NativeDesign.badgeRadius))
-                        .padding(.horizontal, NativeDesign.Space.xs)
+                        .padding(.horizontal, 2)
                         .accessibilityHidden(true)
                 }
             }
-            eventDots
+            if appearance == .month { markRow } else { eventDots }
         }.frame(maxWidth: .infinity)
-            .overlay(alignment: .topTrailing) { if !item.personal.isEmpty && appearance == .month { NativeEventDayIcons(icons: Array(item.personal.prefix(1))).padding(.trailing, NativeDesign.Space.xxs) } }
             .frame(minHeight: NativeDesign.Layout.calendarDayHeight, alignment: appearance == .month ? .top : .center)
             .contentShape(Rectangle()).opacity(appearance != .month || item.isCurrentMonth ? 1 : 0.38)
             .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: active)
@@ -895,6 +896,22 @@ struct CalendarDayCell: View, Equatable {
             .accessibilityAddTraits(active ? .isSelected : [])
     }
 
+    /// IPA-102: one fixed row under the shift: personal events as coloured type icons (at most two, then «+N»),
+    /// other events as dots. Same height whether empty or not, so cells line up.
+    private var markRow: some View {
+        let extra = max(0, item.personalCount - item.personal.prefix(2).count)
+        return HStack(spacing: NativeDesign.Space.xxs) {
+            if !item.personal.isEmpty { NativeEventDayIcons(icons: Array(item.personal.prefix(2))) }
+            if extra > 0 { Text("+" + String(extra)).font(.system(size: 9, weight: .semibold)).monospacedDigit().foregroundStyle(NativeDesign.secondary) }
+            if item.eventCount > 0 {
+                ForEach(0..<min(item.eventCount, item.personal.isEmpty ? 3 : 1), id: \.self) { _ in
+                    Circle().fill(item.shift?.color ?? NativeDesign.secondary).frame(width: NativeDesign.Space.xs, height: NativeDesign.Space.xs)
+                }
+            }
+        }
+        .frame(height: 12)
+        .accessibilityHidden(true)
+    }
     private var eventDots: some View {
         let count = appearance == .month ? item.eventCount : min(item.eventCount, 1)
         let color = item.shift?.color ?? NativeDesign.secondary
