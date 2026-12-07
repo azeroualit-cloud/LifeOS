@@ -81,9 +81,9 @@
       const its = [...list.querySelectorAll(".c1-it:not(.c1-p)")], more = list.querySelector(".c1-more");
       its.forEach((x) => (x.hidden = false)); more.hidden = true;
       if (!its.length || innerWidth <= 760) continue;
-      const cell = list.parentElement, room = cell.clientHeight - 12 - 24 - 4, row = 19;
+      const cell = list.parentElement, room = cell.clientHeight - 12 - (cell.querySelector(".c1-head")?.offsetHeight || 24) - 6, row = 19;
       let fitN = Math.max(1, Math.floor((room + 2) / row));
-      if (its.length > fitN) { fitN = Math.max(0, fitN - 1); its.slice(fitN).forEach((x) => (x.hidden = true)); more.hidden = false; more.textContent = `+${its.length - fitN} altri`; }
+      if (its.length > fitN) { fitN = Math.max(1, Math.floor((room - 14 + 2) / row)); its.slice(fitN).forEach((x) => (x.hidden = true)); more.hidden = false; more.textContent = `+${its.length - fitN} altri`; }
     }
   }
   function fit() {
