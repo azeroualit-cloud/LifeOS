@@ -5761,28 +5761,27 @@ document.addEventListener("keydown", (e) => {
          qui si mostrano col nome corto. Bollette e Spese auto chiedono quale voce (serve per legare il pagamento al piano). */
       /* CAT-SORT-2026-12-07 (Nas, card sorting coi suoi negozi): 10 gruppi decisi da lui. Nel database restano i nomi di sempre. */
       const LO_LEAVES = [
-        ["Casa", [["Affitto", "Affitto"], ["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Lavori casa", "Lavori casa"]]],
-        ["Cibo", [["Cibo", "Alimentari"]]],
-        ["Fuori", [["Mangiare fuori", "Ristorazione"], ["Svago e viaggi", "Svago"]]],
+        ["Casa", [["Affitto", "Affitto"], ["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Lavori e arredo", "Lavori casa"], ["Tasse casa", "Tasse casa"]]],
+        ["Cibo", [["Spesa", "Alimentari"], ["Fuori casa", "Ristorazione"]]],
+        ["Auto", [["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione e lavaggi", "Manutenzione auto"], ["Pedaggi e parcheggi", "Auto"]]],
+        ["Trasporti", [["Treni", "Treni"], ["Bus", "Bus"], ["Voli", "Voli"]]],
         ["Shopping", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
         ["Abbonamenti", [["Abbonamenti", "Abbonamenti"]]],
-        ["Trasporti", [["Treni, bus, voli", "Mezzi"], ["Pedaggi, parcheggi, lavaggi", "Auto"]]],
-        ["Benzina", [["Benzina", "Benzina"]]],
-        ["Auto", [["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione", "Manutenzione auto"]]],
         ["Salute e cura", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
-        ["Altro", [["Altro", "Altro"], ["Persone", "Persone"]]]
+        ["Tempo libero", [["Svago", "Svago"], ["Hotel e alloggi", "Viaggi"]]],
+        ["Altro", [["Persone", "Persone"], ["Altro", "Altro"]]]
       ];
       const LO_SHORT = new Map([
-        ...[["Affitto", "Affitto"], ["Elettricità", "Bollette"], ["Elettricita", "Bollette"], ["Gas", "Bollette"], ["Acqua", "Bollette"], ["Condominio", "Bollette"], ["Utenze", "Bollette"], ["Spese condominiali", "Bollette"], ["Lavori casa", "Lavori casa"],
-          ["Alimentari", "Cibo"], ["Ristorazione", "Mangiare fuori"], ["Svago", "Svago e viaggi"], ["Viaggi", "Svago e viaggi"],
-          ["Vestiti", "Vestiti"], ["Shopping", "Oggetti e tecnologia"], ["Arredamento", "Oggetti e tecnologia"], ["Arredamento e casa", "Oggetti e tecnologia"], ["Casa", "Oggetti e tecnologia"], ["Oggetti e tecnologia", "Oggetti e tecnologia"],
-          ["Abbonamenti", "Abbonamenti"], ["Mezzi", "Treni, bus, voli"], ["Trasporti", "Treni, bus, voli"], ["Auto", "Pedaggi e parcheggi"], ["Pedaggi", "Pedaggi e parcheggi"],
-          ["Benzina", "Benzina"], ["Assicurazione", "Spese auto"], ["Bollo", "Spese auto"], ["Manutenzione auto", "Spese auto"],
+        ...[["Affitto", "Affitto"], ["Elettricità", "Luce"], ["Elettricita", "Luce"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Spese condominiali", "Condominio"], ["Utenze", "Bollette"], ["Lavori casa", "Lavori e arredo"], ["Arredamento", "Lavori e arredo"], ["Arredamento e casa", "Lavori e arredo"], ["Casa", "Lavori e arredo"], ["Tasse casa", "Tasse casa"],
+          ["Alimentari", "Spesa"], ["Ristorazione", "Fuori casa"],
+          ["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione auto", "Manutenzione e lavaggi"], ["Auto", "Pedaggi e parcheggi"], ["Pedaggi", "Pedaggi e parcheggi"],
+          ["Treni", "Treni"], ["Bus", "Bus"], ["Voli", "Voli"], ["Mezzi", "Trasporti"], ["Trasporti", "Trasporti"],
+          ["Vestiti", "Vestiti"], ["Shopping", "Oggetti e tecnologia"], ["Oggetti e tecnologia", "Oggetti e tecnologia"], ["Abbonamenti", "Abbonamenti"],
           ["Salute", "Salute"], ["Dentista", "Salute"], ["Farmaci e visite", "Salute"], ["Palestra", "Cura e sport"], ["Cura personale", "Cura e sport"],
-          ["Persone", "Persone"], ["Famiglia", "Persone"],
+          ["Svago", "Svago"], ["Viaggi", "Hotel e alloggi"], ["Persone", "Persone"], ["Famiglia", "Persone"],
           ["Straordinarie", "Straordinarie"], ["Tasse e PagoPA", "Tasse e PagoPA"], ["Risparmio", "Risparmio"], ["Altro", "Altro"], ["Pagamenti non dettagliati", "Altro"], ["Da classificare", "Altro"]].map(([a, b]) => [a.toLowerCase(), b])
       ]);
-      const LO_AREA = new Map([["Affitto", "Casa"], ["Bollette", "Casa"], ["Lavori casa", "Casa"], ["Cibo", "Cibo"], ["Mangiare fuori", "Fuori"], ["Svago e viaggi", "Fuori"], ["Vestiti", "Shopping"], ["Oggetti e tecnologia", "Shopping"], ["Abbonamenti", "Abbonamenti"], ["Treni, bus, voli", "Trasporti"], ["Pedaggi e parcheggi", "Trasporti"], ["Benzina", "Benzina"], ["Spese auto", "Auto"], ["Salute", "Salute e cura"], ["Cura e sport", "Salute e cura"], ["Persone", "Altro"], ["Altro", "Altro"], ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
+      const LO_AREA = new Map([...LO_LEAVES.flatMap(([area, ls]) => ls.map(([lbl]) => [lbl, area])), ["Bollette", "Casa"], ["Trasporti", "Trasporti"], ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
       globalThis.lifeOSShortCat = (name) => LO_SHORT.get(String(name || "").trim().toLowerCase()) || (String(name || "").trim() || "Altro");
       globalThis.lifeOSCatArea = (name) => LO_AREA.get(globalThis.lifeOSShortCat(name)) || "Altro";
       function shortCategoryOptionsHtml(value = "") {
@@ -5817,7 +5816,7 @@ document.addEventListener("keydown", (e) => {
         box.replaceChildren(...leaves.map((x) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "ff-pill"; btn.textContent = x.dataset.lbl || x.textContent; btn.dataset.v = x.value; btn.setAttribute("role", "radio"); btn.setAttribute("aria-checked", String(x.value === o.value)); return btn; }));
       }
       /* Suggerimento dal nome: scrivendo «Esso» la categoria diventa Benzina, finché non la scegli tu. */
-      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|penny|edeka|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill|pay4vend|distributor)/i, "Ristorazione"], [/\b(hotel|booking|airbnb|cinema)/i, "Svago"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|iris|protein|integrator|tretinoin)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|ikea|obi|mediaworld|media world|swappie|brico|decathlon|higo)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt|unomobile|iliad|vodafone|tim\b)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|flixbus|bolt|uber\b|bus\b|metro\b|taxi|ryanair|wizz|easyjet|public transport)/i, "Mezzi"], [/\b(parchegg|autolavagg|lavaggio|telepass|pedagg|autostrad|abaco)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo|bonifico a)/i, "Persone"]];
+      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|penny|edeka|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill|pay4vend|distributor)/i, "Ristorazione"], [/\b(hotel|booking|airbnb|b&b)/i, "Viaggi"], [/\b(cinema|museo|museu|zoo|teatro)/i, "Svago"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|iris|protein|integrator|tretinoin)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|obi|mediaworld|media world|swappie|brico|decathlon|higo)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt|unomobile|iliad|vodafone|tim\b)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|treno)/i, "Treni"], [/\b(flixbus|bolt|uber\b|bus\b|metro\b|taxi|tussam|public transport)/i, "Bus"], [/\b(ryanair|wizz|easyjet|vueling|ita airways|volo)/i, "Voli"], [/\b(autolavagg|lavaggio|elefantino|ricambi|gommist|officina|tagliando)/i, "Manutenzione auto"], [/\b(parchegg|telepass|pedagg|autostrad|abaco)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo|bonifico a)/i, "Persone"], [/\b(tari|imu|rifiuti)\b/i, "Tasse casa"], [/\b(caldai|idraulic|elettricist|ikea|leroy)/i, "Lavori casa"]];
       document.addEventListener("input", (e) => {
         const inp = e.target; if (!inp || inp.name !== "name" || !inp.form) return;
         const sel = inp.form.elements.category; if (!sel || sel.tagName !== "SELECT" || sel.dataset.loTouched) return;
@@ -6412,13 +6411,12 @@ document.addEventListener("keydown", (e) => {
         const AREAS = [
           { k: "casa", label: "Casa", color: "var(--cat-1,#338ced)" },
           { k: "cibo", label: "Cibo", color: "var(--cat-2,#e76624)" },
-          { k: "fuori", label: "Fuori", color: "var(--cat-4,#d28e05)" },
+          { k: "auto", label: "Auto", color: "#b5835a" },
+          { k: "trasp", label: "Trasporti", color: "#f2d24b" },
           { k: "shop", label: "Shopping", color: "var(--cat-7,#9887ef)" },
           { k: "abb", label: "Abbonamenti", color: "#22b8cf" },
-          { k: "trasp", label: "Trasporti", color: "#f2d24b" },
-          { k: "benz", label: "Benzina", color: "#b5835a" },
-          { k: "auto", label: "Auto", color: "#d9b38c" },
           { k: "salute", label: "Salute e cura", color: "var(--cat-5,#e24d8b)" },
+          { k: "tempo", label: "Tempo libero", color: "#ff9f6b" },
           { k: "risp", label: "Risparmio", color: "#c9ced8" },
           { k: "anticipi", label: "Anticipi", color: "var(--cat-8,#eb6263)" },
           { k: "altro", label: "Altro", color: "#8a8f98" }
