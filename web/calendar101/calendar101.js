@@ -26,6 +26,12 @@
     const ic = it.k === "p" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ET_ICONS[it.t.icon] || ET_ICONS.sparkles}"/></svg>` : "";
     return `<span class="c1-it c1-${it.k}${it.done ? " done" : ""}" style="--c:${c}">${ic}${it.time ? `<em>${esc(it.time)}</em>` : ""}<span>${esc(it.text)}</span></span>`;
   }
+  // Eventi personali nella cella: solo l'icona del tipo, col suo colore (una per tipo).
+  function pi(list) {
+    const seen = new Map();
+    for (const it of list) if (it.k === "p" && !seen.has(it.t.id)) seen.set(it.t.id, it.t);
+    return seen.size ? `<span class="c1-pi">${[...seen.values()].map((t) => etIcon(t)).join("")}</span>` : "";
+  }
   const base = osCalendar;
   osCalendar = function () {
     const html = base.apply(this, arguments);
@@ -33,7 +39,7 @@
     tpl.innerHTML = html;
     for (const b of tpl.content.querySelectorAll(".os-day[data-life-day]")) {
       const day = b.dataset.lifeDay, kind = b.dataset.kind, list = b.classList.contains("other") ? [] : items(day);
-      b.innerHTML = `<span class="c1-head"><span class="c1-n">${Number(day.slice(8))}</span>${kind ? `<span class="c1-shift">${esc(osShiftAbbr[kind] || "")}</span>` : ""}</span>`
+      b.innerHTML = `<span class="c1-head"><span class="c1-n">${Number(day.slice(8))}</span>${kind ? `<span class="c1-shift">${esc(osShiftAbbr[kind] || "")}</span>` : ""}${pi(list)}</span>`
         + `<span class="c1-list" aria-hidden="true">${list.map(line).join("")}<span class="c1-more" hidden></span></span>`;
       b.classList.add("c1");
     }
@@ -72,7 +78,7 @@
   // Righe che entrano nella cella; le altre diventano «+N altri».
   function lines() {
     for (const list of document.querySelectorAll("#calendar .os-day.c1 .c1-list")) {
-      const its = [...list.querySelectorAll(".c1-it")], more = list.querySelector(".c1-more");
+      const its = [...list.querySelectorAll(".c1-it:not(.c1-p)")], more = list.querySelector(".c1-more");
       its.forEach((x) => (x.hidden = false)); more.hidden = true;
       if (!its.length || innerWidth <= 760) continue;
       const cell = list.parentElement, room = cell.clientHeight - 12 - 24 - 4, row = 19;

@@ -27,6 +27,9 @@ html[data-theme=light] #calendar .c1-shift{color:color-mix(in srgb,var(--shift-c
 #calendar .c1-it svg{flex:none;width:11px;height:11px;fill:var(--c);stroke:var(--c);filter:none}
 #calendar .c1-it[hidden],#calendar .c1-more[hidden]{display:none!important}
 #calendar .c1-it.done{opacity:.55}#calendar .c1-it.done span{text-decoration:line-through}
+#calendar .c1-pi{display:flex;gap:3px;margin-left:auto;flex:none}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .c1-pi .et-ic{width:18px!important;height:18px!important;padding:3px!important;border-radius:50%}
+@media (min-width:761px){#calendar .c1-it.c1-p{display:none!important}}
 #calendar .c1-task{background:transparent;box-shadow:none;padding-left:2px;color:var(--ink-2)}
 #calendar .c1-task::before{content:"";flex:none;width:7px;height:7px;border-radius:2px;border:1.5px solid var(--c)}
 #calendar .c1-hijri{font-weight:600}
@@ -40,7 +43,7 @@ html[data-theme=light] #calendar .c1-shift{color:color-mix(in srgb,var(--shift-c
  #calendar .c1-list{display:flex;justify-content:center;gap:3px}
  #calendar .c1-it{width:6px;height:6px;padding:0;border-radius:50%;background:var(--c);box-shadow:none}
  #calendar .c1-it>*,#calendar .c1-task::before{display:none}
- #calendar .c1-more{display:none}
+ #calendar .c1-more,#calendar .c1-pi{display:none}
 }
 /* Agenda a destra: alta quanto il mese (scorre dentro), eventi con l'accento */
 @media (min-width:1100px){html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) main #calendar .os-calendar-details{overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin}}
