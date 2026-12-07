@@ -6381,12 +6381,35 @@ document.addEventListener("keydown", (e) => {
           ...AREAS.map((ar) => ({ k: ar.k, area: true, label: ar.label, hint: "", color: ar.color, items: bucket.get(ar.k) })),
           { k: "free", label: over ? "Sforamento" : "Libero", hint: over ? "oltre lo stipendio" : "ancora da spendere", color: over ? "var(--neg)" : "#4a4d55", items: [], rows: [{ label: "Stipendio di riferimento", sub: "", value: S }, { label: "Già bloccato (fisse, stime, rate, anticipi)", sub: "meno", value: -fixTot }, ...(unassigned > 0 ? [{ label: "Non attribuito", sub: "meno", value: -unassigned }] : []), ...(covered > 0 ? [{ label: "Quote già coperte", sub: "più", value: covered }] : []), { label: "Risparmio", sub: "meno", value: -saveTot }, { label: "Speso", sub: "meno", value: -spent }] }
         ].map((g) => ({ ...g, value: g.k === "free" ? over || free : g.items.reduce((n, x) => n + x.value, 0) })).filter((g) => g.value > 0.005);
-        for (const g of groups) if (g.area) { const f = g.items.filter((x) => x.fix).reduce((n, x) => n + x.value, 0); g.hint = g.k === "risp" ? "messo da parte" : !g.items.length ? "" : f > 0.005 && f < g.value - 0.005 ? `${fmt0(f)} bloccati` : f > 0.005 ? "tutto bloccato" : "spese libere"; }
+        /* SALARY-MODE-2026-12-07 (Nas): interruttore Per area / Per natura, ricordato nel browser. */
+        let scMode = "area"; try { scMode = localStorage.getItem("lifeos-sc-mode") === "natura" ? "natura" : "area"; } catch (e) {}
+        globalThis.__scData = d;
+        if (!globalThis.__scModeBound) {
+          globalThis.__scModeBound = true;
+          document.addEventListener("click", (ev) => {
+            const b = ev.target.closest && ev.target.closest("[data-sc-mode]"), sec = b && b.closest(".sankey");
+            if (!sec || !globalThis.__scData) return;
+            try { localStorage.setItem("lifeos-sc-mode", b.dataset.scMode); } catch (e) {}
+            sec.outerHTML = budgetSankey(globalThis.__scData);
+          });
+        }
+        if (scMode === "natura") {
+          const all = [...bucket].flatMap(([k, l]) => l.map((x) => ({ ...x, areaK: k })));
+          const byArea = new Map(AREAS.map((ar) => [ar.k, ar.label]));
+          const tag = (x) => ({ ...x, typeLbl: `${byArea.get(x.areaK)}${x.typeLbl ? " · " + x.typeLbl : ""}` });
+          const freeG = groups.find((g) => g.k === "free");
+          groups.splice(0, groups.length, ...[
+            { k: "fisse", label: "Fisse", hint: "affitto, bollette, rate, quote", color: "#7c8db0", items: all.filter((x) => x.fix).map(tag) },
+            { k: "vita", label: "Spese di vita", hint: "spese libere fatte", color: "var(--cat-4,#d28e05)", items: all.filter((x) => !x.fix && x.areaK !== "risp").map(tag) },
+            { k: "risp", label: "Messo da parte", hint: "risparmio", color: "var(--cat-3,#00a888)", items: all.filter((x) => x.areaK === "risp").map(tag) }
+          ].map((g) => ({ ...g, value: g.items.reduce((n, x) => n + x.value, 0) })).filter((g) => g.value > 0.005), ...(freeG ? [freeG] : []));
+        }
+        for (const g of groups) if (g.area && scMode === "area") { const f = g.items.filter((x) => x.fix).reduce((n, x) => n + x.value, 0); g.hint = g.k === "risp" ? "messo da parte" : !g.items.length ? "" : f > 0.005 && f < g.value - 0.005 ? `${fmt0(f)} bloccati` : f > 0.005 ? "tutto bloccato" : "spese libere"; }
         const types = [{ k: "fix", label: "Fisso", v: fixTot }, { k: "var", label: "Variabile", v: spent }, { k: "save", label: "Risparmio", v: saveTot }, { k: "free", label: over ? "Sforamento" : "Libero", v: over || free }].filter((t) => t.v > 0.005);
         const total = groups.reduce((n, g) => n + g.value, 0) || 1, pct = (v) => Math.round(v / total * 100);
         const tTot = types.reduce((n, t) => n + t.v, 0) || 1;
         const stack = `<div class="sc-stack sc-types" role="img" aria-label="Fisso, variabile, risparmio e libero">${types.map((t) => `<span class="t-${t.k}" style="width:${(t.v / tTot * 100).toFixed(2)}%"></span>`).join("")}</div><div class="sc-tlegend">${types.map((t) => `<span class="t-${t.k}"><u class="sc-sw" style="background:${{ fix: "repeating-linear-gradient(135deg,#d0d6e0 0 3px,#6b7079 3px 6px)", var: "linear-gradient(#d0d6e0,#d0d6e0)", save: "linear-gradient(var(--cat-3,#00a888),var(--cat-3,#00a888))", free: "linear-gradient(#3a3d44,#3a3d44)" }[t.k]}"></u>${t.label} <b>${fmt0(t.v)}</b></span>`).join("")}</div>`;
-        const chips = groups.map((g) => `<button type="button" class="sc-chip k-area k-${g.k}" data-g="${escapeHtml(g.label)}" aria-haspopup="dialog" aria-label="${escapeHtml(g.label)}: ${escapeHtml(fmt0(g.value))}, ${pct(g.value)}%. Apri la mappa dell'area" style="--c:${g.color}"><span class="sc-dot"></span><span class="sc-nm"><b>${g.label}</b><small>${escapeHtml(g.hint)}</small></span><strong>${fmt0(g.value)}</strong><em>${pct(g.value)}%</em></button>`).join("");
+        const chips = groups.map((g) => `<button type="button" class="sc-chip k-area k-${g.k}" data-g="${escapeHtml(g.label)}" aria-haspopup="dialog" aria-label="${escapeHtml(g.label)}: ${escapeHtml(fmt0(g.value))}, ${pct(g.value)}%. Apri la mappa del gruppo" style="--c:${g.color}"><span class="sc-dot"></span><span class="sc-nm"><b>${g.label}</b><small>${escapeHtml(g.hint)}</small></span><strong>${fmt0(g.value)}</strong><em>${pct(g.value)}%</em></button>`).join("");
         const map = scMap(groups, S, fmt, fmt0) + (unassigned > 0 ? `<p class="sc-note">Non attribuito a un piano ${fmt(unassigned)}</p>` : "") + (covered > 0 ? `<p class="sc-note">Quote già coperte −${fmt(covered)}</p>` : "") + `<p class="sc-note sc-fixnote"><i></i>a righe: soldi già bloccati (fisse, stime, rate, anticipi)</p>`;
         const isNow = `${state.year}-${String(state.month).padStart(2, "0")}` === todayIso().slice(0, 7), dim = new Date(Date.UTC(state.year, state.month, 0)).getUTCDate(), day = Number(todayIso().slice(8));
         let pace = "";
@@ -6395,7 +6418,7 @@ document.addEventListener("keydown", (e) => {
           const proj = day >= 4 ? spent / mp : null, end = proj === null ? null : spendable - proj;
           pace = `<div class="sc-pace"><div class="sc-pace-bars"><label><span>Mese trascorso</span><div class="sc-track"><i style="width:${(mp * 100).toFixed(0)}%"></i></div><b>${day}/${dim}</b></label><label><span>Budget speso</span><div class="sc-track ${fast ? "warn" : ""}"><i style="width:${Math.min(100, bp * 100).toFixed(0)}%"></i></div><b>${Math.round(bp * 100)}%</b></label></div>${end === null ? "" : `<p class="sc-msg ${end >= 0 ? "ok" : "bad"}">${end >= 0 ? `Di questo passo chiudi il mese con circa ${fmt0(end)} liberi.` : `Di questo passo sfori il budget di circa ${fmt0(-end)}.`}</p>`}</div>`;
         }
-        return `<section class="card pad sankey"><div class="card-title"><h2>Dove va lo stipendio</h2><span class="sk-total">Stipendio <b>${fmt0(S)}</b></span></div>${stack}<div class="sc-chips" style="--rows:${Math.ceil(groups.length / 2)}">${chips}</div>${map}${pace}</section>`;
+        return `<section class="card pad sankey"><div class="card-title"><h2>Dove va lo stipendio</h2><div class="sc-mode" role="group" aria-label="Dividi per"><button type="button" data-sc-mode="area" aria-pressed="${scMode === "area"}">Per area</button><button type="button" data-sc-mode="natura" aria-pressed="${scMode === "natura"}">Per natura</button></div><span class="sk-total">Stipendio <b>${fmt0(S)}</b></span></div>${scMode === "area" ? stack : ""}<div class="sc-chips" style="--rows:${Math.ceil(groups.length / 2)}">${chips}</div>${map}${pace}</section>`;
       }
       globalThis.lifeOSSankey = budgetSankey;
       /** Popup della voce: solo quella voce (dettaglio e composizione). */
@@ -16402,6 +16425,14 @@ html body:not(#a):not(#b) .sankey .sc-types .t-free,html body:not(#a):not(#b) .s
 html body:not(#a):not(#b):not(#c) .sc-tile.is-fix>div{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.30) 0 5px,transparent 5px 10px)!important}
 .sankey .sc-fixnote{display:flex;align-items:center;gap:6px}
 .sankey .sc-fixnote i{width:14px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,#d0d6e0 0 3px,#6b7079 3px 6px)}
+
+/* SALARY-MODE-2026-12-07: interruttore Per area / Per natura */
+.sankey .card-title{display:flex;align-items:center;gap:12px}
+.sankey .sc-mode{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#ffffff0a;margin-left:auto}
+.sankey .sk-total{margin-left:0!important}
+html body:not(#a):not(#b) .sankey .sc-mode button{height:26px;min-height:0;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);font-size:12px;font-weight:500;cursor:pointer}
+html body:not(#a):not(#b) .sankey .sc-mode button[aria-pressed="true"]{background:#ffffff1a;color:var(--ink)}
+@media(max-width:620px){.sankey .card-title{flex-wrap:wrap}.sankey .sc-mode{order:3;margin-left:0}}
 </style>
 <script id="lifeos-calendar101">
 /* CALENDARIO-101 (7/12, feedback Nas): cella ripensata (numero in cerchio fisso, turno a destra del numero, sfondo del turno,
