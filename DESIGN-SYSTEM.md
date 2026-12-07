@@ -19,6 +19,13 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Categorie: 8 aree e voci corte (NativeCategoryTree, uguale al sito ddd7ff0); nel database restano i nomi storici. Il nome del negozio suggerisce la voce finché non la scegli tu.
 - Calendario mese (scelta A): numero, barra turno piena sotto (18 pt), una riga fissa con le icone colorate degli eventi personali (max 2 tipi, poi «+N») e i punti degli altri eventi.
 
+## Nutrizione in tre schede (7/12, NUTRITION-STATS-103)
+
+- Salute: Oggi, Obiettivi (foglio), Statistiche. Tasti Statistiche (`chart.bar`) e Obiettivi (`target`) bianchi accanto alle frecce della settimana.
+- Righe di Statistiche: riempimento `surface`, raggio `cardRadius`, colonna valore `Layout.statsValueColumn`, grafico `Layout.statsSparkHeight`. Titolo colorato solo per peso (viola) e macro (colori macro); calorie e micronutrienti con titolo grigio e barre colorate rispetto all'obiettivo (stesse regole di Oggi).
+- Dettaglio: grafico alto `Layout.statsChartHeight`, mese a celle `Layout.statsDayCell`, pillole micronutrienti larghe `Layout.statsPillWidth`. Peso sempre linea.
+- Nessun testo di spiegazione o suggerimento nelle schermate.
+
 ## Popup e fogli (5/12 sera)
 
 Ogni popup è Grafite: sfondo nero puro, righe quasi nere, grabber visibile, angoli 21. Due strumenti condivisi in DesignSystem/LifeOSDesign.swift: `.loSheet()` sulla radice di ogni sheet (dentro il NavigationStack) e `LOForm` al posto di `Form`. Nessuno sheet nuovo senza uno dei due. Salute usa gli stessi token (healthCanvas = canvas, healthSurface = surface).

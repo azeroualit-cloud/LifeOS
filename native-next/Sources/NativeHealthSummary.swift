@@ -57,9 +57,7 @@ struct NativeHealthDetail: View {
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
     let demo: Bool
     @State private var addingWeight = false
-    @State private var showingMicronutrients = false
     @State private var showingHistory = false
-    @State private var openedMetric: NativeHealthMetric?
     @State private var showingNutrition = false
     @State private var deletingFood: UUID?
     @State private var editingFood: NativeNutritionEntry?
@@ -68,9 +66,12 @@ struct NativeHealthDetail: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
 
-    @State private var period: NativeHealthTrendPeriod = .three
     @State private var editingGoals = false
     @State private var showingStats = false
+    /// NUTRITION-STATS-103: calories card and micronutrient strip open the detail of their value directly.
+    @State private var statsDetail: NativeStatsMetric?
+    @AppStorage(NativeStatsPins.storageKey) private var statsPins = ""
+    @AppStorage(NativeNutrientOrdering.storageKey) private var favorites = NativeNutrientOrdering.defaultFavorites
 
     var body: some View {
         ScrollView {
@@ -80,14 +81,17 @@ struct NativeHealthDetail: View {
                     weekPicker
                     if demo { Text("Dati illustrativi").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                     caloriesCard
-                    nutrients
+                    pinnedNutrients
                 }
                 diary
-                // SALUTE-SINGLE-ENTRY-2026-11-26: one door per section (Obiettivi e statistiche, Cronologia).
-                sectionsCard
+                // NUTRITION-STATS-103: no «Sezioni» card; Statistiche and Obiettivi sit in the day row.
                 if nutrition.entries.contains(where: { !$0.confirmed || $0.deletionPending == true }) {
-                    Text("Registrazioni LifeOS in sospeso: consultale nella cronologia.")
-                        .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                    Button { showingHistory = true } label: {
+                        Text("Registrazioni LifeOS in sospeso: tocca per completarle.")
+                            .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                    }
+                    .buttonStyle(NativePressStyle())
+                    .accessibilityIdentifier("health-nutrition-history")
                 }
                 if let message = health.nutrientMessage { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                 if health.loading { ProgressView().accessibilityLabel("Lettura Salute") }
@@ -98,11 +102,11 @@ struct NativeHealthDetail: View {
             .task { await NativeNutritionUIFixture.prepareReview() }
             .refreshable { await health.refresh() }
             .loBottomActions { nutritionActions }
-            .navigationDestination(isPresented: $showingMicronutrients) {
-                NativeMicronutrientScreen(nutrition: nutrition, selectedDate: selectedDate)
-            }
             .navigationDestination(isPresented: $showingHistory) { NativeNutritionScreen() }
-            .navigationDestination(isPresented: $showingStats) { statsScreen }
+            .navigationDestination(isPresented: $showingStats) { NativeNutritionStatsScreen(health: health) }
+            .navigationDestination(item: $statsDetail) { metric in
+                NativeStatsDetailScreen(health: health, metric: metric, initialPeriod: .week, day: selectedDate)
+            }
             .background(NativeDesign.healthCanvas)
             .navigationTitle("Salute")
             .navigationBarTitleDisplayMode(.inline)
@@ -154,13 +158,13 @@ struct NativeHealthDetail: View {
         } else {
             text += ", imposta un obiettivo"
         }
-        return text + ". Apri obiettivi"
+        return text + ". Apri le calorie della settimana"
     }
     private var caloriesHeader: some View {
         let goal: Double? = health.goalTargets?.calories
         let calories: Double? = health.calories(on: selectedDate)
         let kcal: String = calories.map(whole) ?? "—"
-        return Button { showingStats = true } label: {
+        return Button { statsDetail = .calories } label: {
             VStack(spacing: NativeDesign.Space.none) {
                 Text("kcal").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
@@ -192,6 +196,8 @@ struct NativeHealthDetail: View {
             macro("Proteine", values[.dietaryProtein], targets?.protein, NativeDesign.macroProtein, .dietaryProtein, centered)
             macro("Carboidrati", values[.dietaryCarbohydrates], targets?.carbohydrate, NativeDesign.macroCarbohydrate, .dietaryCarbohydrates, centered)
             macro("Grassi", values[.dietaryFatTotal], targets?.fat, NativeDesign.macroFat, .dietaryFatTotal, centered)
+            // NUTRITION-STATS-103 (Nas 7/12): fibre joins the macros as a fourth column.
+            macro("Fibre", values[.dietaryFiber], NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre, NativeDesign.macroFibre, .dietaryFiber, centered)
         }
     }
     private func macro(_ title: String, _ value: Double?, _ goal: Double?, _ fallback: Color,
@@ -203,146 +209,6 @@ struct NativeHealthDetail: View {
     /// Macro bar colour carries the meaning when there is a goal: green in range, amber under, orange over.
     private func macroColor(_ value: Double?, _ goal: Double?, _ fallback: Color, protein: Bool) -> Color {
         NativeCalorieBand.macroColor(value, goal: goal, base: fallback, limit: protein ? NativeNutritionLimits.protein : NativeNutritionLimits.macro)
-    }
-
-    /// The two doors of Salute below the day (SALUTE-SINGLE-ENTRY-2026-11-26).
-    private var sectionsCard: some View {
-        VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSectionLabel(title: "Sezioni")
-            LOListCard {
-                sectionRow("Obiettivi e statistiche", detail: "peso, TDEE, calorie, obiettivi", symbol: "chart.xyaxis.line",
-                           identifier: "health-open-stats", isLast: false) { showingStats = true }
-                sectionRow("Cronologia", detail: "tutti i giorni registrati", symbol: "list.bullet.rectangle",
-                           identifier: "health-nutrition-history", isLast: true) { showingHistory = true }
-            }
-        }
-    }
-    private func sectionRow(_ title: String, detail: String, symbol: String, identifier: String, isLast: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            LOListRow(isLast: isLast) {
-                // SECTION-ICONS-CENTER-98: icon centred on the whole text block (a Label aligns it to the first line).
-                HStack(alignment: .center, spacing: NativeDesign.Space.medium) {
-                    // SECTIONS-ICONS-97: one fixed column, so symbols of different widths line up.
-                    Image(systemName: symbol).font(.headline).foregroundStyle(NativeDesign.nutritionFill)
-                        .frame(width: NativeDesign.Layout.touchTarget * 0.6, alignment: .center)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text(detail).font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.85)
-                    }
-                }.padding(.vertical, NativeDesign.Space.small) // 16 pt above and below, like the cards (user 28/11)
-                Spacer(minLength: NativeDesign.Space.small)
-                NativeDisclosureIndicator()
-            }.contentShape(Rectangle())
-        }
-        .buttonStyle(NativePressStyle())
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier)
-    }
-
-    /// Obiettivi e statistiche: everything about goals, weight, simulation, TDEE and calories in one place.
-    private var statsScreen: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
-                goalsCard
-                trendSection
-            }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.vertical, NativeDesign.Space.large)
-        }
-        .background(NativeDesign.healthCanvas)
-        // Same identifier as the Salute page: a pushed screen replaces it in the hierarchy, so UI tests keep one scroll.
-        .accessibilityIdentifier("health-detail-scroll")
-        .navigationTitle("Obiettivi e statistiche")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        // The details open from here, so going back returns to Obiettivi e statistiche.
-        .navigationDestination(item: $openedMetric) { metric in
-            switch metric {
-            case .tdee: NativeTDEEScreen(health: health)
-            case .simulation: NativeWeightSimulationScreen(health: health)
-            default: NativeHealthMetricDetail(metric: metric, health: health, demo: demo)
-            }
-        }
-    }
-    private var goalsCard: some View {
-        let targets = health.goalTargets
-        let fibre = NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre
-        return NativeCard {
-            LOCardHeader(title: "Obiettivi", systemImage: "target", section: .nutrition)
-            if let targets {
-                VStack(spacing: NativeDesign.Space.xs) {
-                    goalRow("Calorie", whole(targets.calories) + " kcal")
-                    goalRow("Proteine", whole(targets.protein) + " g")
-                    goalRow("Carboidrati", whole(targets.carbohydrate) + " g")
-                    goalRow("Grassi", whole(targets.fat) + " g")
-                    goalRow("Fibre", whole(fibre) + " g")
-                }
-            } else {
-                Text("Nessun obiettivo impostato").font(.subheadline).foregroundStyle(NativeDesign.secondary)
-            }
-            Button("Modifica obiettivi") { editingGoals = true }
-                .buttonStyle(LOGlassButtonStyle(fillsWidth: true))
-                .accessibilityIdentifier("health-edit-goals")
-        }
-    }
-    private func goalRow(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).font(.subheadline)
-            Spacer(minLength: NativeDesign.Space.small)
-            Text(value).font(.subheadline.weight(.semibold)).monospacedDigit()
-        }.accessibilityElement(children: .combine)
-    }
-
-    /// Andamento: period, four values, weight with forecast, calories of the week.
-    private var trendSection: some View {
-        let protein = health.nutrientsByDay.compactMapValues { $0[.dietaryProtein] }
-        let summary = NativeHealthTrendSummary(days: health.days, protein: protein, period: period)
-        let start = period.start()
-        let forecast = self.forecast
-        let week = NativeHealthWeek.days(containing: selectedDate)
-        let weekMean = NativeHealthMath.mean(week.compactMap { health.calories(on: $0) }.filter { $0 > 0 })
-        // Not lazy: every value exists for VoiceOver and UI tests even below the fold.
-        let rowLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: NativeDesign.Space.medium))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: NativeDesign.Space.medium))
-        let change: String? = summary.weightChange.map { ($0 >= 0 ? "+" : "−") + abs($0).formatted(.number.precision(.fractionLength(1))) + " kg in " + period.shortTitle }
-        let expected: String? = forecast.last.map { "previsto " + $0.value.formatted(.number.precision(.fractionLength(1))) + " kg al " + $0.date.formatted(.dateTime.day().month(.abbreviated)) }
-        let latest: String? = summary.latestWeight.map { $0.formatted(.number.precision(.fractionLength(1))) }
-        let simulationLabel = ["Peso e simulazione", value(.simulation) + " kg previsti", change].compactMap { $0 }.joined(separator: ", ")
-        let caloriesLabel = "Calorie per giorno, " + value(.calories) + " kcal il giorno selezionato" + (weekMean.map { ", media della settimana " + whole($0) } ?? "")
-        return VStack(alignment: .leading, spacing: NativeDesign.Space.medium) {
-            Text("Andamento").font(.title.bold()).accessibilityAddTraits(.isHeader)
-            LOSegmented(options: NativeHealthTrendPeriod.allCases.map { (title: $0.title, id: String($0.rawValue)) }, selection: Binding(
-                get: { period.title }, set: { title in period = NativeHealthTrendPeriod.allCases.first { $0.title == title } ?? .three }),
-                identifierPrefix: "health-period-")
-            rowLayout {
-                LOStatCard(title: "Peso", value: latest ?? "—", unit: "kg",
-                    caption: summary.latestWeightDate.map { $0.formatted(.dateTime.day().month(.abbreviated)) }, color: NativeDesign.nutritionTitle,
-                    identifier: "health-summary-weight", action: { openedMetric = .weight })
-                LOStatCard(title: "TDEE", value: value(.tdee), unit: "kcal", caption: health.estimate.map { "ultimi \($0.days) giorni" },
-                    color: NativeDesign.nutritionTitle, identifier: "health-summary-tdee", action: { openedMetric = .tdee })
-            }
-            rowLayout {
-                LOStatCard(title: "Media calorie", value: summary.averageCalories.map(whole) ?? "—", unit: "kcal",
-                    caption: period.title, color: NativeDesign.nutritionTitle, identifier: "health-summary-weeklyCalories")
-                LOStatCard(title: "Media proteine", value: summary.averageProtein.map(whole) ?? "—", unit: "g",
-                    caption: period.title, color: NativeDesign.macroProtein, identifier: "health-summary-weeklyProtein")
-            }
-            LOLinkCard(title: "Peso e simulazione", trailing: latest.map { $0 + " kg" },
-                color: NativeDesign.nutritionTitle, identifier: "health-summary-simulation",
-                accessibilityLabel: simulationLabel, action: { openedMetric = .simulation }) {
-                NativeWeightTrendChart(days: health.days, forecast: forecast, start: start)
-                HStack {
-                    if let change { Text(change).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                    Spacer()
-                    if let expected { Text(expected).font(.footnote).foregroundStyle(NativeDesign.nutritionTitle) }
-                }.monospacedDigit()
-            }
-            LOLinkCard(title: "Calorie per giorno", trailing: weekMean.map { "media " + whole($0) },
-                color: NativeDesign.nutritionTitle, identifier: "health-summary-calories",
-                accessibilityLabel: caloriesLabel, action: { openedMetric = .calories }) {
-                NativeWeekCaloriesChart(week: week, calories: { health.calories(on: $0) }, goal: health.goalTargets?.calories, selected: selectedDate)
-            }
-        }
     }
 
     /// Fitia-like week (user request 22/11/2026): no card; the day as title with the week arrows;
@@ -373,6 +239,11 @@ struct NativeHealthDetail: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(isToday ? "health-selected-day" : "health-week-today")
                 Spacer(minLength: NativeDesign.Space.none)
+                // NUTRITION-STATS-103 (Nas 7/12): the two doors of Salute, Statistiche and Obiettivi, next to the week arrows.
+                NativeIconButton(symbol: "chart.bar", label: "Statistiche") { showingStats = true }
+                    .accessibilityIdentifier("health-open-stats")
+                NativeIconButton(symbol: "target", label: "Obiettivi") { editingGoals = true }
+                    .accessibilityIdentifier("health-edit-goals")
                 NativeIconButton(symbol: "chevron.left", label: "Settimana precedente") { moveWeek(-1) }
                     .accessibilityIdentifier("health-week-previous")
                 NativeIconButton(symbol: "chevron.right", label: "Settimana successiva") { moveWeek(1) }
@@ -420,22 +291,38 @@ struct NativeHealthDetail: View {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.selectionDuration)) { selectedDate = next }
     }
 
-    /// "Micronutrienti · in evidenza": fibre plus the starred micronutrients (preview card).
-    private var nutrients: some View {
-        let fibre = health.nutrients(on: selectedDate)[.dietaryFiber]
-        return NativeCard {
-            // Programmatic push: closure links stop working next to navigationDestination(item:).
-            Button { showingMicronutrients = true } label: {
-                LOCardHeader(title: "Micronutrienti", systemImage: "leaf.fill", section: .nutrition, showsChevron: true, trailing: "in evidenza")
-                    .contentShape(Rectangle().inset(by: -NativeDesign.Space.medium)) // 44 pt touch without 44 pt of layout
+    /// NUTRITION-STATS-103 (Nas 7/12): the pinned micronutrients as a strip that scrolls sideways, each with its bar;
+    /// as many as pinned in Statistiche. A tap opens the value's detail.
+    private var pinnedNutrients: some View {
+        let pinned = NativeStatsPins.metrics(statsPins, favorites: favorites).compactMap(\.nutrient)
+        let days = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 1, now: selectedDate)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: NativeDesign.Space.small) {
+                ForEach(pinned) { nutrient in
+                    let period = NativeNutrientPeriod(nutrient, days: days)
+                    let fraction = period.progress(toward: nutrient.dailyReference)
+                    let percent = period.amount.map { NSDecimalNumber(decimal: $0 / nutrient.dailyReference).doubleValue }
+                    Button { statsDetail = NativeStatsMetric(id: nutrient.rawValue) } label: {
+                        VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                            Text(nutrient.title).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                            Text(percent.map { String(Int(($0 * 100).rounded())) + "%" } ?? "—")
+                                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                            ProgressView(value: fraction)
+                                .tint(fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder)
+                        }
+                        .padding(.horizontal, NativeDesign.Space.medium)
+                        .padding(.vertical, NativeDesign.Space.small)
+                        .frame(width: NativeDesign.Layout.statsPillWidth, alignment: .leading)
+                        .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+                    }
+                    .buttonStyle(NativePressStyle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(nutrient.title + ", " + (percent.map { String(Int(($0 * 100).rounded())) + " per cento" } ?? "nessun dato"))
+                    .accessibilityIdentifier("health-progress-" + nutrient.rawValue)
+                }
             }
-            .buttonStyle(NativePressStyle())
-            .accessibilityLabel("Tutti i micronutrienti")
-            .accessibilityIdentifier("health-micronutrients")
-            // FIBRE-GOAL-2026-11-24: fibre against its goal, with a bar like the other nutrients.
-            let fibreGoal = NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre
-            NativePinnedNutrientRings(entries: nutrition.entries, date: selectedDate, fibre: fibre, fibreGoal: fibreGoal)
         }
+        .scrollClipDisabled()
     }
     /// Liquid Glass actions above the tab bar: Peso left, Alimento right, as in the Dashboard.
     @ViewBuilder private var nutritionActions: some View {
@@ -475,6 +362,9 @@ struct NativeHealthDetail: View {
                 }
                 ForEach(rows) { row in diaryRow(row, isLast: row.id == rows.last?.id) }
             }
+            // NUTRITION-STATS-103: the diary card is the last content of Salute (UI tests check it clears the bottom bar).
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("health-diary")
             if !supplements.isEmpty {
                 LOSectionLabel(title: "Diario · integratori")
                 LOListCard {
@@ -585,39 +475,6 @@ struct NativeHealthDetail: View {
                 await health.refresh()
             }
         }
-    }
-
-    private func context(_ metric: NativeHealthMetric) -> String {
-        switch metric {
-        case .tdee: return "14 giorni dall’ultima pesata"
-        case .weight: return health.days.last(where: { $0.weight != nil })?.date.formatted(date: .abbreviated, time: .omitted) ?? "Ultima pesata"
-        case .calories: return selectedDate.formatted(date: .abbreviated, time: .omitted)
-        case .weeklyCalories, .weeklyProtein: return "Settimana selezionata"
-        case .simulation:
-            return Calendar.current.date(byAdding: .month, value: 1, to: Date())?.formatted(date: .abbreviated, time: .omitted) ?? "Tra un mese"
-        }
-    }
-    private func value(_ metric: NativeHealthMetric) -> String {
-        let number: Double?
-        switch metric {
-        case .tdee: number = health.estimate.map { ($0.tdee / 50).rounded() * 50 }
-        case .weight: number = health.days.last(where: { $0.weight != nil })?.weight
-        case .calories: number = health.calories(on: selectedDate)
-        case .weeklyCalories:
-            number = NativeHealthMath.mean(NativeHealthWeek.days(containing: selectedDate).compactMap { health.calories(on: $0) })
-        case .weeklyProtein:
-            number = NativeHealthMath.mean(NativeHealthWeek.days(containing: selectedDate).compactMap { health.nutrients(on: $0)[.dietaryProtein] })
-        case .simulation: number = forecast.last?.value
-        }
-        return number?.formatted(.number.precision(.fractionLength(metric == .weight || metric == .simulation ? 1 : 0))) ?? "—"
-    }
-    private var forecast: [HealthPoint] {
-        guard let estimate = health.estimate else { return [] }
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        guard let target = calendar.date(byAdding: .month, value: 1, to: today) else { return [] }
-        return NativeHealthMath.forecast(estimate, intake: estimate.averageIntake, weeks: 6)
-            .filter { $0.date >= today && $0.date <= target }
     }
 }
 

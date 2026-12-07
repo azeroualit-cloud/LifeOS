@@ -214,6 +214,12 @@ enum NativeDesign {
         static let shiftProgressHeight: CGFloat = 8
         static let healthBarRadius: CGFloat = 2
         static let calendarDayNumber: CGFloat = 26
+        // NUTRITION-STATS-103: Statistiche rows and detail.
+        static let statsValueColumn: CGFloat = 120
+        static let statsSparkHeight: CGFloat = 44
+        static let statsChartHeight: CGFloat = 220
+        static let statsDayCell: CGFloat = 40
+        static let statsPillWidth: CGFloat = 112
         static let selectionLine: CGFloat = 2
         static let datePickerSheetHeight: CGFloat = 480
         static let allDayChipWidth: CGFloat = 200

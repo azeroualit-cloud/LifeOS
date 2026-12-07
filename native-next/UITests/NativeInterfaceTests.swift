@@ -488,10 +488,9 @@ final class NativeInterfaceTests: XCTestCase {
             XCTAssertFalse(app.staticTexts["home-todos-heading"].exists)
             app.mainTabBar.buttons["Salute"].tap()
             XCTAssertTrue(app.buttons["health-add-weight"].waitForExistence(timeout: 10)); XCTAssertFalse(app.buttons["health-connect"].exists)
-            app.openHealthStats()
-            let weight = app.buttons["health-summary-weight"]
-            XCTAssertTrue(weight.waitForExistence(timeout: 10))
+            app.openWeightDetail() // NUTRITION-STATS-103: the forecast is in the Peso detail
             let simulation = app.buttons["health-summary-simulation"]
+            XCTAssertTrue(simulation.waitForExistence(timeout: 10))
             for _ in 0..<8 where !simulation.isHittable { app.scrollViews["health-detail-scroll"].swipeUp() }
             XCTAssertTrue(simulation.isHittable); simulation.tap()
             // Build 93 simulation opens on the real trend; the intake field belongs to "Calorie".
@@ -545,7 +544,7 @@ final class NativeInterfaceTests: XCTestCase {
     func testHealthSummaryAndFinanceMonthRoundTrip() {
         let app = launch(["--dark"])
         app.mainTabBar.buttons["Salute"].tap()
-        app.openHealthStats()
+        app.openWeightDetail()
         XCTAssertTrue(app.buttons["health-summary-simulation"].waitForExistence(timeout: 10))
         capture("health-forecast-summary")
         app.openOtherDestination("Finanza")
@@ -566,14 +565,14 @@ final class NativeInterfaceTests: XCTestCase {
         let calories = app.buttons["health-summary-calories"]
         XCTAssertTrue(calories.waitForExistence(timeout: 10)); calories.tap()
         XCTAssertTrue(app.navigationBars["Calorie"].waitForExistence(timeout: 10))
-        let caloriesPeriod = app.segmentedControls["health-calories-period"]
-        reveal(caloriesPeriod, in: app)
-        XCTAssertTrue(caloriesPeriod.isHittable)
-        for period in ["Settimana", "Mese", "3 mesi"] {
-            caloriesPeriod.buttons[period].tap()
-            XCTAssertTrue(caloriesPeriod.buttons[period].isSelected)
+        // NUTRITION-STATS-103: S / M / 6M / A like Apple Health.
+        for period in ["S", "M", "6M", "A"] {
+            let button = app.buttons["stats-detail-period-" + period]
+            XCTAssertTrue(button.waitForExistence(timeout: 10)); button.tap()
+            XCTAssertTrue(button.isSelected)
         }
         app.navigationBars.buttons.firstMatch.tap()
+        app.openWeightDetail()
         let simulation = app.buttons["health-summary-simulation"]
         XCTAssertTrue(simulation.waitForExistence(timeout: 10))
         for _ in 0..<8 where !simulation.isHittable { app.scrollViews["health-detail-scroll"].swipeUp() }

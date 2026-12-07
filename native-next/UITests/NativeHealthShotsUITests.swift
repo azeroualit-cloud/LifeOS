@@ -21,7 +21,7 @@ final class NativeHealthShotsUITests: XCTestCase {
         scroll.swipeUp(); Thread.sleep(forTimeInterval: 0.8)
         shot(app, "03 Salute diario")
         let sections = app.buttons["health-open-stats"]
-        if sections.waitForExistence(timeout: 3) { sections.tap(); Thread.sleep(forTimeInterval: 1.2); shot(app, "04 Obiettivi e statistiche"); app.navigationBars.buttons.firstMatch.tap() }
+        if sections.waitForExistence(timeout: 3) { sections.tap(); Thread.sleep(forTimeInterval: 1.2); shot(app, "04 Statistiche"); app.navigationBars.buttons.firstMatch.tap() }
         let add = app.buttons["health-add-nutrition"]
         for _ in 0..<4 where !add.isHittable { app.scrollViews.firstMatch.swipeDown() }
         if add.waitForExistence(timeout: 3) { add.tap(); Thread.sleep(forTimeInterval: 1.5); shot(app, "05 Aggiungi alimento") }

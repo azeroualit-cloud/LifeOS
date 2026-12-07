@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-12-01",
+  "updated_on": "2026-12-07",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -1866,11 +1866,12 @@
       "provenance": "Messaggio utente in chat Claude, 26/11/2026",
       "original_quote": "da app dashboard va tolto statistiche e prossimi appntamenti. LA SEZIONE SALUTE DELL'APP deve avere un unico punto di ingresso per ogni sezione, tipo cronologia, statistiche (peso/simulazione, grafico calorie), tdee, insomma, non voglio poter fare tutto da posti diversi ma cercare di non pensare, quando voglio una statistica o una simulazione o un impostazione di simulazione trovo tutto li dentro. poi devi vedere di farmi rinominare le varie variabili a giro tipo i nomi dei piani o delle spese ecc in tutta l'app sta cosa di poter editare altrimenti come cazzo faccio. E poi nei dettagli piano devo poter avere molti più dati riguardo a quel piano, i suoi movimenti ecc",
       "id": "SALUTE-SINGLE-ENTRY-2026-11-26",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "Sezione Salute dell'app",
       "rule": "Un solo punto di ingresso per ogni sezione di Salute (Cronologia; Statistiche con peso e simulazione, grafico calorie, TDEE e impostazioni della simulazione): niente più strade diverse per la stessa cosa. Precisazione 26/11: i Micronutrienti restano visibili nella pagina principale di Salute (parafrasi di «micronutrienti nella dashboard», intesa come la pagina di Salute); gli Obiettivi stanno dentro la sezione statistiche, chiamata «Obiettivi e statistiche». Ingressi: Obiettivi e statistiche, Cronologia.",
       "relation": "Precisa SALUTE-REDESIGN-2026-11-26 (stesso aspetto, ingressi riorganizzati). Da progettare con un mockup.",
-      "mockup": "https://claude.ai/artifact/QJRYZC7cdtF91T7tHHxu5K (con le precisazioni)"
+      "mockup": "https://claude.ai/artifact/QJRYZC7cdtF91T7tHHxu5K (con le precisazioni)",
+      "superseded_by": "NUTRITION-STATS-103"
     },
     {
       "recorded_on": "2026-11-26",
@@ -2481,12 +2482,13 @@
     },
     {
       "id": "MICRO-FULL-NO-LIST-98",
-      "status": "ACTIVE",
+      "status": "SUPERSEDED",
       "scope": "App iOS, pagina completa Micronutrienti",
       "recorded_on": "2026-11-30",
       "provenance": "Messaggio utente in chat Claude, 30/11/2026, dopo IPA 98",
       "original_quote": "ancora non mi risulta che i margini sono ok, e che la lista estesa dei micronutrienti sia visualizzabile non come una lista infinita, le icone obiettivi e cronologia non sono centrate, poi pensiamo a una visualizzazione migliore e più uix per mappa e bloom visto che è stata abbastanza ignorata, inoltre mi serve il \"Salva su Bloom\" come shortcut condividi da qualsiasi social",
-      "rule": "La pagina estesa dei micronutrienti non deve essere una lista infinita (applica MICRO-VIEW-97 anche alla pagina completa). Mockup prima del codice."
+      "rule": "La pagina estesa dei micronutrienti non deve essere una lista infinita (applica MICRO-VIEW-97 anche alla pagina completa). Mockup prima del codice.",
+      "superseded_by": "NUTRITION-STATS-103"
     },
     {
       "id": "SECTION-ICONS-CENTER-98",
@@ -2686,6 +2688,17 @@
       "provenance": "Messaggio utente in chat Claude, 1/12/2026, con screenshot di Admin tipi, Avvisi Finanza, Finanza, Attività, Dashboard",
       "original_quote": "ancora bug. Ancora troppo testo, poca gerarchia e pilastri del UI e UX rispettati. Ancora il svuota cestino e archivio è buggato. Ancora non si vedono le anteprima dei link social dal sito. La vena stilistica del sito deve essere quella dell'app o della sezione Salute attuale del sito",
       "rule": "Lo stile del sito segue quello dell'app o della sezione Salute/Nutrizione attuale del sito (gerarchia, poco testo, colore per sezione). Il primo passaggio del 1/12 non basta: restano bug (Svuota Cestino e Archivio, anteprime dei link social assenti, editor dei tipi vuoto con un tipo presente, Avvisi Finanza con interruttori sovrapposti al testo, buchi nella griglia di Finanza e Dashboard)."
+    },
+    {
+      "id": "NUTRITION-STATS-103",
+      "status": "ACTIVE",
+      "scope": "App iOS, Salute/Nutrizione (poi stesso modello sul sito)",
+      "recorded_on": "2026-12-07",
+      "provenance": "Thread «Nutrizione in tre schede», 7/12/2026: richiesta di Nas, scelta C con modifiche sul mockup, commenti sul mockup, approvazione finale",
+      "original_quote": "deve essere diciamo tutto unito in 3 scheda, la scheda nutrizione é overview, un tasyo ci fará cambiare gli obiettivi, e un altro avra sia la cronologia incorporato in una nuova maniera insieme a statistiche [...] ok lo approvo, procedi con il codice",
+      "rule": "Salute ha tre posti: Oggi, Obiettivi, Statistiche. Oggi: design e colori attuali (arco calorie, diario con ripeti e cestino), fibre come quarta colonna delle macro, micronutrienti fissati come fila che scorre di lato, illimitati, ognuno con barra; in alto accanto al giorno due tasti bianchi Statistiche e Obiettivi. Obiettivi: foglio attuale con − e +. Statistiche (= storico): una riga per valore (peso, calorie, valori scelti da Nas), numero a sinistra e grafico a destra; tocco = dettaglio stile Apple Salute con S/M/6M/A, media, min e max, periodi swipabili; M = calendario a colori per tutti i valori tranne il peso (linea); tocco su un giorno = alimenti del giorno ordinati per quel valore (la cronologia). Peso: linea, TDEE e Previsione (niente peso obiettivo). Tocco sulla scheda calorie = dettaglio Calorie. Niente testo non richiesto.",
+      "relation": "Sostituisce SALUTE-SINGLE-ENTRY-2026-11-26 (ingressi Obiettivi e statistiche, Cronologia) e MICRO-FULL-NO-LIST-98 (pagina Micronutrienti tolta).",
+      "mockup": "Canvas artifact JFKVAMVQSjb5WmwW8FqDDr (riga «Nuova strada»)"
     }
   ],
   "pending_confirmations": [
@@ -2876,6 +2889,18 @@
       "status": "SUPERSEDED",
       "date": "2026-11-30",
       "by": "SITE-ADMIN-ONE-SCREEN-99"
+    },
+    {
+      "id": "SALUTE-SINGLE-ENTRY-2026-11-26",
+      "status": "SUPERSEDED",
+      "date": "2026-12-07",
+      "by": "NUTRITION-STATS-103"
+    },
+    {
+      "id": "MICRO-FULL-NO-LIST-98",
+      "status": "SUPERSEDED",
+      "date": "2026-12-07",
+      "by": "NUTRITION-STATS-103"
     }
   ],
   "historical_inventory": "decision-history/2026-11-04-inventory.json",

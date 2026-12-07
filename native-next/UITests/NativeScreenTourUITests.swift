@@ -165,12 +165,13 @@ final class NativeScreenTourUITests: XCTestCase {
         }
         scroll(app, prefix + " 09 Salute andamento")
         // MICRO-FULL-NO-LIST-98: the full micronutrient page (ring grid) and one detail.
-        if tap(app.buttons["health-micronutrients"]) {
-            shot(prefix + " 09b Micronutrienti", app)
-            scroll(app, prefix + " 09c Micronutrienti sotto")
-            if tap(app.buttons["micronutrient-magnesium"]) {
-                shot(prefix + " 09d Dettaglio micronutriente", app)
-                if app.buttons["Fine"].waitForExistence(timeout: 3) { app.buttons["Fine"].firstMatch.tap() } else { dismissSheet(app) }
+        // NUTRITION-STATS-103: Statistiche (one row per value) and one value's detail.
+        if tap(app.buttons["health-open-stats"]) {
+            shot(prefix + " 09b Statistiche", app)
+            if tap(app.buttons["health-summary-calories"]) {
+                shot(prefix + " 09c Calorie settimana", app)
+                if tap(app.buttons["stats-detail-period-M"]) { shot(prefix + " 09d Calorie mese", app) }
+                if app.navigationBars.buttons.firstMatch.exists { app.navigationBars.buttons.firstMatch.tap() }
             }
             if app.navigationBars.buttons.firstMatch.exists { app.navigationBars.buttons.firstMatch.tap() }
         }

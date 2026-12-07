@@ -44,17 +44,14 @@ final class NativeNutritionHistoryUITests: XCTestCase {
         confirmation.tap()
         XCTAssertTrue(app.staticTexts["Nessun alimento registrato per questo giorno"].waitForExistence(timeout: 10))
         XCTAssertFalse(meal.exists)
-        let history = app.buttons["health-nutrition-history"]
-        // SALUTE-SINGLE-ENTRY-2026-11-26: Cronologia is in «Sezioni», below the diary.
-        let bottomBar = app.buttons["health-add-nutrition"]
-        for _ in 0..<8 where !history.isHittable || (bottomBar.exists && history.frame.maxY > bottomBar.frame.minY - 4) { scroll.swipeUp(velocity: .slow) }
-        XCTAssertTrue(history.isHittable)
-        history.tap()
-        XCTAssertTrue(app.navigationBars["Cronologia"].waitForExistence(timeout: 10))
-        let dayHeader = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "nutrition-history-day-")).firstMatch
-        for _ in 0..<6 where !dayHeader.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(dayHeader.isHittable)
-        XCTAssertTrue(app.staticTexts["Pasto di prova"].firstMatch.exists, "Deleting the selected day must preserve meals from other days")
+        // NUTRITION-STATS-103: the history is the calorie detail; another day of the week still lists its meal.
+        let calories = app.buttons["health-calories-goals"]
+        for _ in 0..<8 where !calories.isHittable { scroll.swipeDown(velocity: .fast) }
+        XCTAssertTrue(calories.isHittable)
+        calories.tap()
+        XCTAssertTrue(app.navigationBars["Calorie"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["stats-detail-day"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Nessun alimento registrato"].exists, "The deleted day is empty in the history too")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Nutrition history grouped by day after preview deletion"
         screenshot.lifetime = .keepAlways

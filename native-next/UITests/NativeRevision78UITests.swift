@@ -55,18 +55,12 @@ final class NativeRevision78UITests: XCTestCase {
     func testHealthUniformRowsAndCompactActions() {
         let app = launch()
         app.mainTabBar.buttons["Salute"].tap()
-        app.openHealthStats() // SALUTE-SINGLE-ENTRY-2026-11-26
-        let rows = ["tdee", "weight", "calories", "simulation"].map { app.buttons["health-summary-" + $0] }
-        for row in rows { XCTAssertTrue(row.waitForExistence(timeout: 10)) }
-        XCTAssertTrue(rows[0].label.contains("TDEE")); XCTAssertTrue(rows[0].label.contains("giorni"))
-        XCTAssertTrue(rows[3].label.contains("Peso e simulazione")); XCTAssertTrue(rows[3].label.contains("previsti"))
-        XCTAssertTrue(rows[1].label.contains("Peso"))
-        XCTAssertNotNil(rows[1].label.components(separatedBy: ", ").last?.range(of: "[0-9]", options: .regularExpression), "The latest weight and date remain in the accessible summary")
-        // HEALTH-TREND-93-2026-11-21: Peso | TDEE side by side, then Peso e simulazione, then Calorie per giorno.
-        XCTAssertEqual(rows[1].frame.midY, rows[0].frame.midY, accuracy: 2)
-        XCTAssertLessThan(rows[1].frame.midX, rows[0].frame.midX)
-        XCTAssertLessThan(rows[0].frame.midY, rows[3].frame.midY)
-        XCTAssertLessThan(rows[3].frame.midY, rows[2].frame.midY)
+        app.openHealthStats() // NUTRITION-STATS-103: one full-width row per value, one under the other
+        let weightRow = app.buttons["health-summary-weight"], caloriesRow = app.buttons["health-summary-calories"]
+        XCTAssertTrue(weightRow.waitForExistence(timeout: 10)); XCTAssertTrue(caloriesRow.exists)
+        XCTAssertTrue(weightRow.label.contains("Peso")); XCTAssertTrue(caloriesRow.label.contains("Calorie"))
+        XCTAssertLessThan(weightRow.frame.midY, caloriesRow.frame.midY)
+        XCTAssertEqual(weightRow.frame.width, caloriesRow.frame.width, accuracy: 1)
         capture("78-health-summary", app)
         app.navigationBars.buttons.firstMatch.tap() // SALUTE-SINGLE-ENTRY: Peso and Alimento sit on the Salute page
         XCTAssertTrue(app.buttons["health-add-weight"].waitForExistence(timeout: 10))
@@ -90,9 +84,12 @@ final class NativeRevision78UITests: XCTestCase {
         surface.swipeUp()
         XCTAssertEqual(weight.frame.minY, initialWeightFrame.minY, accuracy: 1)
         XCTAssertEqual(food.frame.minY, initialFoodFrame.minY, accuracy: 1)
-        app.openHealthStats() // back into Obiettivi e statistiche for the simulation
-        for _ in 0..<8 where !rows[3].isHittable { surface.swipeUp() }
-        rows[3].tap()
+        app.openWeightDetail() // NUTRITION-STATS-103: TDEE and the forecast sit in the Peso detail
+        let tdee = app.buttons["health-summary-tdee"], simulation = app.buttons["health-summary-simulation"]
+        XCTAssertTrue(tdee.waitForExistence(timeout: 10)); XCTAssertTrue(tdee.label.contains("TDEE"))
+        for _ in 0..<8 where !simulation.isHittable { surface.swipeUp() }
+        XCTAssertTrue(simulation.label.contains("Previsione"))
+        simulation.tap()
         let caloriesMode = app.buttons["simulation-mode-calories"]
         XCTAssertTrue(caloriesMode.waitForExistence(timeout: 10)); caloriesMode.tap()
         XCTAssertTrue(app.textFields["health-intake"].waitForExistence(timeout: 10))
@@ -101,12 +98,10 @@ final class NativeRevision78UITests: XCTestCase {
     func testHealthAccessibleRowsRemainEqualAndActionsStayCompact() {
         let app = launch(["--large-text"])
         app.mainTabBar.buttons["Salute"].tap()
-        app.openHealthStats() // SALUTE-SINGLE-ENTRY-2026-11-26
-        let rows = ["tdee", "weight", "calories", "simulation"].map { app.buttons["health-summary-" + $0] }
+        app.openHealthStats() // NUTRITION-STATS-103
+        let rows = ["weight", "calories", "protein"].map { app.buttons["health-summary-" + $0] }
         for row in rows { XCTAssertTrue(row.waitForExistence(timeout: 10)) }
-        // HEALTH-TREND-93-2026-11-21, one column with large text: Peso, TDEE, simulation, calories.
-        let ordered = [rows[1], rows[0], rows[3], rows[2]]
-        for pair in zip(ordered, ordered.dropFirst()) { XCTAssertLessThan(pair.0.frame.midY, pair.1.frame.midY) }
+        for pair in zip(rows, rows.dropFirst()) { XCTAssertLessThan(pair.0.frame.midY, pair.1.frame.midY) }
         capture("78-health-accessibility-top", app)
         app.navigationBars.buttons.firstMatch.tap() // back to Salute: Peso, Alimento and the nutrients are there
         XCTAssertTrue(app.buttons["health-add-weight"].waitForExistence(timeout: 10))
@@ -132,34 +127,42 @@ final class NativeRevision78UITests: XCTestCase {
         let manualEntry = app.buttons["food-quick-manual"].firstMatch; XCTAssertTrue(manualEntry.waitForExistence(timeout: 10)); manualEntry.tap() // FOOD-QUICK-ADD-2026-11-23
         XCTAssertTrue(app.staticTexts["Aggiungi nutrienti"].waitForExistence(timeout: 10))
         app.buttons["quick-nutrition-close"].tap(); if app.buttons["Fine"].waitForExistence(timeout: 3) { app.buttons["Fine"].tap() } // FOOD-QUICK-ADD: back from the macros, then close the search
-        let history = app.buttons["health-nutrition-history"]
+        // NUTRITION-STATS-103 (Nas 7/12): the calorie card opens the calories of the week with the day's foods.
+        let calories = app.buttons["health-calories-goals"]
         let surface = app.scrollViews["health-detail-scroll"]
-        // MICRO-VIEW-97: the ring grid makes Salute longer; Cronologia must also clear the floating Peso/Alimento bar.
-        for _ in 0..<12 where !history.isHittable || (add.exists && history.frame.maxY > add.frame.minY - 4) { surface.swipeUp(velocity: .slow) }
-        XCTAssertTrue(history.isHittable); history.tap()
-        XCTAssertTrue(app.navigationBars["Cronologia"].waitForExistence(timeout: 10))
+        XCTAssertTrue(calories.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !calories.isHittable { surface.swipeDown(velocity: .fast) }
+        calories.tap()
+        XCTAssertTrue(app.navigationBars["Calorie"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["stats-detail-day"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(surface.waitForExistence(timeout: 10))
     }
     func testMicronutrientPrioritiesOpenWithOtherNutrientsInDetail() {
         let app = launch()
         app.mainTabBar.buttons["Salute"].tap()
-        let open = app.buttons["health-micronutrients"]
         let scroll = app.scrollViews["health-detail-scroll"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 10))
-        for _ in 0..<8 where !open.isHittable { scroll.swipeUp() }
-        XCTAssertTrue(app.descendants(matching: .any)["health-progress-vitaminC"].exists)
+        // NUTRITION-STATS-103: the starred micronutrients are a strip that scrolls sideways, each with its bar.
+        let vitaminC = app.descendants(matching: .any)["health-progress-vitaminC"]
+        for _ in 0..<8 where !vitaminC.isHittable { scroll.swipeUp(velocity: .slow) }
+        XCTAssertTrue(vitaminC.isHittable)
         XCTAssertTrue(app.descendants(matching: .any)["health-progress-zinc"].exists)
-        XCTAssertTrue(open.isHittable)
-        open.tap()
-        XCTAssertTrue(app.navigationBars["Micronutrienti"].waitForExistence(timeout: 10))
-        // MICRO-FULL-NO-LIST-98: starred nutrients are rings at the top of the grid.
-        XCTAssertTrue(app.buttons["micronutrient-vitaminC"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["micronutrient-zinc"].exists)
-        XCTAssertTrue(app.buttons["micronutrient-magnesium"].exists)
-        XCTAssertTrue(app.staticTexts["Micronutrienti"].firstMatch.exists)
-        XCTAssertFalse(app.buttons["Tutti i micronutrienti"].exists)
-        XCTAssertTrue(app.buttons["micronutrient-reorder"].exists)
+        vitaminC.tap()
+        XCTAssertTrue(app.navigationBars["Vitamina C"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["stats-detail-average"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        // Any value can be pinned from Statistiche › Modifica.
+        app.openHealthStats()
+        app.buttons["stats-edit-metrics"].tap()
+        let magnesium = app.buttons["stats-pick-magnesium"]
+        XCTAssertTrue(magnesium.waitForExistence(timeout: 10))
+        for _ in 0..<12 where !magnesium.isHittable { app.swipeUp() }
+        magnesium.tap()
+        XCTAssertTrue(magnesium.isSelected)
+        app.buttons["stats-pick-done"].tap()
+        let row = app.buttons["health-summary-magnesium"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
         capture("Micronutrient catalogue detail", app)
     }
 
@@ -174,26 +177,20 @@ final class NativeRevision78UITests: XCTestCase {
         capture("Review 01 Health weekly grid", app)
 
         let scroll = app.scrollViews["health-detail-scroll"]
-        let micro = app.buttons["health-micronutrients"]
+        let micro = app.descendants(matching: .any)["health-progress-vitaminC"] // NUTRITION-STATS-103: pinned micronutrient strip
         // Build 92: the glass bottom actions sit above the scroll content; reveal the
-        // link fully above them before tapping (a hittable centre can still be under the bar).
+        // pill fully above them before tapping (a hittable centre can still be under the bar).
         let food = app.buttons["health-add-nutrition"]
         for _ in 0..<6 where !(micro.isHittable && micro.frame.maxY <= food.frame.minY) { scroll.swipeUp(velocity: .slow) }
         XCTAssertTrue(micro.isHittable)
         XCTAssertLessThanOrEqual(micro.frame.maxY, food.frame.minY)
         capture("Review 02 Health pinned nutrients and diary", app)
         micro.tap()
-        XCTAssertTrue(app.navigationBars["Micronutrienti"].waitForExistence(timeout: 10))
-        let warning = app.staticTexts["Apporto registrato basso · Produzione di collagene"]
-        let shown = warning.waitForExistence(timeout: 5)
-        if !shown { print("MICRO_TREE_BEGIN\n" + app.debugDescription + "\nMICRO_TREE_END") }
-        XCTAssertTrue(shown)
-        capture("Review 03 Micronutrients daily and weekly", app)
-        let edit = app.buttons["micronutrient-reorder"]
-        XCTAssertTrue(edit.isHittable)
-        edit.tap()
-        capture("Review 04 Micronutrient ordering", app)
-        edit.tap()
+        XCTAssertTrue(app.navigationBars["Vitamina C"].waitForExistence(timeout: 10))
+        capture("Review 03 Micronutrient week", app)
+        let month = app.buttons["stats-detail-period-M"]
+        XCTAssertTrue(month.waitForExistence(timeout: 10)); month.tap()
+        capture("Review 04 Micronutrient month calendar", app)
         app.navigationBars.buttons.firstMatch.tap()
 
         let add = app.buttons["health-add-nutrition"]
@@ -249,16 +246,14 @@ final class NativeRevision78UITests: XCTestCase {
         capture("Review 10 Foods ranked by 30 day frequency", app)
         app.buttons["Fine"].tap() // FOOD-QUICK-ADD: «Fine» closes the whole search sheet
 
-        let micronutrients = app.buttons["health-micronutrients"]
-        for _ in 0..<5 where !micronutrients.isHittable { scroll.swipeDown(velocity: .slow) }
-        micronutrients.tap()
-        XCTAssertTrue(app.navigationBars["Micronutrienti"].waitForExistence(timeout: 10))
-        // MICRO-FULL-NO-LIST-98: EPA + DHA is a ring in the Omega-3 group of the grid.
-        // The grid is lazy: the ring exists only once it scrolls into view.
-        let omega = app.buttons["micronutrient-epaDha"].firstMatch
+        // NUTRITION-STATS-103: EPA + DHA is one of the values that can be pinned in Statistiche.
+        app.openHealthStats()
+        app.buttons["stats-edit-metrics"].tap()
+        let omega = app.buttons["stats-pick-epaDha"].firstMatch
+        XCTAssertTrue(omega.waitForExistence(timeout: 10))
         for _ in 0..<12 where !(omega.exists && omega.isHittable) { app.swipeUp() }
         XCTAssertTrue(omega.isHittable)
-        capture("Review 11 Omega-3 in Micronutrients", app)
+        capture("Review 11 Omega-3 in Statistiche", app)
     }
 
     func testSafeAreaLastContentStandard() { checkSafeAreaLastContent(large: false) }
@@ -288,15 +283,15 @@ final class NativeRevision78UITests: XCTestCase {
 
         app.mainTabBar.buttons["Salute"].tap()
         let health = app.scrollViews["health-detail-scroll"]
-        let history = app.buttons["health-nutrition-history"]
+        let diary = app.descendants(matching: .any)["health-diary"] // NUTRITION-STATS-103: the diary closes Salute
         let weight = app.buttons["health-add-weight"], food = app.buttons["health-add-nutrition"]
         XCTAssertTrue(health.waitForExistence(timeout: 10))
         for _ in 0..<15 {
-            if history.isHittable && history.frame.maxY <= min(weight.frame.minY, food.frame.minY) { break }
+            if diary.exists && diary.frame.maxY <= min(weight.frame.minY, food.frame.minY) { break }
             health.swipeUp(velocity: .slow)
         }
-        XCTAssertTrue(history.isHittable, "The last Health action must be reachable")
-        XCTAssertLessThanOrEqual(history.frame.maxY, min(weight.frame.minY, food.frame.minY))
+        XCTAssertTrue(diary.exists, "The last Health content must be reachable")
+        XCTAssertLessThanOrEqual(diary.frame.maxY, min(weight.frame.minY, food.frame.minY))
         XCTAssertTrue(weight.isHittable); XCTAssertTrue(food.isHittable)
         if abs(weight.frame.midY - food.frame.midY) < 2 { XCTAssertLessThan(weight.frame.midX, food.frame.midX, "Peso left, Alimento right, as in the Dashboard") }
         XCTAssertLessThanOrEqual(max(weight.frame.maxY, food.frame.maxY), tabBar.frame.minY)

@@ -70,16 +70,25 @@ extension XCUIElementQuery {
 }
 
 extension XCUIApplication {
-    /// SALUTE-SINGLE-ENTRY-2026-11-26: weight, TDEE, simulation and calories live in «Obiettivi e statistiche».
-    /// Opens it from the Salute page; does nothing when it is already open.
+    /// NUTRITION-STATS-103: Statistiche opens from the chart button next to the day in Salute (one row per value).
+    /// Does nothing when it is already open.
     func openHealthStats() {
-        if navigationBars["Obiettivi e statistiche"].exists { return }
+        if navigationBars["Statistiche"].exists { return }
         let entry = buttons["health-open-stats"]
         guard entry.waitForExistence(timeout: 10) else { return }
         let scroll = scrollViews["health-detail-scroll"]
-        for _ in 0..<10 where !entry.isHittable || entry.frame.maxY > mainTabBar.frame.minY - 60 { scroll.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !entry.isHittable { scroll.swipeDown(velocity: .fast) }
         entry.tap()
-        _ = navigationBars["Obiettivi e statistiche"].waitForExistence(timeout: 10)
+        _ = navigationBars["Statistiche"].waitForExistence(timeout: 10)
+    }
+    /// NUTRITION-STATS-103: weight, TDEE and the forecast live in the Peso detail of Statistiche.
+    func openWeightDetail() {
+        if navigationBars["Peso"].exists { return }
+        openHealthStats()
+        let row = buttons["health-summary-weight"]
+        guard row.waitForExistence(timeout: 10) else { return }
+        row.tap()
+        _ = navigationBars["Peso"].waitForExistence(timeout: 10)
     }
 }
 

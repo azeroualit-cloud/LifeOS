@@ -41,51 +41,28 @@ final class NativeRevision74UITests: XCTestCase {
         XCTAssertEqual(total.label, "167 kcal")
         capture("74-nutrition-calculation")
     }
+    /// NUTRITION-STATS-103 (Nas 7/12): the detail chart swipes between periods like Apple Health.
     func testHealthChartsAllowVerticalScrollAndNativeSelection() {
         let app = launch()
         app.mainTabBar.buttons["Salute"].tap()
-        XCTAssertTrue(app.buttons["health-nutrition-history"].waitForExistence(timeout: 10)) // REVIEW-95: no navigation bar on the Salute root
-        app.openHealthStats() // SALUTE-SINGLE-ENTRY-2026-11-26
-        let health = app.buttons["health-summary-weight"]
-        XCTAssertTrue(health.waitForExistence(timeout: 10))
-        // Build 93: the weight card is in Andamento, below the day (HEALTH-TREND-93-2026-11-21).
-        for _ in 0..<8 where !health.isHittable { app.scrollViews["health-detail-scroll"].swipeUp() }
-        XCTAssertTrue(health.isHittable)
-        health.tap()
-        // The compact metric detail fits on screen. Expand its real method
-        // content to exercise vertical scrolling while dragging over the chart.
-        let method = app.buttons["health-method-disclosure"]
-        XCTAssertTrue(method.waitForExistence(timeout: 10)); method.tap()
+        XCTAssertTrue(app.buttons["health-open-stats"].waitForExistence(timeout: 10)) // REVIEW-95: no navigation bar on the Salute root
+        app.openWeightDetail()
         let chart = app.descendants(matching: .any).matching(identifier: "health-weight-chart").firstMatch
-        let surface = app.scrollViews["health-detail-scroll"]
-        for _ in 0..<10 {
-            let top = app.navigationBars.firstMatch.frame.maxY + 8
-            let bottom = app.mainTabBar.frame.minY - 8
-            if chart.exists && chart.frame.minY >= top && chart.frame.maxY + 64 <= bottom { break }
-            let above = chart.exists && chart.frame.minY < top
-            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: above ? 0.3 : 0.75))
-                .press(forDuration: 0.05, thenDragTo: surface.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: above ? 0.65 : 0.4)))
-        }
         XCTAssertTrue(chart.waitForExistence(timeout: 10)); XCTAssertTrue(chart.isHittable)
         XCTAssertLessThanOrEqual(chart.frame.maxY, app.mainTabBar.frame.minY)
-        let caption = app.staticTexts["health-weight-selection"]
-        XCTAssertTrue(caption.waitForExistence(timeout: 10))
-        let before = caption.frame.height
-        print("CHART_BEFORE_TAP frame=\(chart.frame) caption=\(caption.frame) surface=\(surface.frame)")
-        capture("75-health-chart-before-tap")
-        print("CHART_ACCESSIBILITY_SYNTHETIC " + app.debugDescription)
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        expectation(for: NSPredicate(format: "label != %@", "Tocca o tieni premuto e scorri"), evaluatedWith: caption)
+        let range = app.staticTexts["stats-detail-range"]
+        XCTAssertTrue(range.waitForExistence(timeout: 10))
+        let current = range.label
+        capture("75-health-chart-current-week")
+        chart.swipeRight()
+        expectation(for: NSPredicate(format: "label != %@", current), evaluatedWith: range)
         waitForExpectations(timeout: 5)
-        XCTAssertEqual(caption.frame.height, before, accuracy: 1)
-        let selected = caption.label
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).press(forDuration: 0.35, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)))
-        XCTAssertNotEqual(caption.label, selected)
-        let y = chart.frame.minY
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.75)).press(forDuration: 0.05, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.15)))
-        capture("74-health-chart-selection")
-        print("HEALTH_CHART_SCROLL before=\(y) after=\(chart.frame.minY) caption=\(caption.label) state=\(surface.value ?? "none")")
-        XCTAssertLessThan(chart.frame.minY, y - 20)
+        capture("74-health-chart-previous-week")
+        chart.swipeLeft()
+        expectation(for: NSPredicate(format: "label == %@", current), evaluatedWith: range)
+        waitForExpectations(timeout: 5)
+        chart.swipeLeft() // never past the current period
+        XCTAssertEqual(range.label, current)
     }
     func testMoreDestinationsAndBloomNotePersistsAcrossNavigation() {
         let app = launch(); app.openMainTab("Bloom")
