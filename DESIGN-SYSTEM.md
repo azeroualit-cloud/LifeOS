@@ -4,12 +4,20 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 
 ## Grafite (tutte le pagine, Dashboard compresa dal 5/12 sera)
 
-- Sfondo nero puro in scuro. Card quasi nere con bordo a filo (1 pt), senza ombra.
+- Sfondo nero puro in scuro. Card con solo riempimento grigio scuro Apple (#1C1C1E), SENZA bordo e senza ombra (IPA 102, Nas 7/12: «Apple non consiglia i bordi»).
 - Raggio card e controlli: 13 (prima 21). Un solo raggio per le card.
 - Numeri bianchi pieni, grandi; etichette in grigio secondario.
 - Icone: glifo sottile (peso light) in un punto solo (LOSymbol e NativeSymbol, token symbolWeight), dentro un quadrato fisso (token iconBox, 24 pt scalato col testo). Mai impostare peso o misura a mano nelle schermate.
 - Palette sezioni (Nas 5/12): Dashboard bianco, Attività giallo #f3c84b, Calendario sabbia #f2ba87, Finanza blu #a8c7ff, Salute verde Fitia (titoli schede bianchi, colore solo sull'icona; peso viola), Bloom indaco #8f95ff. Un colore, un significato. Colori d'accento: restano quelli con significato. Titoli e icone per sezione (LOSection), colori dei turni, rosso spese e verde entrate solo per la direzione dei soldi, arancio per stati di attenzione. Nessun accento unico: interazione e selezione restano neutre.
 - Dashboard: Grafite come le altre pagine (Nas 5/12 sera). L'ambiente nativeHybridStyle resta disponibile ma non è usato.
+
+## IPA 102 (7/12): allineamento al sito
+
+- Macro con colore proprio come sul sito: proteine blu #338ced, carboidrati ambra #d28e05, grassi rosa #e24d8b, fibre viola #9887ef (chiaro: #1f6fd1, #a86a00, #c42a6d, #6d58d6). Arancio solo se molto oltre l'obiettivo.
+- Barra budget: speso pieno fino al segno di oggi (linea bianca = dove dovresti essere oggi), la parte oltre il segno nello stesso colore più scuro e a righe; sotto «oggi: X € · Y € oltre/sotto il ritmo».
+- Dove va lo stipendio: interruttore Per area (Casa, Cibo, Spostamenti, Shopping, Abbonamenti, Salute e cura, Tempo libero, Risparmio, Anticipi, Altro) / Per natura (Fisse, Spese di vita, Messo da parte); Libero verde #4cc38a. Colori aree uguali al sito.
+- Categorie: 8 aree e voci corte (NativeCategoryTree, uguale al sito ddd7ff0); nel database restano i nomi storici. Il nome del negozio suggerisce la voce finché non la scegli tu.
+- Calendario mese (scelta A): numero, barra turno piena sotto (18 pt), una riga fissa con le icone colorate degli eventi personali (max 2 tipi, poi «+N») e i punti degli altri eventi.
 
 ## Popup e fogli (5/12 sera)
 

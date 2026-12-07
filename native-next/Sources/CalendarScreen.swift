@@ -883,7 +883,7 @@ struct CalendarDayCell: View, Equatable {
                         .foregroundStyle(Color.black.opacity(0.85))
                         .frame(maxWidth: .infinity).frame(height: 18)
                         .background(item.shift.map { $0.color.opacity(item.isWeekend ? 0.76 : 1) } ?? .clear, in: RoundedRectangle(cornerRadius: NativeDesign.badgeRadius))
-                        .padding(.horizontal, 2)
+                        .padding(.horizontal, NativeDesign.Space.xxs)
                         .accessibilityHidden(true)
                 }
             }
@@ -902,7 +902,7 @@ struct CalendarDayCell: View, Equatable {
         let extra = max(0, item.personalCount - item.personal.prefix(2).count)
         return HStack(spacing: NativeDesign.Space.xxs) {
             if !item.personal.isEmpty { NativeEventDayIcons(icons: Array(item.personal.prefix(2))) }
-            if extra > 0 { Text("+" + String(extra)).font(.system(size: 9, weight: .semibold)).monospacedDigit().foregroundStyle(NativeDesign.secondary) }
+            if extra > 0 { Text("+" + String(extra)).font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(NativeDesign.secondary) }
             if item.eventCount > 0 {
                 ForEach(0..<min(item.eventCount, item.personal.isEmpty ? 3 : 1), id: \.self) { _ in
                     Circle().fill(item.shift?.color ?? NativeDesign.secondary).frame(width: NativeDesign.Space.xs, height: NativeDesign.Space.xs)

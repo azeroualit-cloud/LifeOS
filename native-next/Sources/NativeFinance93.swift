@@ -280,7 +280,7 @@ struct NativeBudgetBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(NativeDesign.barTrack)
                 if spent > 0 {
-                    HStack(spacing: 0) {
+                    HStack(spacing: NativeDesign.Space.none) {
                         Rectangle().fill(colour).frame(width: max(0, width * solid))
                         if beyond > 0 {
                             ZStack {
@@ -295,7 +295,7 @@ struct NativeBudgetBar: View {
                     .clipShape(Capsule())
                 }
                 if let marker {
-                    RoundedRectangle(cornerRadius: 1).fill(Color.primary)
+                    Capsule().fill(Color.primary)
                         .frame(width: 2, height: NativeDesign.Space.medium + 8)
                         .offset(x: max(0, min(width - 2, width * CGFloat(marker) - 1)))
                         .accessibilityHidden(true)

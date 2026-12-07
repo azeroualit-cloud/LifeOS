@@ -6,16 +6,16 @@ import Foundation
 enum NativeCategoryTree {
     struct Leaf: Equatable { let label: String; let stored: String }
     static let areas: [(area: String, leaves: [Leaf])] = [
-        ("Casa", [.init(label: "Affitto", stored: "Affitto"), .init(label: "Luce", stored: "Elettricità"), .init(label: "Gas", stored: "Gas"),
-                  .init(label: "Acqua", stored: "Acqua"), .init(label: "Condominio", stored: "Condominio"), .init(label: "Lavori", stored: "Lavori casa")]),
-        ("Cibo", [.init(label: "Spesa", stored: "Alimentari"), .init(label: "Fuori casa", stored: "Ristorazione")]),
-        ("Spostamenti", [.init(label: "Benzina", stored: "Benzina"), .init(label: "Assicurazione", stored: "Assicurazione"), .init(label: "Bollo", stored: "Bollo"),
-                         .init(label: "Manutenzione e lavaggi", stored: "Manutenzione auto"), .init(label: "Pedaggi e parcheggi", stored: "Auto"), .init(label: "Trasporti", stored: "Mezzi")]),
-        ("Shopping", [.init(label: "Vestiti", stored: "Vestiti"), .init(label: "Oggetti e tecnologia", stored: "Oggetti e tecnologia")]),
-        ("Abbonamenti", [.init(label: "Abbonamenti", stored: "Abbonamenti")]),
-        ("Salute e cura", [.init(label: "Salute", stored: "Salute"), .init(label: "Cura e sport", stored: "Cura personale")]),
-        ("Tempo libero", [.init(label: "Svago", stored: "Svago"), .init(label: "Hotel e alloggi", stored: "Viaggi")]),
-        ("Altro", [.init(label: "Persone", stored: "Persone"), .init(label: "Altro", stored: "Altro")]),
+        ("Casa", [Leaf(label: "Affitto", stored: "Affitto"), Leaf(label: "Luce", stored: "Elettricità"), Leaf(label: "Gas", stored: "Gas"),
+                  Leaf(label: "Acqua", stored: "Acqua"), Leaf(label: "Condominio", stored: "Condominio"), Leaf(label: "Lavori", stored: "Lavori casa")]),
+        ("Cibo", [Leaf(label: "Spesa", stored: "Alimentari"), Leaf(label: "Fuori casa", stored: "Ristorazione")]),
+        ("Spostamenti", [Leaf(label: "Benzina", stored: "Benzina"), Leaf(label: "Assicurazione", stored: "Assicurazione"), Leaf(label: "Bollo", stored: "Bollo"),
+                         Leaf(label: "Manutenzione e lavaggi", stored: "Manutenzione auto"), Leaf(label: "Pedaggi e parcheggi", stored: "Auto"), Leaf(label: "Trasporti", stored: "Mezzi")]),
+        ("Shopping", [Leaf(label: "Vestiti", stored: "Vestiti"), Leaf(label: "Oggetti e tecnologia", stored: "Oggetti e tecnologia")]),
+        ("Abbonamenti", [Leaf(label: "Abbonamenti", stored: "Abbonamenti")]),
+        ("Salute e cura", [Leaf(label: "Salute", stored: "Salute"), Leaf(label: "Cura e sport", stored: "Cura personale")]),
+        ("Tempo libero", [Leaf(label: "Svago", stored: "Svago"), Leaf(label: "Hotel e alloggi", stored: "Viaggi")]),
+        ("Altro", [Leaf(label: "Persone", stored: "Persone"), Leaf(label: "Altro", stored: "Altro")]),
     ]
     /// Old and new stored names → short name (lower-cased keys).
     private static let short: [String: String] = {
