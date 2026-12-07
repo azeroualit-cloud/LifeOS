@@ -7,6 +7,9 @@ struct NativeSalaryItem: Equatable, Identifiable {
     let group: Int
     let value: Double
     var rows: [NativeSalaryRow] = []
+    /// IPA-102: the plan's category (or the spending category) and the plan kind, to place the item in its area.
+    var category = ""
+    var kind = ""
     var id: String { String(group) + "|" + name }
 }
 struct NativeSalaryRow: Equatable { let label: String; let value: Double }
@@ -14,7 +17,37 @@ struct NativeSalaryRow: Equatable { let label: String; let value: Double }
 enum NativeSalaryMap {
     /// Indices 0-3 keep their old meaning (shared with the colours and the expense forms); 4 and 5 are the
     /// groups added for FINANCE-100 (as on the site): Utenze and Spese rateizzate.
-    static let groupTitles = ["Impegni del mese", "Messo da parte", "Speso", "Libero", "Utenze", "Spese rateizzate"]
+    static let groupTitles = ["Impegni del mese", "Messo da parte", "Speso", "Libero", "Utenze", "Spese rateizzate",
+                              // IPA-102 «Per area» (6-15) and «Per natura» (16-18), same as the site (SALARY-AREAS / SALARY-MODE 2026-12-07).
+                              "Casa", "Cibo", "Spostamenti", "Shopping", "Abbonamenti", "Salute e cura", "Tempo libero", "Risparmio", "Anticipi", "Altro",
+                              "Fisse", "Spese di vita", "Messo da parte"]
+    enum Mode: String { case area, natura }
+    static let areaIndex: [String: Int] = ["Casa": 6, "Cibo": 7, "Spostamenti": 8, "Shopping": 9, "Abbonamenti": 10, "Salute e cura": 11,
+                                           "Tempo libero": 12, "Risparmio": 13, "Anticipi": 14, "Altro": 15]
+    /// Area of one item: name rules first (as the site), then the category, then the name.
+    static func area(of item: NativeSalaryItem) -> Int {
+        let name = item.name.lowercased()
+        if item.group == 1 || name.contains("risparm") { return 13 }
+        if item.kind == "advance" || name.hasPrefix("anticipo") { return 14 }
+        if name.range(of: "protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory", options: .regularExpression) != nil { return 11 }
+        for candidate in [item.category, item.name] where !candidate.isEmpty {
+            let area = NativeCategoryTree.area(candidate)
+            if area != "Altro" || NativeCategoryTree.label(candidate) == "Altro" || candidate == item.name { return areaIndex[area] ?? 15 }
+        }
+        return 15
+    }
+    /// The same items regrouped: by life area, or by nature (fixed, everyday spending, set aside). «Libero» stays group 3.
+    static func regroup(_ items: [NativeSalaryItem], mode: Mode) -> [NativeSalaryItem] {
+        items.map { item in
+            guard item.group != 3 else { return item }
+            let group: Int
+            switch mode {
+            case .area: group = area(of: item)
+            case .natura: group = item.group == 1 ? 18 : item.group == 2 ? 17 : 16
+            }
+            return NativeSalaryItem(name: item.name, group: group, value: item.value, rows: item.rows, category: item.category, kind: item.kind)
+        }
+    }
     /// Order shown in the group list (site order): Utenze, Spese rateizzate, Impegni, Messo da parte, Speso, Libero.
     static let groupOrder = [4, 5, 0, 1, 2, 3]
     private static let utilityWords = ["utenz", "elettric", "acqua", "abbonam", "bolletta", "internet", "telefon", "luce", "gas"]
@@ -52,7 +85,7 @@ enum NativeSalaryMap {
             else if kind == "estimated" || isUtility(plan.text("category")) || isUtility(name) { group = 4 }
             else { group = 0 }
             let shown = kind == "recovery" ? name.replacingOccurrences(of: "^Recupero\\s*·\\s*", with: "", options: [.regularExpression, .caseInsensitive]) : name
-            result.append(NativeSalaryItem(name: shown, group: group, value: value))
+            result.append(NativeSalaryItem(name: shown, group: group, value: value, category: plan.text("category"), kind: kind))
         }
         for row in summary.records("monthlyBudgetBreakdown") {
             let value = row.amount("amount"), name = row.text("name")
@@ -91,13 +124,8 @@ enum NativeSalaryMap {
         let spentTotal = spent.values.reduce(0, +), recorded = summary.amount("monthlySpent")
         if recorded > 0, spentTotal > recorded { for key in spent.keys { spent[key] = (spent[key] ?? 0) / spentTotal * recorded } }
         let sorted = spent.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-        let head = sorted.prefix(4), tail = sorted.dropFirst(4)
-        for entry in head { result.append(NativeSalaryItem(name: entry.key, group: 2, value: entry.value)) }
-        let rest = tail.reduce(0) { $0 + $1.value }
-        if rest > 0 {
-            result.append(NativeSalaryItem(name: "Altro", group: 2, value: rest,
-                rows: tail.map { NativeSalaryRow(label: $0.key, value: $0.value) }))
-        }
+        // IPA-102: in the area map every category must reach its own area, so all of them are kept (small ones still merge below).
+        for entry in sorted { result.append(NativeSalaryItem(name: NativeCategoryTree.label(entry.key), group: 2, value: entry.value, category: entry.key)) }
         let free = summary.amount("monthlyRemaining")
         if free > 0 { result.append(NativeSalaryItem(name: "Libero", group: 3, value: free, rows: [NativeSalaryRow(label: "Ancora da spendere", value: free)])) }
         return mergeSmall(result)
@@ -354,8 +382,12 @@ struct NativeSalaryMapCard: View {
     let hidden: Bool
     @State private var openGroup: Int?
     @ScaledMetric(relativeTo: .body) private var mapHeight: CGFloat = 200
+    /// IPA-102 (SALARY-MODE-2026-12-07): «Per area» / «Per natura», remembered like on the site.
+    @AppStorage("lifeos-sc-mode") private var mode = NativeSalaryMap.Mode.area.rawValue
 
-    private var items: [NativeSalaryItem] { NativeSalaryMap.items(summary: summary, categories: categories, plans: plans) }
+    private var items: [NativeSalaryItem] {
+        NativeSalaryMap.regroup(NativeSalaryMap.items(summary: summary, categories: categories, plans: plans), mode: NativeSalaryMap.Mode(rawValue: mode) ?? .area)
+    }
     var body: some View {
         let items = items
         let salary = NativeSalaryMap.salary(summary: summary, items: items)
@@ -366,6 +398,10 @@ struct NativeSalaryMapCard: View {
                 Spacer(minLength: NativeDesign.Space.small)
                 Text(hidden ? "••••" : salary.euro).font(.subheadline).monospacedDigit().foregroundStyle(NativeDesign.secondary)
             }
+            LOSegmented(options: [("Per area", NativeSalaryMap.Mode.area.rawValue), ("Per natura", NativeSalaryMap.Mode.natura.rawValue)],
+                        selection: Binding(get: { mode == NativeSalaryMap.Mode.natura.rawValue ? "Per natura" : "Per area" },
+                                           set: { mode = $0 == "Per natura" ? NativeSalaryMap.Mode.natura.rawValue : NativeSalaryMap.Mode.area.rawValue }),
+                        identifierPrefix: "salary-mode-")
             if items.isEmpty {
                 Text("Nessun dato del mese").font(.subheadline).foregroundStyle(NativeDesign.secondary)
             } else {

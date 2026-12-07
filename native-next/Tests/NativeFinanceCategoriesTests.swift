@@ -1,27 +1,21 @@
 import XCTest
 @testable import LifeOSProbe
 
-/// CATEGORY-ADMIN-2026-11-24: the category list edited on the site drives Categoria/Voce in the app.
+/// IPA-102: expense areas are the final list (same as the site); the income list still comes from the site setting.
 final class NativeFinanceCategoriesTests: XCTestCase {
     override func tearDown() { UserDefaults.standard.removeObject(forKey: NativeFinanceCategories.key); super.tearDown() }
 
-    func testServerListReplacesTheBuiltInGroupsAndEmptyGoesBack() {
+    func testExpenseTreeIsFixedAndIncomeComesFromTheSite() {
         UserDefaults.standard.removeObject(forKey: NativeFinanceCategories.key)
-        XCTAssertEqual(NativeExpenseGroups.order.map(\.group), NativeExpenseGroups.builtIn.map(\.group))
+        XCTAssertEqual(NativeExpenseGroups.order.map(\.group), NativeCategoryTree.areas.map(\.area))
         let doc: Record = ["groups": .array([
-            .object(["name": .string("Casa"), "items": .array([.string("Affitto"), .string(" Lavanderia "), .string("")])]),
-            .object(["name": .string("Regali"), "items": .array([.string("Regali"), .string("Affitto")])]),
-            .object(["name": .string("Vuoto"), "items": .array([])]),
+            .object(["name": .string("Regali"), "items": .array([.string("Regali")])]),
         ]), "income": .array([.string("Stipendio"), .string("Altre entrate")])]
         NativeFinanceCategories.store(doc)
-        XCTAssertEqual(NativeExpenseGroups.order.map(\.group), ["Casa", "Regali"], "empty groups are dropped")
-        XCTAssertEqual(NativeExpenseGroups.order.first?.items, ["Affitto", "Lavanderia"], "blanks trimmed and removed")
-        XCTAssertEqual(NativeExpenseGroups.order.last?.items, ["Regali"], "an item belongs to one group only")
-        XCTAssertEqual(NativeExpenseGroups.group(of: "Lavanderia"), "Casa")
-        XCTAssertEqual(NativeCategoryCatalog.choices(type: "Spesa", current: "Benzina"), ["Affitto", "Lavanderia", "Regali", "Benzina"], "an old category stays selectable on its movement")
+        XCTAssertEqual(NativeExpenseGroups.order.map(\.group), NativeCategoryTree.areas.map(\.area), "the Admin document no longer changes the areas")
+        XCTAssertEqual(NativeCategoryCatalog.choices(type: "Spesa", current: "Palestra").last, "Palestra", "an old category stays selectable on its movement")
         XCTAssertEqual(NativeCategoryCatalog.incomeChoices, ["Stipendio", "Altre entrate"])
         NativeFinanceCategories.store([:])
         XCTAssertNil(NativeFinanceCategories.current)
-        XCTAssertEqual(NativeExpenseGroups.order.map(\.group), NativeExpenseGroups.builtIn.map(\.group))
     }
 }

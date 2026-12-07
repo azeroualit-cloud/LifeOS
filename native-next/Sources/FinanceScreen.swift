@@ -212,10 +212,10 @@ struct FinanceScreen: View {
             .frame(height: NativeDesign.Layout.toolbarVisual)
             .background(Capsule().fill(Color(uiColor: .secondarySystemGroupedBackground)))
             HStack(spacing: NativeDesign.Space.small) {
-                LOFilterPill(title: "Categoria", value: movementCategory == "Tutte" ? "Tutte le categorie" : movementCategory, isActive: true, identifier: "movements-category") {
+                LOFilterPill(title: "Categoria", value: movementCategory == "Tutte" ? "Tutte le categorie" : NativeCategoryTree.label(movementCategory), isActive: true, identifier: "movements-category") {
                     ForEach(["Tutte"] + NativeExpenseGroups.grouped(movementCategories).flatMap(\.items), id: \.self) { name in
                         Button { movementCategory = name } label: {
-                            if movementCategory == name { Label(name == "Tutte" ? "Tutte le categorie" : name, systemImage: "checkmark") } else { Text(name == "Tutte" ? "Tutte le categorie" : name) }
+                            if movementCategory == name { Label(name == "Tutte" ? "Tutte le categorie" : NativeCategoryTree.label(name), systemImage: "checkmark") } else { Text(name == "Tutte" ? "Tutte le categorie" : NativeCategoryTree.label(name)) }
                         }
                     }
                 }
@@ -247,13 +247,13 @@ struct FinanceScreen: View {
             (movementCategory == "Tutte" || $0.text("displayCategory", fallback: $0.text("category")) == movementCategory) &&
             (search.isEmpty || ($0.text("name") + $0.text("category")).localizedCaseInsensitiveContains(search))
         }
-        Section(CivilDate.monthTitle(store.financeMonth) + (movementCategory == "Tutte" ? "" : " · " + movementCategory)) {
+        Section(CivilDate.monthTitle(store.financeMonth) + (movementCategory == "Tutte" ? "" : " · " + NativeCategoryTree.label(movementCategory))) {
             if rows.isEmpty { Text("Nessun movimento").foregroundStyle(NativeDesign.secondary) }
             ForEach(rows.map { DisplayRecord($0, key: "row") }) { item in
                 Button { router.sheet = .movement(item.value) } label: {
                     HStack(alignment: .center, spacing: NativeDesign.Space.medium) {
                         NativeIcon(name: NativeCategoryCatalog.symbol(for: item.value.text("displayCategory", fallback: item.value.text("category"))), color: NativeDesign.accent)
-                        NativeRowText(title: item.value.text("name"), subtitle: item.value.text("displayCategory", fallback: item.value.text("category")) + " · " + CivilDate.label(item.value.text("date")))
+                        NativeRowText(title: item.value.text("name"), subtitle: NativeCategoryTree.label(item.value.text("displayCategory", fallback: item.value.text("category"))) + " · " + CivilDate.label(item.value.text("date")))
                         Spacer(); MoneyText(amount: item.value.amount("amount")).foregroundStyle(Color.primary)
                     }
                 }
@@ -369,6 +369,8 @@ struct MovementEditor: View {
     @State private var type = "Spesa"
     @State private var account = "Trade Republic"
     @State private var category = "Altro"
+    /// IPA-102: the shop name suggests the item (as on the site) until you pick a category yourself.
+    @State private var categoryTouched = false
     @State private var date = Date()
     @State private var note = ""
     @State private var counterpart = "Trade Republic"
@@ -464,6 +466,7 @@ struct MovementEditor: View {
                     Menu {
                         ForEach(groups, id: \.group) { entry in
                             Button {
+                                categoryTouched = true
                                 if entry.group != currentGroup { category = entry.items.first ?? entry.group; bill = NativeUtilityPeriodDraft() }
                             } label: {
                                 if entry.group == currentGroup { Label(entry.group, systemImage: "checkmark") } else { Text(entry.group) }
@@ -482,19 +485,19 @@ struct MovementEditor: View {
                     if let items = groups.first(where: { $0.group == currentGroup })?.items, items.count > 1 {
                         Menu {
                             ForEach(items, id: \.self) { item in
-                                Button { category = item; bill = NativeUtilityPeriodDraft() } label: {
-                                    if item == category { Label(item, systemImage: "checkmark") } else { Text(item) }
+                                Button { categoryTouched = true; category = item; bill = NativeUtilityPeriodDraft() } label: {
+                                    if item == category { Label(NativeCategoryTree.label(item), systemImage: "checkmark") } else { Text(NativeCategoryTree.label(item)) }
                                 }
                             }
                         } label: {
                             LabeledContent("Voce") {
                                 HStack(spacing: NativeDesign.Space.xs) {
-                                    Text(category).foregroundStyle(Color.primary)
+                                    Text(type == "Entrata" ? category : NativeCategoryTree.label(category)).foregroundStyle(Color.primary)
                                     Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(NativeDesign.secondary)
                                 }
                             }
                         }
-                        .accessibilityLabel("Voce, " + category)
+                        .accessibilityLabel("Voce, " + NativeCategoryTree.label(category))
                         .accessibilityIdentifier("movement-item")
                     }
                 }
@@ -527,6 +530,10 @@ struct MovementEditor: View {
     var body: some View {
         // REVIEW-95C (choice 1): no floating «hide keyboard» key, it covered the form; scrolling the form closes the keyboard.
         editorForm.modifier(NativeListAppearance()).scrollDismissesKeyboard(.immediately)
+        .onChange(of: name) { _, value in
+            guard !editing, !categoryTouched, type == "Spesa", let hit = NativeCategoryTree.guess(value), hit != category else { return }
+            category = hit; bill = NativeUtilityPeriodDraft()
+        }
         .navigationTitle(editing ? "Modifica movimento" : "Nuovo movimento").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }

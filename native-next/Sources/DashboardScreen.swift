@@ -316,7 +316,7 @@ struct DashboardScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small) {
                     VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
                         Text(row.text("name", fallback: "Spesa")).font(.subheadline).foregroundStyle(.primary).lineLimit(1)
-                        Text([row.text("category"), CivilDate.label(row.text("date"))].filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text([row.text("category").isEmpty ? "" : NativeCategoryTree.label(row.text("category")), CivilDate.label(row.text("date"))].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                     }
                     Spacer(minLength: NativeDesign.Space.small)

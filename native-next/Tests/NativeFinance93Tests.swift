@@ -12,10 +12,8 @@ final class NativeFinance93Tests: XCTestCase {
         let items = NativeSalaryMap.items(summary: summary, categories: categories)
         XCTAssertEqual(items.first { $0.name == "Affitto" }?.group, 0)
         XCTAssertEqual(items.first { $0.name == "Accantonamenti" }?.group, 1)
-        XCTAssertEqual(items.filter { $0.group == 2 }.map(\.name), ["Spesa", "Ristoranti", "Carburante", "Svago", "Altro"])
-        let other = try? XCTUnwrap(items.first { $0.name == "Altro" })
-        XCTAssertEqual(other?.value, 30)
-        XCTAssertEqual(other?.rows.map(\.label), ["Farmaci"])
+        // IPA-102: every category is kept (each reaches its own area in «Per area»).
+        XCTAssertEqual(items.filter { $0.group == 2 }.map(\.name), ["Spesa", "Ristoranti", "Carburante", "Svago", "Farmaci"])
         XCTAssertEqual(items.first { $0.group == 3 }?.value, 210)
         XCTAssertEqual(NativeSalaryMap.salary(summary: summary, items: items), 1850)
         XCTAssertEqual(NativeSalaryMap.percent(450, of: 1850), "24%")
@@ -41,6 +39,27 @@ final class NativeFinance93Tests: XCTestCase {
         XCTAssertNil(items.first { $0.name == "Altri impegni del mese" }, "the unexplained part is a note, not a tile")
         XCTAssertEqual(NativeSalaryMap.unassigned(summary: summary, plans: plans), 60, accuracy: 0.001)
         XCTAssertEqual(items.reduce(0) { $0 + $1.value } + 60, 2000, accuracy: 0.001, "tiles plus the note add up to the salary")
+    }
+
+    /// IPA-102 (SALARY-AREAS / SALARY-MODE 2026-12-07): the same items by life area or by nature; Libero stays apart.
+    func testSalaryMapByAreaAndByNature() {
+        let items = [NativeSalaryItem(name: "Affitto", group: 0, value: 550, category: "Affitto", kind: "fixed"),
+                     NativeSalaryItem(name: "Assicurazione auto", group: 0, value: 50, category: "Assicurazione", kind: "fixed"),
+                     NativeSalaryItem(name: "Vacanze", group: 1, value: 100, kind: "goal"),
+                     NativeSalaryItem(name: "Spesa", group: 2, value: 260, category: "Alimentari"),
+                     NativeSalaryItem(name: "Trasporti", group: 2, value: 40, category: "Mezzi"),
+                     NativeSalaryItem(name: "Proteine", group: 2, value: 30, category: "Altro"),
+                     NativeSalaryItem(name: "Libero", group: 3, value: 300)]
+        let byArea = NativeSalaryMap.regroup(items, mode: .area)
+        let title = { (name: String) in byArea.first { $0.name == name }.map { NativeSalaryMap.groupTitles[$0.group] } }
+        XCTAssertEqual(title("Affitto"), "Casa"); XCTAssertEqual(title("Assicurazione auto"), "Spostamenti")
+        XCTAssertEqual(title("Vacanze"), "Risparmio"); XCTAssertEqual(title("Spesa"), "Cibo"); XCTAssertEqual(title("Trasporti"), "Spostamenti")
+        XCTAssertEqual(title("Proteine"), "Salute e cura"); XCTAssertEqual(title("Libero"), "Libero")
+        let byNature = NativeSalaryMap.regroup(items, mode: .natura)
+        XCTAssertEqual(Set(byNature.filter { $0.group == 16 }.map(\.name)), ["Affitto", "Assicurazione auto"])
+        XCTAssertEqual(byNature.first { $0.name == "Vacanze" }?.group, 18)
+        XCTAssertEqual(byNature.first { $0.name == "Spesa" }?.group, 17)
+        XCTAssertEqual(NativeDesign.salaryGroups.count, NativeSalaryMap.groupTitles.count)
     }
 
     func testRecoveryPlansFormTheirOwnGroup() {
