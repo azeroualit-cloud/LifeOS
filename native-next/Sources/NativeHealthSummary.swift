@@ -299,26 +299,9 @@ struct NativeHealthDetail: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: NativeDesign.Space.small) {
                 ForEach(pinned) { nutrient in
-                    let period = NativeNutrientPeriod(nutrient, days: days)
-                    let fraction = period.progress(toward: nutrient.dailyReference)
-                    let percent = period.amount.map { NSDecimalNumber(decimal: $0 / nutrient.dailyReference).doubleValue }
-                    Button { statsDetail = NativeStatsMetric(id: nutrient.rawValue) } label: {
-                        VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                            Text(nutrient.title).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
-                            Text(percent.map { String(Int(($0 * 100).rounded())) + "%" } ?? "—")
-                                .font(.subheadline.weight(.semibold)).monospacedDigit()
-                            ProgressView(value: fraction)
-                                .tint(fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder)
-                        }
-                        .padding(.horizontal, NativeDesign.Space.medium)
-                        .padding(.vertical, NativeDesign.Space.small)
-                        .frame(width: NativeDesign.Layout.statsPillWidth, alignment: .leading)
-                        .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+                    NativePinnedNutrientPill(nutrient: nutrient, period: NativeNutrientPeriod(nutrient, days: days)) {
+                        statsDetail = NativeStatsMetric(id: nutrient.rawValue)
                     }
-                    .buttonStyle(NativePressStyle())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(nutrient.title + ", " + (percent.map { String(Int(($0 * 100).rounded())) + " per cento" } ?? "nessun dato"))
-                    .accessibilityIdentifier("health-progress-" + nutrient.rawValue)
                 }
             }
         }
@@ -535,5 +518,40 @@ private struct NativeHealthSummaryRow: View {
     }
     private var unitText: some View {
         Text(metric.unit).font(.footnote).foregroundStyle(.secondary)
+    }
+}
+
+/// NUTRITION-STATS-103: one pinned micronutrient in the strip of Oggi: title, percent of the daily reference, bar.
+struct NativePinnedNutrientPill: View {
+    let nutrient: NativeTrackedNutrient
+    let period: NativeNutrientPeriod
+    let action: () -> Void
+
+    private var fraction: Double { period.progress(toward: nutrient.dailyReference) }
+    private var percent: Int? {
+        guard let amount = period.amount, nutrient.dailyReference > 0 else { return nil }
+        let share: Double = NSDecimalNumber(decimal: amount / nutrient.dailyReference).doubleValue
+        return Int((share * 100).rounded())
+    }
+
+    var body: some View {
+        let label: String = percent.map { String($0) + "%" } ?? "—"
+        let spoken: String = nutrient.title + ", " + (percent.map { String($0) + " per cento" } ?? "nessun dato")
+        let tint: Color = fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder
+        return Button(action: action) {
+            VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                Text(nutrient.title).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                Text(label).font(.subheadline.weight(.semibold)).monospacedDigit()
+                ProgressView(value: fraction).tint(tint)
+            }
+            .padding(.horizontal, NativeDesign.Space.medium)
+            .padding(.vertical, NativeDesign.Space.small)
+            .frame(width: NativeDesign.Layout.statsPillWidth, alignment: .leading)
+            .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+        }
+        .buttonStyle(NativePressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityIdentifier("health-progress-" + nutrient.rawValue)
     }
 }

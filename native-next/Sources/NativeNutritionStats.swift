@@ -315,7 +315,9 @@ struct NativeStatsRow: View {
     var body: some View {
         let points = data.points(metric, period, start: start, end: end)
         let summary = data.summary(metric, start: start, end: end)
-        let shown = metric.isWeight ? (points.last { $0.value != nil }?.value ?? summary.average) : summary.average
+        let latest: Double? = points.last { $0.value != nil }?.value
+        let shown: Double? = metric.isWeight ? (latest ?? summary.average) : summary.average
+        let spoken: String = metric.title + ", " + metric.format(shown) + " " + metric.unit
         Button(action: action) {
             HStack(spacing: NativeDesign.Space.medium) {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
@@ -344,7 +346,7 @@ struct NativeStatsRow: View {
         }
         .buttonStyle(NativePressStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(metric.title + ", " + metric.format(shown) + " " + metric.unit)
+        .accessibilityLabel(spoken)
         .accessibilityIdentifier("health-summary-" + metric.id)
     }
 }
@@ -374,19 +376,19 @@ struct NativeStatsBars: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let top = max(points.compactMap(\.value).max() ?? 0, (goal ?? 0) * 1.25, 1)
-            let gap = points.count > 14 ? NativeDesign.Space.xxs : NativeDesign.Space.xs
+            let top: Double = max(points.compactMap(\.value).max() ?? 0, (goal ?? 0) * 1.25, 1)
+            let gap: CGFloat = points.count > 14 ? NativeDesign.Space.xxs : NativeDesign.Space.xs
             ZStack(alignment: .bottom) {
                 if let goal, goal > 0 {
                     Path { path in
-                        let y = proxy.size.height * (1 - goal / top)
+                        let y: CGFloat = proxy.size.height * CGFloat(1 - goal / top)
                         path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: proxy.size.width, y: y))
                     }
                     .stroke(NativeDesign.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
                 HStack(alignment: .bottom, spacing: gap) {
                     ForEach(points) { point in
-                        let height = point.value.map { max(proxy.size.height * $0 / top, NativeDesign.Space.xxs) } ?? NativeDesign.Space.xxs
+                        let height: CGFloat = point.value.map { max(proxy.size.height * CGFloat($0 / top), NativeDesign.Space.xxs) } ?? NativeDesign.Space.xxs
                         RoundedRectangle(cornerRadius: NativeDesign.Space.xxs, style: .continuous)
                             .fill(metric.color(point.value, goal: goal))
                             .frame(height: height)
@@ -414,13 +416,13 @@ struct NativeStatsLine: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let known = values.enumerated().compactMap { index, value in value.map { (index, $0) } }
-            let low = (known.map { $0.1 }.min() ?? 0) - 0.3
-            let high = (known.map { $0.1 }.max() ?? 1) + 0.3
-            let span = max(high - low, 0.1)
-            let step = proxy.size.width / CGFloat(max(values.count - 1, 1))
+            let known: [(Int, Double)] = values.enumerated().compactMap { item -> (Int, Double)? in item.element.map { (item.offset, $0) } }
+            let low: Double = (known.map { $0.1 }.min() ?? 0) - 0.3
+            let high: Double = (known.map { $0.1 }.max() ?? 1) + 0.3
+            let span: Double = max(high - low, 0.1)
+            let step: CGFloat = proxy.size.width / CGFloat(max(values.count - 1, 1))
             let place: ((Int, Double)) -> CGPoint = { item in
-                CGPoint(x: CGFloat(item.0) * step, y: proxy.size.height * (1 - (item.1 - low) / span))
+                CGPoint(x: CGFloat(item.0) * step, y: proxy.size.height * CGFloat(1 - (item.1 - low) / span))
             }
             ZStack {
                 Path { path in
@@ -589,6 +591,12 @@ struct NativeStatsDetailScreen: View {
         }
     }
 
+    private func rangeLine(_ summary: NativeStatsData.Summary, range: (start: Date, end: Date)) -> String {
+        let low: String = "Min " + metric.format(summary.low)
+        let high: String = "Max " + metric.format(summary.high)
+        return [low, high, rangeText(range)].joined(separator: " · ")
+    }
+
     @ViewBuilder private func header(_ summary: NativeStatsData.Summary, range: (start: Date, end: Date), goal: Double?) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
             Text(metric.isWeight ? "Media" : "Media al giorno").font(.footnote).foregroundStyle(NativeDesign.secondary)
@@ -601,7 +609,7 @@ struct NativeStatsDetailScreen: View {
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            Text("Min " + metric.format(summary.low) + " · Max " + metric.format(summary.high) + " · " + rangeText(range))
+            Text(rangeLine(summary, range: range))
                 .font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit()
                 .accessibilityIdentifier("stats-detail-range")
         }
@@ -633,8 +641,10 @@ struct NativeStatsDetailScreen: View {
         let rows = data.shares(metric, on: day)
         let top = rows.first?.value ?? 1
         let total = data.value(metric, on: day)
+        let dayName: String = day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        let dayTitle: String = dayName + " · " + metric.format(total) + " " + metric.unit
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSectionLabel(title: day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + " · " + metric.format(total) + " " + metric.unit)
+            LOSectionLabel(title: dayTitle)
                 .accessibilityIdentifier("stats-detail-day")
             LOListCard {
                 if rows.isEmpty {
@@ -653,7 +663,7 @@ struct NativeStatsDetailScreen: View {
                             }
                             GeometryReader { proxy in
                                 Capsule().fill(metric.isCalories || metric.nutrient != nil ? NativeDesign.nutritionFill : metric.tint)
-                                    .frame(width: proxy.size.width * row.value / max(top, 0.001))
+                                    .frame(width: proxy.size.width * CGFloat(row.value / max(top, 0.001)))
                             }
                             .frame(height: NativeDesign.Space.xs)
                         }
@@ -693,13 +703,15 @@ struct NativeStatsMonth: View {
 
     var body: some View {
         let calendar = NativeHealthWeek.calendar
-        let lead = points.first.map { (calendar.component(.weekday, from: $0.id) + 5) % 7 } ?? 0
+        let lead: Int = points.first.map { (calendar.component(.weekday, from: $0.id) + 5) % 7 } ?? 0
         let columns = Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.xxs), count: 7)
         let today = calendar.startOfDay(for: .now)
         LazyVGrid(columns: columns, spacing: NativeDesign.Space.xxs) {
             ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: NativeDesign.Layout.statsDayCell) }
             ForEach(points) { point in
-                let isSelected = selected.map { calendar.isDate($0, inSameDayAs: point.id) } ?? false
+                let isSelected: Bool = selected.map { calendar.isDate($0, inSameDayAs: point.id) } ?? false
+                let fill: Color = point.value == nil ? NativeDesign.nutritionTrack.opacity(0.35) : metric.color(point.value, goal: goal).opacity(0.85)
+                let spoken: String = point.id.formatted(date: .complete, time: .omitted) + ", " + metric.format(point.value) + " " + metric.unit
                 Button { onSelect(point.id) } label: {
                     VStack(spacing: NativeDesign.Space.none) {
                         Text(point.id.formatted(.dateTime.day())).font(.caption.weight(.semibold))
@@ -707,15 +719,14 @@ struct NativeStatsMonth: View {
                     }
                     .foregroundStyle(point.value == nil ? NativeDesign.secondary : Color.primary)
                     .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.statsDayCell)
-                    .background(point.value == nil ? NativeDesign.nutritionTrack.opacity(0.35) : metric.color(point.value, goal: goal).opacity(0.85),
-                                in: RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous))
+                    .background(fill, in: RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous))
                     .overlay {
                         if isSelected { RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous).stroke(Color.primary, lineWidth: 2) }
                     }
                 }
                 .buttonStyle(NativePressStyle())
                 .disabled(point.id > today)
-                .accessibilityLabel(point.id.formatted(date: .complete, time: .omitted) + ", " + metric.format(point.value) + " " + metric.unit)
+                .accessibilityLabel(spoken)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
