@@ -5780,36 +5780,54 @@ document.addEventListener("keydown", (e) => {
       globalThis.lifeOSShortCat = (name) => LO_SHORT.get(String(name || "").trim().toLowerCase()) || (String(name || "").trim() || "Altro");
       globalThis.lifeOSCatArea = (name) => LO_AREA.get(globalThis.lifeOSShortCat(name)) || "Altro";
       const LO_SUB = new Map(LO_CATS.flatMap(([, items]) => items.filter((x) => x[2]).map(([short, , subs]) => [short, subs])));
+      /* CAT-2LEVEL-2026-12-07 (Nas): prima l'area (7 pillole), poi la voce dentro. */
+      const LO_LEAVES = [
+        ["Casa", [["Affitto", "Affitto"], ["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Lavori casa", "Lavori casa"]]],
+        ["Spostamenti", [["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione", "Manutenzione auto"], ["Lavaggi e parcheggi", "Auto"], ["Mezzi", "Mezzi"]]],
+        ["Cibo", [["Spesa", "Alimentari"], ["Fuori", "Ristorazione"]]],
+        ["Corpo", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
+        ["Acquisti", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
+        ["Tempo libero", [["Svago e viaggi", "Svago"], ["Abbonamenti", "Abbonamenti"], ["Persone", "Persone"]]],
+        ["Altro", [["Altro", "Altro"]]]
+      ];
       function shortCategoryOptionsHtml(value = "") {
-        const cur = String(value || ""), curShort = cur ? globalThis.lifeOSShortCat(cur) : "";
-        const opt = (short, stored, subs) => {
-          const v = subs ? (subs.some(([, st]) => st === cur) ? cur : subs[0][1]) : stored;
-          return `<option value="${escapeHtml(v)}"${subs ? ` data-sub="${escapeHtml(short)}"` : ""}${curShort === short ? " selected" : ""}>${escapeHtml(short)}</option>`;
-        };
-        const hiddenCur = cur && !LO_CATS.some(([, items]) => items.some(([short]) => short === curShort)) ? `<option value="${escapeHtml(cur)}" selected>${escapeHtml(curShort)}</option>` : "";
-        return hiddenCur + LO_CATS.map(([area, items]) => `<optgroup label="${escapeHtml(area)}">${items.map(([short, stored, subs]) => opt(short, stored, subs)).join("")}</optgroup>`).join("");
+        const cur = String(value || "");
+        const leafOf = (v) => LO_LEAVES.flatMap(([area, ls]) => ls.map(([lbl, st]) => ({ area, lbl, st }))).find((x) => x.st.toLowerCase() === v.toLowerCase());
+        const hit = cur ? leafOf(cur) : null;
+        const extra = cur && !hit ? `<option value="${escapeHtml(cur)}" data-area="${escapeHtml(globalThis.lifeOSCatArea(cur))}" data-lbl="${escapeHtml(globalThis.lifeOSShortCat(cur))}" selected>${escapeHtml(globalThis.lifeOSShortCat(cur))}</option>` : "";
+        return extra + LO_LEAVES.map(([area, ls]) => `<optgroup label="${escapeHtml(area)}">${ls.map(([lbl, st]) => `<option value="${escapeHtml(st)}" data-area="${escapeHtml(area)}" data-lbl="${escapeHtml(lbl)}"${hit && hit.st === st ? " selected" : ""}>${escapeHtml(area === "Altro" ? lbl : area + " · " + lbl)}</option>`).join("")}</optgroup>`).join("");
       }
-      /** Seconda scelta per Bollette e Spese auto: cambia il valore salvato dell'opzione scelta. */
+      /** Seconda riga: le voci dell'area scelta. */
       function loSyncSub(sel) {
         if (!sel || sel.name !== "category") return;
-        const o = sel.selectedOptions[0], short = o && o.dataset.sub, host = sel._ffGroup || sel, next = host.nextElementSibling;
-        if (next && next.classList.contains("lo-subpills") && (!short || next.dataset.for !== short)) next.remove();
-        if (!short) return;
+        const o = sel.selectedOptions[0], area = o && o.dataset.area, host = sel._ffGroup || sel;
         let box = host.nextElementSibling;
-        if (!box || !box.classList.contains("lo-subpills")) {
+        if (box && !box.classList.contains("lo-subpills")) box = null;
+        const leaves = area ? [...sel.options].filter((x) => x.dataset.area === area) : [];
+        if (leaves.length < 2) { box?.remove(); return; }
+        if (!box) {
           box = document.createElement("div");
-          box.className = "ff-pills lo-subpills"; box.dataset.for = short; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", short === "Bollette" ? "Quale bolletta" : "Quale spesa auto");
+          box.className = "ff-pills lo-subpills"; box.setAttribute("role", "radiogroup");
           box.addEventListener("click", (ev) => {
             const btn = ev.target.closest(".ff-pill"); if (!btn) return;
-            const op = [...sel.options].find((x) => x.dataset.sub === box.dataset.for); if (!op) return;
-            op.value = btn.dataset.v; sel.value = btn.dataset.v;
-            sel.dispatchEvent(new Event("change", { bubbles: true }));
+            sel.value = btn.dataset.v; sel.dispatchEvent(new Event("change", { bubbles: true }));
           });
           host.insertAdjacentElement("afterend", box);
         }
-        if (box.children.length) { for (const btn of box.children) { const on = String(btn.dataset.v === o.value); if (btn.getAttribute("aria-checked") !== on) btn.setAttribute("aria-checked", on); } return; }
-        box.replaceChildren(...LO_SUB.get(short).map(([lbl, st]) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "ff-pill"; btn.textContent = lbl; btn.dataset.v = st; btn.setAttribute("role", "radio"); btn.setAttribute("aria-checked", String(st === o.value)); return btn; }));
+        if (box.dataset.for === area && box.children.length) { for (const btn of box.children) { const on = String(btn.dataset.v === o.value); if (btn.getAttribute("aria-checked") !== on) btn.setAttribute("aria-checked", on); } return; }
+        box.dataset.for = area; box.setAttribute("aria-label", "Voce di " + area);
+        box.dataset.n = String(leaves.length);
+        box.replaceChildren(...leaves.map((x) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "ff-pill"; btn.textContent = x.dataset.lbl || x.textContent; btn.dataset.v = x.value; btn.setAttribute("role", "radio"); btn.setAttribute("aria-checked", String(x.value === o.value)); return btn; }));
       }
+      /* Suggerimento dal nome: scrivendo «Esso» la categoria diventa Benzina, finché non la scegli tu. */
+      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill)/i, "Ristorazione"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|decathlon|protein|integrator)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|ikea|obi|mediaworld|media world|swappie|brico)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|flixbus|bolt|uber\b|bus\b|metro\b|taxi)/i, "Mezzi"], [/\b(parchegg|autolavagg|lavaggio|telepass|pedagg|autostrad)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo)/i, "Persone"]];
+      document.addEventListener("input", (e) => {
+        const inp = e.target; if (!inp || inp.name !== "name" || !inp.form) return;
+        const sel = inp.form.elements.category; if (!sel || sel.tagName !== "SELECT" || sel.dataset.loTouched) return;
+        const hit = LO_GUESS.find(([re]) => re.test(inp.value)); if (!hit || ![...sel.options].some((o) => o.value === hit[1]) || sel.value === hit[1]) return;
+        sel.value = hit[1]; sel.dataset.loAuto = "1"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".ff-cats .ff-pill, .lo-subpills .ff-pill"); if (!b) return; const f = b.closest("form") || b.closest(".modal"); const sel = f && f.querySelector('select[name="category"]'); if (sel) sel.dataset.loTouched = "1"; }, true);
       document.addEventListener("change", (e) => { if (e.target.matches && e.target.matches('select[name="category"]')) loSyncSub(e.target); });
       new MutationObserver(() => document.querySelectorAll('select[name="category"]').forEach(loSyncSub)).observe(document.body || document.documentElement, { childList: true, subtree: true });
       function categoryOptionsHtml(values,value="") {
@@ -13944,10 +13962,21 @@ html[data-theme="light"] #budget .plans-web.ff-plan-detail .ff-plan-actions :is(
     let shown = opts, more = false;
     const PREF = ["Alimentari", "Ristorazione", "Benzina", "Casa", "Abbonamenti", "Salute", "Shopping", "Svago", "Auto", "Utenze", "Stipendio", "Rimborsi"];
     const pref = (v) => { const i = PREF.indexOf(v); return i < 0 ? 99 : i; };
+    if (box._cats && opts.some((o) => o.dataset.area)) {
+      const co = sel.selectedOptions[0], curArea = co && co.dataset.area, areas = [...new Set(opts.map((o) => o.dataset.area))];
+      box.dataset.n = String(areas.length);
+      box.replaceChildren(...areas.map((ar) => {
+        const first = opts.find((o) => o.dataset.area === ar), v = curArea === ar ? cur : first.value;
+        const b = el("button", "ff-pill", ar); b.type = "button"; b.dataset.v = v; b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(curArea === ar)); b.title = ar; return b;
+      }));
+      if (typeof loSyncSub === "function") loSyncSub(sel); else sel.dispatchEvent(new CustomEvent("lo-sub"));
+      return;
+    }
     if (box._cats) {
       const freq = {};
       for (const t of ((typeof state !== "undefined" && state.data?.transactions) || [])) { const k = String(t.category || ""); freq[k] = (freq[k] || 0) + 1; }
-      if (opts.length > 8 && !opts.some((o) => o.dataset.sub)) {
+      if (opts.length > 8) {
         const keep = new Set([cur, "Altro"]);
         [...opts].map((o, i) => [o, i]).sort((a, b) => (freq[b[0].value] || 0) - (freq[a[0].value] || 0) || pref(a[0].value) - pref(b[0].value) || a[1] - b[1]).forEach(([o]) => { if (keep.size < 7) keep.add(o.value); });
         shown = opts.filter((o) => keep.has(o.value)); more = true;
