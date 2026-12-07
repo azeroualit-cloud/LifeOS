@@ -51,10 +51,11 @@ jobs:
           only=()
           while IFS= read -r test; do only+=("-only-testing:$test"); done < build/shard-cases.txt
           xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -retry-tests-on-failure -test-iterations 2 "${only[@]}" -resultBundlePath build/Shard.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/final-tests.log 2>&1 || {
-            grep -E "error: -\[" build/final-tests.log | sed -E 's#^/Users/runner/work/[^ ]*/##' | sort -u | head -n 40 | while IFS= read -r line; do
+            { grep -E "error: -\[" build/final-tests.log || true; } | sed -E 's#^/Users/runner/work/[^ ]*/##' | sort -u | head -n 40 | while IFS= read -r line; do
               echo "::error title=Test fallito (shard $SHARD_INDEX)::${line:0:900}"
-            done
-            tail -n 80 build/final-tests.log; exit 1; }
+            done || true
+            grep -nE "Restarting after unexpected exit|crashed|Test Suite .* failed|failed \(" build/final-tests.log | tail -n 40 || true
+            tail -n 120 build/final-tests.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
