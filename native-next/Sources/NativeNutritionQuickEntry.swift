@@ -16,7 +16,7 @@ struct NativeNutritionQuickEntry: View {
         let goalText = targets.map { $0.calories.formatted(.number.precision(.fractionLength(0))) }
         Button { router.tab = .health } label: {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition, showsChevron: true)
+                LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition)
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                     Text(kcalText).font(.title.bold()).monospacedDigit().foregroundStyle(.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)

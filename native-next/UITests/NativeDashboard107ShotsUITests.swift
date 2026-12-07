@@ -21,7 +21,8 @@ final class NativeDashboard107ShotsUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         let top = XCTAttachment(screenshot: app.screenshot())
         top.name = "01 Dashboard"; top.lifetime = .keepAlways; add(top)
-        for _ in 0..<6 where !app.buttons["home-finance"].isHittable { app.swipeUp(velocity: .slow) }
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
         Thread.sleep(forTimeInterval: 1)
         let end = XCTAttachment(screenshot: app.screenshot())
         end.name = "02 Dashboard scorrendo"; end.lifetime = .keepAlways; add(end)

@@ -290,7 +290,7 @@ struct DashboardScreen: View {
         // after a programmatic Calendar visit (gate 91 run 43999971306).
         return Button { router.open(.finance) } label: {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                LOCardHeader(title: "Finanza", systemImage: "chart.bar", section: .finance, showsChevron: true)
+                LOCardHeader(title: "Finanza", systemImage: "chart.bar", section: .finance)
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                     financeAmount(amount)
                     financeDaily(daily, overview: overview)
