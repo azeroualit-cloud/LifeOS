@@ -497,3 +497,4 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 - 2026-12-07 19:50 sito: lista categorie finale di Nas (9 aree).
 - 2026-12-07 19:55 sito: Casa › Lavori (senza arredo né tasse), Trasporti › Taxi per Bolt.
 - 2026-12-07 20:00 sito: Trasporti è una voce dentro Spostamenti (ex Auto).
+- 2026-12-07 22:15 sito: Micronutrienti Nutrizione a colori per utilità (verde ≥100%, neutro 50-99%, ambra <50%, rosso sodio oltre il max); tolta la riga «Tocca un riquadro… LARN» (resta solo Caffeina se presente). Nas: «anche qui del colore».

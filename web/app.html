@@ -1718,8 +1718,8 @@ html[data-theme="light"]{--mac-protein:#565656;--mac-carbs:#686868;--mac-fat:#63
 .fw-bar{height:6px}
 
 /* REVIEW-95D: micronutrient tiles (share of the daily reference, lowest first). */
-:root{--fm-ok:#afafaf;--fm-mid:#d9d9d9;--fm-low:#b5b5b5}
-html[data-theme="light"]{--fm-ok:#6a6a6a;--fm-mid:#6f6f6f;--fm-low:#656565}
+:root{--fm-ok:var(--pos);--fm-mid:#d9d9d9;--fm-low:var(--warn);--fm-warn:var(--neg)}
+html[data-theme="light"]{--fm-ok:var(--pos);--fm-mid:#6f6f6f;--fm-low:var(--warn);--fm-warn:var(--neg)}
 .fm-summary{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .fm-summary span{font-size:12px;color:var(--ink-2);padding:4px 10px;border-radius:999px;background:var(--surface-2)}
 .fm-summary b{color:var(--ink);font-variant-numeric:tabular-nums;margin-right:2px}
@@ -1736,7 +1736,7 @@ html[data-theme="light"]{--fm-ok:#6a6a6a;--fm-mid:#6f6f6f;--fm-low:#656565}
 .fm-bar>i{display:block;height:100%;border-radius:3px;background:var(--ink-3)}
 .fm-tile.ok .fm-pct{color:var(--fm-ok)}.fm-tile.ok .fm-bar>i{background:var(--fm-ok)}
 .fm-tile.mid .fm-pct{color:var(--fm-mid)}.fm-tile.mid .fm-bar>i{background:var(--fm-mid)}
-.fm-tile.low .fm-pct,.fm-tile.warn .fm-pct{color:var(--fm-low)}.fm-tile.low .fm-bar>i,.fm-tile.warn .fm-bar>i{background:var(--fm-low)}
+.fm-tile.low .fm-pct{color:var(--fm-low)}.fm-tile.low .fm-bar>i{background:var(--fm-low)}.fm-tile.warn .fm-pct{color:var(--fm-warn)}.fm-tile.warn .fm-bar>i{background:var(--fm-warn)}
 .fm-panel{margin-top:10px;padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
 .fm-panel-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
 .fm-panel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -2389,7 +2389,7 @@ function fdMicroCard(list) {
   return `<section class="card pad fd-micro" aria-label="Micronutrienti del giorno"><div class="card-title"><h2>Micronutrienti</h2><small>% del fabbisogno del giorno</small></div>
     <div class="fm-summary"><span class="ok"><b>${reached}</b> ${reached === 1 ? "coperto" : "coperti"}</span><span class="low"><b>${low}</b> sotto la metà</span><span><b>${measured.length}</b> in totale</span></div>
     <div class="fm-grid">${order.map(tile).join("")}</div>${panel}
-    <p class="hint">Tocca un riquadro per vedere da quali alimenti arriva. Riferimenti LARN per adulto${Object.keys(goals).length ? "; dove hai un obiettivo nell’app vale il tuo" : ""}.${caffeine ? ` Caffeina ${fmt(caffeine)} mg.` : ""}</p>
+    ${caffeine ? `<p class="hint">Caffeina ${fmt(caffeine)} mg</p>` : ""}
   </section>`;
 }
 /* SITE-94: Dashboard finance card like the app: remaining, per day, spent/left bar, legend, last 2 expenses. */
@@ -15475,7 +15475,7 @@ html body:not(#u1):not(#u2) .sc-tile:nth-child(3)>div{background:color-mix(in sr
 html body:not(#u1):not(#u2) .sc-tile:nth-child(n+4)>div{background:color-mix(in srgb,var(--accent) 12%,var(--surface))!important}
 html body:not(#u1):not(#u2) .sc-tile>div:hover{background:color-mix(in srgb,var(--accent) 38%,var(--surface))!important}
 /* semantica fissa: guadagno verde, perdita rossa, attenzione ambra (non cambiano con l'accento) */
-html body:not(#u1):not(#u2) :is(#today,#overview,#budget,#analysis,#nutrition) :is(.hf-bar>i:first-child,.fh-bar i.s,.fm-bar>i,.d-track>i,.progress>i,.os-money-bar i){background-color:var(--accent)!important;border-color:transparent!important}
+html body:not(#u1):not(#u2) :is(#today,#overview,#budget,#analysis,#nutrition) :is(.hf-bar>i:first-child,.fh-bar i.s,.d-track>i,.progress>i,.os-money-bar i){background-color:var(--accent)!important;border-color:transparent!important}
 
 html body:not(#u1):not(#u2) :is(.b100-actions .primary,.b100-actions button:last-child,#bloom button.primary,#bloom .b100-add,.primary-pill,#overview .primary-pill,button.primary.os-button){background:var(--accent)!important;color:var(--on-accent)!important}
 html body:not(#u1):not(#u2) :is(.n98-bar b,.n98-bar span,.fh-bar i,.hf-bar i:first-child){background:var(--accent)!important}
