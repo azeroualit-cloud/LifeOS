@@ -6397,15 +6397,15 @@ document.addEventListener("keydown", (e) => {
         const AREAS = [
           { k: "casa", label: "Casa", color: "var(--cat-1,#338ced)" },
           { k: "spost", label: "Spostamenti", color: "var(--cat-4,#d28e05)" },
-          { k: "cibo", label: "Cibo", color: "var(--cat-6,#0aac23)" },
+          { k: "cibo", label: "Cibo", color: "var(--cat-2,#e76624)" },
           { k: "corpo", label: "Corpo", color: "var(--cat-5,#e24d8b)" },
-          { k: "acq", label: "Acquisti", color: "var(--cat-2,#e76624)" },
-          { k: "tempo", label: "Tempo libero", color: "var(--cat-7,#9887ef)" },
-          { k: "risp", label: "Risparmio", color: "var(--cat-3,#00a888)" },
+          { k: "acq", label: "Acquisti", color: "var(--cat-7,#9887ef)" },
+          { k: "tempo", label: "Tempo libero", color: "#22b8cf" },
+          { k: "risp", label: "Risparmio", color: "#c9ced8" },
           { k: "anticipi", label: "Anticipi", color: "var(--cat-8,#eb6263)" },
           { k: "altro", label: "Altro", color: "#8a8f98" }
         ];
-        const NAME_RULES = [[/beyfin|benzin|carburant/i, "spost"], [/protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory/i, "corpo"], [/risparm/i, "risp"], [/^anticipo/i, "anticipi"]];
+        const NAME_RULES = [[/protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory/i, "corpo"], [/risparm/i, "risp"], [/^anticipo/i, "anticipi"]];
         const byLabel = new Map(AREAS.map((ar) => [ar.label, ar.k]));
         const areaOf = (cat, name) => { const hit = NAME_RULES.find(([re]) => re.test(name || "")); if (hit) return hit[1]; const ar = globalThis.lifeOSCatArea ? globalThis.lifeOSCatArea(cat || name || "") : "Altro"; return byLabel.get(ar) || (cat && globalThis.lifeOSCatArea ? byLabel.get(globalThis.lifeOSCatArea(name || "")) : null) || "altro"; };
         const txFor = (cat) => cat ? (d.transactions || []).filter((t) => t.type === "Spesa" && t.amount < 0 && (normCat(t.displayCategory || t.category || "") === normCat(cat) || (t.category || "") === cat)).map((t) => ({ row: Number(t.row) || 0, label: t.name || cat, sub: /^\d{4}-\d{2}-\d{2}/.test(t.date || "") ? `${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : "", value: -t.amount })).sort((p, q) => q.value - p.value) : [];
@@ -6436,7 +6436,7 @@ document.addEventListener("keydown", (e) => {
         const saveTot = sumK("risp"), fixTot = [...bucket].filter(([k]) => k !== "risp").reduce((n, [, l]) => n + l.filter((x) => x.fix).reduce((m, x) => m + x.value, 0), 0);
         const groups = [
           ...AREAS.map((ar) => ({ k: ar.k, area: true, label: ar.label, hint: "", color: ar.color, items: bucket.get(ar.k) })),
-          { k: "free", label: over ? "Sforamento" : "Libero", hint: over ? "oltre lo stipendio" : "ancora da spendere", color: over ? "var(--neg)" : "#4a4d55", items: [], rows: [{ label: "Stipendio di riferimento", sub: "", value: S }, { label: "Già bloccato (fisse, stime, rate, anticipi)", sub: "meno", value: -fixTot }, ...(unassigned > 0 ? [{ label: "Non attribuito", sub: "meno", value: -unassigned }] : []), ...(covered > 0 ? [{ label: "Quote già coperte", sub: "più", value: covered }] : []), { label: "Risparmio", sub: "meno", value: -saveTot }, { label: "Speso", sub: "meno", value: -spent }] }
+          { k: "free", label: over ? "Sforamento" : "Libero", hint: over ? "oltre lo stipendio" : "ancora da spendere", color: over ? "var(--neg)" : "var(--pos,#4cc38a)", items: [], rows: [{ label: "Stipendio di riferimento", sub: "", value: S }, { label: "Già bloccato (fisse, stime, rate, anticipi)", sub: "meno", value: -fixTot }, ...(unassigned > 0 ? [{ label: "Non attribuito", sub: "meno", value: -unassigned }] : []), ...(covered > 0 ? [{ label: "Quote già coperte", sub: "più", value: covered }] : []), { label: "Risparmio", sub: "meno", value: -saveTot }, { label: "Speso", sub: "meno", value: -spent }] }
         ].map((g) => ({ ...g, value: g.k === "free" ? over || free : g.items.reduce((n, x) => n + x.value, 0) })).filter((g) => g.value > 0.005);
         /* SALARY-MODE-2026-12-07 (Nas): interruttore Per area / Per natura, ricordato nel browser. */
         let scMode = "area"; try { scMode = localStorage.getItem("lifeos-sc-mode") === "natura" ? "natura" : "area"; } catch (e) {}
@@ -6458,14 +6458,14 @@ document.addEventListener("keydown", (e) => {
           groups.splice(0, groups.length, ...[
             { k: "fisse", label: "Fisse", hint: "affitto, bollette, rate, quote", color: "#7c8db0", items: all.filter((x) => x.fix).map(tag) },
             { k: "vita", label: "Spese di vita", hint: "spese libere fatte", color: "var(--cat-4,#d28e05)", items: all.filter((x) => !x.fix && x.areaK !== "risp").map(tag) },
-            { k: "risp", label: "Messo da parte", hint: "risparmio", color: "var(--cat-3,#00a888)", items: all.filter((x) => x.areaK === "risp").map(tag) }
+            { k: "risp", label: "Messo da parte", hint: "risparmio", color: "#c9ced8", items: all.filter((x) => x.areaK === "risp").map(tag) }
           ].map((g) => ({ ...g, value: g.items.reduce((n, x) => n + x.value, 0) })).filter((g) => g.value > 0.005), ...(freeG ? [freeG] : []));
         }
         for (const g of groups) if (g.area && scMode === "area") { const f = g.items.filter((x) => x.fix).reduce((n, x) => n + x.value, 0); g.hint = g.k === "risp" ? "messo da parte" : !g.items.length ? "" : f > 0.005 && f < g.value - 0.005 ? `${fmt0(f)} bloccati` : f > 0.005 ? "tutto bloccato" : "spese libere"; }
         const types = [{ k: "fix", label: "Fisso", v: fixTot }, { k: "var", label: "Variabile", v: spent }, { k: "save", label: "Risparmio", v: saveTot }, { k: "free", label: over ? "Sforamento" : "Libero", v: over || free }].filter((t) => t.v > 0.005);
         const total = groups.reduce((n, g) => n + g.value, 0) || 1, pct = (v) => Math.round(v / total * 100);
         const tTot = types.reduce((n, t) => n + t.v, 0) || 1;
-        const stack = `<div class="sc-stack sc-types" role="img" aria-label="Fisso, variabile, risparmio e libero">${types.map((t) => `<span class="t-${t.k}" style="width:${(t.v / tTot * 100).toFixed(2)}%"></span>`).join("")}</div><div class="sc-tlegend">${types.map((t) => `<span class="t-${t.k}"><u class="sc-sw" style="background:${{ fix: "repeating-linear-gradient(135deg,#d0d6e0 0 3px,#6b7079 3px 6px)", var: "linear-gradient(#d0d6e0,#d0d6e0)", save: "linear-gradient(var(--cat-3,#00a888),var(--cat-3,#00a888))", free: "linear-gradient(#3a3d44,#3a3d44)" }[t.k]}"></u>${t.label} <b>${fmt0(t.v)}</b></span>`).join("")}</div>`;
+        const stack = `<div class="sc-stack sc-types" role="img" aria-label="Fisso, variabile, risparmio e libero">${types.map((t) => `<span class="t-${t.k}" style="width:${(t.v / tTot * 100).toFixed(2)}%"></span>`).join("")}</div><div class="sc-tlegend">${types.map((t) => `<span class="t-${t.k}"><u class="sc-sw" style="background:${{ fix: "repeating-linear-gradient(135deg,#d0d6e0 0 3px,#6b7079 3px 6px)", var: "linear-gradient(#8a8f98,#8a8f98)", save: "linear-gradient(#c9ced8,#c9ced8)", free: "linear-gradient(var(--pos,#4cc38a),var(--pos,#4cc38a))" }[t.k]}"></u>${t.label} <b>${fmt0(t.v)}</b></span>`).join("")}</div>`;
         const chips = groups.map((g) => `<button type="button" class="sc-chip k-area k-${g.k}" data-g="${escapeHtml(g.label)}" aria-haspopup="dialog" aria-label="${escapeHtml(g.label)}: ${escapeHtml(fmt0(g.value))}, ${pct(g.value)}%. Apri la mappa del gruppo" style="--c:${g.color}"><span class="sc-dot"></span><span class="sc-nm"><b>${g.label}</b><small>${escapeHtml(g.hint)}</small></span><strong>${fmt0(g.value)}</strong><em>${pct(g.value)}%</em></button>`).join("");
         const map = scMap(groups, S, fmt, fmt0) + (unassigned > 0 ? `<p class="sc-note">Non attribuito a un piano ${fmt(unassigned)}</p>` : "") + (covered > 0 ? `<p class="sc-note">Quote già coperte −${fmt(covered)}</p>` : "") + `<p class="sc-note sc-fixnote"><i></i>a righe: soldi già bloccati (fisse, stime, rate, anticipi)</p>`;
         const isNow = `${state.year}-${String(state.month).padStart(2, "0")}` === todayIso().slice(0, 7), dim = new Date(Date.UTC(state.year, state.month, 0)).getUTCDate(), day = Number(todayIso().slice(8));
@@ -16472,9 +16472,9 @@ html body:not(#a):not(#b) .sankey .sc-chip.k-area .sc-dot{background:var(--c)!im
 .sankey .sc-types{display:flex;height:6px;gap:2px;border-radius:3px;overflow:hidden;margin:2px 0 6px}
 .sankey .sc-types>span{border-radius:2px}
 html body:not(#a):not(#b) .sankey .sc-types .t-fix,html body:not(#a):not(#b) .sankey .sc-tlegend .t-fix i{background:repeating-linear-gradient(135deg,#d0d6e0 0 3px,#6b7079 3px 6px)!important}
-html body:not(#a):not(#b) .sankey .sc-types .t-var,html body:not(#a):not(#b) .sankey .sc-tlegend .t-var i{background:#d0d6e0!important}
-html body:not(#a):not(#b) .sankey .sc-types .t-save,html body:not(#a):not(#b) .sankey .sc-tlegend .t-save i{background:var(--cat-3,#00a888)!important}
-html body:not(#a):not(#b) .sankey .sc-types .t-free,html body:not(#a):not(#b) .sankey .sc-tlegend .t-free i{background:#3a3d44!important}
+html body:not(#a):not(#b) .sankey .sc-types .t-var,html body:not(#a):not(#b) .sankey .sc-tlegend .t-var i{background:#8a8f98!important}
+html body:not(#a):not(#b) .sankey .sc-types .t-save,html body:not(#a):not(#b) .sankey .sc-tlegend .t-save i{background:#c9ced8!important}
+html body:not(#a):not(#b) .sankey .sc-types .t-free,html body:not(#a):not(#b) .sankey .sc-tlegend .t-free i{background:var(--pos,#4cc38a)!important}
 .sankey .sc-tlegend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 12px;font-size:12px;color:var(--ink-2)}
 .sankey .sc-tlegend span{background:none!important;display:inline-flex;align-items:center;gap:6px}
 .sankey .sc-tlegend .sc-sw{width:10px;height:10px;border-radius:2px;display:inline-block;text-decoration:none}
