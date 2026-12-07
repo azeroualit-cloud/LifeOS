@@ -5757,7 +5757,63 @@ document.addEventListener("keydown", (e) => {
       };
       window.lifeosFinanceCategories = () => ({ groups: EXPENSE_GROUPS.map(([name, items]) => ({ name, items: [...items] })), income: [...financeIncomeCategories] });
       workerRequest("getSettings", ["finance-categories"]).then((r) => window.lifeosApplyFinanceCategories(r && r.doc)).catch(() => {});
+      /* CAT-SHORT-2026-12-07 (Nas): categorie corte per area. Nel database restano i nomi di sempre (i piani e il Worker li usano);
+         qui si mostrano col nome corto. Bollette e Spese auto chiedono quale voce (serve per legare il pagamento al piano). */
+      const LO_CATS = [
+        ["Casa", [["Affitto", "Affitto"], ["Bollette", null, [["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"]]], ["Lavori casa", "Lavori casa"]]],
+        ["Spostamenti", [["Benzina", "Benzina"], ["Spese auto", null, [["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione", "Manutenzione auto"], ["Lavaggi e parcheggi", "Auto"]]], ["Mezzi", "Mezzi"]]],
+        ["Cibo", [["Spesa", "Alimentari"], ["Fuori", "Ristorazione"]]],
+        ["Corpo", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
+        ["Acquisti", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
+        ["Tempo libero", [["Svago e viaggi", "Svago"], ["Abbonamenti", "Abbonamenti"], ["Persone", "Persone"]]],
+        ["Altro", [["Altro", "Altro"]]]
+      ];
+      const LO_SHORT = new Map([
+        ...[["Affitto", "Affitto"], ["Elettricità", "Bollette"], ["Elettricita", "Bollette"], ["Gas", "Bollette"], ["Acqua", "Bollette"], ["Condominio", "Bollette"], ["Utenze", "Bollette"], ["Spese condominiali", "Bollette"], ["Lavori casa", "Lavori casa"],
+          ["Benzina", "Benzina"], ["Assicurazione", "Spese auto"], ["Bollo", "Spese auto"], ["Manutenzione auto", "Spese auto"], ["Auto", "Spese auto"], ["Pedaggi", "Spese auto"], ["Mezzi", "Mezzi"], ["Trasporti", "Mezzi"],
+          ["Alimentari", "Spesa"], ["Ristorazione", "Fuori"], ["Salute", "Salute"], ["Dentista", "Salute"], ["Farmaci e visite", "Salute"], ["Palestra", "Cura e sport"], ["Cura personale", "Cura e sport"],
+          ["Vestiti", "Vestiti"], ["Shopping", "Oggetti e tecnologia"], ["Arredamento", "Oggetti e tecnologia"], ["Arredamento e casa", "Oggetti e tecnologia"], ["Casa", "Oggetti e tecnologia"], ["Oggetti e tecnologia", "Oggetti e tecnologia"],
+          ["Svago", "Svago e viaggi"], ["Viaggi", "Svago e viaggi"], ["Abbonamenti", "Abbonamenti"], ["Persone", "Persone"], ["Famiglia", "Persone"],
+          ["Straordinarie", "Straordinarie"], ["Tasse e PagoPA", "Tasse e PagoPA"], ["Risparmio", "Risparmio"], ["Altro", "Altro"], ["Pagamenti non dettagliati", "Altro"], ["Da classificare", "Altro"]].map(([a, b]) => [a.toLowerCase(), b])
+      ]);
+      const LO_AREA = new Map([...LO_CATS.flatMap(([area, items]) => items.map(([short]) => [short, area])), ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
+      globalThis.lifeOSShortCat = (name) => LO_SHORT.get(String(name || "").trim().toLowerCase()) || (String(name || "").trim() || "Altro");
+      globalThis.lifeOSCatArea = (name) => LO_AREA.get(globalThis.lifeOSShortCat(name)) || "Altro";
+      const LO_SUB = new Map(LO_CATS.flatMap(([, items]) => items.filter((x) => x[2]).map(([short, , subs]) => [short, subs])));
+      function shortCategoryOptionsHtml(value = "") {
+        const cur = String(value || ""), curShort = cur ? globalThis.lifeOSShortCat(cur) : "";
+        const opt = (short, stored, subs) => {
+          const v = subs ? (subs.some(([, st]) => st === cur) ? cur : subs[0][1]) : stored;
+          return `<option value="${escapeHtml(v)}"${subs ? ` data-sub="${escapeHtml(short)}"` : ""}${curShort === short ? " selected" : ""}>${escapeHtml(short)}</option>`;
+        };
+        const hiddenCur = cur && !LO_CATS.some(([, items]) => items.some(([short]) => short === curShort)) ? `<option value="${escapeHtml(cur)}" selected>${escapeHtml(curShort)}</option>` : "";
+        return hiddenCur + LO_CATS.map(([area, items]) => `<optgroup label="${escapeHtml(area)}">${items.map(([short, stored, subs]) => opt(short, stored, subs)).join("")}</optgroup>`).join("");
+      }
+      /** Seconda scelta per Bollette e Spese auto: cambia il valore salvato dell'opzione scelta. */
+      function loSyncSub(sel) {
+        if (!sel || sel.name !== "category") return;
+        const o = sel.selectedOptions[0], short = o && o.dataset.sub, host = sel._ffGroup || sel, next = host.nextElementSibling;
+        if (next && next.classList.contains("lo-subpills") && (!short || next.dataset.for !== short)) next.remove();
+        if (!short) return;
+        let box = host.nextElementSibling;
+        if (!box || !box.classList.contains("lo-subpills")) {
+          box = document.createElement("div");
+          box.className = "ff-pills lo-subpills"; box.dataset.for = short; box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", short === "Bollette" ? "Quale bolletta" : "Quale spesa auto");
+          box.addEventListener("click", (ev) => {
+            const btn = ev.target.closest(".ff-pill"); if (!btn) return;
+            const op = [...sel.options].find((x) => x.dataset.sub === box.dataset.for); if (!op) return;
+            op.value = btn.dataset.v; sel.value = btn.dataset.v;
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+          host.insertAdjacentElement("afterend", box);
+        }
+        if (box.children.length) { for (const btn of box.children) { const on = String(btn.dataset.v === o.value); if (btn.getAttribute("aria-checked") !== on) btn.setAttribute("aria-checked", on); } return; }
+        box.replaceChildren(...LO_SUB.get(short).map(([lbl, st]) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "ff-pill"; btn.textContent = lbl; btn.dataset.v = st; btn.setAttribute("role", "radio"); btn.setAttribute("aria-checked", String(st === o.value)); return btn; }));
+      }
+      document.addEventListener("change", (e) => { if (e.target.matches && e.target.matches('select[name="category"]')) loSyncSub(e.target); });
+      new MutationObserver(() => document.querySelectorAll('select[name="category"]').forEach(loSyncSub)).observe(document.body || document.documentElement, { childList: true, subtree: true });
       function categoryOptionsHtml(values,value="") {
+        if(values.includes("Alimentari")||values.includes("Altro")&&!values.includes("Stipendio")) return shortCategoryOptionsHtml(value);
         const choices=[...new Set([...values,...(value?[value]:[])])];
         const opt=x=>`<option value="${escapeHtml(x)}" ${x===value?"selected":""}>${escapeHtml(x)}</option>`;
         const placed=new Set(), groups=EXPENSE_GROUPS.map(([g,items])=>[g,items.filter(i=>choices.includes(i))]).filter(([,items])=>items.length);
@@ -6013,7 +6069,7 @@ document.addEventListener("keydown", (e) => {
         if (s.weeklyOn) {
           const start = new Date(Date.parse(todayIso() + "T12:00:00Z") - 7 * 864e5).toISOString().slice(0, 10), by = {};
           const rows = (d.transactions || []).filter((t) => t.date > start && t.date <= todayIso() && t.amount < 0 && t.type !== "Entrata");
-          for (const t of rows) { const k = t.displayCategory || t.category || "Altro"; by[k] = (by[k] || 0) - t.amount; }
+          for (const t of rows) { const k = (globalThis.lifeOSShortCat || ((x) => x))(t.displayCategory || t.category || "Altro"); by[k] = (by[k] || 0) - t.amount; }
           const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
           out.push({ key: "weekly", title: "La tua settimana", body: `Spesi ${exactEuro(rows.reduce((n, t) => n - t.amount, 0))} negli ultimi 7 giorni.${top ? ` ${top[0]} la voce più alta (${exactEuro(top[1])}).` : ""}`, quiet: true });
         }
@@ -6081,7 +6137,7 @@ document.addEventListener("keydown", (e) => {
         /* FINPAN-100 (6/12): Panoramica in 4 righe: situazione (4 tessere), stipendio | movimenti+ritmo, categorie | scadenze | piani, storico. */
         return `<div class="finance-open fo100">
         <div class="finance-actions"><button data-new-transaction="Spesa" class="primary-pill"><span aria-hidden="true">+</span>Nuova spesa</button><button data-new-extra><span aria-hidden="true">+</span>Nuovo piano</button><button data-view="budget"><span aria-hidden="true">◔</span>Budget</button><button data-view="analysis"><span aria-hidden="true">≋</span>Analisi</button></div>
-        <div class="fo-cols fo2">${hero.a}${hero.b}${finMonthCard(d)}${finNextSalary(d)}${budgetSankey(d)}<div class="fo-side"><section class="finance-recent"><div class="finance-heading"><h2>Ultimi movimenti</h2><button data-view="movements">Vedi tutti</button></div>${recent.length ? recent.map(t => `<button class="finance-movement" data-edit-movement="${Number(t.row)}"><span><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(dshort(t.date))} · ${escapeHtml(t.category || t.type || '')}</small></span><b class="${amountClass(t.amount)}">${state.assetsVisible ? exactEuro(t.amount) : '•••• €'}</b></button>`).join('') : '<p class="empty">Nessun movimento nel mese.</p>'}</section>${ch.pace}</div>${ch.cat}${finCatAvg(d)}${finPlans(d)}${ch.flow}${ch.wealth}</div></div>`;
+        <div class="fo-cols fo2">${hero.a}${hero.b}${finMonthCard(d)}${finNextSalary(d)}${budgetSankey(d)}<div class="fo-side"><section class="finance-recent"><div class="finance-heading"><h2>Ultimi movimenti</h2><button data-view="movements">Vedi tutti</button></div>${recent.length ? recent.map(t => `<button class="finance-movement" data-edit-movement="${Number(t.row)}"><span><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(dshort(t.date))} · ${escapeHtml(t.category ? (globalThis.lifeOSShortCat || ((x) => x))(t.displayCategory || t.category) : (t.type || ''))}</small></span><b class="${amountClass(t.amount)}">${state.assetsVisible ? exactEuro(t.amount) : '•••• €'}</b></button>`).join('') : '<p class="empty">Nessun movimento nel mese.</p>'}</section>${ch.pace}</div>${ch.cat}${finCatAvg(d)}${finPlans(d)}${ch.flow}${ch.wealth}</div></div>`;
       }
 
       /** Nome categoria allineato all'elenco attuale (le vecchie categorie dello storico vengono ricondotte). */
@@ -6108,7 +6164,7 @@ document.addEventListener("keydown", (e) => {
           if (["planned", "savings", "recovery"].includes(mode) || mode === "auto" && (fixedCats.has(cat) || SAV.includes(cat))) continue;
           const v = -t.amount - Math.min(-t.amount, linked.get(Number(t.row)) || 0);
           if (v <= 0.004) continue;
-          const key = norm(t.displayCategory || cat);
+          const key = (globalThis.lifeOSShortCat || ((x) => x))(t.displayCategory || cat);
           by.set(key, (by.get(key) || 0) + v);
           (rowsBy.get(key) || rowsBy.set(key, []).get(key)).push({ row: Number(t.row) || 0, date: String(t.date || ""), label: t.name || cat, sub: /^\d{4}-\d{2}-\d{2}/.test(t.date || "") ? `${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : "", value: v });
         }
@@ -6339,18 +6395,19 @@ document.addEventListener("keydown", (e) => {
            I riquadri a righe sono soldi già bloccati; la barra in alto dice quanto è Fisso, Variabile, Risparmio, Libero. */
         const normCat = globalThis.lifeOSNormCategory || ((x) => x);
         const AREAS = [
-          { k: "casa", label: "Casa", color: "var(--cat-1,#338ced)", cats: ["Affitto", "Condominio", "Utenze", "Elettricità", "Gas", "Acqua", "Arredamento e casa", "Arredamento", "Casa"] },
-          { k: "auto", label: "Auto", color: "var(--cat-4,#d28e05)", cats: ["Benzina", "Assicurazione", "Bollo", "Manutenzione auto", "Auto", "Auto e trasporti"] },
-          { k: "cibo", label: "Cibo", color: "var(--cat-6,#0aac23)", cats: ["Alimentari", "Ristorazione"] },
-          { k: "salute", label: "Salute e corpo", color: "var(--cat-5,#e24d8b)", cats: ["Palestra", "Dentista", "Farmaci e visite", "Salute", "Cura personale", "Salute e benessere"] },
-          { k: "persona", label: "Persona e svago", color: "var(--cat-7,#9887ef)", cats: ["Abbonamenti", "Shopping", "Svago", "Viaggi", "Famiglia", "Tempo libero", "Shopping e tecnologia"] },
-          { k: "risp", label: "Risparmio", color: "var(--cat-3,#00a888)", cats: ["Risparmio"] },
-          { k: "anticipi", label: "Anticipi", color: "var(--cat-8,#eb6263)", cats: [] },
-          { k: "altro", label: "Altro", color: "#8a8f98", cats: ["Altro"] }
+          { k: "casa", label: "Casa", color: "var(--cat-1,#338ced)" },
+          { k: "spost", label: "Spostamenti", color: "var(--cat-4,#d28e05)" },
+          { k: "cibo", label: "Cibo", color: "var(--cat-6,#0aac23)" },
+          { k: "corpo", label: "Corpo", color: "var(--cat-5,#e24d8b)" },
+          { k: "acq", label: "Acquisti", color: "var(--cat-2,#e76624)" },
+          { k: "tempo", label: "Tempo libero", color: "var(--cat-7,#9887ef)" },
+          { k: "risp", label: "Risparmio", color: "var(--cat-3,#00a888)" },
+          { k: "anticipi", label: "Anticipi", color: "var(--cat-8,#eb6263)" },
+          { k: "altro", label: "Altro", color: "#8a8f98" }
         ];
-        const NAME_RULES = [[/beyfin|benzin|carburant/i, "auto"], [/protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory/i, "salute"], [/risparm/i, "risp"], [/^anticipo/i, "anticipi"]];
-        const byCat = new Map(AREAS.flatMap((ar) => ar.cats.map((c) => [c.toLowerCase(), ar.k])));
-        const areaOf = (cat, name) => { const hit = NAME_RULES.find(([re]) => re.test(name || "")); if (hit) return hit[1]; const raw = String(cat || "").trim().toLowerCase(); return byCat.get(raw) || byCat.get(String(normCat(cat || name || "")).toLowerCase()) || byCat.get(String(normCat(name || "")).toLowerCase()) || "altro"; };
+        const NAME_RULES = [[/beyfin|benzin|carburant/i, "spost"], [/protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory/i, "corpo"], [/risparm/i, "risp"], [/^anticipo/i, "anticipi"]];
+        const byLabel = new Map(AREAS.map((ar) => [ar.label, ar.k]));
+        const areaOf = (cat, name) => { const hit = NAME_RULES.find(([re]) => re.test(name || "")); if (hit) return hit[1]; const ar = globalThis.lifeOSCatArea ? globalThis.lifeOSCatArea(cat || name || "") : "Altro"; return byLabel.get(ar) || (cat && globalThis.lifeOSCatArea ? byLabel.get(globalThis.lifeOSCatArea(name || "")) : null) || "altro"; };
         const txFor = (cat) => cat ? (d.transactions || []).filter((t) => t.type === "Spesa" && t.amount < 0 && (normCat(t.displayCategory || t.category || "") === normCat(cat) || (t.category || "") === cat)).map((t) => ({ row: Number(t.row) || 0, label: t.name || cat, sub: /^\d{4}-\d{2}-\d{2}/.test(t.date || "") ? `${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : "", value: -t.amount })).sort((p, q) => q.value - p.value) : [];
         const TYPE = { fixed: "Fissa", fund: "Accantonata", estimated: "Stimata", recovery: "Rata", advance: "Anticipo", goal: "Obiettivo" };
         const bucket = new Map(AREAS.map((ar) => [ar.k, []]));
@@ -13890,7 +13947,7 @@ html[data-theme="light"] #budget .plans-web.ff-plan-detail .ff-plan-actions :is(
     if (box._cats) {
       const freq = {};
       for (const t of ((typeof state !== "undefined" && state.data?.transactions) || [])) { const k = String(t.category || ""); freq[k] = (freq[k] || 0) + 1; }
-      if (opts.length > 8) {
+      if (opts.length > 8 && !opts.some((o) => o.dataset.sub)) {
         const keep = new Set([cur, "Altro"]);
         [...opts].map((o, i) => [o, i]).sort((a, b) => (freq[b[0].value] || 0) - (freq[a[0].value] || 0) || pref(a[0].value) - pref(b[0].value) || a[1] - b[1]).forEach(([o]) => { if (keep.size < 7) keep.add(o.value); });
         shown = opts.filter((o) => keep.has(o.value)); more = true;
@@ -16433,6 +16490,10 @@ html body:not(#a):not(#b):not(#c) .sc-tile.is-fix>div{background-image:repeating
 html body:not(#a):not(#b) .sankey .sc-mode button{height:26px;min-height:0;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);font-size:12px;font-weight:500;cursor:pointer}
 html body:not(#a):not(#b) .sankey .sc-mode button[aria-pressed="true"]{background:#ffffff1a;color:var(--ink)}
 @media(max-width:620px){.sankey .card-title{flex-wrap:wrap}.sankey .sc-mode{order:3;margin-left:0}}
+
+/* CAT-SHORT-2026-12-07: seconda scelta Bollette / Spese auto */
+.lo-subpills{margin-top:8px}
+html body:not(#a):not(#b) .ff-cats .ff-pill{white-space:normal;line-height:1.15;padding-left:6px;padding-right:6px;text-overflow:clip}
 </style>
 <script id="lifeos-calendar101">
 /* CALENDARIO-101 (7/12, feedback Nas): cella ripensata (numero in cerchio fisso, turno a destra del numero, sfondo del turno,
