@@ -6359,7 +6359,7 @@ document.addEventListener("keydown", (e) => {
           const v = Number(p.contributionCents) / 100;
           if (!(v > 0)) continue;
           planNames.add(String(p.name || "").toLowerCase());
-          const name = p.kind === "recovery" ? String(p.name || "").replace(/^Recupero\s*·\s*/i, "") : String(p.name || ""), area = p.kind === "advance" ? "anticipi" : areaOf(p.category, name);
+          const name = p.kind === "recovery" ? String(p.name || "").replace(/^Recupero\s*[·•]\s*/i, "") : String(p.name || ""), area = p.kind === "advance" ? "anticipi" : areaOf(p.category, name);
           const tot = Number(p.amountCents) / 100, im = Number(p.intervalMonths) || 0, typeLbl = TYPE[p.kind] || "Accantonata";
           bucket.get(area).push({ name, value: v, fix: area !== "risp", typeLbl, tx: txFor(p.category), rows: [{ label: "Quota di questo mese", sub: typeLbl, value: v }], info: [im > 1 ? `Si ripete ogni ${im} mesi` : "", tot > 0 && im > 1 ? `Importo da coprire ${exactEuro(tot)}` : "", p.startMonth ? `Da ${p.startMonth}${p.endMonth ? " a " + p.endMonth : ""}` : ""].filter(Boolean).join(" · ") });
         }
