@@ -16244,6 +16244,52 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4) .fo-ca-t i.a{top:0;background:#fff
   #analysis .budget-flow .cat-groups .cat-g{margin:0}
 }
 </style>
+<style id="lifeos-nutrizione101-css">
+/* NUTRIZIONE-101: colore come utilità (macro = 4 colori fissi), settimana leggibile, popup «Aggiungi». Specificità alta per battere gli strati neutri. */
+html body:not(#u1):not(#u2):not(#u3) #nutrition,html body:not(#u1):not(#u2):not(#u3) .n98-pop{--mac-protein:#338ced;--mac-carbs:#d28e05;--mac-fat:#e24d8b;--mac-fibre:#9887ef}
+html[data-theme=light] body:not(#u1):not(#u2):not(#u3) #nutrition,html[data-theme=light] body:not(#u1):not(#u2):not(#u3) .n98-pop{--mac-protein:#1f6fd1;--mac-carbs:#a86a00;--mac-fat:#c42a6d;--mac-fibre:#6d58d6}
+/* Quadratini sotto «Alimenti»: ora sono le etichette P C G F colorate */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-mm{gap:12px;font-weight:650;font-variant-numeric:tabular-nums}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-mm i{background:none!important;width:auto;height:auto;border:0!important}
+/* Settimana: sette colonne, barre colorate secondo l'obiettivo */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week{gap:6px!important;align-items:stretch!important;height:auto!important;max-height:none!important;margin:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week>button{height:auto!important;max-height:none!important;overflow:visible!important;grid-template-rows:auto auto auto;gap:6px;padding:8px 0 6px;border-radius:12px;background:transparent}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week>button.on{background:var(--surface-2)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t{width:min(54%,56px);height:132px;border-radius:8px;box-shadow:none!important;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t i{max-height:100%!important;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--sec-nutrition) 55%,transparent)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=within] .nu-t i{background:var(--sec-nutrition)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=over] .nu-t i{background:var(--over-94)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=under] .nu-t i{background:color-mix(in srgb,var(--sec-nutrition) 50%,transparent)!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button:disabled .nu-t{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 12%,transparent)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t::after{left:-4px;right:-4px;opacity:.55}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-v{font-size:13px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-goalnote{margin-top:2px}
+/* Popup Aggiungi */
+body.n98-lock{overflow:hidden}
+#nutrition .n98-pop{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:n98fade .15s ease-out}
+#nutrition .n98-pop.still,#nutrition .n98-pop.still .n98-pop-box{animation:none}
+#nutrition .n98-pop-box{width:min(1020px,100%);max-height:min(88vh,860px);overflow:auto;padding:20px 22px 22px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 64px #000a;animation:n98pop .15s ease-out;transform-origin:center}
+@keyframes n98fade{from{opacity:0}}
+@keyframes n98pop{from{opacity:0;transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){#nutrition .n98-pop,#nutrition .n98-pop-box{animation:none}}
+#nutrition .n98-pop-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+#nutrition .n98-pop-head b{font-size:17px;font-weight:650;color:var(--ink)}
+#nutrition .n98-pop-head span{font-size:12px;color:var(--ink-3)}
+#nutrition .n98-pop-x{margin-left:auto;align-self:center;width:44px;height:44px;min-height:44px;margin-top:-10px;margin-right:-10px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;border-radius:50%}
+#nutrition .n98-pop-x:hover{background:var(--surface-2);color:var(--ink)}
+#nutrition .n98-pop .n98-msg{margin:0 0 10px}
+#nutrition .n98-pop .n98-bento{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:14px!important;align-items:start}
+#nutrition .n98-pop .n98-bento>.n98-c{grid-column:auto!important;min-width:0;margin:0!important;height:auto!important;background:var(--surface-2)!important;border:0!important;border-radius:12px!important;padding:14px!important}
+#nutrition .n98-pop .n98-bento>.n98-c:first-child{grid-row:1/3}
+#nutrition .n98-pop .n98-res{max-height:min(44vh,400px);overflow:auto}
+@media(max-width:760px){
+ #nutrition .n98-pop{align-items:flex-end;padding:0}
+ #nutrition .n98-pop-box{width:100%;max-height:92vh;border-radius:16px 16px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+ #nutrition .n98-pop .n98-bento{grid-template-columns:minmax(0,1fr)!important}
+ #nutrition .n98-pop .n98-bento>.n98-c:first-child{grid-row:auto}
+ #nutrition .n98-pop .n98-res{max-height:34vh}
+}
+</style>
 <style id="lifeos-calendar101-css">
 /* CALENDARIO-101: vedi calendar101.js. Specificità alta (5 id) perché sopra ci sono ux100 e premium100. */
 #calendar,.c1-host{--c1-acc:#f2ba87;--c1-ev:#f2ba87;--c1-task:#f3c84b;--c1-hijri:#d28e05;--c1-gap:4px}
@@ -16254,17 +16300,17 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-calendar-week{di
 html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-weekdays{grid-template-columns:repeat(7,minmax(0,1fr))!important;column-gap:var(--c1-gap)!important}
 html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-weekdays span{text-align:left!important;padding:4px 8px!important}
 /* Cella */
-html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1{--c1-h:clamp(72px,calc((100dvh - 330px) / var(--calendar-rows,5)),128px);position:relative;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;height:var(--c1-h)!important;min-height:var(--c1-h)!important;padding:6px!important;margin:0!important;border:0!important;border-radius:8px!important;overflow:hidden;text-align:left!important;outline:0!important;box-shadow:none!important;background:#ffffff05!important;opacity:1}
-html:not([data-theme=light]) body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1[data-kind]:not([data-kind=""]){background:color-mix(in srgb,var(--shift-color) 9%,transparent)!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1{--c1-h:clamp(68px,calc((100dvh - 420px) / var(--calendar-rows,5)),96px);position:relative;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;height:var(--c1-h)!important;min-height:var(--c1-h)!important;padding:6px!important;margin:0!important;border:0!important;border-radius:8px!important;overflow:hidden;text-align:left!important;outline:0!important;box-shadow:none!important;background:#ffffff05!important;opacity:1}
+html:not([data-theme=light]) body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1[data-kind]:not([data-kind=""]){background:linear-gradient(180deg,color-mix(in srgb,var(--shift-color) 22%,transparent),color-mix(in srgb,var(--shift-color) 10%,transparent))!important;box-shadow:inset 0 3px 0 color-mix(in srgb,var(--shift-color) 85%,transparent)!important}
 html[data-theme=light] body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1[data-kind]:not([data-kind=""]){background:color-mix(in srgb,var(--shift-color) 12%,#fff)!important}
 html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1:hover{filter:brightness(1.25)}
 html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1.other{opacity:.35}
-html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1.selected{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 70%,transparent)!important}
-#calendar .c1-head{display:flex;align-items:center;gap:6px;height:24px;flex:none;min-width:0}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1.selected,html:not(#c1z) body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1.selected[data-kind]:not([data-kind=""]){box-shadow:inset 0 3px 0 color-mix(in srgb,var(--shift-color,transparent) 85%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 70%,transparent)!important}
+#calendar .c1-head{display:flex;align-items:center;gap:6px;height:24px;margin-top:2px;flex:none;min-width:0}
 #calendar .c1-n{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
 #calendar .os-day.today .c1-n{background:var(--c1-acc);color:#16110c}
 html[data-theme=light] #calendar .os-day.today .c1-n{color:#fff}
-#calendar .c1-shift{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:500;line-height:1;background:color-mix(in srgb,var(--shift-color,#888) 26%,transparent);color:color-mix(in srgb,var(--shift-color,#888) 45%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color,#888) 30%,transparent)}
+#calendar .c1-shift{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:600;line-height:1;background:color-mix(in srgb,var(--shift-color,#888) 40%,transparent);color:color-mix(in srgb,var(--shift-color,#888) 35%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color,#888) 30%,transparent)}
 html[data-theme=light] #calendar .c1-shift{color:color-mix(in srgb,var(--shift-color,#888) 70%,#000)}
 /* Righe: evento (accento Calendario), evento personale (colore del tipo), attività */
 #calendar .c1-list{display:grid;gap:2px;min-width:0;flex:none}
@@ -16274,6 +16320,9 @@ html[data-theme=light] #calendar .c1-shift{color:color-mix(in srgb,var(--shift-c
 #calendar .c1-it svg{flex:none;width:11px;height:11px;fill:var(--c);stroke:var(--c);filter:none}
 #calendar .c1-it[hidden],#calendar .c1-more[hidden]{display:none!important}
 #calendar .c1-it.done{opacity:.55}#calendar .c1-it.done span{text-decoration:line-through}
+#calendar .c1-pi{display:flex;gap:3px;margin-left:auto;flex:none}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .c1-pi .et-ic{width:18px!important;height:18px!important;padding:3px!important;border-radius:50%}
+@media (min-width:761px){#calendar .c1-it.c1-p{display:none!important}}
 #calendar .c1-task{background:transparent;box-shadow:none;padding-left:2px;color:var(--ink-2)}
 #calendar .c1-task::before{content:"";flex:none;width:7px;height:7px;border-radius:2px;border:1.5px solid var(--c)}
 #calendar .c1-hijri{font-weight:600}
@@ -16287,7 +16336,7 @@ html[data-theme=light] #calendar .c1-shift{color:color-mix(in srgb,var(--shift-c
  #calendar .c1-list{display:flex;justify-content:center;gap:3px}
  #calendar .c1-it{width:6px;height:6px;padding:0;border-radius:50%;background:var(--c);box-shadow:none}
  #calendar .c1-it>*,#calendar .c1-task::before{display:none}
- #calendar .c1-more{display:none}
+ #calendar .c1-more,#calendar .c1-pi{display:none}
 }
 /* Agenda a destra: alta quanto il mese (scorre dentro), eventi con l'accento */
 @media (min-width:1100px){html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) main #calendar .os-calendar-details{overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin}}
@@ -16344,6 +16393,12 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next{border:0!im
     const ic = it.k === "p" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ET_ICONS[it.t.icon] || ET_ICONS.sparkles}"/></svg>` : "";
     return `<span class="c1-it c1-${it.k}${it.done ? " done" : ""}" style="--c:${c}">${ic}${it.time ? `<em>${esc(it.time)}</em>` : ""}<span>${esc(it.text)}</span></span>`;
   }
+  // Eventi personali nella cella: solo l'icona del tipo, col suo colore (una per tipo).
+  function pi(list) {
+    const seen = new Map();
+    for (const it of list) if (it.k === "p" && !seen.has(it.t.id)) seen.set(it.t.id, it.t);
+    return seen.size ? `<span class="c1-pi">${[...seen.values()].map((t) => etIcon(t)).join("")}</span>` : "";
+  }
   const base = osCalendar;
   osCalendar = function () {
     const html = base.apply(this, arguments);
@@ -16351,7 +16406,7 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next{border:0!im
     tpl.innerHTML = html;
     for (const b of tpl.content.querySelectorAll(".os-day[data-life-day]")) {
       const day = b.dataset.lifeDay, kind = b.dataset.kind, list = b.classList.contains("other") ? [] : items(day);
-      b.innerHTML = `<span class="c1-head"><span class="c1-n">${Number(day.slice(8))}</span>${kind ? `<span class="c1-shift">${esc(osShiftAbbr[kind] || "")}</span>` : ""}</span>`
+      b.innerHTML = `<span class="c1-head"><span class="c1-n">${Number(day.slice(8))}</span>${kind ? `<span class="c1-shift">${esc(osShiftAbbr[kind] || "")}</span>` : ""}${pi(list)}</span>`
         + `<span class="c1-list" aria-hidden="true">${list.map(line).join("")}<span class="c1-more" hidden></span></span>`;
       b.classList.add("c1");
     }
@@ -16390,7 +16445,7 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next{border:0!im
   // Righe che entrano nella cella; le altre diventano «+N altri».
   function lines() {
     for (const list of document.querySelectorAll("#calendar .os-day.c1 .c1-list")) {
-      const its = [...list.querySelectorAll(".c1-it")], more = list.querySelector(".c1-more");
+      const its = [...list.querySelectorAll(".c1-it:not(.c1-p)")], more = list.querySelector(".c1-more");
       its.forEach((x) => (x.hidden = false)); more.hidden = true;
       if (!its.length || innerWidth <= 760) continue;
       const cell = list.parentElement, room = cell.clientHeight - 12 - 24 - 4, row = 19;
@@ -16412,51 +16467,5 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next{border:0!im
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".c1-host #os-event-editor")) osClose(); });
 })();
 </script>
-<style id="lifeos-nutrizione101-css">
-/* NUTRIZIONE-101: colore come utilità (macro = 4 colori fissi), settimana leggibile, popup «Aggiungi». Specificità alta per battere gli strati neutri. */
-html body:not(#u1):not(#u2):not(#u3) #nutrition,html body:not(#u1):not(#u2):not(#u3) .n98-pop{--mac-protein:#338ced;--mac-carbs:#d28e05;--mac-fat:#e24d8b;--mac-fibre:#9887ef}
-html[data-theme=light] body:not(#u1):not(#u2):not(#u3) #nutrition,html[data-theme=light] body:not(#u1):not(#u2):not(#u3) .n98-pop{--mac-protein:#1f6fd1;--mac-carbs:#a86a00;--mac-fat:#c42a6d;--mac-fibre:#6d58d6}
-/* Quadratini sotto «Alimenti»: ora sono le etichette P C G F colorate */
-html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-mm{gap:12px;font-weight:650;font-variant-numeric:tabular-nums}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-mm i{background:none!important;width:auto;height:auto;border:0!important}
-/* Settimana: sette colonne, barre colorate secondo l'obiettivo */
-html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week{gap:6px!important;align-items:stretch!important;height:auto!important;max-height:none!important;margin:0}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week>button{height:auto!important;max-height:none!important;overflow:visible!important;grid-template-rows:auto auto auto;gap:6px;padding:8px 0 6px;border-radius:12px;background:transparent}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .n98-week.nu-week>button.on{background:var(--surface-2)}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t{width:min(54%,56px);height:132px;border-radius:8px;box-shadow:none!important;background:color-mix(in srgb,var(--ink) 6%,transparent)}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t i{max-height:100%!important;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--sec-nutrition) 55%,transparent)!important}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=within] .nu-t i{background:var(--sec-nutrition)!important}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=over] .nu-t i{background:var(--over-94)!important}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button[data-band=under] .nu-t i{background:color-mix(in srgb,var(--sec-nutrition) 50%,transparent)!important}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week button:disabled .nu-t{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 12%,transparent)}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-t::after{left:-4px;right:-4px;opacity:.55}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-v{font-size:13px}
-html body:not(#u1):not(#u2):not(#u3) #nutrition .nu-week .nu-goalnote{margin-top:2px}
-/* Popup Aggiungi */
-body.n98-lock{overflow:hidden}
-#nutrition .n98-pop{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:n98fade .15s ease-out}
-#nutrition .n98-pop.still,#nutrition .n98-pop.still .n98-pop-box{animation:none}
-#nutrition .n98-pop-box{width:min(1020px,100%);max-height:min(88vh,860px);overflow:auto;padding:20px 22px 22px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 64px #000a;animation:n98pop .15s ease-out;transform-origin:center}
-@keyframes n98fade{from{opacity:0}}
-@keyframes n98pop{from{opacity:0;transform:scale(.95)}}
-@media(prefers-reduced-motion:reduce){#nutrition .n98-pop,#nutrition .n98-pop-box{animation:none}}
-#nutrition .n98-pop-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
-#nutrition .n98-pop-head b{font-size:17px;font-weight:650;color:var(--ink)}
-#nutrition .n98-pop-head span{font-size:12px;color:var(--ink-3)}
-#nutrition .n98-pop-x{margin-left:auto;align-self:center;width:44px;height:44px;min-height:44px;margin-top:-10px;margin-right:-10px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink-2);font-size:24px;line-height:1;border-radius:50%}
-#nutrition .n98-pop-x:hover{background:var(--surface-2);color:var(--ink)}
-#nutrition .n98-pop .n98-msg{margin:0 0 10px}
-#nutrition .n98-pop .n98-bento{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:14px!important;align-items:start}
-#nutrition .n98-pop .n98-bento>.n98-c{grid-column:auto!important;min-width:0;margin:0!important;height:auto!important;background:var(--surface-2)!important;border:0!important;border-radius:12px!important;padding:14px!important}
-#nutrition .n98-pop .n98-bento>.n98-c:first-child{grid-row:1/3}
-#nutrition .n98-pop .n98-res{max-height:min(44vh,400px);overflow:auto}
-@media(max-width:760px){
- #nutrition .n98-pop{align-items:flex-end;padding:0}
- #nutrition .n98-pop-box{width:100%;max-height:92vh;border-radius:16px 16px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
- #nutrition .n98-pop .n98-bento{grid-template-columns:minmax(0,1fr)!important}
- #nutrition .n98-pop .n98-bento>.n98-c:first-child{grid-row:auto}
- #nutrition .n98-pop .n98-res{max-height:34vh}
-}
-</style>
 </body>
 </html>
