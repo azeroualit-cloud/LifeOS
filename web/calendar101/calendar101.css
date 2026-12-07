@@ -1,0 +1,69 @@
+/* CALENDARIO-101: vedi calendar101.js. Specificità alta (5 id) perché sopra ci sono ux100 e premium100. */
+#calendar,.c1-host{--c1-acc:#f2ba87;--c1-ev:#f2ba87;--c1-task:#f3c84b;--c1-hijri:#d28e05;--c1-gap:4px}
+html[data-theme=light] #calendar,html[data-theme=light] .c1-host{--c1-acc:#b5622a;--c1-ev:#b5622a;--c1-task:#a37a00}
+/* Griglia: stesso spazio tra righe e colonne */
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-days{display:grid!important;gap:var(--c1-gap)!important;background-image:none!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-calendar-week{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:var(--c1-gap)!important;margin:0!important;border:0!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-weekdays{grid-template-columns:repeat(7,minmax(0,1fr))!important;column-gap:var(--c1-gap)!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-weekdays span{text-align:left!important;padding:4px 8px!important}
+/* Cella */
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1{--c1-h:clamp(72px,calc((100dvh - 330px) / var(--calendar-rows,5)),128px);position:relative;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;height:var(--c1-h)!important;min-height:var(--c1-h)!important;padding:6px!important;margin:0!important;border:0!important;border-radius:8px!important;overflow:hidden;text-align:left!important;outline:0!important;box-shadow:none!important;background:#ffffff05!important;opacity:1}
+html:not([data-theme=light]) body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1[data-kind]:not([data-kind=""]){background:color-mix(in srgb,var(--shift-color) 9%,transparent)!important}
+html[data-theme=light] body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1[data-kind]:not([data-kind=""]){background:color-mix(in srgb,var(--shift-color) 12%,#fff)!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1:hover{filter:brightness(1.25)}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1.other{opacity:.35}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1.selected{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 70%,transparent)!important}
+#calendar .c1-head{display:flex;align-items:center;gap:6px;height:24px;flex:none;min-width:0}
+#calendar .c1-n{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+#calendar .os-day.today .c1-n{background:var(--c1-acc);color:#16110c}
+html[data-theme=light] #calendar .os-day.today .c1-n{color:#fff}
+#calendar .c1-shift{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:500;line-height:1;background:color-mix(in srgb,var(--shift-color,#888) 26%,transparent);color:color-mix(in srgb,var(--shift-color,#888) 45%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color,#888) 30%,transparent)}
+html[data-theme=light] #calendar .c1-shift{color:color-mix(in srgb,var(--shift-color,#888) 70%,#000)}
+/* Righe: evento (accento Calendario), evento personale (colore del tipo), attività */
+#calendar .c1-list{display:grid;gap:2px;min-width:0;flex:none}
+#calendar .c1-it{display:flex;align-items:center;gap:4px;min-width:0;height:17px;padding:0 5px;border-radius:4px;font-style:normal;font-size:11.5px;line-height:17px;color:var(--ink);white-space:nowrap;background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 2px 0 0 var(--c);border-radius:2px 4px 4px 2px}
+#calendar .c1-it span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#calendar .c1-it em{flex:none;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--c) 75%,#fff)}
+#calendar .c1-it svg{flex:none;width:11px;height:11px;fill:var(--c);stroke:var(--c);filter:none}
+#calendar .c1-it[hidden],#calendar .c1-more[hidden]{display:none!important}
+#calendar .c1-it.done{opacity:.55}#calendar .c1-it.done span{text-decoration:line-through}
+#calendar .c1-task{background:transparent;box-shadow:none;padding-left:2px;color:var(--ink-2)}
+#calendar .c1-task::before{content:"";flex:none;width:7px;height:7px;border-radius:2px;border:1.5px solid var(--c)}
+#calendar .c1-hijri{font-weight:600}
+#calendar .c1-more{display:block;font-style:normal;font-size:11px;line-height:14px;padding-left:5px;color:var(--ink-3)}
+/* Telefono: turno attaccato sotto il numero come nell'app, eventi come puntini colorati */
+@media (max-width:760px){
+ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1{--c1-h:66px;padding:4px 3px!important;align-items:center!important;gap:3px!important}
+ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-weekdays span{text-align:center!important;padding:4px 0!important}
+ #calendar .c1-head{flex-direction:column;height:auto;gap:3px;width:100%}
+ #calendar .c1-shift{width:100%;justify-content:center;height:18px;padding:0;font-size:11px}
+ #calendar .c1-list{display:flex;justify-content:center;gap:3px}
+ #calendar .c1-it{width:6px;height:6px;padding:0;border-radius:50%;background:var(--c);box-shadow:none}
+ #calendar .c1-it>*,#calendar .c1-task::before{display:none}
+ #calendar .c1-more{display:none}
+}
+/* Agenda a destra: alta quanto il mese (scorre dentro), eventi con l'accento */
+@media (min-width:1100px){html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) main #calendar .os-calendar-details{overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin}}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar :is(.os-next-ev,.os-calendar-details .os-mini){position:relative;box-shadow:inset 3px 0 0 var(--c1-ev)!important;background:color-mix(in srgb,var(--c1-ev) 7%,transparent)!important;border:0!important;border-radius:8px!important;padding-left:14px!important;margin:4px 0!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar :is(.os-next-ev,.os-calendar-details .os-mini) .tl{display:none!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-ev>b{color:var(--c1-ev)!important;font-weight:600!important;font-variant-numeric:tabular-nums}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-day{position:static!important;border-top:0!important;padding:4px 0 8px!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-day::before,html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-day::after{content:none!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-head{font-size:13px!important;font-weight:600!important;color:var(--ink-2)!important;min-height:32px!important}
+/* Icone dei tipi col loro colore (ux100 le metteva in grigio) */
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar,#dialog .os-private-modal) .et-ic{filter:none!important;color:var(--et-c,currentColor)!important;background:var(--et-c,currentColor)!important;flex:none}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar,#dialog .os-private-modal) .et-ic path{fill:#fff!important;stroke:#fff!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .p99-row{background:color-mix(in srgb,var(--ink) 5%,transparent)!important}
+/* Popup eventi personali: niente scorrimento orizzontale, testo delle pillole centrato, icona non tagliata */
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #dialog .os-private-modal{overflow-x:hidden!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #dialog .os-private-modal :is(.et-chip,.et-checks>label,.et-checks button){display:inline-flex!important;align-items:center!important;justify-content:center;gap:8px!important;height:40px!important;min-height:40px!important;padding:0 14px!important;line-height:1!important;white-space:nowrap}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #dialog .os-private-modal .et-chip .et-ic{margin:0 0 0 -6px!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #dialog .os-private-modal :is(.et-chip.on,.et-chip[aria-pressed=true],.et-checks>label:has(input:checked)){background:color-mix(in srgb,var(--ink) 14%,transparent)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 60%,transparent)!important;color:var(--ink)!important;font-weight:600!important}
+/* Editor evento: popup vero, al centro dello schermo */
+.c1-host{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,#050505 60%,transparent);animation:c1-in .16s ease-out}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) .c1-host #os-event-editor{position:relative!important;inset:auto!important;top:auto!important;left:auto!important;transform:none!important;margin:0!important;width:min(560px,100%)!important;max-height:calc(100dvh - 48px)!important;overflow-y:auto!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent),0 28px 80px #0008!important;animation:c1-pop .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes c1-in{from{opacity:0}}@keyframes c1-pop{from{opacity:0;transform:scale(.96)}}
+@media (max-width:760px){.c1-host{place-items:end stretch;padding:0}html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) .c1-host #os-event-editor{width:100%!important;border-radius:16px 16px 0 0!important}}
+@media (prefers-reduced-motion:reduce){.c1-host,.c1-host #os-event-editor{animation:none!important}}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next::before,html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next::after,html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-ev::before,html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-ev::after,html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-day::before,html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next-day::after{content:none!important;display:none!important}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-next{border:0!important;padding-left:0!important;margin-left:0!important;background:none!important}
