@@ -75,3 +75,4 @@ PROFONDITÀ (6/12 notte, Nas «ok, top»; sostituisce «nessuna ombra»): fondo 
 
 ## Finanza/Analisi 2026-12-07
 - Barra budget: segno 2 px chiaro al ritmo di oggi, oltre il segno stesso colore di stato scuro a righe. Barre «ora vs media»: media grigia sopra, ora a colore di stato sotto. Analisi ≥1000 px: griglia 12 colonne (6+6, 8+4, riga piena a 3 colonne).
+POPUP DI MODIFICA ADMIN (7/12): elenchi di elementi modificabili = griglia di tessere + popup centrato (raggio 20, sfondo scuro 55%, apertura scale .95→1, Esc chiude, «Fatto» in basso a destra). Interruttori a 44×26 in un gruppo con righe separate. Mai riquadri con scorrimento interno per elenchi corti.

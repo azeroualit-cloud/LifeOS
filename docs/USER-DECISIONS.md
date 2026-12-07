@@ -414,3 +414,4 @@ NON eseguiti, richiedono modifiche all'app e quindi IPA, da decidere: editor cat
 - Prossime scadenze → «Spese per categoria, media mensile» con mese di partenza scelto da Nas, per confrontare il mese con la media.
 - Budget rimanente: segno sulla barra di dove dovresti essere oggi, stesso colore (tonalità più scura oltre il segno).
 - Analisi: niente grafici lunghi quanto la pagina, usare griglie (anche Spese per categoria), niente spazio vuoto.
+- **SITE-ADMIN-EVENT-TYPES-POPUP-2026-12-07 — ACTIVE (sito).** Nas: «Tipi di evento» e Persone fanno schifo, niente limiti/scroll in riquadri, usare popup e grafica. Tipi = griglia di tessere con modifica in popup; Persone/Etichette = pillole. Attività: Completate espande solo la sua scheda e non si chiude da sola. Statistiche: grafici con colore (non grigi).

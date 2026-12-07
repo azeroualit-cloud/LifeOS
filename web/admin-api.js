@@ -6,12 +6,18 @@ async function getAdminStatus(env) {
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' ORDER BY name",
     ).all()
   ).results.map((r) => r.name);
+  // Una sola interrogazione per tutte le tabelle: D1 limita le query per richiesta, e un conteggio per tabella
+  // (uno dopo l'altro) faceva rispondere «server occupato» appena le tabelle diventavano molte.
+  const q = (n) => '"' + n.replaceAll('"', '""') + '"';
   const counts = [];
-  for (const name of tables) {
-    const row = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM "' + name.replaceAll('"', '""') + '"',
-    ).first();
-    counts.push({ name, rows: Number(row?.n || 0) });
+  for (let i = 0; i < tables.length; i += 100) {
+    const part = tables.slice(i, i + 100);
+    const rows = (
+      await env.DB.prepare(
+        part.map((n, k) => "SELECT " + (i + k) + " AS i, COUNT(*) AS n FROM " + q(n)).join(" UNION ALL "),
+      ).all()
+    ).results;
+    for (const r of rows) counts[Number(r.i)] = { name: tables[Number(r.i)], rows: Number(r.n || 0) };
   }
   let bytes = null;
   try {

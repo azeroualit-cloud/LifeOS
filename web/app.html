@@ -2978,7 +2978,7 @@ document.addEventListener("keydown", (e) => {
       function stWeeks(p) { const keys = []; for (let k = stMon(p.from); k <= p.to; k = stAddDays(k, 7)) keys.push(k); return { keys: keys.slice(-12), of: stMon }; }
       function stSpark(vals, color) {
         const v = vals.length > 12 ? vals.slice(-12) : vals, max = Math.max(...v, 0) || 1;
-        return `<div class="s1-spark" aria-hidden="true">${v.map((x) => `<i style="height:${x ? Math.max(8, x / max * 100) : 4}%;background:${color}"></i>`).join("")}</div>`;
+        return `<div class="s1-spark" aria-hidden="true">${v.map((x) => `<i style="height:${x ? Math.max(8, x / max * 100) : 4}%;background:${color};--sc:${color}"></i>`).join("")}</div>`;
       }
       function stHbars(rows, color, fmt) {
         const max = Math.max(...rows.map((r) => r.v), 0) || 1;
@@ -3146,7 +3146,7 @@ document.addEventListener("keydown", (e) => {
         const days = stDayList(p), wk = stWeeks(p), per = (fn) => wk.keys.map((k) => fn(days.filter((x) => wk.of(x) === k)));
         const work = ["morning", "afternoon", "night"], worked = days.filter((x) => work.includes(d.shifts[x])).length;
         const spendDays = days.length, tot = sum(days.map((x) => d.spend[x] || 0)), kd = days.filter((x) => d.kcal[x] > 0), kAvg = kd.length ? sum(kd.map((x) => d.kcal[x])) / kd.length : 0;
-        const row = (name, val, sub, spark, color) => `<div class="s1-src"><span class="s1-dot" style="background:${color}"></span><div><b>${name}</b><small>${sub}</small></div><div class="s1-sv">${spark}<strong>${val}</strong></div></div>`;
+        const row = (name, val, sub, spark, color) => `<div class="s1-src"><span class="s1-dot" style="background:${color};--sc:${color}"></span><div><b>${name}</b><small>${sub}</small></div><div class="s1-sv">${spark}<strong>${val}</strong></div></div>`;
         return stCard("Dalla tua giornata", row("Turni", `${worked}`, `${days.filter((x) => d.shifts[x] === "rest").length} riposi`, stSpark(per((a) => a.filter((x) => work.includes(d.shifts[x])).length), "var(--sec-calendar,#b5b5b5)"), "var(--sec-calendar,#b5b5b5)") + row("Spese", stMoney(tot / spendDays), "al giorno", stSpark(per((a) => sum(a.map((x) => d.spend[x] || 0))), "var(--sec-finance,#969696)"), "var(--sec-finance,#969696)") + row("Calorie", kAvg ? Math.round(kAvg) + " kcal" : "—", `al giorno, ${kd.length} con diario`, stSpark(per((a) => { const k = a.filter((x) => d.kcal[x] > 0); return k.length ? sum(k.map((x) => d.kcal[x])) / k.length : 0; }), "var(--sec-nutrition,#b1b1b1)"), "var(--sec-nutrition,#b1b1b1)"), "Turni, spese e calorie degli stessi giorni: sono anche le metriche di «Metti a confronto».").replace('class="card s1-card"', 'class="card s1-card s1-srccard"') + (d.partial ? `<p class="s1-mu">Turni, spese e calorie: solo gli ultimi 24 mesi del periodo.</p>` : "");
       }
       function stTile(t, i, p, bk) {
@@ -15930,6 +15930,220 @@ html body:not(#a) .finance-recent{border-radius:var(--b-r)!important}
 /* chiaro: scheda bianca su fondo grigio, ombra al posto del filo */
 html[data-theme=light] body:not(#a) :is(.os-card,.card,.fh-card,.finance-recent,.finance-chart,.b100-card){
  border-color:transparent!important;border-radius:var(--b-r)!important;box-shadow:0 1px 2px #0000000f,0 4px 16px #0000000a!important}
+<style id="lifeos-attivita101-css">
+/* ATTIVITA-101 (7/12): aprire Completate allunga solo la sua scheda; cestino leggibile; azioni in alto sulla stessa riga */
+#tasks .t99-board{align-items:start}
+#tasks .t99-list .os-task-delete{display:inline-flex;align-items:center;justify-content:center;width:40px;min-width:40px;height:44px;padding:0;border-radius:10px;color:var(--neg-t)}
+#tasks .t99-list .os-task-delete svg{width:20px;height:20px;flex:none}
+#tasks .t99-list .os-task.done{grid-template-columns:26px minmax(0,1fr) 40px}
+#tasks .t99-top:not(:has(p:not([hidden]))){display:none}
+#tasks .t99-top p{margin:0}
+/* Barra in alto (Info, Riordina, Liste) nella riga del titolo, stessa altezza di + e Impostazioni */
+html body #page-actions .a101-bar{display:flex;align-items:center;gap:8px}
+html body #page-actions .a101-bar .actions{display:flex;gap:8px;margin:0}
+html body #page-actions .a101-bar :is(.a100-i,.actions button){box-sizing:border-box!important;height:36px!important;min-height:36px!important;margin:0!important;display:inline-flex!important;align-items:center;justify-content:center;border-radius:999px!important;line-height:1;white-space:nowrap}
+html body #page-actions .a101-bar .a100-i{width:36px!important;min-width:36px!important;padding:0!important;font-size:14px}
+html body #page-actions .a101-bar .actions button{width:auto!important;min-width:0!important;padding:0 16px!important;font-size:13px}
+#page-actions:has(.a101-bar){display:flex!important}
+#tasks .t99-col{align-self:start}
+html body #page-actions .a101-bar [data-life-reorder]{display:none!important}
+</style>
+<script id="lifeos-attivita101">
+/* ATTIVITA-101: ricorda quali sezioni (In attesa, Completate) sono aperte, così una modifica non le chiude; sposta info, Riordina e
+   Liste nella riga del titolo, allineati a + e Impostazioni. */
+(() => {
+  const open = (window.a101Open = window.a101Open || {});
+  let applying = false;
+  const key = (d) => (d.closest("[data-t99-col]")?.dataset.t99Col || "") + ":" + (d.classList.contains("os-completed") ? "done" : "wait");
+  document.addEventListener("toggle", (e) => {
+    const d = e.target; if (applying || !d?.classList?.contains("t99-fold")) return;
+    open[key(d)] = d.open;
+  }, true);
+  const after = () => {
+    if (state.view !== "tasks") { const old = document.querySelector(".a101-bar"); if (old) old.remove(); return; }
+    applying = true;
+    document.querySelectorAll("#tasks details.t99-fold").forEach((d) => { if (open[key(d)]) d.open = true; });
+    applying = false;
+    const host = document.getElementById("page-actions"); if (!host) return;
+    host.querySelector(".a101-bar")?.remove();
+    const top = document.querySelector("#tasks .t99-top"); if (!top) return;
+    const bar = document.createElement("div"); bar.className = "a101-bar";
+    const i = top.querySelector(".a100-i"), act = top.querySelector(".actions");
+    if (i) bar.append(i); if (act) bar.append(act);
+    host.append(bar);
+  };
+  const base = renderLifeOS;
+  renderLifeOS = function () { const r = base.apply(this, arguments); try { after(); } catch (e) {} return r; };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("[data-a100-info]"); if (!b || !b.closest(".a101-bar")) return;
+    e.stopImmediatePropagation();
+    const p = document.querySelector("#tasks .t99-top p"); if (!p) return;
+    p.hidden = !p.hidden; b.setAttribute("aria-expanded", String(!p.hidden));
+  }, true);
+  try { after(); } catch (e) {}
+})();
+</script>
+<script id="lifeos-admin101-eventi">
+/* ADMIN-101 (7/12) · Tipi di evento da zero: griglia di tessere (niente lista a fisarmonica), modifica in popup, Etichette e Persone
+   come pillole sotto. Stessi dati e stesso salvataggio (et97): cambia solo come si vede e si usa. */
+(() => {
+  const norm = (d) => JSON.stringify({ t: d.types, l: d.labels, p: d.people.map((p) => ({ n: p.name, a: !!p.archived })) });
+  const dirty = () => !!et97.draft && (norm(et97.draft) !== et97.base || (et97.deleted || []).length > 0);
+  const kindLabel = (k) => (ET_KINDS.find((x) => x[0] === k) || [k, k])[1];
+  const used = (id) => (osPrivate.doc?.entries || []).filter((e) => (e.type || "incontro") === id).length;
+  const usedBy = (n) => (osPrivate.doc?.entries || []).filter((e) => etPeople(e).includes(n)).length;
+  const meta = (t) => [t.private ? "Privato" : "", t.brush ? "Pennello" : "", (t.fields || []).length ? (t.fields || []).length + ((t.fields || []).length === 1 ? " campo" : " campi") : ""].filter(Boolean).join(" · ") || "Solo nota";
+  const tint = (c) => `background:color-mix(in srgb,${etColor(c)} 20%,transparent)`;
+  const tile = (t) => `<button type="button" class="et101-tile${t.archived ? " arch" : ""}" data-et99-pick="${osSafe(t.id)}" aria-label="Modifica ${osSafe(t.name || "Nuovo tipo")}"><span class="et101-ic" style="${tint(t.color)}">${etIcon(t)}</span><span class="et101-tx"><b>${osSafe(t.name || "Nuovo tipo")}</b><small>${osSafe(t.archived ? "Archiviato" : meta(t))}</small></span><span class="et101-n" title="Eventi di questo tipo">${used(t.id)}</span></button>`;
+  const field = (f, i, j) => `<div class="et101-field"><input data-et97-fname="${i}:${j}" value="${osSafe(f.name)}" maxlength="40" placeholder="Nome del campo" aria-label="Nome del campo">
+      <select data-et97-fkind="${i}:${j}" aria-label="Tipo di campo">${ET_KINDS.map(([k, l]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <button type="button" class="et101-x" data-et97-fdel="${i}:${j}" aria-label="Togli il campo ${osSafe(f.name)}">×</button>
+      ${["choice", "multi"].includes(f.kind) ? `<input class="et101-opts" data-et97-fopts="${i}:${j}" value="${osSafe((f.options || []).join(", "))}" maxlength="300" placeholder="Opzioni separate da virgola" aria-label="Opzioni">` : ""}</div>`;
+  const sw = (t, i, k, label, tip) => `<label class="et101-sw"><span><b>${label}</b><small>${tip}</small></span><input type="checkbox" data-et97-flag="${i}:${k}" ${t[k] ? "checked" : ""} aria-label="${label}"></label>`;
+  const typeModal = (t, i) => `<div class="et101-back" data-et99-pick=""></div>
+    <div class="et101-modal a100-ed" role="dialog" aria-modal="true" aria-label="Modifica tipo di evento">
+      <div class="et101-mh"><span class="et101-ic big" style="${tint(t.color)}">${etIcon(t)}</span><input class="et101-name" data-et97-name="${i}" value="${osSafe(t.name)}" maxlength="30" placeholder="Nome del tipo" autocomplete="off" aria-label="Nome del tipo"><button type="button" class="et101-x" data-et99-pick="" aria-label="Chiudi">×</button></div>
+      <div class="et101-body">
+        <div class="et101-icons" role="group" aria-label="Icona">${Object.keys(ET_ICONS).map((k) => `<button type="button" class="${t.icon === k ? "on" : ""}" data-et97-icon="${i}:${k}" aria-label="Icona ${k}" aria-pressed="${t.icon === k}" style="${t.icon === k ? "--tn:color-mix(in srgb," + etColor(t.color) + " 20%,transparent)" : ""}">${etIcon({ icon: k, color: t.icon === k ? t.color : "grey" })}</button>`).join("")}</div>
+        <div class="et101-cols" role="group" aria-label="Colore">${Object.entries(ET_COLORS).map(([k, c]) => `<button type="button" class="${t.color === k ? "on" : ""}" style="--sw:${c}" data-et97-color="${i}:${k}" aria-label="Colore ${k}" aria-pressed="${t.color === k}"></button>`).join("")}</div>
+        <div class="et101-sws">${sw(t, i, "private", "Privato", "Nel calendario si vede solo l'icona")}${sw(t, i, "brush", "Pennello", "Un tocco sul calendario dell'app")}${sw(t, i, "archived", "Archiviato", "Non si usa più, i vecchi eventi restano")}</div>
+        <h4>Campi <small>${used(t.id)} eventi di questo tipo</small></h4>
+        ${(t.fields || []).map((f, j) => field(f, i, j)).join("")}
+        <div class="et101-add" role="group" aria-label="Aggiungi un campo">${ET_KINDS.map(([k, l]) => `<button type="button" data-a100-fadd="${i}:${k}">+ ${l}</button>`).join("")}</div>
+      </div>
+      <div class="et101-mf">${et97DeleteHtml(t, i)}<button type="button" class="save et101-done" data-et99-pick="">Fatto</button></div>
+    </div>`;
+  const personModal = (p, k) => `<div class="et101-back" data-et101-pclose></div>
+    <div class="et101-modal small" role="dialog" aria-modal="true" aria-label="Modifica persona">
+      <div class="et101-mh"><input class="et101-name" data-et97-pname="${k}" value="${osSafe(p.name)}" maxlength="60" placeholder="Nome" autocomplete="off" aria-label="Nome"><button type="button" class="et101-x" data-et101-pclose aria-label="Chiudi">×</button></div>
+      <div class="et101-body"><label class="et101-sw"><span><b>Archiviata</b><small>Sparisce dalle scelte, i vecchi eventi restano</small></span><input type="checkbox" data-et97-parch="${k}" ${p.archived ? "checked" : ""}></label>
+        <p class="hint">${usedBy(p.name)} eventi con ${osSafe(p.name)}. Rinominarla la rinomina anche in tutti i suoi eventi, dopo «Salva».</p></div>
+      <div class="et101-mf"><button type="button" class="save et101-done" data-et101-pclose>Fatto</button></div>
+    </div>`;
+  et97Html = function () {
+    const d = et97Draft();
+    if (!d) { osPrivateLoad(); setTimeout(et97Render, 500); return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2></div></div><p class="empty">Caricamento…</p></section>`; }
+    if (et97.open && !d.types.some((t) => t.id === et97.open)) et97.open = "";
+    if (et101.person != null && !d.people[et101.person]) et101.person = null;
+    const active = d.types.filter((t) => !t.archived), archived = d.types.filter((t) => t.archived);
+    const i = d.types.findIndex((t) => t.id === et97.open);
+    const chips = d.people.map((p, k) => `<button type="button" class="et101-chip${p.archived ? " arch" : ""}" data-et101-person="${k}" aria-label="Modifica ${osSafe(p.name)}">${osSafe(p.name)}<em>${usedBy(p.name)}</em></button>`).join("");
+    return `<section class="card pad adm-wide" id="et97"><div class="card-title"><div><h2>Tipi di evento</h2><small>Valgono nel sito e nell'app. Le modifiche diventano effettive con «Salva».</small></div><div class="et97-actions"><button type="button" class="save" data-et97-tadd>+ Nuovo tipo</button></div></div>
+      ${et97.error ? `<div class="errorbox">${osSafe(et97.error)}</div>` : ""}
+      <div class="et101-grid">${active.map(tile).join("")}${archived.map(tile).join("")}</div>
+      <div class="et101-two"><div class="et101-box"><h3>Etichette</h3><div class="et101-chips">${d.labels.map((l, k) => `<span class="et101-chip lab">${osSafe(l)}<button type="button" data-a100-ldel="${k}" aria-label="Togli l'etichetta ${osSafe(l)}">×</button></span>`).join("")}</div>
+          <div class="et101-labadd"><input data-a100-ladd placeholder="es. weekend, con amici" maxlength="40" autocomplete="off" aria-label="Nuova etichetta"><button type="button" class="ghost" data-a100-ladd-btn>Aggiungi</button></div></div>
+        <div class="et101-box"><h3>Persone <small>tocca per rinominare o archiviare</small></h3><div class="et101-chips">${chips || '<p class="hint">Ancora nessuna persona.</p>'}</div></div></div>
+      <div class="a100-bar" ${dirty() ? "" : "hidden"} role="status"><span>${osSafe(et97.done || "Modifiche non salvate")}</span><button type="button" class="ghost" data-et97-reset>Annulla</button><button type="button" class="save" data-et97-save ${et97.saving ? "disabled" : ""}>${et97.saving ? "Salvo…" : "Salva"}</button></div>
+      ${!dirty() && et97.done ? `<p class="a100-done" role="status">${osSafe(et97.done)}</p>` : ""}
+      ${i >= 0 ? typeModal(d.types[i], i) : et101.person != null ? personModal(d.people[et101.person], et101.person) : ""}</section>`;
+  };
+  const et101 = (window.et101 = { person: null });
+  const after = () => {
+    const m = document.querySelector("#et97 .et101-modal"); document.documentElement.classList.toggle("et101-lock", !!m);
+    const nm = m?.querySelector(".et101-name"); if (nm && !nm.value && !nm.dataset.done) { nm.dataset.done = "1"; nm.focus(); }
+  };
+  const base = et97Render;
+  et97Render = function () { base(); after(); };
+  document.addEventListener("click", (e) => {
+    const p = e.target.closest?.("[data-et101-person]"), c = e.target.closest?.("[data-et101-pclose]");
+    if (p) { et101.person = Number(p.dataset.et101Person); et97.open = ""; et97Render(); }
+    else if (c) { et101.person = null; et97Render(); }
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-et99-pick]")) et101.person = null; }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !document.querySelector("#et97 .et101-modal")) return;
+    et97.open = ""; et101.person = null; et97Render();
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!t.matches?.(".et101-modal .et101-name") || !t.dataset.et97Name) return;
+  });
+  // il bottone «Nuovo tipo» e gli spostamenti non devono lasciare lo scorrimento della pagina bloccato
+  after();
+  if (document.getElementById("et97")) et97Render();
+})();
+</script>
+<style id="lifeos-admin101-eventi-css">
+html.et101-lock body{overflow:hidden}
+#admin #et97 .et101-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+#admin #et97 .et101-tile{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:16px;border:.8px solid var(--line);background:var(--surface-2);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,transform .12s}
+#admin #et97 .et101-tile:hover{border-color:var(--ink-3)}#admin #et97 .et101-tile:active{transform:scale(.98)}
+#admin #et97 .et101-tile.arch{opacity:.55}
+#admin #et97 .et101-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;flex:none}
+#admin #et97 .et101-ic.big{width:48px;height:48px;border-radius:14px}
+#admin #et97 .et101-ic .et-ic{width:22px;height:22px}#admin #et97 .et101-ic.big .et-ic{width:26px;height:26px}
+#admin #et97 .et101-tx{flex:1;min-width:0;display:grid;gap:2px}
+#admin #et97 .et101-tx b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#admin #et97 .et101-tx small{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#admin #et97 .et101-n{font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+#admin #et97 .et101-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:6px}
+#admin #et97 .et101-box{border-top:.8px solid var(--line);padding-top:14px;display:grid;gap:10px;align-content:start}
+#admin #et97 .et101-box h3{margin:0;font-size:14px;font-weight:600}#admin #et97 .et101-box h3 small{font-weight:400;color:var(--ink-3);margin-left:6px}
+#admin #et97 .et101-chips{display:flex;flex-wrap:wrap;gap:8px}
+#admin #et97 .et101-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;border:.8px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:14px}
+#admin #et97 button.et101-chip{cursor:pointer}#admin #et97 button.et101-chip:hover{border-color:var(--ink-3)}
+#admin #et97 .et101-chip em{font-style:normal;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#admin #et97 .et101-chip.arch{opacity:.5}
+#admin #et97 .et101-chip.lab button{border:0;background:transparent;color:var(--ink-3);padding:0;min-height:0;width:18px;height:18px;font-size:16px;line-height:1}
+#admin #et97 .et101-labadd{display:flex;gap:8px}#admin #et97 .et101-labadd input{flex:1;min-width:0;min-height:36px}
+/* popup */
+#admin #et97 .et101-back{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);animation:et101f .15s ease-out}
+#admin #et97 .et101-modal{position:fixed;z-index:81;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 40px);display:flex;flex-direction:column;border-radius:20px;border:.8px solid var(--line);background:var(--surface);box-shadow:0 24px 64px rgba(0,0,0,.5);animation:et101m .18s cubic-bezier(.2,.8,.2,1)}
+#admin #et97 .et101-modal.small{width:min(420px,calc(100vw - 24px))}
+@keyframes et101f{from{opacity:0}}@keyframes et101m{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}}
+#admin #et97 .et101-mh{display:flex;align-items:center;gap:12px;padding:16px 16px 12px}
+#admin #et97 .et101-name{flex:1;min-width:0;min-height:44px;font-size:18px;font-weight:600;border-radius:12px}
+#admin #et97 .et101-x{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:0;background:var(--surface-2);color:var(--ink-2);font-size:18px;line-height:1;flex:none}
+#admin #et97 .et101-body{padding:4px 16px 12px;overflow:auto;display:grid;gap:14px;align-content:start}
+#admin #et97 .et101-body h4{margin:4px 0 -4px;font-size:13px;font-weight:600}#admin #et97 .et101-body h4 small{font-weight:400;color:var(--ink-3);margin-left:6px}
+#admin #et97 .et101-icons{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+#admin #et97 .et101-icons button{display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:10px;border:.8px solid transparent;background:transparent}
+#admin #et97 .et101-icons button:hover{background:var(--surface-2)}#admin #et97 .et101-icons button.on{border-color:var(--ink-3)}
+#admin #et97 .et101-icons .et-ic{width:20px;height:20px}
+#admin #et97 .et101-cols{display:flex;gap:10px;flex-wrap:wrap}
+html body:not(#u1):not(#u2) #admin #et97 .et101-cols button{background:var(--sw)!important;box-shadow:none!important}
+html body:not(#u1):not(#u2) #admin #et97 .et101-icons button.on{background:var(--tn)!important}
+html body:not(#u1):not(#u2) #admin #et97 .et101-mf .danger-link{color:var(--neg-t)!important}
+#admin #et97 .et101-cols button{width:28px;height:28px;border-radius:50%;border:0;padding:0;min-height:0}#admin #et97 .et101-cols button.on{outline:2px solid var(--ink);outline-offset:3px}
+#admin #et97 .et101-sws{display:grid;border-radius:14px;background:var(--surface-2);overflow:hidden}
+#admin #et97 .et101-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;min-height:52px;margin:0}
+#admin #et97 .et101-sw+.et101-sw{border-top:.8px solid var(--line)}
+#admin #et97 .et101-sw span{display:grid;gap:1px;min-width:0}#admin #et97 .et101-sw b{font-size:14px;font-weight:500}#admin #et97 .et101-sw small{font-size:12px;color:var(--ink-3)}
+#admin #et97 .et101-modal input[type=checkbox]{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;margin:0;border:0;transition:background .15s}
+#admin #et97 .et101-modal input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+#admin #et97 .et101-modal input[type=checkbox]:checked{background:var(--pos,#34c759)}#admin #et97 .et101-modal input[type=checkbox]:checked::after{transform:translateX(18px)}
+#admin #et97 .et101-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,170px) 36px;gap:8px;align-items:center}
+#admin #et97 .et101-field .et101-opts{grid-column:1/-1}
+#admin #et97 .et101-field input,#admin #et97 .et101-field select{min-height:40px;min-width:0}
+#admin #et97 .et101-add{display:flex;flex-wrap:wrap;gap:6px}
+#admin #et97 .et101-add button{min-height:32px;padding:0 12px;border-radius:999px;border:.8px solid var(--line);background:transparent;color:var(--ink-2);font-size:12px}
+#admin #et97 .et101-mf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 16px;border-top:.8px solid var(--line)}
+#admin #et97 .et101-mf .et97-delete{border:0;padding:0;margin:0;flex:1}
+#admin #et97 .et101-done{min-height:44px;padding:0 28px;border-radius:999px;margin-left:auto}
+#admin #et97 .a100-bar{position:sticky;bottom:12px}
+@media(max-width:700px){#admin #et97 .et101-two{grid-template-columns:1fr}#admin #et97 .et101-icons{grid-template-columns:repeat(6,1fr)}}
+</style>
+<script id="lifeos-admin101-retry">
+/* ADMIN-101: se il server risponde «momentaneamente occupato» alla prima lettura dello stato, riprova da solo una volta dopo 2 secondi. */
+(() => {
+  const base = renderAdmin;
+  renderAdmin = async function () {
+    await base.apply(this, arguments);
+    if (adm.error && /momentaneamente occupato/.test(adm.error) && !adm.status && !adm.retried) {
+      adm.retried = true;
+      setTimeout(() => { adm.error = ""; if (state.view === "admin") renderAdmin(); }, 2000);
+    } else if (adm.status) adm.retried = false;
+  };
+})();
+</script>
+<style id="lifeos-stats101-css">
+/* STATISTICHE-101 (7/12): sparkline e pallini a colori (prima ridotti a grigio), Panoramica con i colori dei tipi, titoli staccati dalle barre */
+html body:not(#u1):not(#u2):not(#u3) #stats :is(.s1-spark i,.s1-dot){background-color:var(--sc)!important;opacity:1}
+html body:not(#u1):not(#u2):not(#u3) #stats .s1-spark i{opacity:.9}
+#stats .s1-card>h3+.s1-hb,#stats .s1-card>.s1-note+.s1-hb,#stats .s1-card>h3+.s1-cols{margin-top:14px}
+#stats .s1-card>.s1-hb{padding-top:2px}
+#stats .s1-ri[data-st-type="__all"]::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:conic-gradient(#9887ef 0 25%,#338ced 0 50%,#0aac23 0 75%,#e76624 0)}
+#stats .s1-ri[data-st-type="__all"]{gap:10px}
 </style>
 <style id="lifeos-fin101-css">
 /* FINAN-101: Finanza e Analisi. Barra budget con segno del ritmo, categorie a media mensile, piani, Analisi a griglia. */
