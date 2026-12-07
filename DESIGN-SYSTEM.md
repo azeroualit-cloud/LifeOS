@@ -71,3 +71,6 @@ REGOLA COLORE: il colore si usa solo se distingue dati (categorie di mappe e gra
 COLORE COME UTILITÀ (Nas 6/12 21:30, si aggiunge alla regola colore): anche ciò che chiede attenzione va colorato (ambra #f0a33a avvisi e cose da fare, verde #4cc38a ok, rosso #eb6263 fuori budget); in Dashboard i numeri chiave (budget, calorie) colorati per stato, mai tutto bianco. Voce attiva del menu = colore della sezione.
 
 PROFONDITÀ (6/12 notte, Nas «ok, top»; sostituisce «nessuna ombra»): fondo #0b0c0e; schede con sfumatura verticale leggera, filo di luce in alto (bordo più chiaro sopra), riflesso interno 1px e ombre morbide a strati; hover solleva la scheda; pulsanti con leggera sfumatura; tessere della mappa lucide. Colori dei tipi evento (ET_COLORS) e dei grafici di Statistiche (ST_COLORS) = palette a categorie, non grigi. Macro: proteine #338ced, carbo #d28e05, grassi #e24d8b. Turni nel calendario: fondo al 26% del colore del turno, testo chiaro tinto.
+
+## Finanza/Analisi 2026-12-07
+- Barra budget: segno 2 px chiaro al ritmo di oggi, oltre il segno stesso colore di stato scuro a righe. Barre «ora vs media»: media grigia sopra, ora a colore di stato sotto. Analisi ≥1000 px: griglia 12 colonne (6+6, 8+4, riga piena a 3 colonne).

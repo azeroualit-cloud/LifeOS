@@ -6081,7 +6081,7 @@ document.addEventListener("keydown", (e) => {
         /* FINPAN-100 (6/12): Panoramica in 4 righe: situazione (4 tessere), stipendio | movimenti+ritmo, categorie | scadenze | piani, storico. */
         return `<div class="finance-open fo100">
         <div class="finance-actions"><button data-new-transaction="Spesa" class="primary-pill"><span aria-hidden="true">+</span>Nuova spesa</button><button data-new-extra><span aria-hidden="true">+</span>Nuovo piano</button><button data-view="budget"><span aria-hidden="true">◔</span>Budget</button><button data-view="analysis"><span aria-hidden="true">≋</span>Analisi</button></div>
-        <div class="fo-cols fo2">${hero.a}${hero.b}${finMonthCard(d)}${finNextSalary(d)}${budgetSankey(d)}<div class="fo-side"><section class="finance-recent"><div class="finance-heading"><h2>Ultimi movimenti</h2><button data-view="movements">Vedi tutti</button></div>${recent.length ? recent.map(t => `<button class="finance-movement" data-edit-movement="${Number(t.row)}"><span><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(dshort(t.date))} · ${escapeHtml(t.category || t.type || '')}</small></span><b class="${amountClass(t.amount)}">${state.assetsVisible ? exactEuro(t.amount) : '•••• €'}</b></button>`).join('') : '<p class="empty">Nessun movimento nel mese.</p>'}</section>${ch.pace}</div>${ch.cat}${finDue(d)}${finPlans(d)}${ch.flow}${ch.wealth}</div></div>`;
+        <div class="fo-cols fo2">${hero.a}${hero.b}${finMonthCard(d)}${finNextSalary(d)}${budgetSankey(d)}<div class="fo-side"><section class="finance-recent"><div class="finance-heading"><h2>Ultimi movimenti</h2><button data-view="movements">Vedi tutti</button></div>${recent.length ? recent.map(t => `<button class="finance-movement" data-edit-movement="${Number(t.row)}"><span><strong>${escapeHtml(t.name)}</strong><small>${escapeHtml(dshort(t.date))} · ${escapeHtml(t.category || t.type || '')}</small></span><b class="${amountClass(t.amount)}">${state.assetsVisible ? exactEuro(t.amount) : '•••• €'}</b></button>`).join('') : '<p class="empty">Nessun movimento nel mese.</p>'}</section>${ch.pace}</div>${ch.cat}${finCatAvg(d)}${finPlans(d)}${ch.flow}${ch.wealth}</div></div>`;
       }
 
       /** Nome categoria allineato all'elenco attuale (le vecchie categorie dello storico vengono ricondotte). */
@@ -6149,7 +6149,10 @@ document.addEventListener("keydown", (e) => {
           const cur = `${state.year}-${String(state.month).padStart(2, "0")}` === todayIso().slice(0, 7);
           const dim = new Date(state.year, state.month, 0).getDate(), day = Number(todayIso().slice(8, 10));
           const pace = cur ? Math.min(100, Math.max(4, day / dim * 100)) : 0;
-          return `<div class="fh-bar v95" role="img" aria-label="Speso ${spentPct}% del budget${cur ? `, giorno ${day} di ${dim}` : ""}">${cur ? `<span class="p" style="width:${pace.toFixed(1)}%"></span>` : ""}<i class="s" style="width:${Math.min(100, spentPct)}%"></i></div><div class="fh-legend"><span>${rem < 0 ? `Sforato ${fmt(-rem)}` : `speso ${fmt(spent)} di ${fmt(spent + Math.max(0, rem))}`}</span>${cur ? `<span class="p"><b></b>giorno ${day} di ${dim}</span>` : ""}</div>`;
+          /* FINAN-101: segno «dove dovresti essere oggi» sulla barra. La parte di spesa oltre il segno ha lo stesso colore ma più scuro e a righe, così si vede di quanto sei oltre. */
+          const total = spent + Math.max(0, rem), paceAmt = total * (pace / 100), over = cur && spentPct > pace + 0.5, s1 = cur ? Math.min(spentPct, pace) : spentPct, s2 = over ? Math.min(100, spentPct) - pace : 0;
+          const diffTxt = cur ? (over ? `${fmt(spent - paceAmt)} oltre il ritmo` : `${fmt(Math.max(0, paceAmt - spent))} sotto il ritmo`) : "";
+          return `<div class="fh-bar v95" role="img" aria-label="Speso ${spentPct}% del budget${cur ? `, giorno ${day} di ${dim}, ritmo di oggi ${Math.round(pace)}%` : ""}"><i class="s" style="width:${s1.toFixed(1)}%"></i>${over ? `<i class="o" style="width:${s2.toFixed(1)}%"></i>` : ""}${cur ? `<b class="t" style="left:${pace.toFixed(1)}%"></b>` : ""}</div><div class="fh-legend"><span>${rem < 0 ? `Sforato ${fmt(-rem)}` : `speso ${fmt(spent)} di ${fmt(total)}`}</span>${cur ? `<span class="p"><b></b>oggi: ${fmt(paceAmt)} · ${diffTxt}</span>` : ""}</div>`;
         })()}</div></section>`;
         const heroB = `<section class="fh-card fo-saldo"><h2>Saldo attuale${finInfo("Ultima sincronizzazione, non legato al mese scelto.")}</h2>${privacyButton()}<strong class="fh-val">${fmt(s.budget)}</strong>${spark ? `<div class="fh-g">${spark}</div>` : ""}<p class="fin-note" hidden>Ultima sincronizzazione, non legato al mese scelto.</p></section>`;
         return { a: heroA, b: heroB };
@@ -6176,8 +6179,13 @@ document.addEventListener("keydown", (e) => {
       /** Prossimo stipendio dagli accrediti «Stipendio» (giorno 1-15 = cedolino del mese prima, arriva 9-11). Importo = mediana degli ultimi 6. */
       function finNextSalary(d) {
         const hide = !state.assetsVisible, fmt = (v) => hide ? "•••• €" : exactEuro(v), today = todayIso(), ty = Number(today.slice(0, 4)), tm = Number(today.slice(5, 7)), td = Number(today.slice(8, 10));
-        const cr = (d.lifetime?.incomeAudit || []).filter((a) => a.source === "Stipendio" && Number(a.amount) > 0 && /^\d{4}-\d{2}-\d{2}/.test(a.date || "") && Number(a.date.slice(8, 10)) <= 15).sort((a, b) => a.date < b.date ? -1 : 1);
+        /* FINAN-101: gli accrediti vengono da due fonti: movimenti «Stipendio» (incomeAudit) e riconciliazione stipendi (payroll, anche mesi ricostruiti dai cedolini). Se un mese ha solo la riga payroll, il giorno è quello tipico degli altri accrediti (default 10). */
+        const aud = (d.lifetime?.incomeAudit || []).filter((a) => a.source === "Stipendio" && Number(a.amount) > 0 && /^\d{4}-\d{2}-\d{2}/.test(a.date || "") && Number(a.date.slice(8, 10)) <= 20);
+        const audDays = aud.map((a) => Number(a.date.slice(8, 10))).sort((a, b) => a - b), typDay = audDays.length ? audDays[Math.floor(audDays.length / 2)] : 10, audMonths = new Set(aud.map((a) => a.date.slice(0, 7)));
+        const pay = (d.payroll || []).filter((r) => /^\d{4}-\d{2}$/.test(r.month || "") && Number(r.amount) > 0 && r.month <= today.slice(0, 7) && !audMonths.has(r.month)).map((r) => ({ date: `${r.month}-${String(/^\d{4}-\d{2}-\d{2}/.test(r.date || "") ? Number(r.date.slice(8, 10)) : typDay).padStart(2, "0")}`, amount: Number(r.amount) })).filter((a) => a.date <= today);
+        const cr = [...aud, ...pay].sort((a, b) => a.date < b.date ? -1 : 1);
         const head = `<section class="fh-card fo-next"><h2>Prossimo stipendio${finInfo("Giorno e importo si ricavano dagli ultimi accrediti di stipendio: sono una stima, non una data certa.")}</h2>`;
+        if (!cr.length && Number(d.summary?.monthlySalary) > 0) { const mm = ((tm - 1 + (td > 12 ? 1 : 0)) % 12) + 1; return head + `<strong class="fh-val">10 ${finMes[mm - 1]}</strong><p>${fmt(Number(d.summary.monthlySalary))} circa · media dei mesi con stipendio</p><div class="fh-g"><small>giorno tipico, mancano le date degli accrediti</small></div><p class="fin-note" hidden>Giorno e importo si ricavano dagli ultimi accrediti di stipendio: sono una stima, non una data certa.</p></section>`; }
         if (!cr.length) return head + `<strong class="fh-val">—</strong><p>Servono accrediti di stipendio nei mesi scorsi.</p><p class="fin-note" hidden>Giorno e importo si ricavano dagli ultimi accrediti di stipendio: sono una stima, non una data certa.</p></section>`;
         const last6 = cr.slice(-6), days = last6.map((a) => Number(a.date.slice(8, 10))), lo = Math.min(...days), hi = Math.max(...days), amts = last6.map((a) => Number(a.amount)).sort((a, b) => a - b), med = amts.length % 2 ? amts[(amts.length - 1) / 2] : (amts[amts.length / 2 - 1] + amts[amts.length / 2]) / 2;
         const arrived = cr.filter((a) => a.date.slice(0, 7) === today.slice(0, 7)).at(-1);
@@ -6197,36 +6205,59 @@ document.addEventListener("keydown", (e) => {
       }
       function finPlans(d) {
         const list = finPlanList(d).map(({ p, key, md }) => {
-          const quota = Number(p.contributionCents) / 100 || 0, amount = Number(p.amountCents) / 100 || 0, fund = Number.isFinite(Number(p.fundCents)) && p.fundCents !== undefined && p.fundCents !== null ? Number(p.fundCents) / 100 : null;
+          /* FINAN-101: «amountCents» ha un significato diverso per tipo. Obiettivo/anticipo = totale da raggiungere; fisso = importo di OGNI scadenza (ultima variazione di rata); utenza stimata = rata mensile; fondo = quota mensile. La barra ha senso solo dove c'è un traguardo. */
+          const quota = Number(p.contributionCents) / 100 || 0, fund = Number(p.fundCents) / 100 || 0, every = Number(p.intervalMonths) || 1;
+          let amount = Number(p.amountCents) / 100 || 0; for (const c of p.rateChanges || []) if (c.fromMonth <= key) amount = Number(c.amountCents) / 100 || 0;
           const left = p.endMonth && p.endMonth >= key ? md(key, p.endMonth) : null;
           let bar = null, sub = "";
           if (p.kind === "recovery") sub = Number(p.outstandingCents) > 0 ? `restano ${finFmt0(Number(p.outstandingCents) / 100)}` : "";
-          else if (amount > 0 && fund !== null) { bar = Math.max(0, Math.min(100, fund / amount * 100)); sub = `${finFmt0(fund)} di ${finFmt0(amount)}`; }
-          else if (amount > 0) sub = `da coprire ${finFmt0(amount)}`;
+          else if (p.kind === "goal" || p.kind === "advance") { if (amount > 0) { bar = Math.max(0, Math.min(100, fund / amount * 100)); sub = `messi da parte ${finFmt0(fund)} su ${finFmt0(amount)}`; } }
+          else if (p.kind === "fund") sub = `messo da parte ${finFmt0(fund)}`;
+          else if (p.kind === "fixed" && every > 1) { bar = amount > 0 ? Math.max(0, Math.min(100, fund / amount * 100)) : null; sub = `paghi ${finFmt0(amount)} ogni ${every} mesi · da parte ${finFmt0(fund)}`; }
+          else if (p.kind === "estimated") sub = `stima ${finFmt0(amount)} al mese · ${fund > 0 ? `scorta ${finFmt0(fund)}` : "si paga ogni mese"}`;
+          else sub = `${finFmt0(amount)} ogni mese · ${fund > 0 ? `scorta ${finFmt0(fund)}` : "si paga ogni mese"}`;
           if (left !== null) sub += (sub ? " · " : "") + (left === 0 ? "ultimo mese" : left === 1 ? "ancora 1 mese" : `ancora ${left} mesi`);
-          else if (Number(p.intervalMonths) > 1) sub += (sub ? " · " : "") + `ogni ${p.intervalMonths} mesi`;
           return { name: p.name, quota, bar, sub };
-        }).sort((a, b) => b.quota - a.quota).slice(0, 5);
+        }).sort((a, b) => b.quota - a.quota).slice(0, 6);
         const body = list.length ? list.map((x) => `<div class="fo2-pl"><div class="fo2-pl-h"><strong>${escapeHtml(x.name)}</strong><b>${x.quota > 0 ? finFmt0(x.quota) + " / mese" : ""}</b></div>${x.bar === null ? "" : `<div class="fo2-track" role="img" aria-label="${Math.round(x.bar)}% accantonato"><span style="width:${x.bar.toFixed(1)}%"></span></div>`}<small>${escapeHtml(x.sub)}</small></div>`).join("") : `<p class="empty">Nessun piano attivo.</p>`;
         return `<section class="finance-chart fo-plans"><div class="finance-heading"><h2>Piani e messo da parte</h2><button data-view="budget">Apri</button></div>${body}</section>`;
       }
-      function finDue(d) {
-        const key = d.key || `${d.year}-${String(d.month).padStart(2, "0")}`, md = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)), plus = (m, n) => { const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
-        const rows = [];
-        for (const p of d.plansV2?.plans || []) {
-          if (p.status && p.status !== "active") continue;
-          const amount = Number(p.amountCents) / 100 || 0, every = Number(p.intervalMonths) || 0; if (!(amount > 0)) continue;
-          let due = null;
-          if (p.kind === "fixed" && every > 1 && p.startMonth) { due = p.startMonth; while (due < key) due = plus(due, every); }
-          else if (p.kind === "goal" && p.endMonth && p.endMonth >= key) due = p.endMonth;
-          if (!due) continue;
-          const fund = Number(p.fundCents) / 100;
-          rows.push({ name: p.name, due, amount, fund: Number.isFinite(fund) && fund > 0 ? fund : 0, n: md(key, due) });
-        }
-        rows.sort((a, b) => a.due < b.due ? -1 : 1);
-        const hide = !state.assetsVisible, shown = rows.slice(0, 5);
-        const body = shown.length ? shown.map((r) => `<div class="fo2-row"><span><strong>${escapeHtml(r.name)}</strong><small>${finMes[Number(r.due.slice(5, 7)) - 1]} ${r.due.slice(0, 4)} · ${r.n === 0 ? "questo mese" : r.n === 1 ? "tra 1 mese" : `tra ${r.n} mesi`}${r.fund ? " · accantonati " + finFmt0(r.fund) : ""}</small></span><b>${hide ? "•••• €" : exactEuro(r.amount)}</b></div>`).join("") : `<p class="empty">Nessuna scadenza dei piani nei prossimi mesi.</p>`;
-        return `<section class="finance-chart fo-due"><div class="finance-heading"><h2>Prossime scadenze</h2><small>dei piani, per mese</small></div>${body}</section>`;
+      /* FINAN-101: «Spese per categoria, media mensile» al posto di Prossime scadenze. Nas sceglie da che mese (mesi chiusi prima di quello mostrato), il mese mostrato si confronta con la media. */
+      const FIN_AVG_KEY = "lifeos-fin-avg-from", finAvgCache = new Map();
+      const finPrev = (m, n = 1) => { const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 - n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
+      function finAvgFrom(key) {
+        let f = ""; try { f = localStorage.getItem(FIN_AVG_KEY) || ""; } catch (e) {}
+        const min = finPrev(key, 12), def = finPrev(key, 3);
+        return /^\d{4}-\d{2}$/.test(f) && f < key && f >= min ? f : def;
+      }
+      function finCatAvg(d) {
+        const key = d.key || `${d.year}-${String(d.month).padStart(2, "0")}`, from = finAvgFrom(key);
+        const opts = Array.from({ length: 12 }, (_, i) => finPrev(key, 12 - i)).map((m) => `<option value="${m}"${m === from ? " selected" : ""}>${finMes[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}</option>`).join("");
+        queueMicrotask(() => finCatAvgLoad(key));
+        return `<section class="finance-chart fo-catavg" data-key="${key}"><div class="finance-heading"><h2>Spese per categoria, media mensile</h2><label class="fo-avgsel">dal<select data-fin-avg-from aria-label="Calcola la media dal mese">${opts}</select></label></div><div class="fo-catavg-body" aria-live="polite"><p class="empty">Carico i mesi…</p></div></section>`;
+      }
+      async function finCatAvgLoad(key) {
+        const box = document.querySelector(`.fo-catavg[data-key="${key}"] .fo-catavg-body`); if (!box) return;
+        const from = finAvgFrom(key), hide = state.assetsVisible === false, fmt = (v) => hide ? "•••• €" : Math.round(v).toLocaleString("it-IT", { useGrouping: "always" }) + " €";
+        try {
+          if (!finAvgCache.has(key)) { const r = await workerRequest("getFinanceCategoryPeriod", [key, 12]); if (!Array.isArray(r?.months)) throw Error("dati incompleti"); finAvgCache.set(key, r.months); }
+          const months = finAvgCache.get(key), norm = globalThis.lifeOSNormCategory;
+          const per = (m) => { const o = new Map(); for (const c of m.categories || []) { const k = norm(c.name); o.set(k, (o.get(k) || 0) + (Number(c.amount) || 0)); } return o; };
+          const past = months.filter((m) => m.month >= from && m.month < key), now = per(months.find((m) => m.month === key) || { categories: [] });
+          if (!past.length) { box.innerHTML = `<p class="empty">Nessun mese chiuso da confrontare.</p>`; return; }
+          const avg = new Map(); for (const m of past) for (const [k, v] of per(m)) avg.set(k, (avg.get(k) || 0) + v / past.length);
+          let rows = [...new Set([...avg.keys(), ...now.keys()])].map((k) => ({ k, a: avg.get(k) || 0, n: now.get(k) || 0 })).filter((r) => r.a > 0.5 || r.n > 0.5).sort((x, y) => Math.max(y.a, y.n) - Math.max(x.a, x.n));
+          if (rows.length > 7) { const rest = rows.slice(6); rows = rows.slice(0, 6); rows.push({ k: "Altre", a: rest.reduce((t, r) => t + r.a, 0), n: rest.reduce((t, r) => t + r.n, 0) }); }
+          const top = Math.max(1, ...rows.map((r) => Math.max(r.a, r.n))), ta = rows.reduce((t, r) => t + r.a, 0), tn = rows.reduce((t, r) => t + r.n, 0);
+          const tone = (r) => r.a < 0.5 ? (r.n > 0.5 ? "warn" : "ok") : r.n <= r.a ? "ok" : r.n <= r.a * 1.15 ? "warn" : "bad";
+          const diff = (r) => r.a < 0.5 ? "nuova" : (r.n >= r.a ? "+" : "−") + Math.round(Math.abs(r.n - r.a) / r.a * 100) + "%";
+          box.innerHTML = `<div class="fo-ca-sum"><span>Questo mese <b>${fmt(tn)}</b></span><span>Media di ${past.length} ${past.length === 1 ? "mese" : "mesi"} <b>${fmt(ta)}</b></span><span class="${tn <= ta ? "pos" : "neg"}">${ta ? (tn >= ta ? "+" : "−") + Math.round(Math.abs(tn - ta) / ta * 100) + "%" : ""}</span></div>` + rows.map((r) => `<div class="fo-ca" data-tone="${tone(r)}"><div class="fo-ca-h"><strong>${escapeHtml(r.k)}</strong><span>${fmt(r.n)} <small>media ${fmt(r.a)}</small></span><em>${diff(r)}</em></div><div class="fo-ca-t" role="img" aria-label="${escapeHtml(r.k)}: ora ${fmt(r.n)}, media ${fmt(r.a)}"><i class="a" style="width:${(r.a / top * 100).toFixed(1)}%;background:#ffffff33!important"></i><i class="n" style="width:${(r.n / top * 100).toFixed(1)}%;background:var(--c)!important"></i></div></div>`).join("");
+        } catch (e) { box.innerHTML = `<p class="empty">Non riesco a caricare i mesi (${escapeHtml(e.message || "errore")}). <button type="button" data-fin-avg-retry>Riprova</button></p>`; finAvgCache.delete(key); }
+      }
+      if (!globalThis.__finAvgBound) {
+        globalThis.__finAvgBound = true;
+        document.addEventListener("change", (e) => { const sel = e.target.closest && e.target.closest("[data-fin-avg-from]"); if (!sel) return; try { localStorage.setItem(FIN_AVG_KEY, sel.value); } catch (x) {} const sec = sel.closest(".fo-catavg"); finCatAvgLoad(sec.dataset.key); });
+        document.addEventListener("click", (e) => { const r = e.target.closest && e.target.closest("[data-fin-avg-retry]"); if (r) finCatAvgLoad(r.closest(".fo-catavg").dataset.key); });
       }
       /** Layout squarified: restituisce i rettangoli (x,y,w,h) nello spazio W x H, area proporzionale al valore. */
       function tmLayout(list, W, H) {
@@ -15873,6 +15904,55 @@ html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #admin #dc97 .cat-row.
 html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #admin #dc97 .cat-row.warn b{color:var(--u-warn)!important}
 html:not([data-theme=light]) body:not(#a):not(#b):not(#c) #admin #dc97 .cat-row.ok .adm100-dot{background:var(--u-ok)!important}
 html:not([data-theme=light]) body:not(#a):not(#b) #stats{--sec-calendar:#f2ba87;--sec-finance:#a8c7ff;--sec-nutrition:#4cc38a}
+</style>
+<style id="lifeos-fin101-css">
+/* FINAN-101: Finanza e Analisi. Barra budget con segno del ritmo, categorie a media mensile, piani, Analisi a griglia. */
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95{height:8px!important;border-radius:4px!important;margin:8px 0 4px!important;overflow:visible!important;position:relative;display:flex!important;gap:0!important;background:#ffffff14!important}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95>i{height:100%!important;flex:none;animation:none!important}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95>i.s{background:var(--u,var(--sec-finance))!important;border-radius:4px 0 0 4px!important}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95>i.o{border-radius:0 4px 4px 0!important;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--u,var(--sec-finance)) 52%,#000) 0 4px,color-mix(in srgb,var(--u,var(--sec-finance)) 78%,#000) 4px 8px)!important}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95>i.s:only-of-type,html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95>i.s:last-of-type{border-radius:4px!important}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-bar.v95>b.t{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink,#f7f8f8)}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) #overview .fo-budget .fh-legend .p b{width:2px;height:10px;border-radius:1px;background:var(--ink,#f7f8f8)!important}
+/* Spese per categoria, media mensile */
+#overview .fo2>.fo-catavg{grid-column:span 4;display:flex;flex-direction:column;min-width:0}
+@container fin (max-width:1000px){#overview .fo2>.fo-catavg{grid-column:span 6}}
+@container fin (max-width:640px){#overview .fo2>.fo-catavg{grid-column:1/-1}}
+.fo-catavg .finance-heading{align-items:center;gap:10px;flex-wrap:wrap}
+.fo-avgsel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);margin-left:auto}
+.fo-avgsel select{font:inherit;font-size:12px;color:var(--ink,#f7f8f8);background:#ffffff0d;border:1px solid #ffffff1a;border-radius:8px;padding:5px 8px;min-height:32px}
+.fo-catavg-body{display:flex;flex-direction:column;gap:11px;flex:1 1 auto}
+.fo-ca-sum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-3);padding-bottom:9px;border-bottom:.8px solid var(--line,#ffffff14)}
+.fo-ca-sum b{color:var(--ink,#f7f8f8);font-weight:600;font-variant-numeric:tabular-nums}.fo-ca-sum .pos{color:var(--u-ok,var(--pos))}.fo-ca-sum .neg{color:var(--u-bad,var(--neg))}
+.fo-ca-h{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;gap:8px;align-items:baseline;font-size:13px}
+.fo-ca-h strong{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fo-ca-h span{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}.fo-ca-h small{font-weight:400;color:var(--ink-3);margin-left:6px;font-size:11px}
+.fo-ca-h em{font-style:normal;font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:var(--c)}
+.fo-ca{--c:var(--u-ok,var(--pos))}.fo-ca[data-tone=warn]{--c:var(--u-warn,var(--warn))}.fo-ca[data-tone=bad]{--c:var(--u-bad,var(--neg))}
+.fo-ca-t{position:relative;height:9px;margin-top:5px}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) .fo-ca-t i{position:absolute;left:0;height:4px;border-radius:2px;display:block}
+html body:not(#z1):not(#z2):not(#z3):not(#z4) .fo-ca-t i.a{top:0;background:#ffffff33}html body:not(#z1):not(#z2):not(#z3):not(#z4) .fo-ca-t i.n{top:5px;background:var(--c)}
+/* Piani e messo da parte: riga piu' leggibile, barra solo dove c'e' un traguardo */
+.fo2-pl small{line-height:1.35}
+#overview .fo2>.fo-plans .fo2-pl{max-height:none}
+@media(prefers-reduced-motion:reduce){.fo-ca-t i{transition:none}}
+/* Analisi: griglia a 12 colonne, niente schede lunghe quanto la pagina */
+@container fin (min-width:1001px){
+  #analysis .budget-flow{grid-template-columns:repeat(12,minmax(0,1fr))!important;align-items:start!important;grid-auto-flow:row!important}
+  #analysis .budget-flow>.card{grid-column:auto!important;order:0!important}
+  #analysis .budget-flow>.card:nth-child(1){grid-column:1/7!important;grid-row:1}
+  #analysis .budget-flow>.card:nth-child(2){grid-column:7/13!important;grid-row:1}
+  #analysis .budget-flow>.card:has([data-fc-root]){grid-column:1/9!important;grid-row:2/5}
+  #analysis .budget-flow>.card:nth-child(5){grid-column:9/13!important;grid-row:2}
+  #analysis .budget-flow>.card:nth-child(6){grid-column:9/13!important;grid-row:3}
+  #analysis .budget-flow>.card:nth-child(7){grid-column:9/13!important;grid-row:4}
+  #analysis .budget-flow>.card:nth-child(3){grid-column:1/-1!important;grid-row:5}
+  #analysis .budget-flow>.card:nth-child(-n+2){align-self:stretch}
+  #analysis .budget-flow>.card:nth-child(5) .an-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #analysis .budget-flow>.card:nth-child(n+5):nth-child(-n+7) section.card>.an93-start.stats-from,#analysis .budget-flow>.card:nth-child(6)>.an93-start.stats-from{margin:0 0 10px!important;justify-content:flex-start}
+  #analysis .budget-flow .cat-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:10px 16px;align-items:start}
+  #analysis .budget-flow .cat-groups .cat-g{margin:0}
+}
 </style>
 </body>
 </html>
