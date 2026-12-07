@@ -13,7 +13,11 @@ final class NativeDashboard107ShotsUITests: XCTestCase {
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         Thread.sleep(forTimeInterval: 2)
-        app.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for name in ["Allow While Using App", "Consenti mentre usi l’app", "Don’t Allow", "Non consentire"] {
+            let button = springboard.alerts.buttons[name]
+            if button.waitForExistence(timeout: 3) { button.tap(); break }
+        }
         Thread.sleep(forTimeInterval: 1)
         let top = XCTAttachment(screenshot: app.screenshot())
         top.name = "01 Dashboard"; top.lifetime = .keepAlways; add(top)
