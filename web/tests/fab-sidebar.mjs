@@ -12,7 +12,7 @@ const exp={today:null,tasks:'Aggiungi attività',calendar:'Aggiungi evento',over
 for(const [v,l] of Object.entries(exp)){await page.evaluate(v=>{try{setView(v)}catch(e){}},v);
  const got=await page.evaluate(()=>document.querySelector('#page-fab button')?.getAttribute('aria-label')??null);assert.equal(got,l,v);}
 await page.evaluate(()=>setView('nutrition'));await page.click('#page-fab button');
-assert.equal(await page.evaluate(()=>n98.view),'aggiungi');
+assert.equal(await page.evaluate(()=>n98.pop===true&&!!document.querySelector('#nutrition .n98-pop [data-n98-q]')),true);
 await page.evaluate(()=>setView('bloom'));await page.click('#page-fab button');
 assert.ok(await page.$('#nb-dialog'));
 await page.reload();await page.waitForTimeout(350);
