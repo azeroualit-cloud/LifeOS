@@ -496,3 +496,4 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 - 2026-12-07 sito: categorie Finanza sui 10 gruppi del card sorting di Nas (scelta categoria + mappa).
 - 2026-12-07 19:50 sito: lista categorie finale di Nas (9 aree).
 - 2026-12-07 19:55 sito: Casa › Lavori (senza arredo né tasse), Trasporti › Taxi per Bolt.
+- 2026-12-07 20:00 sito: Trasporti è una voce dentro Spostamenti (ex Auto).

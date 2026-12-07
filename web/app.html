@@ -5763,8 +5763,7 @@ document.addEventListener("keydown", (e) => {
       const LO_LEAVES = [
         ["Casa", [["Affitto", "Affitto"], ["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Lavori", "Lavori casa"]]],
         ["Cibo", [["Spesa", "Alimentari"], ["Fuori casa", "Ristorazione"]]],
-        ["Auto", [["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione e lavaggi", "Manutenzione auto"], ["Pedaggi e parcheggi", "Auto"]]],
-        ["Trasporti", [["Treni", "Treni"], ["Bus", "Bus"], ["Voli", "Voli"], ["Taxi", "Taxi"]]],
+        ["Spostamenti", [["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione e lavaggi", "Manutenzione auto"], ["Pedaggi e parcheggi", "Auto"], ["Trasporti", "Mezzi"]]],
         ["Shopping", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
         ["Abbonamenti", [["Abbonamenti", "Abbonamenti"]]],
         ["Salute e cura", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
@@ -5775,13 +5774,13 @@ document.addEventListener("keydown", (e) => {
         ...[["Affitto", "Affitto"], ["Elettricità", "Luce"], ["Elettricita", "Luce"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Spese condominiali", "Condominio"], ["Utenze", "Bollette"], ["Lavori casa", "Lavori"], ["Arredamento", "Oggetti e tecnologia"], ["Arredamento e casa", "Oggetti e tecnologia"], ["Casa", "Lavori"],
           ["Alimentari", "Spesa"], ["Ristorazione", "Fuori casa"],
           ["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione auto", "Manutenzione e lavaggi"], ["Auto", "Pedaggi e parcheggi"], ["Pedaggi", "Pedaggi e parcheggi"],
-          ["Treni", "Treni"], ["Bus", "Bus"], ["Voli", "Voli"], ["Taxi", "Taxi"], ["Mezzi", "Trasporti"], ["Trasporti", "Trasporti"],
+          ["Treni", "Trasporti"], ["Bus", "Trasporti"], ["Voli", "Trasporti"], ["Taxi", "Trasporti"], ["Mezzi", "Trasporti"],
           ["Vestiti", "Vestiti"], ["Shopping", "Oggetti e tecnologia"], ["Oggetti e tecnologia", "Oggetti e tecnologia"], ["Abbonamenti", "Abbonamenti"],
           ["Salute", "Salute"], ["Dentista", "Salute"], ["Farmaci e visite", "Salute"], ["Palestra", "Cura e sport"], ["Cura personale", "Cura e sport"],
           ["Svago", "Svago"], ["Viaggi", "Hotel e alloggi"], ["Persone", "Persone"], ["Famiglia", "Persone"],
           ["Straordinarie", "Straordinarie"], ["Tasse e PagoPA", "Tasse e PagoPA"], ["Risparmio", "Risparmio"], ["Altro", "Altro"], ["Pagamenti non dettagliati", "Altro"], ["Da classificare", "Altro"]].map(([a, b]) => [a.toLowerCase(), b])
       ]);
-      const LO_AREA = new Map([...LO_LEAVES.flatMap(([area, ls]) => ls.map(([lbl]) => [lbl, area])), ["Bollette", "Casa"], ["Trasporti", "Trasporti"], ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
+      const LO_AREA = new Map([...LO_LEAVES.flatMap(([area, ls]) => ls.map(([lbl]) => [lbl, area])), ["Bollette", "Casa"], ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
       globalThis.lifeOSShortCat = (name) => LO_SHORT.get(String(name || "").trim().toLowerCase()) || (String(name || "").trim() || "Altro");
       globalThis.lifeOSCatArea = (name) => LO_AREA.get(globalThis.lifeOSShortCat(name)) || "Altro";
       function shortCategoryOptionsHtml(value = "") {
@@ -5816,7 +5815,7 @@ document.addEventListener("keydown", (e) => {
         box.replaceChildren(...leaves.map((x) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "ff-pill"; btn.textContent = x.dataset.lbl || x.textContent; btn.dataset.v = x.value; btn.setAttribute("role", "radio"); btn.setAttribute("aria-checked", String(x.value === o.value)); return btn; }));
       }
       /* Suggerimento dal nome: scrivendo «Esso» la categoria diventa Benzina, finché non la scegli tu. */
-      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|penny|edeka|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill|pay4vend|distributor)/i, "Ristorazione"], [/\b(hotel|booking|airbnb|b&b)/i, "Viaggi"], [/\b(cinema|museo|museu|zoo|teatro)/i, "Svago"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|iris|protein|integrator|tretinoin)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|ikea|obi|mediaworld|media world|swappie|brico|decathlon|higo)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt|unomobile|iliad|vodafone|tim\b)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|treno)/i, "Treni"], [/\b(flixbus|bus\b|metro\b|tussam|public transport)/i, "Bus"], [/\b(bolt|uber\b|taxi|freenow|free now|itaxi)/i, "Taxi"], [/\b(ryanair|wizz|easyjet|vueling|ita airways|volo)/i, "Voli"], [/\b(autolavagg|lavaggio|elefantino|ricambi|gommist|officina|tagliando)/i, "Manutenzione auto"], [/\b(parchegg|telepass|pedagg|autostrad|abaco)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo|bonifico a)/i, "Persone"], [/\b(caldai|idraulic|elettricist|muratore)/i, "Lavori casa"]];
+      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|penny|edeka|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill|pay4vend|distributor)/i, "Ristorazione"], [/\b(hotel|booking|airbnb|b&b)/i, "Viaggi"], [/\b(cinema|museo|museu|zoo|teatro)/i, "Svago"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|iris|protein|integrator|tretinoin)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|ikea|obi|mediaworld|media world|swappie|brico|decathlon|higo)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt|unomobile|iliad|vodafone|tim\b)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|treno)/i, "Mezzi"], [/\b(flixbus|bus\b|metro\b|tussam|public transport)/i, "Mezzi"], [/\b(bolt|uber\b|taxi|freenow|free now|itaxi)/i, "Mezzi"], [/\b(ryanair|wizz|easyjet|vueling|ita airways|volo)/i, "Mezzi"], [/\b(autolavagg|lavaggio|elefantino|ricambi|gommist|officina|tagliando)/i, "Manutenzione auto"], [/\b(parchegg|telepass|pedagg|autostrad|abaco)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo|bonifico a)/i, "Persone"], [/\b(caldai|idraulic|elettricist|muratore)/i, "Lavori casa"]];
       document.addEventListener("input", (e) => {
         const inp = e.target; if (!inp || inp.name !== "name" || !inp.form) return;
         const sel = inp.form.elements.category; if (!sel || sel.tagName !== "SELECT" || sel.dataset.loTouched) return;
@@ -6411,8 +6410,7 @@ document.addEventListener("keydown", (e) => {
         const AREAS = [
           { k: "casa", label: "Casa", color: "var(--cat-1,#338ced)" },
           { k: "cibo", label: "Cibo", color: "var(--cat-2,#e76624)" },
-          { k: "auto", label: "Auto", color: "#b5835a" },
-          { k: "trasp", label: "Trasporti", color: "#f2d24b" },
+          { k: "spost", label: "Spostamenti", color: "#d28e05" },
           { k: "shop", label: "Shopping", color: "var(--cat-7,#9887ef)" },
           { k: "abb", label: "Abbonamenti", color: "#22b8cf" },
           { k: "salute", label: "Salute e cura", color: "var(--cat-5,#e24d8b)" },
@@ -16520,7 +16518,7 @@ html body:not(#a):not(#b) .sankey .sc-mode button[aria-pressed="true"]{backgroun
 
 /* CAT-SHORT-2026-12-07: seconda scelta Bollette / Spese auto */
 .lo-subpills{margin-top:8px}
-html body:not(#a):not(#b) .ff-cats .ff-pill{white-space:normal;line-height:1.15;padding-left:6px;padding-right:6px;text-overflow:clip}
+html body:not(#a):not(#b) .ff-cats .ff-pill,html body:not(#a):not(#b) .lo-subpills .ff-pill{white-space:normal;line-height:1.15;padding-left:6px;padding-right:6px;text-overflow:clip}
 </style>
 <script id="lifeos-calendar101">
 /* CALENDARIO-101 (7/12, feedback Nas): cella ripensata (numero in cerchio fisso, turno a destra del numero, sfondo del turno,
