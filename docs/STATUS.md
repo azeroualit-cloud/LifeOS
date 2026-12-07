@@ -495,3 +495,4 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 - 7/12 sera: categorie corte sul sito (CAT-SHORT-2026-12-07: LO_CATS, lifeOSShortCat, lifeOSCatArea, scelta a pillole con seconda scelta per Bollette/Spese auto). Mappa per aree sulle nuove aree. Correzioni dati in /mnt/project-files/pagine-100/stipendio-categorie/correzioni.sql (485 movimenti, 6 trattamenti, 4 categorie piani): backup D1 fatto sul PC di Nas (Documents\LifeOS\backup-d1-2026-12-07.sql), applicazione in attesa del suo ok esplicito al controllo permessi. App non toccata (venerdì).
 - 2026-12-07 sito: categorie Finanza sui 10 gruppi del card sorting di Nas (scelta categoria + mappa).
 - 2026-12-07 19:50 sito: lista categorie finale di Nas (9 aree).
+- 2026-12-07 19:55 sito: Casa › Lavori (senza arredo né tasse), Trasporti › Taxi per Bolt.
