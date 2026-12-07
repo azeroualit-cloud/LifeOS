@@ -45,6 +45,18 @@ struct DashboardScreen: View {
                 }
             }
             .refreshable { await store.sync(); await health.refresh() }
+            .overlay(alignment: .bottomTrailing) {
+                // DASHBOARD-APP-107: Peso, Alimento and Nuova spesa as three icons in the floating pill above the bar.
+                LOFloatingActions(items: [
+                    LOFloatingAction(id: "weight", symbol: NativeHealthMetric.weight.symbol, label: "Aggiungi peso", identifier: "quick-weight-open") { router.sheet = .weight(nil) },
+                    LOFloatingAction(id: "food", symbol: NativeHealthMetric.calories.symbol, label: "Aggiungi alimento", identifier: "quick-nutrition-open") { foodNotice = nil; showingFood = true },
+                    LOFloatingAction(id: "expense", symbol: "eurosign", label: "Nuova spesa", identifier: "quick-expense-open") { router.sheet = .movement([:]) }
+                ])
+            }
+            .sheet(isPresented: $showingFood) {
+                NativeFoodQuickAddSheet { foodNotice = "Registrazione salvata." }.loSheet()
+                    .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
+            }
         }.sensoryFeedback(.success, trigger: routineFeedback)
         .task {
             await health.start(demo: NativeHealthLaunchPolicy.simulated)
