@@ -5759,37 +5759,32 @@ document.addEventListener("keydown", (e) => {
       workerRequest("getSettings", ["finance-categories"]).then((r) => window.lifeosApplyFinanceCategories(r && r.doc)).catch(() => {});
       /* CAT-SHORT-2026-12-07 (Nas): categorie corte per area. Nel database restano i nomi di sempre (i piani e il Worker li usano);
          qui si mostrano col nome corto. Bollette e Spese auto chiedono quale voce (serve per legare il pagamento al piano). */
-      const LO_CATS = [
-        ["Casa", [["Affitto", "Affitto"], ["Bollette", null, [["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"]]], ["Lavori casa", "Lavori casa"]]],
-        ["Spostamenti", [["Benzina", "Benzina"], ["Spese auto", null, [["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione", "Manutenzione auto"], ["Lavaggi e parcheggi", "Auto"]]], ["Mezzi", "Mezzi"]]],
-        ["Cibo", [["Spesa", "Alimentari"], ["Fuori", "Ristorazione"]]],
-        ["Corpo", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
-        ["Acquisti", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
-        ["Tempo libero", [["Svago e viaggi", "Svago"], ["Abbonamenti", "Abbonamenti"], ["Persone", "Persone"]]],
-        ["Altro", [["Altro", "Altro"]]]
+      /* CAT-SORT-2026-12-07 (Nas, card sorting coi suoi negozi): 10 gruppi decisi da lui. Nel database restano i nomi di sempre. */
+      const LO_LEAVES = [
+        ["Casa", [["Affitto", "Affitto"], ["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Lavori casa", "Lavori casa"]]],
+        ["Cibo", [["Cibo", "Alimentari"]]],
+        ["Fuori", [["Mangiare fuori", "Ristorazione"], ["Svago e viaggi", "Svago"]]],
+        ["Shopping", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
+        ["Abbonamenti", [["Abbonamenti", "Abbonamenti"]]],
+        ["Trasporti", [["Treni, bus, voli", "Mezzi"], ["Pedaggi, parcheggi, lavaggi", "Auto"]]],
+        ["Benzina", [["Benzina", "Benzina"]]],
+        ["Auto", [["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione", "Manutenzione auto"]]],
+        ["Salute e cura", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
+        ["Altro", [["Altro", "Altro"], ["Persone", "Persone"]]]
       ];
       const LO_SHORT = new Map([
         ...[["Affitto", "Affitto"], ["Elettricità", "Bollette"], ["Elettricita", "Bollette"], ["Gas", "Bollette"], ["Acqua", "Bollette"], ["Condominio", "Bollette"], ["Utenze", "Bollette"], ["Spese condominiali", "Bollette"], ["Lavori casa", "Lavori casa"],
-          ["Benzina", "Benzina"], ["Assicurazione", "Spese auto"], ["Bollo", "Spese auto"], ["Manutenzione auto", "Spese auto"], ["Auto", "Spese auto"], ["Pedaggi", "Spese auto"], ["Mezzi", "Mezzi"], ["Trasporti", "Mezzi"],
-          ["Alimentari", "Spesa"], ["Ristorazione", "Fuori"], ["Salute", "Salute"], ["Dentista", "Salute"], ["Farmaci e visite", "Salute"], ["Palestra", "Cura e sport"], ["Cura personale", "Cura e sport"],
+          ["Alimentari", "Cibo"], ["Ristorazione", "Mangiare fuori"], ["Svago", "Svago e viaggi"], ["Viaggi", "Svago e viaggi"],
           ["Vestiti", "Vestiti"], ["Shopping", "Oggetti e tecnologia"], ["Arredamento", "Oggetti e tecnologia"], ["Arredamento e casa", "Oggetti e tecnologia"], ["Casa", "Oggetti e tecnologia"], ["Oggetti e tecnologia", "Oggetti e tecnologia"],
-          ["Svago", "Svago e viaggi"], ["Viaggi", "Svago e viaggi"], ["Abbonamenti", "Abbonamenti"], ["Persone", "Persone"], ["Famiglia", "Persone"],
+          ["Abbonamenti", "Abbonamenti"], ["Mezzi", "Treni, bus, voli"], ["Trasporti", "Treni, bus, voli"], ["Auto", "Pedaggi e parcheggi"], ["Pedaggi", "Pedaggi e parcheggi"],
+          ["Benzina", "Benzina"], ["Assicurazione", "Spese auto"], ["Bollo", "Spese auto"], ["Manutenzione auto", "Spese auto"],
+          ["Salute", "Salute"], ["Dentista", "Salute"], ["Farmaci e visite", "Salute"], ["Palestra", "Cura e sport"], ["Cura personale", "Cura e sport"],
+          ["Persone", "Persone"], ["Famiglia", "Persone"],
           ["Straordinarie", "Straordinarie"], ["Tasse e PagoPA", "Tasse e PagoPA"], ["Risparmio", "Risparmio"], ["Altro", "Altro"], ["Pagamenti non dettagliati", "Altro"], ["Da classificare", "Altro"]].map(([a, b]) => [a.toLowerCase(), b])
       ]);
-      const LO_AREA = new Map([...LO_CATS.flatMap(([area, items]) => items.map(([short]) => [short, area])), ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
+      const LO_AREA = new Map([["Affitto", "Casa"], ["Bollette", "Casa"], ["Lavori casa", "Casa"], ["Cibo", "Cibo"], ["Mangiare fuori", "Fuori"], ["Svago e viaggi", "Fuori"], ["Vestiti", "Shopping"], ["Oggetti e tecnologia", "Shopping"], ["Abbonamenti", "Abbonamenti"], ["Treni, bus, voli", "Trasporti"], ["Pedaggi e parcheggi", "Trasporti"], ["Benzina", "Benzina"], ["Spese auto", "Auto"], ["Salute", "Salute e cura"], ["Cura e sport", "Salute e cura"], ["Persone", "Altro"], ["Altro", "Altro"], ["Straordinarie", "Altro"], ["Tasse e PagoPA", "Altro"], ["Risparmio", "Risparmio"]]);
       globalThis.lifeOSShortCat = (name) => LO_SHORT.get(String(name || "").trim().toLowerCase()) || (String(name || "").trim() || "Altro");
       globalThis.lifeOSCatArea = (name) => LO_AREA.get(globalThis.lifeOSShortCat(name)) || "Altro";
-      const LO_SUB = new Map(LO_CATS.flatMap(([, items]) => items.filter((x) => x[2]).map(([short, , subs]) => [short, subs])));
-      /* CAT-2LEVEL-2026-12-07 (Nas): prima l'area (7 pillole), poi la voce dentro. */
-      const LO_LEAVES = [
-        ["Casa", [["Affitto", "Affitto"], ["Luce", "Elettricità"], ["Gas", "Gas"], ["Acqua", "Acqua"], ["Condominio", "Condominio"], ["Lavori casa", "Lavori casa"]]],
-        ["Spostamenti", [["Benzina", "Benzina"], ["Assicurazione", "Assicurazione"], ["Bollo", "Bollo"], ["Manutenzione", "Manutenzione auto"], ["Lavaggi e parcheggi", "Auto"], ["Mezzi", "Mezzi"]]],
-        ["Cibo", [["Spesa", "Alimentari"], ["Fuori", "Ristorazione"]]],
-        ["Corpo", [["Salute", "Salute"], ["Cura e sport", "Cura personale"]]],
-        ["Acquisti", [["Vestiti", "Vestiti"], ["Oggetti e tecnologia", "Oggetti e tecnologia"]]],
-        ["Tempo libero", [["Svago e viaggi", "Svago"], ["Abbonamenti", "Abbonamenti"], ["Persone", "Persone"]]],
-        ["Altro", [["Altro", "Altro"]]]
-      ];
       function shortCategoryOptionsHtml(value = "") {
         const cur = String(value || "");
         const leafOf = (v) => LO_LEAVES.flatMap(([area, ls]) => ls.map(([lbl, st]) => ({ area, lbl, st }))).find((x) => x.st.toLowerCase() === v.toLowerCase());
@@ -5800,7 +5795,9 @@ document.addEventListener("keydown", (e) => {
       /** Seconda riga: le voci dell'area scelta. */
       function loSyncSub(sel) {
         if (!sel || sel.name !== "category") return;
-        const o = sel.selectedOptions[0], area = o && o.dataset.area, host = sel._ffGroup || sel;
+        if (sel.nextElementSibling?.classList.contains("lo-subpills")) sel.nextElementSibling.remove();
+        if (!sel._ffGroup) return; // aspetta le pillole delle aree, sennò la riga finisce dentro il select nascosto
+        const o = sel.selectedOptions[0], area = o && o.dataset.area, host = sel._ffGroup;
         let box = host.nextElementSibling;
         if (box && !box.classList.contains("lo-subpills")) box = null;
         const leaves = area ? [...sel.options].filter((x) => x.dataset.area === area) : [];
@@ -5820,7 +5817,7 @@ document.addEventListener("keydown", (e) => {
         box.replaceChildren(...leaves.map((x) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "ff-pill"; btn.textContent = x.dataset.lbl || x.textContent; btn.dataset.v = x.value; btn.setAttribute("role", "radio"); btn.setAttribute("aria-checked", String(x.value === o.value)); return btn; }));
       }
       /* Suggerimento dal nome: scrivendo «Esso» la categoria diventa Benzina, finché non la scegli tu. */
-      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill)/i, "Ristorazione"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|decathlon|protein|integrator)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|ikea|obi|mediaworld|media world|swappie|brico)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|flixbus|bolt|uber\b|bus\b|metro\b|taxi)/i, "Mezzi"], [/\b(parchegg|autolavagg|lavaggio|telepass|pedagg|autostrad)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo)/i, "Persone"]];
+      const LO_GUESS = [[/\b(esso|q8|beyfin|eni|enilive|ip|tamoil)\b|carburant/i, "Benzina"], [/\b(coop|esselunga|conad|lidl|carrefour|eurospin|penny|edeka|pam\b|supermerc|macelleria|ipertosano)/i, "Alimentari"], [/\b(bar\b|caff|pizz|ristor|sushi|kebab|mcdonald|burger|deliveroo|glovo|just ?eat|autogrill|pay4vend|distributor)/i, "Ristorazione"], [/\b(hotel|booking|airbnb|cinema)/i, "Svago"], [/\b(farmaci|medic|visita|dentist)/i, "Salute"], [/\b(barbier|parrucch|palestra|iris|protein|integrator|tretinoin)/i, "Cura personale"], [/\b(primark|zara|h&m|zalando|shein|piazza italia|pull|vinted|bershka|ovs)/i, "Vestiti"], [/\b(amazon|ikea|obi|mediaworld|media world|swappie|brico|decathlon|higo)/i, "Oggetti e tecnologia"], [/\b(netflix|spotify|apple|prime\b|sky\b|disney|claude|chatgpt|unomobile|iliad|vodafone|tim\b)/i, "Abbonamenti"], [/\b(trenitalia|italo|trainline|flixbus|bolt|uber\b|bus\b|metro\b|taxi|ryanair|wizz|easyjet|public transport)/i, "Mezzi"], [/\b(parchegg|autolavagg|lavaggio|telepass|pedagg|autostrad|abaco)/i, "Auto"], [/\baffitto\b/i, "Affitto"], [/\b(bolletta luce|enel|luce)\b/i, "Elettricità"], [/\b(taptap|regalo|bonifico a)/i, "Persone"]];
       document.addEventListener("input", (e) => {
         const inp = e.target; if (!inp || inp.name !== "name" || !inp.form) return;
         const sel = inp.form.elements.category; if (!sel || sel.tagName !== "SELECT" || sel.dataset.loTouched) return;
@@ -6414,16 +6411,19 @@ document.addEventListener("keydown", (e) => {
         const normCat = globalThis.lifeOSNormCategory || ((x) => x);
         const AREAS = [
           { k: "casa", label: "Casa", color: "var(--cat-1,#338ced)" },
-          { k: "spost", label: "Spostamenti", color: "var(--cat-4,#d28e05)" },
           { k: "cibo", label: "Cibo", color: "var(--cat-2,#e76624)" },
-          { k: "corpo", label: "Corpo", color: "var(--cat-5,#e24d8b)" },
-          { k: "acq", label: "Acquisti", color: "var(--cat-7,#9887ef)" },
-          { k: "tempo", label: "Tempo libero", color: "#22b8cf" },
+          { k: "fuori", label: "Fuori", color: "var(--cat-4,#d28e05)" },
+          { k: "shop", label: "Shopping", color: "var(--cat-7,#9887ef)" },
+          { k: "abb", label: "Abbonamenti", color: "#22b8cf" },
+          { k: "trasp", label: "Trasporti", color: "#f2d24b" },
+          { k: "benz", label: "Benzina", color: "#b5835a" },
+          { k: "auto", label: "Auto", color: "#d9b38c" },
+          { k: "salute", label: "Salute e cura", color: "var(--cat-5,#e24d8b)" },
           { k: "risp", label: "Risparmio", color: "#c9ced8" },
           { k: "anticipi", label: "Anticipi", color: "var(--cat-8,#eb6263)" },
           { k: "altro", label: "Altro", color: "#8a8f98" }
         ];
-        const NAME_RULES = [[/protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory/i, "corpo"], [/risparm/i, "risp"], [/^anticipo/i, "anticipi"]];
+        const NAME_RULES = [[/protein|integrator|citrullin|devitaliz|otturaz|dentist|palestra|greentheory/i, "salute"], [/risparm/i, "risp"], [/^anticipo/i, "anticipi"]];
         const byLabel = new Map(AREAS.map((ar) => [ar.label, ar.k]));
         const areaOf = (cat, name) => { const hit = NAME_RULES.find(([re]) => re.test(name || "")); if (hit) return hit[1]; const ar = globalThis.lifeOSCatArea ? globalThis.lifeOSCatArea(cat || name || "") : "Altro"; return byLabel.get(ar) || (cat && globalThis.lifeOSCatArea ? byLabel.get(globalThis.lifeOSCatArea(name || "")) : null) || "altro"; };
         const txFor = (cat) => cat ? (d.transactions || []).filter((t) => t.type === "Spesa" && t.amount < 0 && (normCat(t.displayCategory || t.category || "") === normCat(cat) || (t.category || "") === cat)).map((t) => ({ row: Number(t.row) || 0, label: t.name || cat, sub: /^\d{4}-\d{2}-\d{2}/.test(t.date || "") ? `${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : "", value: -t.amount })).sort((p, q) => q.value - p.value) : [];
