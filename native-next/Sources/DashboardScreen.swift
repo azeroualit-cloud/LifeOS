@@ -300,10 +300,9 @@ struct DashboardScreen: View {
         HStack(spacing: NativeDesign.Space.xs) {
             Text("speso " + spent.euro + (remaining.map { " di " + (spent + $0).euro } ?? "")).monospacedDigit()
             Spacer(minLength: NativeDesign.Space.small)
-            if NativeBudgetBar.dayShare(month: store.financeMonth) != nil {
-                Capsule().fill(NativeDesign.financePace).frame(width: NativeDesign.Space.medium, height: NativeDesign.Space.small).accessibilityHidden(true)
-            }
-            Text(NativeBudgetBar.dayLabel(month: store.financeMonth)).monospacedDigit()
+            // IPA-102: «oggi: X € · Y € oltre/sotto il ritmo», as on the site.
+            if let remaining, let pace = NativeBudgetBar.paceText(spent: spent, total: spent + max(remaining, 0), month: store.financeMonth) { Text(pace).monospacedDigit() }
+            else { Text(NativeBudgetBar.dayLabel(month: store.financeMonth)).monospacedDigit() }
         }
         .font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)

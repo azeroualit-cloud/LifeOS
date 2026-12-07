@@ -227,29 +227,70 @@ struct NativeBudgetBar: View {
         return "giorno " + String(Int(today.suffix(2)) ?? 1) + " di " + String(count)
     }
 
+    /// IPA-102 (site parity, FINAN-101): what you should have spent by today, and how far over or under it you are.
+    static func pace(spent: Double, total: Double, month: String) -> (amount: Double, over: Double)? {
+        guard let share = dayShare(month: month), total > 0 else { return nil }
+        let amount = total * min(max(share, 0), 1)
+        return (amount, spent - amount)
+    }
+    static func paceText(spent: Double, total: Double, month: String) -> String? {
+        guard let pace = pace(spent: spent, total: total, month: month) else { return nil }
+        return "oggi: " + pace.amount.euro + " · " + (pace.over > 0.5 ? pace.over.euro + " oltre il ritmo" : max(0, -pace.over).euro + " sotto il ritmo")
+    }
+
     var body: some View {
         let scale = max(total, 0.01)
-        let marker = Self.dayShare(month: month)
+        let marker = Self.dayShare(month: month).map { min(max($0, 0), 1) }
+        let colour = NativeDesign.financeBudget[0]
         return GeometryReader { proxy in
             let width = proxy.size.width
+            let spentShare = CGFloat(min(spent, scale) / scale)
+            // IPA-102 (Nas 7/12): the spent part up to today's mark is solid; past the mark it is the same colour,
+            // darker and striped, so you see by how much you are over. A thin white line marks «today».
+            let solid = marker.map { min(spentShare, CGFloat($0)) } ?? spentShare
+            let beyond = max(0, spentShare - solid)
             ZStack(alignment: .leading) {
                 Capsule().fill(NativeDesign.barTrack)
-                if let marker {
-                    Capsule().fill(NativeDesign.financePace)
-                        .frame(width: max(NativeDesign.Space.medium, width * CGFloat(min(max(marker, 0), 1))))
-                        .accessibilityHidden(true)
-                }
                 if spent > 0 {
-                    Rectangle().fill(NativeDesign.financeBudget[0])
-                        .frame(width: max(0, width * CGFloat(min(spent, scale) / scale)))
-                        .frame(width: width, alignment: .leading)
-                        .clipShape(Capsule())
+                    HStack(spacing: 0) {
+                        Rectangle().fill(colour).frame(width: max(0, width * solid))
+                        if beyond > 0 {
+                            ZStack {
+                                Rectangle().fill(Color.black)
+                                Rectangle().fill(colour.opacity(0.52))
+                                NativeStripes().stroke(colour.opacity(0.78), lineWidth: 4)
+                            }
+                            .frame(width: width * beyond).clipped()
+                        }
+                    }
+                    .frame(width: width, alignment: .leading)
+                    .clipShape(Capsule())
+                }
+                if let marker {
+                    RoundedRectangle(cornerRadius: 1).fill(Color.primary)
+                        .frame(width: 2, height: NativeDesign.Space.medium + 8)
+                        .offset(x: max(0, min(width - 2, width * CGFloat(marker) - 1)))
+                        .accessibilityHidden(true)
                 }
             }
         }
         .frame(height: NativeDesign.Space.medium)
         .accessibilityElement()
-        .accessibilityLabel(hidden ? "Budget del mese" : "Budget del mese " + total.euro + ": speso " + spent.euro)
+        .accessibilityLabel(hidden ? "Budget del mese" : "Budget del mese " + total.euro + ": speso " + spent.euro + (Self.paceText(spent: spent, total: total, month: month).map { ", " + $0 } ?? ""))
+    }
+}
+
+/// Diagonal stripes (135°) for the part of the budget spent beyond today's pace.
+struct NativeStripes: Shape {
+    var gap: CGFloat = 8
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        var x = rect.minX - rect.height
+        while x < rect.maxX + rect.height {
+            path.move(to: CGPoint(x: x, y: rect.maxY)); path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+            x += gap
+        }
+        return path
     }
 }
 
@@ -278,11 +319,7 @@ struct NativeBudgetHero93: View {
             HStack {
                 Text(hidden ? "speso ••••" : "speso " + spent.euro + " di " + total.euro)
                 Spacer(minLength: NativeDesign.Space.small)
-                if dayShare != nil {
-                    Capsule().fill(NativeDesign.financePace)
-                        .frame(width: NativeDesign.Space.medium, height: NativeDesign.Space.small).accessibilityHidden(true)
-                }
-                Text(dayLabel)
+                if !hidden, let pace = NativeBudgetBar.paceText(spent: spent, total: total, month: month) { Text(pace) } else { Text(dayLabel) }
             }
             .font(.footnote).monospacedDigit().foregroundStyle(NativeDesign.secondary)
         }
