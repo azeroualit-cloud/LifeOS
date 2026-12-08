@@ -160,8 +160,7 @@ final class NativeRevision78UITests: XCTestCase {
         // The list is lazy: a row exists only once it scrolls into view.
         for _ in 0..<12 where !(magnesium.exists && magnesium.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(magnesium.isHittable)
-        magnesium.tap()
-        XCTAssertTrue(magnesium.isSelected)
+        magnesium.tap() // a pinned value moves to the top of the list, so it is checked in Statistiche
         app.buttons["stats-pick-done"].tap()
         let row = app.buttons["health-summary-magnesium"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
