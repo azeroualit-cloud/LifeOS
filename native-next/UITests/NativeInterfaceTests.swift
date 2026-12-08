@@ -563,7 +563,9 @@ final class NativeInterfaceTests: XCTestCase {
         app.mainTabBar.buttons["Salute"].tap()
         app.openHealthStats()
         let calories = app.buttons["health-summary-calories"]
-        XCTAssertTrue(calories.waitForExistence(timeout: 10)); calories.tap()
+        XCTAssertTrue(calories.waitForExistence(timeout: 10))
+        // The row can be tapped while Statistiche is still sliding in: retry once if the detail did not open.
+        for _ in 0..<2 where !app.navigationBars["Calorie"].waitForExistence(timeout: 5) { if calories.isHittable { calories.tap() } }
         XCTAssertTrue(app.navigationBars["Calorie"].waitForExistence(timeout: 10))
         // NUTRITION-STATS-103: S / M / 6M / A like Apple Health.
         for period in ["S", "M", "6M", "A"] {
