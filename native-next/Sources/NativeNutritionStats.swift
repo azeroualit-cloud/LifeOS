@@ -363,6 +363,7 @@ struct NativeStatsSpark: View {
             NativeStatsLine(values: points.map(\.value), color: metric.tint)
         } else {
             NativeStatsBars(metric: metric, points: points, goal: goal, selected: nil, onSelect: nil)
+                .allowsHitTesting(false) // the whole row is the button: the small bars must not take the tap
         }
     }
 }
@@ -401,6 +402,7 @@ struct NativeStatsBars: View {
                             }
                             .contentShape(Rectangle())
                             .onTapGesture { onSelect?(point.id) }
+                            .allowsHitTesting(onSelect != nil)
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
