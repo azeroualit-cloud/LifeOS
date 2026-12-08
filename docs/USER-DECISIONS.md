@@ -1,5 +1,9 @@
 # LifeOS — registro persistente delle decisioni utente
 
+## NUTRITION-STATS-103 — ACTIVE
+
+Fonte: Nas 7/12 (approvato «ok lo approvo, procedi con il codice»), prima app poi sito. Nutrizione in tre posti: Oggi (panoramica), Obiettivi (un tasto), Statistiche (cronologia + statistiche unite). Qualsiasi valore si può fissare e se ne vede la media nel periodo; tocco sulla scheda calorie = cronologia. Dettaglio stile Salute: S/M/6M/A, media, min/max, periodi che si scorrono, M come calendario a colori. Niente testo non richiesto; colori e design attuali. Sul sito sostituisce le viste Micronutrienti e Andamento.
+
 ## FINAL-CANDIDATE-2026-11-12 — ACTIVE
 
 Ambito: questa nuova chat, candidato finale. Fonte: richiesta esplicita utente del 12 novembre 2026.

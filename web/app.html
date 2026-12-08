@@ -16623,5 +16623,378 @@ html body:not(#a):not(#b) .ff-cats .ff-pill,html body:not(#a):not(#b) .lo-subpil
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".c1-host #os-event-editor")) osClose(); });
 })();
 </script>
+<style id="lifeos-nutrizione103-css">
+/* NUTRIZIONE-103: Statistiche (lista + dettaglio), tasto Obiettivi, fila micronutrienti di Oggi. Colori e misure della Nutrizione attuale. */
+#nutrition{--n3-empty:color-mix(in srgb,var(--ink-3) 22%,transparent)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-btn{border-radius:999px;min-height:36px;padding:6px 16px;font-weight:600;background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n98.n3-on .n98-right{gap:10px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3{display:flex;flex-direction:column;gap:16px;min-width:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bar .n3-btn{margin-left:auto}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bar h2{margin:0;font-size:20px;font-weight:600}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-d .n3-bar .n3-seg{margin-left:auto}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-seg button{min-width:52px;padding:6px 12px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-back{border:0;background:none;color:var(--ink-2);font-weight:600;padding:6px 0;min-height:36px}
+/* list */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:12px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-row{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) 16px;align-items:center;gap:16px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:104px;color:var(--ink);font:inherit;width:100%}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-row:hover{background:color-mix(in srgb,var(--surface) 85%,var(--ink) 4%)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-v{display:grid;gap:2px;min-width:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-v small{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-v small:first-child{font-weight:600;font-size:13px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-v b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-v b em,html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-dh b em{font-style:normal;font-size:13px;color:var(--ink-3);font-weight:500}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-v b.over{color:var(--over-94)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-chev{font-style:normal;color:var(--ink-3);font-size:18px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-add{grid-template-columns:1fr;place-items:center;min-height:104px;color:var(--ink-2);font-weight:600;border-style:dashed;background:transparent}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-wait{opacity:.55;transition:opacity .2s}
+/* bars */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:64px;min-width:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bars>i{flex:1;min-width:2px;border-radius:3px 3px 1px 1px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-goal{position:absolute;left:0;right:0;border-top:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);pointer-events:none}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bars.big{height:220px;gap:8px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-b{flex:1;height:100%;display:flex;align-items:flex-end;border:0;background:none;padding:0;min-height:0;border-radius:6px;cursor:pointer}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-b i{display:block;width:100%;border-radius:6px 6px 2px 2px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-b.on{box-shadow:inset 0 0 0 2px var(--ink);outline:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-b:disabled{cursor:default}
+/* detail */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(320px,2fr);gap:16px;align-items:start}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-grid.one{grid-template-columns:1fr}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-card{gap:14px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-dh small{display:block;font-size:12px;color:var(--ink-3)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-dh b{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-dh b span{font-size:13px;color:var(--ink-3);font-weight:500;margin-left:4px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-range{margin-top:2px;font-variant-numeric:tabular-nums;text-transform:none}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-chartwrap{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-arrow{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-arrow:disabled{opacity:.3}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-chart{min-width:0;touch-action:pan-y;user-select:none}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-wds{display:flex;gap:8px;margin-top:6px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-wds span{flex:1;display:grid;text-align:center;font-size:12px;color:var(--ink-3)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-wds small{color:var(--ink-2);font-variant-numeric:tabular-nums}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-months{gap:3px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-months span{text-align:left;white-space:nowrap;overflow:visible;text-transform:capitalize;min-width:0}
+/* month as coloured calendar */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-wd{text-align:center;font-size:12px;color:var(--ink-3)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell{display:grid;align-content:space-between;justify-items:start;height:58px;min-height:0;padding:6px 8px;border-radius:10px;border:0;background:var(--c);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell b{font-size:13px;font-weight:600}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell small{font-size:11px;color:inherit;opacity:.85;font-variant-numeric:tabular-nums}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell.none{background:var(--surface-2)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell.none b{color:var(--ink-3)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell:disabled{opacity:.35;cursor:default}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell.on{box-shadow:inset 0 0 0 2px var(--ink)}
+/* foods of the day */
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-foods .n98-ch b{text-transform:capitalize}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-fl{display:grid;gap:10px;max-height:calc(100dvh - 300px);overflow:auto}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;min-width:0}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f small{color:var(--ink-3);font-size:12px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f>span>i{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f>span>i>i{display:block;height:100%;border-radius:2px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-f em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+/* Oggi: calorie card clickable, micronutrient strip */
+html body:not(#u1):not(#u2):not(#u3) #nutrition [data-n3-go].n98-kcal{cursor:pointer}
+html body:not(#u1):not(#u2):not(#u3) #nutrition [data-n3-go].n98-kcal:hover{border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-strip::-webkit-scrollbar{display:none}
+@media (min-width:761px){html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));overflow:visible}html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-strip .n3-pill{width:auto}}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill{flex:none;width:112px;display:grid;gap:4px;text-align:left;scroll-snap-align:start;background:var(--surface-2);border:0;border-radius:12px;padding:10px 12px;min-height:0;color:var(--ink);font:inherit}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink-3) 25%,transparent);overflow:hidden}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i>i{display:block;height:100%;border-radius:2px}
+/* dialogs */
+#dialog .n3-modal{width:min(520px,calc(100vw - 32px))}
+#dialog .n3-modal .search{width:100%;margin:4px 0 10px}
+#dialog .n3-picks{display:grid;gap:4px;max-height:min(56vh,520px);overflow:auto}
+#dialog .n3-pick{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink);font:inherit}
+#dialog .n3-pick:hover{background:var(--surface-2)}
+#dialog .n3-pick>i{width:10px;height:10px;border-radius:50%}
+#dialog .n3-pick em{font-style:normal;font-size:12px;color:var(--ink-3)}
+#dialog .n3-pick.on em{color:var(--sec-nutrition);font-weight:600}
+@media (max-width:760px){
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-list{grid-template-columns:1fr}
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-row{grid-template-columns:minmax(110px,40%) minmax(0,1fr) 12px;gap:10px;min-height:88px}
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-grid{grid-template-columns:1fr}
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-bars.big{height:170px;gap:4px}
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell{height:46px;padding:4px 5px}
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-cell small{display:none}
+}
+</style>
+<script id="lifeos-nutrizione103">
+/* NUTRIZIONE-103 (Nas 7-8/12, NUTRITION-STATS-103, stesso modello dell'app): Nutrizione in tre posti, Oggi, Obiettivi, Statistiche.
+   Oggi: tasto Obiettivi accanto al giorno, scheda calorie che apre le calorie della settimana, micronutrienti fissati in una fila che
+   scorre di lato con la barra. Statistiche (al posto di Micronutrienti e Andamento): una riga per valore fissato, numero a sinistra e
+   grafico a destra; il dettaglio ha S/M/6M/A, media, min e max, periodi che si scorrono, il mese come calendario a colori e gli alimenti
+   del giorno ordinati per quel valore. Il peso resta nell'app (il sito non ha le pesate). Valori fissati in questo browser. */
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const PINS = "lifeos-stats-metrics", PERIODS = ["S", "M", "6M", "A"];
+  const S = { period: "S", open: null, offset: 0, day: null, byDay: {}, months: new Set(), loading: false, editQ: "" };
+  window.n103 = S;
+
+  /* Tabs: Oggi, Statistiche, Alimenti. */
+  for (const k of ["micro", "andamento"]) { const i = N98_VIEWS.findIndex((v) => v[0] === k); if (i >= 0) N98_VIEWS.splice(i, 1); }
+  if (!N98_VIEWS.some((v) => v[0] === "stats")) N98_VIEWS.splice(1, 0, ["stats", "Statistiche"]);
+  if (n98.view === "micro" || n98.view === "andamento") n98.view = "stats";
+
+  /* Values */
+  const BASE = [["calories", "Calorie", "kcal", "kcal"], ["protein", "Proteine", "g", "protein"], ["carbs", "Carboidrati", "g", "carbs"], ["fat", "Grassi", "g", "fat"], ["fibre", "Fibre", "g", "fibre"]];
+  const SKIP = new Set(["vitaminK1", "vitaminK2", "epa", "dha", "caffeine"]);
+  const MICRO = [...NB_MICRO.filter(([k]) => !SKIP.has(k)).map(([k, l, u]) => [k, l, u]), ["epaDha", "Omega-3 (EPA + DHA)", "mg"]];
+  const ALL = [...BASE.map(([k, l, u]) => [k, l, u]), ...MICRO];
+  const TINT = { calories: "var(--sec-nutrition)", protein: "var(--mac-protein)", carbs: "var(--mac-carbs)", fat: "var(--mac-fat)", fibre: "var(--mac-fibre)" };
+  const meta = (id) => { const m = ALL.find(([k]) => k === id); return m ? { id, title: m[1], unit: m[2], micro: !BASE.some(([k]) => k === id) } : null; };
+  function pins() {
+    let raw = null; try { raw = localStorage.getItem(PINS); } catch (e) {}
+    const ids = (raw || "calories,protein,carbs,fat,fibre,vitaminC,vitaminD,iron,calcium,zinc,magnesium,potassium,epaDha").split(",").filter((k, i, a) => meta(k) && a.indexOf(k) === i);
+    return ids.length ? ids : ["calories"];
+  }
+  const savePins = (ids) => { try { localStorage.setItem(PINS, ids.join(",")); } catch (e) {} };
+  function goal(id) {
+    const g = fdGoals();
+    if (id === "calories") return g?.kcal || null;
+    if (id === "protein" || id === "carbs" || id === "fat") return g?.[id] || null;
+    if (id === "fibre") return fd.fibreGoal || g?.fibre || 30;
+    return Number(hub?.goals?.doc?.micro?.[id]) || FD_MICRO_REF[id] || null;
+  }
+  function entryValue(e, id) {
+    const base = BASE.find(([k]) => k === id);
+    if (base) return Number(e[base[3]]) || 0;
+    if (id === "epaDha") return (fdMicroValue(e, "epa")?.amount || 0) + (fdMicroValue(e, "dha")?.amount || 0) + (fdMicroValue(e, "epaDha")?.amount || 0);
+    return fdMicroValue(e, id)?.amount || 0;
+  }
+  function dayValue(day, id) {
+    const list = S.byDay[day];
+    if (!list || !list.length) return null;
+    const v = list.reduce((n, e) => n + entryValue(e, id), 0);
+    return v > 0 ? v : null;
+  }
+  function color(id, v, g) {
+    if (!(v > 0)) return "var(--n3-empty)";
+    if (id === "calories") { const b = fdBand(v, g); return b === "over" ? "var(--over-94)" : b === "within" ? "var(--sec-nutrition)" : "color-mix(in srgb,var(--sec-nutrition) 50%,transparent)"; }
+    if (TINT[id]) { const c = fdMacroColor(v, g, TINT[id], id === "protein" ? FD_LIMIT.protein : FD_LIMIT.macro); return c === TINT[id] && g > 0 && v < g * 0.8 ? `color-mix(in srgb,${c} 50%,transparent)` : c; }
+    if (!(g > 0)) return "var(--sec-nutrition)";
+    if (FD_MICRO_LIMIT.has(id)) return v > g ? "var(--over-94)" : "var(--sec-nutrition)";
+    return v >= g * 0.8 ? "var(--sec-nutrition)" : "color-mix(in srgb,var(--sec-nutrition) 50%,transparent)";
+  }
+  const titleColor = (id) => TINT[id] && id !== "calories" ? TINT[id] : "var(--ink-3)";
+  const fmt = (v) => v == null ? "—" : fdNum(v, v >= 100 ? 0 : v >= 10 ? 1 : 2);
+
+  /* Periods: S = Monday to Sunday, M = month, 6M = six months, A = year; offset 0 = current, -1 = the one before. */
+  const ymd = (y, m, d) => new Date(Date.UTC(y, m, d, 12)).toISOString().slice(0, 10);
+  function interval(p, off) {
+    const t = fdRomeDay(), y = +t.slice(0, 4), m = +t.slice(5, 7) - 1;
+    if (p === "S") { const from = fdShift(fdMonday(t), off * 7); return [from, fdShift(from, 6)]; }
+    if (p === "M") return [ymd(y, m + off, 1), ymd(y, m + off + 1, 0)];
+    if (p === "6M") return [ymd(y, m + off * 6 - 5, 1), ymd(y, m + off * 6 + 1, 0)];
+    return [ymd(y + off, 0, 1), ymd(y + off, 11, 31)];
+  }
+  function offsetFor(p, day) {
+    for (let o = 0; o > -60; o--) { const [a, b] = interval(p, o); if (day >= a && day <= b) return o; }
+    return 0;
+  }
+  function days(from, to) { const out = []; for (let d = from; d <= to; d = fdShift(d, 1)) out.push(d); return out; }
+  const weekly = (p) => p === "6M" || p === "A";
+  function points(id, p, from, to) {
+    const today = fdRomeDay(), daily = days(from, to).map((d) => ({ d, v: d > today ? null : dayValue(d, id) }));
+    if (!weekly(p)) return daily;
+    const weeks = new Map();
+    for (const x of daily) { const k = fdMonday(x.d); if (!weeks.has(k)) weeks.set(k, []); if (x.v != null) weeks.get(k).push(x.v); }
+    return [...weeks].map(([d, vs]) => ({ d, v: vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null }));
+  }
+  function summary(id, from, to) {
+    const today = fdRomeDay(), vs = days(from, to).filter((d) => d <= today).map((d) => dayValue(d, id)).filter((v) => v != null);
+    return { avg: vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null, low: vs.length ? Math.min(...vs) : null, high: vs.length ? Math.max(...vs) : null };
+  }
+
+  /* Data: the diary of the months shown, loaded once and kept. */
+  function ensure(from, to) {
+    const today = fdRomeDay(), months = [];
+    for (let d = from.slice(0, 8) + "01"; d <= (to < today ? to : today); d = ymd(+d.slice(0, 4), +d.slice(5, 7), 1)) if (!S.months.has(d.slice(0, 7))) months.push(d.slice(0, 7));
+    if (!months.length || S.loading) return !months.length;
+    S.loading = true;
+    const a = months[0] + "-01", last = months[months.length - 1], b = ymd(+last.slice(0, 4), +last.slice(5, 7), 0);
+    workerRequest("listFoodDiaryDays", [a, b < today ? b : today]).then((r) => {
+      const add = {};
+      for (const e of r.entries || []) { const d = fdRomeDay(new Date(e.at)); (add[d] ||= []).push(e); }
+      for (const d of days(a, b < today ? b : today)) S.byDay[d] = add[d] || [];
+      months.forEach((m) => S.months.add(m));
+    }).catch(() => {}).finally(() => { S.loading = false; if (state.view === "nutrition") renderNutrition(); });
+    return false;
+  }
+
+  /* Small chart of a row: bars coloured by the goal, dashed goal line. */
+  function bars(id, pts, g, opts = {}) {
+    const top = Math.max(...pts.map((x) => x.v || 0), (g || 0) * 1.25, 1);
+    const line = g > 0 ? `<b class="n3-goal" style="bottom:${(g / top * 100).toFixed(1)}%"></b>` : "";
+    return `<span class="n3-bars${opts.big ? " big" : ""}">${line}${pts.map((x) => {
+      const h = x.v ? Math.max(3, x.v / top * 100) : 2, on = opts.day && x.d === opts.day;
+      const label = new Date(x.d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }) + ": " + fmt(x.v);
+      return opts.big && !weekly(S.period)
+        ? `<button type="button" class="n3-b${on ? " on" : ""}" data-n3-day="${x.d}" ${x.d > fdRomeDay() ? "disabled" : ""} aria-label="${esc(label)}"><i style="height:${h.toFixed(1)}%;background:${color(id, x.v, g)}"></i></button>`
+        : `<i style="height:${h.toFixed(1)}%;background:${color(id, x.v, weekly(S.period) ? g : g)}"></i>`;
+    }).join("")}</span>`;
+  }
+
+  function listView() {
+    const [from, to] = interval(S.period, 0), ready = ensure(from, to);
+    const seg = `<div class="n98-seg n3-seg" role="tablist" aria-label="Periodo">${PERIODS.map((p) => `<button type="button" role="tab" data-n3-period="${p}" aria-selected="${S.period === p}" class="${S.period === p ? "on" : ""}">${p}</button>`).join("")}</div>`;
+    const rows = pins().map((id) => {
+      const m = meta(id), g = goal(id), s = summary(id, from, to), pts = points(id, S.period, from, to);
+      const over = g > 0 && s.avg != null && color(id, s.avg, g) === "var(--over-94)";
+      return `<button type="button" class="n3-row" data-n3-open="${id}" aria-label="${esc(m.title + ", " + fmt(s.avg) + " " + m.unit)}">
+        <span class="n3-v"><small style="color:${titleColor(id)}">${esc(m.title)}</small><b${over ? ' class="over"' : ""}>${fmt(s.avg)} <em>${esc(m.unit)}</em></b>${g ? `<small>obiettivo ${fmt(g)}</small>` : ""}</span>
+        ${bars(id, pts, g)}<i class="n3-chev" aria-hidden="true">›</i></button>`;
+    }).join("");
+    return `<div class="n3"><div class="n3-bar">${seg}<button type="button" class="n3-btn" data-n3-edit>Modifica</button></div>
+      <div class="n3-list${ready ? "" : " n3-wait"}">${rows}<button type="button" class="n3-row n3-add" data-n3-edit>+ Aggiungi un valore</button></div></div>`;
+  }
+
+  function rangeText(from, to) {
+    const f = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", o);
+    if (S.period === "M") return f(from, { month: "long", year: "numeric" });
+    if (S.period === "A") return from.slice(0, 4);
+    return f(from, { day: "numeric", month: "short" }) + " – " + f(to, { day: "numeric", month: "short", year: S.period === "6M" ? "numeric" : undefined });
+  }
+  function month(id, pts, g, day) {
+    const lead = (new Date(pts[0].d + "T12:00:00Z").getUTCDay() + 6) % 7, today = fdRomeDay();
+    return `<div class="n3-month">${"LMMGVSD".split("").map((c) => `<span class="n3-wd">${c}</span>`).join("")}${"<span></span>".repeat(lead)}${pts.map((x) => {
+      const label = new Date(x.d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }) + ": " + fmt(x.v);
+      return `<button type="button" class="n3-cell${x.d === day ? " on" : ""}${x.v == null ? " none" : ""}" data-n3-day="${x.d}" ${x.d > today ? "disabled" : ""} style="--c:${color(id, x.v, g)}" aria-label="${esc(label)}"><b>${+x.d.slice(8)}</b><small>${x.v == null ? "" : fmt(x.v)}</small></button>`;
+    }).join("")}</div>`;
+  }
+  function detailView() {
+    const id = S.open, m = meta(id), g = goal(id), [from, to] = interval(S.period, S.offset), ready = ensure(from, to);
+    const pts = points(id, S.period, from, to), s = summary(id, from, to), today = fdRomeDay();
+    let day = !weekly(S.period) && S.day && S.day >= from && S.day <= to ? S.day : null;
+    if (!day && !weekly(S.period)) day = today >= from && today <= to ? today : ([...pts].reverse().find((x) => x.v != null) || {}).d || null;
+    const seg = `<div class="n98-seg n3-seg" role="tablist" aria-label="Periodo">${PERIODS.map((p) => `<button type="button" role="tab" data-n3-dperiod="${p}" aria-selected="${S.period === p}" class="${S.period === p ? "on" : ""}">${p}</button>`).join("")}</div>`;
+    const chart = S.period === "M" ? month(id, pts, g, day)
+      : `${bars(id, pts, g, { big: true, day })}${S.period === "S" ? `<div class="n3-wds">${pts.map((x) => `<span>${"LMMGVSD"[(new Date(x.d + "T12:00:00Z").getUTCDay() + 6) % 7]}<small>${x.v == null ? "" : fmt(x.v)}</small></span>`).join("")}</div>` : `<div class="n3-wds n3-months">${pts.map((x, i) => { const mid = fdShift(x.d, 3), prev = i ? fdShift(pts[i - 1].d, 3) : ""; return `<span>${mid.slice(0, 7) !== prev.slice(0, 7) ? new Date(mid + "T12:00:00Z").toLocaleDateString("it-IT", { month: "short" }) : ""}</span>`; }).join("")}</div>`}`;
+    const left = `<section class="n98-c n3-card">
+      <div class="n3-dh"><div><small>${weekly(S.period) ? "Media al giorno, per settimana" : "Media al giorno"}</small>
+        <b>${fmt(s.avg)} <em>${esc(m.unit)}</em>${g ? `<span>obiettivo ${fmt(g)}</span>` : ""}</b>
+        <small class="n3-range">Min ${fmt(s.low)} · Max ${fmt(s.high)} · ${esc(rangeText(from, to))}</small></div></div>
+      <div class="n3-chartwrap"><button type="button" class="n3-arrow" data-n3-move="-1" aria-label="Periodo precedente">‹</button>
+        <div class="n3-chart${ready ? "" : " n3-wait"}" data-n3-swipe>${chart}</div>
+        <button type="button" class="n3-arrow" data-n3-move="1" aria-label="Periodo successivo" ${S.offset >= 0 ? "disabled" : ""}>›</button></div></section>`;
+    let right = "";
+    if (day) {
+      const same = new Map();
+      for (const e of S.byDay[day] || []) { const v = entryValue(e, id); if (!(v > 0)) continue; const k = (e.name || "Pasto").trim().toLowerCase(), x = same.get(k); if (x) { x.v += v; x.e = { ...x.e, grams: (x.e.grams || 0) + (e.grams || 0) || null, ml: (x.e.ml || 0) + (e.ml || 0) || null }; } else same.set(k, { e, v }); }
+      const rows = [...same.values()].sort((a, b) => b.v - a.v), top = rows[0]?.v || 1;
+      const title = new Date(day + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+      right = `<section class="n98-c n3-card n3-foods">${n98Head(esc(title), "", fmt(dayValue(day, id)) + " " + esc(m.unit))}
+        ${rows.length ? `<div class="n3-fl">${rows.map((x) => `<div class="n3-f"><span><b>${esc(x.e.name || "Pasto")}</b>${x.e.grams ? `<small>${fdNum(x.e.grams)} g</small>` : x.e.ml ? `<small>${fdNum(x.e.ml)} ml</small>` : ""}<i><i style="width:${(x.v / top * 100).toFixed(1)}%;background:${TINT[id] && id !== "calories" ? TINT[id] : "var(--sec-nutrition)"}"></i></i></span><em>${fmt(x.v)}</em></div>`).join("")}</div>`
+          : `<p class="n98-hint">Nessun alimento registrato</p>`}</section>`;
+    }
+    return `<div class="n3 n3-d"><div class="n3-bar"><button type="button" class="n3-back" data-n3-back>‹ Statistiche</button><h2 style="color:${titleColor(id) === "var(--ink-3)" ? "var(--ink)" : titleColor(id)}">${esc(m.title)}</h2>${seg}</div>
+      <div class="n3-grid${right ? "" : " one"}">${left}${right}</div></div>`;
+  }
+
+  /* Values dialog: pin any value (search, pinned first). */
+  const dot = (id) => { const v = TINT[id]; if (!v) return "transparent"; const n = document.getElementById("nutrition"); return (n && getComputedStyle(n).getPropertyValue(v.slice(4, -1)).trim()) || v; };
+  function editOpen() {
+    const host = document.getElementById("dialog"); if (!host) return;
+    const draw = () => {
+      const p = pins(), q = S.editQ.trim().toLowerCase();
+      const list = [...p.map(meta), ...ALL.filter(([k]) => !p.includes(k)).map(([k]) => meta(k))].filter((m) => !q || m.title.toLowerCase().includes(q));
+      host.innerHTML = `<div class="modal n3-modal" role="dialog" aria-modal="true" aria-label="Valori"><div class="modal-top"><h2>Valori</h2><button type="button" class="ghost" data-close="1" aria-label="Chiudi">×</button></div>
+        <input type="search" class="search" placeholder="Cerca un valore" value="${esc(S.editQ)}" data-n3-q aria-label="Cerca un valore">
+        <div class="n3-picks">${list.map((m) => { const on = p.includes(m.id); return `<button type="button" class="n3-pick${on ? " on" : ""}" data-n3-pin="${m.id}" aria-pressed="${on}"><i style="background:${dot(m.id)}"></i><span>${esc(m.title)}</span><em>${on ? "Fissato" : "Fissa"}</em></button>`; }).join("")}</div>
+        <div class="form-actions"><button type="button" class="save" data-close="1">Fine</button></div></div>`;
+      host.classList.remove("hidden");
+      const inp = host.querySelector("[data-n3-q]"); if (S.editFocus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    };
+    S.redrawEdit = draw; S.editFocus = false; draw();
+  }
+
+  /* Obiettivi: the same goals as Admin and the iPhone, in a popup. */
+  function goalsOpen() {
+    const host = document.getElementById("dialog"); if (!host) return;
+    if (!hub.goals) { hubLoad().then(() => { if (!hub.error) goalsOpen(); }); return; }
+    host.innerHTML = `<div class="modal n3-modal" role="dialog" aria-modal="true" aria-label="Obiettivi"><div class="modal-top"><h2>Obiettivi</h2><button type="button" class="ghost" data-close="1" aria-label="Chiudi">×</button></div>${hubGoalsHtml().replace(/^<section[^>]*>/, "").replace(/<div class="card-title">.*?<\/div>/s, "").replace(/<\/section>$/, "")}</div>`;
+    host.classList.remove("hidden");
+  }
+
+  /* Oggi: calorie card opens Calorie, micronutrients become the pinned strip. */
+  function oggi(root) {
+    const kc = root.querySelector(".n98-kcal");
+    if (kc) { kc.dataset.n3Go = "calories"; kc.setAttribute("role", "button"); kc.tabIndex = 0; kc.setAttribute("aria-label", "Calorie della settimana"); }
+    const card = root.querySelector('section[aria-label="Micronutrienti"]');
+    if (!card) return;
+    const list = (fd.entries || []), micro = pins().filter((id) => meta(id).micro);
+    const pills = micro.map((id) => {
+      const m = meta(id), g = goal(id), v = list.reduce((n, e) => n + entryValue(e, id), 0), p = g ? Math.round(v / g * 100) : 0;
+      return `<button type="button" class="n3-pill" data-n3-go="${id}" aria-label="${esc(m.title + ", " + p + " per cento")}"><small>${esc(m.title.replace(/^Vitamina /, "Vit. ").replace(/ \(.*\)$/, ""))}</small><b>${list.length ? p + "%" : "—"}</b><i><i style="width:${Math.min(100, p)}%;background:${color(id, v, g)}"></i></i></button>`;
+    }).join("");
+    card.innerHTML = n98Head("Micronutrienti", "", `<button type="button" class="n98-link" data-n3-edit>Modifica</button>`) + `<div class="n3-strip">${pills || `<button type="button" class="n3-pill" data-n3-edit><small>Fissa un valore</small><b>+</b></button>`}</div>`;
+  }
+
+  /* n98Oggi is the fallback view of renderNutrition: Statistiche goes through it. */
+  const oggiBase = n98Oggi;
+  n98Oggi = function (list) { return n98.view === "stats" ? (S.open && meta(S.open) ? detailView() : listView()) : oggiBase.apply(this, arguments); };
+  const topBase = n98Top;
+  n98Top = function () {
+    const html = topBase.apply(this, arguments), goalsBtn = `<button type="button" class="n3-btn" data-n3-goals>Obiettivi</button>`, k = html.indexOf('<div class="n98-right">');
+    if (k < 0) return html;
+    const head = html.slice(0, k + 23);
+    if (n98.view === "stats") return head + goalsBtn + "</div></div>";
+    return head + goalsBtn + html.slice(k + 23);
+  };
+  const render = renderNutrition;
+  renderNutrition = function () {
+    if (fd.entries && fd.day && S.months.has(fd.day.slice(0, 7))) S.byDay[fd.day] = fd.entries;
+    render.apply(this, arguments);
+    const root = document.getElementById("nutrition");
+    if (root && n98.view === "oggi") oggi(root);
+    root?.querySelector(".n98")?.classList.toggle("n3-on", n98.view === "stats");
+  };
+
+  const go = (id) => { n98.view = "stats"; S.open = id; S.period = "S"; S.day = fd.day || fdRomeDay(); S.offset = offsetFor("S", S.day); renderNutrition(); window.scrollTo?.(0, 0); };
+  const move = (step) => { const next = S.offset + step; if (next > 0) return; S.offset = next; S.day = null; renderNutrition(); };
+  document.addEventListener("click", (e) => {
+    const t = e.target; if (!t.closest) return;
+    const x = (sel) => t.closest(sel);
+    let el;
+    if (x("#dialog [data-n3-pin]")) { const id = x("[data-n3-pin]").dataset.n3Pin, p = pins(), i = p.indexOf(id); if (i >= 0) { if (p.length > 1) p.splice(i, 1); } else p.push(id); savePins(p); S.redrawEdit?.(); if (state.view === "nutrition") renderNutrition(); return; }
+    if (!x("#nutrition")) return;
+    if ((el = x("[data-n3-go]")) && !x("[data-n3-edit]")) return go(el.dataset.n3Go);
+    if (x("[data-n3-goals]")) return goalsOpen();
+    if (x("[data-n3-edit]")) { S.editQ = ""; return editOpen(); }
+    if ((el = x("[data-n3-open]"))) { S.open = el.dataset.n3Open; S.offset = 0; S.day = null; renderNutrition(); window.scrollTo?.(0, 0); return; }
+    if (x("[data-n3-back]")) { S.open = null; renderNutrition(); return; }
+    if ((el = x("[data-n3-period]"))) { S.period = el.dataset.n3Period; renderNutrition(); return; }
+    if ((el = x("[data-n3-dperiod]"))) { S.period = el.dataset.n3Dperiod; S.offset = S.day ? offsetFor(S.period, S.day) : 0; renderNutrition(); return; }
+    if ((el = x("[data-n3-move]")) && !el.disabled) return move(Number(el.dataset.n3Move));
+    if ((el = x("[data-n3-day]")) && !el.disabled) { S.day = el.dataset.n3Day; renderNutrition(); return; }
+  });
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if ((e.key === "Enter" || e.key === " ") && t.dataset?.n3Go && t.closest?.("#nutrition")) { e.preventDefault(); go(t.dataset.n3Go); }
+    if (n98.view === "stats" && S.open && state.view === "nutrition" && !t.closest?.("input,textarea,select,#dialog")) {
+      if (e.key === "ArrowLeft") move(-1); else if (e.key === "ArrowRight") move(1);
+    }
+  });
+  document.addEventListener("input", (e) => { if (e.target.matches?.("#dialog [data-n3-q]")) { S.editQ = e.target.value; S.editFocus = true; S.redrawEdit?.(); } });
+  /* Swipe on the chart: right = previous period, left = next. */
+  let sx = null;
+  document.addEventListener("pointerdown", (e) => { if (e.target.closest?.("#nutrition [data-n3-swipe]")) sx = [e.clientX, e.clientY]; });
+  document.addEventListener("pointerup", (e) => {
+    if (!sx) return; const dx = e.clientX - sx[0], dy = e.clientY - sx[1]; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx > 0 ? -1 : 1);
+  });
+  /* Goals saved from the popup: close it and redraw with the new targets. */
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "hub-goals-form" || !e.target.closest("#dialog")) return;
+    setTimeout(() => { closeDialog(); fdServerTargets = undefined; fdLoadTargets(); if (state.view === "nutrition") renderNutrition(); }, 900);
+  });
+  if (state?.view === "nutrition") renderNutrition();
+})();
+
+</script>
 </body>
 </html>
