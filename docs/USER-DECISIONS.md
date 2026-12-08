@@ -634,3 +634,4 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 - Nas: niente bordi sulle schede («Apple non lo consiglia»): solo riempimento.
 - Sito già approvato e portato sull'app: colori macro (proteine blu, carboidrati ambra, grassi rosa, fibre viola), mappa stipendio Per area / Per natura con Libero verde, categorie finali in 8 aree (ddd7ff0), Calendario scelta A.
 - Nas 7/12 (mockup Dashboard app, approvato): Nutrizione e Finanza sulla stessa riga; Peso, Alimento e Nuova spesa come 3 icone in una pillola flottante sopra la barra; margini = token reali (16 schermo e scheda, 21 tra schede, raggio 13); nessuna modifica rimandata a IPA successive: entra nella 102.
+- Nas 8/12: Dashboard app approvata («sì»). Barra budget: niente linea disegnata per oggi; stessa logica del sito: parte di mese già trascorsa come banda tenue sotto la spesa, spesa piena fino alla banda, oltre la banda stesso colore più scuro a righe.
