@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One action in the floating pill (ICONS-100): thin rounded symbol, 44 pt touch target.
+/// One action in the floating pill (ICONS-100): bold coloured symbol, 44 pt touch target.
 struct LOFloatingAction: Identifiable {
     let id: String
     let symbol: String
@@ -8,6 +8,8 @@ struct LOFloatingAction: Identifiable {
     var prominent = false
     var disabled = false
     var identifier: String? = nil
+    /// Icon colour (FitBee style, Nas 10/12); nil keeps the default primary/black.
+    var color: Color? = nil
     let action: () -> Void
 }
 
@@ -22,8 +24,8 @@ struct LOFloatingActions: View {
                     Group {
                         if item.symbol.hasPrefix("lifeos.") { NativeSymbol(symbol: item.symbol) } else { Image(systemName: item.symbol) }
                     }
-                    .font(.title3.weight(.light))
-                        .foregroundStyle(item.prominent ? Color.black : Color.primary)
+                    .font(.title2.weight(.semibold))
+                        .foregroundStyle(item.color ?? (item.prominent ? Color.black : Color.primary))
                         .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
                         .background { if item.prominent { Capsule().fill(Color.white) } }
                         .contentShape(Rectangle())

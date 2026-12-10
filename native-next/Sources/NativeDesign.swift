@@ -178,7 +178,7 @@ enum NativeDesign {
         static let quickRow: CGFloat = 55
         static let nutritionKcalColumn: CGFloat = 64
         /// Segment height; with its 2 pt glass rim the switch is drawn at compactControl (34 pt).
-        static let segmentHeight: CGFloat = 30
+        static let segmentHeight: CGFloat = 34
         static let bloomSectionSwitch: CGFloat = 200
         static let bloomRowThumbnail: CGFloat = 60
         /// Fixed room for the floating system tab bar where a screen must not
@@ -289,10 +289,11 @@ enum NativeDesign {
     static func budgetValue(size: CGFloat) -> Font { Font.system(size: size, weight: .semibold) }
     static let body = Font.system(.body, weight: .regular)
     static let metadata = Font.system(.footnote, weight: .regular)
-    static let symbol = Font.system(.body, weight: .light)
-    /// GRAFITE-100: thin glyphs, set in one place (LOSymbol / NativeSymbol) inside a fixed square.
-    static let symbolWeight = Font.Weight.light
-    static let iconBox: CGFloat = 24
+    static let symbol = Font.system(.body, weight: .semibold)
+    /// ICONE (Nas 10/12): simboli spessi stile Apple, non più sottili — il peso light rendeva
+    /// pill, chip e icone della Home troppo fini rispetto a riferimenti come FitBee.
+    static let symbolWeight = Font.Weight.semibold
+    static let iconBox: CGFloat = 28
 }
 
 /// Every Toggle of the app: system switch with the neutral switch tint (set once at the root).

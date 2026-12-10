@@ -36,6 +36,9 @@ struct CalendarScreen: View {
     @State private var meetings: [Record] = []
     @State private var meetingsModified: Double = 0
     @State private var meetingPerson = ""
+    /// PERSONALI (Nas 10/12): con più tipi di evento personale, prima si sceglie il tipo e solo
+    /// dopo compaiono le persone — prima le pillole delle persone erano già lì e il tipo passava inosservato.
+    @State private var meetingTypeChosen = false
     @State private var lastMeetingID: String?
     /// EVENTI-PERSONALI-100: entries of the log by day, for the masked rows of the agenda.
     @State private var personalByDay: [String: [Record]] = [:]
@@ -79,7 +82,7 @@ struct CalendarScreen: View {
         .overlay(alignment: .bottomTrailing) {
             if !showingDay {
                 LOFloatingActions(items: [
-                    LOFloatingAction(id: "paint", symbol: painting ? "checkmark" : "paintbrush.pointed", label: painting ? "Fine" : "Dipingi turni", identifier: "toggle-shift-paint") {
+                    LOFloatingAction(id: "paint", symbol: painting ? "checkmark" : "paintbrush.pointed", label: painting ? "Fine" : "Dipingi turni", identifier: "toggle-shift-paint", color: NativeDesign.calendarTitle) {
                         withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { painting.toggle(); brush = painting ? "morning" : "consult" }
                     },
                     LOFloatingAction(id: "add", symbol: "plus", label: "Aggiungi evento", prominent: true, identifier: "primary-add") { router.sheet = .event(["day": .string(selected)]) }
@@ -685,30 +688,38 @@ struct CalendarScreen: View {
     private var meetingPeople: [String] { NativeEventTypes.knownPeople(entries: meetings, doc: eventDoc) }
     private var brushTypes: [NativeEventType] { eventDoc.active.filter(\.brush) }
     private var meetingBrush: some View {
-        VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+        // Con più di un tipo pennello il tipo va scelto prima delle persone.
+        let needsTypeFirst = brushTypes.count > 1
+        let typeReady = !needsTypeFirst || meetingTypeChosen
+        return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             // PERSONALI (Nas 10/12): le chip del tipo si vedono sempre, anche con un solo tipo pennello —
             // prima sparivano se brushTypes.count == 1 e restavano solo le persone.
+            if needsTypeFirst {
+                Text("Che tipo di evento?").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.secondary)
+            }
             NativeEventChips(items: brushTypes.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) },
-                             isOn: { $0 == meetingType }, toggle: { meetingType = $0 }, identifier: "paint-type-")
-            ScrollView(.horizontal) {
-                HStack(spacing: NativeDesign.Space.small) {
-                    ForEach(meetingPeople, id: \.self) { name in
-                        Button { meetingPerson = name } label: {
-                            Text(name).font(.footnote.weight(.semibold)).lineLimit(1)
-                                .padding(.horizontal, NativeDesign.Space.small)
-                                .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .contentShape(Rectangle())
-                        }.buttonStyle(NativeGlassButtonStyle())
-                            .overlay(Capsule().strokeBorder(meetingPerson == name ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
-                            .accessibilityAddTraits(meetingPerson == name ? .isSelected : [])
-                            .accessibilityHint("Tocca i giorni per aggiungere un evento")
-                    }
-                }.padding(.vertical, NativeDesign.Space.xs)
-            }.fixedSize(horizontal: false, vertical: true)
-            TextField("Con chi", text: $meetingPerson).textInputAutocapitalization(.words)
-                .accessibilityIdentifier("paint-meeting-person")
-            Text(meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere «" + eventDoc.type(meetingType).name + "». Se c'è già, si apre.")
+                             isOn: { typeReady && $0 == meetingType }, toggle: { meetingType = $0; meetingTypeChosen = true }, identifier: "paint-type-")
+            if typeReady {
+                ScrollView(.horizontal) {
+                    HStack(spacing: NativeDesign.Space.small) {
+                        ForEach(meetingPeople, id: \.self) { name in
+                            Button { meetingPerson = name } label: {
+                                Text(name).font(.footnote.weight(.semibold)).lineLimit(1)
+                                    .padding(.horizontal, NativeDesign.Space.small)
+                                    .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .contentShape(Rectangle())
+                            }.buttonStyle(NativeGlassButtonStyle())
+                                .overlay(Capsule().strokeBorder(meetingPerson == name ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+                                .accessibilityAddTraits(meetingPerson == name ? .isSelected : [])
+                                .accessibilityHint("Tocca i giorni per aggiungere un evento")
+                        }
+                    }.padding(.vertical, NativeDesign.Space.xs)
+                }.fixedSize(horizontal: false, vertical: true)
+                TextField("Con chi", text: $meetingPerson).textInputAutocapitalization(.words)
+                    .accessibilityIdentifier("paint-meeting-person")
+            }
+            Text(!typeReady ? "Scegli prima il tipo di evento, poi con chi." : meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere «" + eventDoc.type(meetingType).name + "». Se c'è già, si apre.")
                 .font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.accessibilityIdentifier("paint-meetings")
     }
@@ -784,7 +795,7 @@ struct CalendarScreen: View {
             if painting {
                 LOSegmented(options: [("Turni", "shifts"), ("Personali", "meetings")], selection: Binding(
                     get: { paintMeetings ? "Personali" : "Turni" },
-                    set: { value in paintMeetings = value == "Personali"; if paintMeetings { Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
+                    set: { value in paintMeetings = value == "Personali"; if paintMeetings { meetingTypeChosen = false; Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
             }
             if painting && paintMeetings { meetingBrush }
             else if painting {

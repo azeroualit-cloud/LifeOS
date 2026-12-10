@@ -31,7 +31,9 @@ import XCTest
         XCTAssertFalse(groups[2].entries[0].confirmed, "Grouping must preserve pending retries and unnamed macro entries")
     }
 
-    func testPreviewContainsOnlyNamedFoodsOnSelectedDayAndKeepsDeletionRetry() {
+    /// DIARIO (Nas 10/12): le voci senza nome (macro manuali) ora compaiono nel diario come
+    /// "Energia alimentare" — il vecchio test le escludeva, come faceva il vecchio filtro.
+    func testPreviewContainsNamedAndUnnamedFoodsOnSelectedDayAndKeepsDeletionRetry() {
         let selected = entry(25)
         let otherDay = entry(24)
         let macro = entry(25, name: nil)
@@ -41,7 +43,7 @@ import XCTest
         var deleting = entry(25, hour: 18)
         deleting.deletionPending = true
         let rows = NativeNutritionHistory.foods(on: date(25), entries: [selected, otherDay, macro, blank, incomplete, deleting], calendar: calendar)
-        XCTAssertEqual(rows.map(\.id), [deleting.id, selected.id])
+        XCTAssertEqual(rows.map(\.id), [deleting.id, selected.id, macro.id, blank.id])
         XCTAssertEqual(rows.first?.deletionPending, true)
     }
 
