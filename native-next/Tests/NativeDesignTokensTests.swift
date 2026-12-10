@@ -11,7 +11,9 @@ final class NativeDesignTokensTests: XCTestCase {
         XCTAssertEqual(NativeDesign.Layout.bottomAction, 44)
         XCTAssertEqual(NativeDesign.Layout.rowHeight, 44)
         XCTAssertEqual(NativeDesign.Layout.actionCircle, 55)
-        XCTAssertEqual(NativeDesign.Layout.segmentHeight + 4, NativeDesign.Layout.compactControl, "the switch with its rim matches the pills (Oggi | Mese/Agenda)")
+        // SEGMENTI (Nas 10/12): il controllo segmentato è ora più alto (34) delle pill da 34 pt —
+        // la vecchia regola "segmento + bordo = pill" non vale più, i segmenti sono volutamente più grandi.
+        XCTAssertEqual(NativeDesign.Layout.segmentHeight, 34, "segmented control is taller now (Oggi | Mese/Agenda)")
     }
     func testCardsHaveTheSameInsetOnEverySide() {
         XCTAssertEqual(NativeDesign.Layout.cardInset, 16)
