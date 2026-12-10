@@ -35,7 +35,7 @@ struct DashboardScreen: View {
                     if !layout.inBar(.bloom) { bloomCard }
                     NativeConnectionBadge()
                     if let notice = store.notice { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
-                    if let foodNotice { Text(foodNotice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                    if let foodNotice { Text(foodNotice).font(.footnote).foregroundStyle(NativeDesign.secondary).accessibilityIdentifier("quick-nutrition-notice") }
                 }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, NativeDesign.Space.small).padding(.bottom, NativeDesign.Layout.scrollClearance)
             }
             .background(NativeDesign.canvas).scrollBounceBehavior(.basedOnSize).accessibilityIdentifier("dashboard-scroll")
