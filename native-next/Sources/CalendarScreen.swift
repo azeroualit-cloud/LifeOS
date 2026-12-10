@@ -400,9 +400,12 @@ struct CalendarScreen: View {
                 }
                 .accessibilityIdentifier("calendar-timeline-task:" + String(task.integer("id")))
             }
-            // EVENTI-PERSONALI-100: personal events sit after events and tasks, name and details hidden (Face ID in the sheet).
+            // EVENTI-PERSONALI-100: personal events sit after events and tasks. The type name and colour
+            // show in the agenda (Nas 10/12: before it was always the generic "Evento personale"); people
+            // and details stay hidden until Face ID in the sheet.
             ForEach(Array(personal.enumerated()), id: \.offset) { index, entry in
-                agendaRow(time: "Personale", title: "Evento personale", detail: "", color: NativeDesign.secondary, isLast: index == personal.count - 1) {
+                let ptype = eventDoc.type(entry.text("type"))
+                agendaRow(time: "Personale", title: ptype.name, detail: "", color: NativeDesign.eventColor(ptype.color), isLast: index == personal.count - 1) {
                     privateDay = NativePrivateDay(day: day)
                 }
                 .accessibilityIdentifier("calendar-timeline-personal:" + entry.text("id"))
@@ -683,10 +686,10 @@ struct CalendarScreen: View {
     private var brushTypes: [NativeEventType] { eventDoc.active.filter(\.brush) }
     private var meetingBrush: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            if brushTypes.count > 1 {
-                NativeEventChips(items: brushTypes.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) },
-                                 isOn: { $0 == meetingType }, toggle: { meetingType = $0 }, identifier: "paint-type-")
-            }
+            // PERSONALI (Nas 10/12): le chip del tipo si vedono sempre, anche con un solo tipo pennello —
+            // prima sparivano se brushTypes.count == 1 e restavano solo le persone.
+            NativeEventChips(items: brushTypes.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) },
+                             isOn: { $0 == meetingType }, toggle: { meetingType = $0 }, identifier: "paint-type-")
             ScrollView(.horizontal) {
                 HStack(spacing: NativeDesign.Space.small) {
                     ForEach(meetingPeople, id: \.self) { name in
