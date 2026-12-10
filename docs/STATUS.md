@@ -435,3 +435,7 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 
 ## Calendario ed eventi personali — 5 dicembre 2026 (ramo claude/project-thread-bd71ca)
 Base: Grafite (73d6sh) + calendar-align-100 uniti. Fatto: Agenda su giorno passato (solo quel giorno), orari 3x2 più compatti. Già risolti nei rami: badge lettera turno, etichette tolte, persone modificabili in Tipi. Non compilato qui (niente Swift). Aperto: sesto orario (file NativeNextTime mancante), mockup B08/B09 in attesa del via di Nas.
+
+## Dashboard app — 7 dicembre 2026 (ramo claude/project-thread-krjt10, base IPA 102)
+Nutrizione e Finanza sulla stessa riga (due schede mezza larghezza, stessa altezza; in testo accessibile una sotto l'altra). Peso, Alimento e Nuova spesa sono tre icone nella pillola flottante sopra la barra (LOFloatingActions), non più bottoni nella scheda. Nutrizione: kcal grandi, barra, «su N kcal». Finanza: importo, al giorno, barra con segno oggi, «speso X di Y». Controllo design OK; non compilato qui (niente Swift): screenshot dal workflow lifeos-dash107-shots.yml.
+8 dicembre: screenshot CI Dashboard approvato da Nas. NativeBudgetBar senza linea «oggi»: banda tenue del mese trascorso + righe oltre il ritmo (Dashboard e Finanza). Controllo design OK; compilazione e screenshot dalla CI (lifeos-dash107-shots).

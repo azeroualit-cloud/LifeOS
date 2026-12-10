@@ -49,3 +49,6 @@ Tutto in Sources/NativeDesign.swift (colori, spazi, raggi, font) e Sources/Desig
 ## Storia
 
 Il vecchio documento (build 52, raggio 24/20, accento platino) è superato. Per le decisioni precedenti vedi docs/USER-DECISIONS.md.
+
+## Dashboard (7 dicembre 2026)
+Nutrizione e Finanza affiancate (HStack, stesse altezze, spazio medium tra le schede); azioni rapide Peso/Alimento/Nuova spesa nella pillola flottante LOFloatingActions. Solo token (screenInset, cardInset, section, radius da NativeSurface).

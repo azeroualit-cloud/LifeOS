@@ -1,55 +1,45 @@
 import SwiftUI
 import HealthKit
 
+/// DASHBOARD-APP-107 (Nas 7/12): half-width Nutrizione card next to Finanza. The three quick actions
+/// (Peso, Alimento, Nuova spesa) live in the floating pill of the Dashboard, not in the card.
 struct NativeNutritionQuickEntry: View {
     @EnvironmentObject private var health: NativeHealthStore
     @EnvironmentObject private var router: NativeRouter
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showing = false
-    @State private var addingWeight = false
-    @State private var notice: String?
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
 
     var body: some View {
-        // NUTRITION-GOALS-93-2026-11-21: today's totals against the goals, as the preview.
+        // NUTRITION-GOALS-93-2026-11-21: today's totals against the goals.
         let targets = health.goalTargets
         let kcal = health.todayCalories
         let kcalText = kcal.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—"
-        let goalText = targets.map { " / " + $0.calories.formatted(.number.precision(.fractionLength(0))) } ?? ""
-        NativeCard {
-            Button { router.tab = .health } label: {
-                LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition,
-                             showsChevron: true, trailing: kcalText + goalText + " kcal")
-                .contentShape(Rectangle().inset(by: -NativeDesign.Space.medium)) // 44 pt touch without 44 pt of layout
+        let goalText = targets.map { $0.calories.formatted(.number.precision(.fractionLength(0))) }
+        Button { router.tab = .health } label: {
+            VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+                LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition)
+                VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
+                    Text(kcalText).font(.title.bold()).monospacedDigit().foregroundStyle(.primary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("home-nutrition-value")
+                    Text("kcal oggi").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                }
+                Spacer(minLength: NativeDesign.Space.none)
+                // CALORIE-CARD-FITIA-97: same Fitia colours as Salute (green reached, yellow still below).
+                LOProgressBar(value: kcal ?? 0, total: targets?.calories, color: NativeCalorieBand.of(kcal, goal: targets?.calories).color, warnAbove: NativeNutritionLimits.calories)
+                if let goalText {
+                    Text("su " + goalText + " kcal").font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
-            .buttonStyle(NativePressStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? "nessun dato" : kcalText) + (targets.map { " di " + $0.calories.formatted(.number.precision(.fractionLength(0))) } ?? ""))
-            .accessibilityIdentifier("home-nutrition")
-            // CALORIE-CARD-FITIA-97: same Fitia colours as Salute (green reached, yellow still below).
-            LOProgressBar(value: kcal ?? 0, total: targets?.calories, color: NativeCalorieBand.of(kcal, goal: targets?.calories).color, warnAbove: NativeNutritionLimits.calories)
-            // DASHBOARD-NUTRITION-97 (user 28/11): only the calorie bar, no macros.
-            let actions = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: NativeDesign.Space.small))
-                : AnyLayout(HStackLayout(spacing: NativeDesign.Space.small))
-            actions {
-                // Build 93 preview: Peso on the left, Alimento on the right.
-                Button { addingWeight = true } label: {
-                    LOActionLabel(title: "Peso", systemImage: NativeHealthMetric.weight.symbol, section: .weight)
-                }.buttonStyle(LOGlassButtonStyle(fillsWidth: true, compact: true)).accessibilityLabel("Aggiungi peso")
-                Button { notice = nil; showing = true } label: {
-                    LOActionLabel(title: "Alimento", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition)
-                }.buttonStyle(LOGlassButtonStyle(fillsWidth: true, compact: true)).accessibilityLabel("Aggiungi alimento")
-                    .accessibilityIdentifier("quick-nutrition-open")
-            }
-            .padding(.top, NativeDesign.Space.small) // space under the calorie bar, like the card edges (SPACING-SYSTEM-2026-11-23)
-            if let notice { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary).accessibilityIdentifier("quick-nutrition-notice") }
-        }.sheet(isPresented: $showing) {
-            NativeFoodQuickAddSheet { notice = "Registrazione salvata." }.loSheet()
-                .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
-        }.sheet(isPresented: $addingWeight) {
-            NativeAddWeightSheet(health: health).loSheet()
-        }.task { await NativeGenericFood.preload() }
+            .padding(.horizontal, NativeDesign.Layout.cardInset).padding(.vertical, NativeDesign.Layout.cardInsetVertical)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .modifier(NativeSurface())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NativePressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? "nessun dato" : kcalText) + (goalText.map { " di " + $0 } ?? ""))
+        .accessibilityIdentifier("home-nutrition")
+        .task { await NativeGenericFood.preload() }
     }
 }
 

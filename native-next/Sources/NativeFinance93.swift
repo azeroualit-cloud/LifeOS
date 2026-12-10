@@ -274,11 +274,17 @@ struct NativeBudgetBar: View {
             let width = proxy.size.width
             let spentShare = CGFloat(min(spent, scale) / scale)
             // IPA-102 (Nas 7/12): the spent part up to today's mark is solid; past the mark it is the same colour,
-            // darker and striped, so you see by how much you are over. A thin white line marks «today».
+            // darker and striped, so you see by how much you are over. The month already gone is a soft band under it (no line).
             let solid = marker.map { min(spentShare, CGFloat($0)) } ?? spentShare
             let beyond = max(0, spentShare - solid)
             ZStack(alignment: .leading) {
                 Capsule().fill(NativeDesign.barTrack)
+                // DASHBOARD-APP-107 (Nas 8/12): no drawn line for today. The part of the month already gone is a soft band
+                // under the spent amount (site logic): spent up to the band is solid, past it the same colour darker and striped.
+                if let marker {
+                    Rectangle().fill(colour.opacity(0.3)).frame(width: width * CGFloat(marker))
+                        .frame(width: width, alignment: .leading).clipShape(Capsule())
+                }
                 if spent > 0 {
                     HStack(spacing: NativeDesign.Space.none) {
                         Rectangle().fill(colour).frame(width: max(0, width * solid))
@@ -293,12 +299,6 @@ struct NativeBudgetBar: View {
                     }
                     .frame(width: width, alignment: .leading)
                     .clipShape(Capsule())
-                }
-                if let marker {
-                    Capsule().fill(Color.primary)
-                        .frame(width: 2, height: NativeDesign.Space.medium + 8)
-                        .offset(x: max(0, min(width - 2, width * CGFloat(marker) - 1)))
-                        .accessibilityHidden(true)
                 }
             }
         }
