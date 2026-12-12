@@ -19,6 +19,10 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Categorie: 8 aree e voci corte (NativeCategoryTree, uguale al sito ddd7ff0); nel database restano i nomi storici. Il nome del negozio suggerisce la voce finché non la scegli tu.
 - Calendario mese (scelta A): numero, barra turno piena sotto (18 pt), una riga fissa con le icone colorate degli eventi personali (max 2 tipi, poi «+N») e i punti degli altri eventi.
 
+## IPA 104 (12/12)
+
+- Calendario, Dipingi: «Annulla» sta a destra del selettore Turni/Personali, nella stessa riga. Nessuna riga solo per Annulla (era lo spazio vuoto sopra Turni/Personali). Con testo molto grande «Oggi» resta in una riga sua.
+
 ## Nutrizione in tre schede (7/12, NUTRITION-STATS-103)
 
 - Salute: Oggi, Obiettivi (foglio), Statistiche. Tasti Statistiche (`chart.bar`) e Obiettivi (`target`) bianchi accanto alle frecce della settimana.
