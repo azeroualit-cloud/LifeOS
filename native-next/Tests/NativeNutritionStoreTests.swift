@@ -133,4 +133,27 @@ import XCTest
         let saved = await store.save(entry()); XCTAssertFalse(saved)
         XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("entries.json")), bytes)
     }
+
+    /// HEALTH-REPAIR-104 (Nas 11/12): a meal still in the diary but gone from Apple Health is written again,
+    /// with a higher version; nothing is rewritten when Apple Health shows no LifeOS meal at all.
+    func testMealsMissingFromAppleHealthAreWrittenAgain() async throws {
+        let root = directory(); defer { try? FileManager.default.removeItem(at: root) }
+        let writer = NutritionWriterProbe()
+        let store = NativeNutritionStore(directory: root, writer: writer)
+        let kept = try XCTUnwrap(NativeNutritionEntry.direct(id: UUID(), date: Date(), protein: 30, carbohydrate: 40, fat: 10, fibre: 5))
+        let lost = try XCTUnwrap(NativeNutritionEntry.direct(id: UUID(), date: Date(), protein: 20, carbohydrate: 10, fat: 5, fibre: 0))
+        let a = await store.save(kept); XCTAssertTrue(a)
+        let b = await store.save(lost); XCTAssertTrue(b)
+        XCTAssertTrue(NativeHealthRepair.missing(store.entries, inHealth: [], now: Date()).isEmpty)
+        let missing = NativeHealthRepair.missing(store.entries, inHealth: [kept.id], now: Date())
+        XCTAssertEqual(missing, [lost.id])
+        writer.writes = []
+        let restored = await store.restoreInHealth(missing)
+        XCTAssertEqual(restored, 1)
+        XCTAssertEqual(writer.writes.map(\.id), [lost.id])
+        XCTAssertEqual(writer.writes.first?.revision, 2)
+        XCTAssertEqual(store.entries.first { $0.id == lost.id }?.revision, 2)
+        XCTAssertEqual(NativeHealthRepair.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-3"), lost.id)
+        XCTAssertNil(NativeHealthRepair.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-0"))
+    }
 }

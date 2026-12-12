@@ -316,6 +316,25 @@ extension NativeNutritionWriting {
         } catch { self.error = "Eliminazione da completare: " + error.localizedDescription; return false }
     }
 
+    /// HEALTH-REPAIR-104: writes again to Apple Health the diary meals it no longer has. The version grows
+    /// first (saved locally), so Apple Health takes the new copy even if an older one with the same id survives.
+    /// The diary, the server copy and the change date stay as they are.
+    func restoreInHealth(_ ids: Set<UUID>) async -> Int {
+        guard loaded, !busy, !ids.isEmpty else { return 0 }
+        busy = true; defer { busy = false }
+        var restored = 0
+        for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) {
+            guard var entry = entries.first(where: { $0.id == id && $0.confirmed && $0.deletionPending != true }) else { continue }
+            entry.revision += 1
+            do {
+                try persist(entries.map { $0.id == id ? entry : $0 })
+                try await writer.write(entry)
+                restored += 1
+            } catch { continue }
+        }
+        return restored
+    }
+
     // MARK: Changes from the server (FOOD-DIARY-SERVER-2026-11-22)
 
     /// Writes an entry edited on another device into Apple Health and the local diary.

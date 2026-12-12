@@ -57,13 +57,7 @@ struct NativeHealthFoodEntry: Identifiable {
             guard calendar.isDate(sample.startDate, inSameDayAs: date) else { return nil }
             let calories = sample.quantity.doubleValue(for: .kilocalorie())
             guard calories.isFinite, calories >= 0 else { return nil }
-            let sync = sample.metadata?[HKMetadataKeySyncIdentifier] as? String
-            let prefix = "lifeos-nutrition-"
-            let lifeOSID = sync.flatMap { key -> UUID? in
-                guard key.hasPrefix(prefix), key.hasSuffix("-3") else { return nil }
-                return UUID(uuidString: String(key.dropFirst(prefix.count).dropLast(2)))
-            }
-            return NativeHealthFoodEntry(id: sample.uuid, lifeOSID: lifeOSID, date: sample.startDate,
+            return NativeHealthFoodEntry(id: sample.uuid, lifeOSID: NativeHealthRepair.lifeOSID(sample.metadata?[HKMetadataKeySyncIdentifier] as? String), date: sample.startDate,
                 name: sample.metadata?[HKMetadataKeyFoodType] as? String, calories: calories)
         }
     }
@@ -120,7 +114,14 @@ struct NativeHealthFoodEntry: Identifiable {
             let start = calendar.date(byAdding: .month, value: -6, to: today)!
             let end = Date()
             let newWeights = try await samples(.bodyMass, start: start, end: end)
-            let newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
+            var newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
+            // HEALTH-REPAIR-104 (Nas 11/12: macro manuali spariti da Apple Salute): meals still in the LifeOS diary
+            // whose energy sample is gone from Apple Health are written again (same ids, higher version).
+            let present = Set(newFood.compactMap { NativeHealthRepair.lifeOSID($0.metadata?[HKMetadataKeySyncIdentifier] as? String) })
+            let missing = NativeHealthRepair.missing(NativeNutritionStore.shared.entries, inHealth: present, now: end, calendar: calendar)
+            if !missing.isEmpty, await NativeNutritionStore.shared.restoreInHealth(missing) > 0 {
+                newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
+            }
             weights = newWeights; food = newFood
             rebuild()
             // Each read has an independent outcome; one failure must not hide other nutrients.
@@ -244,5 +245,29 @@ struct NativeHealthFoodEntry: Identifiable {
             }
             health.execute(query)
         }
+    }
+}
+
+/// HEALTH-REPAIR-104: the LifeOS diary is the source of truth for meals; Apple Health only receives copies.
+enum NativeHealthRepair {
+    static let prefix = "lifeos-nutrition-"
+    /// Days checked on each read of Apple Health.
+    static let windowDays = 30
+
+    /// The diary id written in the energy sample's sync identifier («lifeos-nutrition-<uuid>-3»).
+    static func lifeOSID(_ syncIdentifier: String?) -> UUID? {
+        guard let key = syncIdentifier, key.hasPrefix(prefix), key.hasSuffix("-3") else { return nil }
+        return UUID(uuidString: String(key.dropFirst(prefix.count).dropLast(2)))
+    }
+
+    /// Confirmed diary meals of the last days with energy that Apple Health no longer has.
+    /// Nothing is reported when Apple Health shows no LifeOS meal at all (reading not allowed or not finished):
+    /// rewriting everything in that case would only repeat the same writes at every read.
+    static func missing(_ entries: [NativeNutritionEntry], inHealth: Set<UUID>, now: Date, calendar: Calendar = .current) -> Set<UUID> {
+        guard !inHealth.isEmpty, let start = calendar.date(byAdding: .day, value: -windowDays, to: calendar.startOfDay(for: now)) else { return [] }
+        return Set(entries.filter {
+            $0.confirmed && $0.deletionPending != true && $0.nutritionNotDeclared != true
+                && $0.date >= start && $0.date <= now && !inHealth.contains($0.id)
+        }.map(\.id))
     }
 }
