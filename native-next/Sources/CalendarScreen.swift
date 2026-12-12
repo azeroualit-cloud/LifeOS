@@ -756,6 +756,15 @@ struct CalendarScreen: View {
         nonmutating set { router.calendarPainting = newValue }
     }
     private var canUndoPaint: Bool { paintMeetings ? lastMeetingID != nil : lastShift != nil }
+    @ViewBuilder private var undoPaintButton: some View {
+        if paintMeetings, let lastMeetingID {
+            Button("Annulla") { Task { if await applyMeetings([["op": .string("remove"), "id": .string(lastMeetingID)]]) { self.lastMeetingID = nil } } }
+                .font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget).disabled(meetingsBusy)
+        } else if !paintMeetings, let lastShift {
+            Button("Annulla") { Task { await store.run("paintShift", ["day": .string(lastShift.0), "kind": .string(lastShift.1)]); if store.error == nil { self.lastShift = nil } } }
+                .font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget).disabled(store.busy)
+        }
+    }
     private var brushPanel: some View {
         brushPanelContent
     }
@@ -779,23 +788,24 @@ struct CalendarScreen: View {
                     viewSwitch
                 }
             }
-            // IPA-102 (Nas 7/12): the row only exists when it holds something (Oggi in large text, or «Annulla»).
-            // Before, painting always added an empty 44 pt row: the big gap between Oggi/Mese/Agenda and Turni/Personali.
-            if typeSize.isAccessibilitySize || (painting && canUndoPaint) { HStack(spacing: NativeDesign.Space.large) {
-                if typeSize.isAccessibilitySize {
+            // IPA-104 (Nas 12/12): no row of its own any more. «Annulla» sits on the right of Turni/Personali,
+            // so nothing ever opens a gap above the switch; with large text «Oggi» keeps its own row.
+            if typeSize.isAccessibilitySize {
+                HStack(spacing: NativeDesign.Space.large) {
                     Button(action: goToToday) {
                         Text("Oggi").frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("calendar-today").disabled(store.busy)
-                }
-                Spacer(minLength: 0)
-                if paintMeetings, painting, let lastMeetingID { Button("Annulla") { Task { if await applyMeetings([["op": .string("remove"), "id": .string(lastMeetingID)]]) { self.lastMeetingID = nil } } }.disabled(meetingsBusy) }
-                else if let lastShift { Button("Annulla") { Task { await store.run("paintShift", ["day": .string(lastShift.0), "kind": .string(lastShift.1)]); if store.error == nil { self.lastShift = nil } } }.disabled(store.busy) }
-            }.font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget) }
+                    Spacer(minLength: 0)
+                }.font(.subheadline).frame(minHeight: NativeDesign.Layout.touchTarget)
+            }
             if painting {
-                LOSegmented(options: [("Turni", "shifts"), ("Personali", "meetings")], selection: Binding(
-                    get: { paintMeetings ? "Personali" : "Turni" },
-                    set: { value in paintMeetings = value == "Personali"; if paintMeetings { meetingTypeChosen = false; Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
+                HStack(spacing: NativeDesign.Space.small) {
+                    LOSegmented(options: [("Turni", "shifts"), ("Personali", "meetings")], selection: Binding(
+                        get: { paintMeetings ? "Personali" : "Turni" },
+                        set: { value in paintMeetings = value == "Personali"; if paintMeetings { meetingTypeChosen = false; Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
+                    if canUndoPaint { undoPaintButton }
+                }
             }
             if painting && paintMeetings { meetingBrush }
             else if painting {
