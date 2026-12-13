@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5938E5E2-3828-44A8-BC70-88D7C87C1A6A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "90DEB5AA-E5AC-4BA7-B86D-6BAF31512F03.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03 Calorie, anno, dito su una settimana_0_770DA5E5-E9DA-4350-831D-EA1330CE9E28.png",
+        "timestamp" : 1797186061.175
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5938E5E2-3828-44A8-BC70-88D7C87C1A6A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "44A3B479-A6EE-40DE-9F16-06D9DD8DF1EA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02 Calorie, 6 mesi, dito su una settimana_0_F098CEE6-DD87-43FB-A9CC-67FC52C44264.png",
+        "timestamp" : 1797186057.84
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5938E5E2-3828-44A8-BC70-88D7C87C1A6A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "BC077014-903F-48D7-B815-AC3AA1969565.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01 Calorie, settimana, dito su una barra_0_8E1C1EB7-AA61-49C0-BB67-1B9DE9BA33FB.png",
+        "timestamp" : 1797186054.354
+      }
+    ],
+    "testIdentifier" : "NativeIPA107ShotsUITests/testChartScrub()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA107ShotsUITests/testChartScrub"
+  }
+]
