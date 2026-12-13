@@ -8,7 +8,12 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location('h', Path(__file__).with_name('deploy-lifeos-61.py'))
 h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
 TOKEN = os.environ['CLOUDFLARE_API_TOKEN'].strip()
-METHODS = [m.strip() for m in Path(__file__).with_name('app-methods-107.txt').read_text().split() if m.strip()]
+METHODS = {m.strip() for m in Path(__file__).with_name('app-methods-107.txt').read_text().split() if m.strip()}
+# The app sources of this checkout add any method named after build 107 (same rule that made the list).
+VERB = r'(get|save|set|delete|list|apply|import|add|update|create|remove|rename|edit|resume|cancel|change|paint|split|trash|archive|restore|health|undo|move|reorder|mark|toggle|complete|clear|sync|upload|fetch|send|duplicate|copy|record|log|register|confirm|skip|pause|close|open|link|unlink|merge|classify|settle|pay|refresh|reset|search|export|estimate|publish|rotate)'
+for f in [f for d in ['Sources', 'Share', 'Shared', 'Widget'] for f in Path(__file__).resolve().parent.parent.joinpath('native-next', d).glob('**/*.swift')]:
+    METHODS |= {m[0] for m in re.findall(r'"(' + VERB + r'[A-Z][A-Za-z0-9]*)"', f.read_text(encoding='utf-8', errors='ignore'))}
+METHODS = sorted(METHODS - {'syncId', 'syncVersion'})  # HealthKit metadata keys, not server methods
 
 def api(path, raw=False):
     req = urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/' + h.ACCOUNT + path, headers={'Authorization': 'Bearer ' + TOKEN})
@@ -54,17 +59,26 @@ def call(path, payload):
 code, _ = call('/auth/login', {'user': 'nas', 'password': os.environ['LIFEOS_TEST_PASSWORD']})
 print('\nLOGIN', code)
 probe = [m for m in METHODS if m.startswith(('get', 'list')) or m == 'healthSyncSummary'] + ['healthSyncSummary', 'listHealthDays', 'listHealthWorkouts']
+absent = []
 for m in sorted(set(probe)):
     args = {'getSettings': ['event-types'], 'getLifeData': ['2026-12'], 'getFinanceOverview': [2026, 12], 'getFinanceData': [2026, 12], 'getFinancePlans': ['2026-12'], 'listFoodDiary': [1e15], 'listHealthDays': ['2026-01-01', '2026-01-02'], 'listHealthWorkouts': ['2026-01-01', '2026-01-02']}.get(m, [])
     code, body = call('/api/' + m, args)
     missing = body.strip() == 'Operazione non disponibile.'.encode()
     print('PROBE %-28s HTTP %s %s' % (m, code, 'NON DISPONIBILE' if missing else ('ok' if code == 200 else 'esiste (rifiuta argomenti vuoti)')))
-for m in ['applyEventOps', 'applyTypeOps']:
+    if missing: absent.append(m)
+# Empty lists: the server checks them before writing anything (applyEventOps/applyTypeOps refuse them, the Health ones return 0).
+for m in ['applyEventOps', 'applyTypeOps', 'importHealthSamples', 'deleteHealthSamples']:
     code, body = call('/api/' + m, [[]])
-    print('PROBE %-28s HTTP %s %s' % (m, code, 'NON DISPONIBILE' if body.strip() == 'Operazione non disponibile.'.encode() else 'esiste'))
-# Session check: an old cookie stays valid across deploys only if the HMAC key (APP_PASSWORD) is unchanged; a cookie-less call must give 401.
-anon = urllib.request.build_opener()
-req = urllib.request.Request(origin + '/api/getLifeData', data=b'["2026-12"]', method='POST', headers={'Origin': origin, 'Content-Type': 'application/json'})
-try:
-    with anon.open(req, timeout=60) as r: print('NO_COOKIE HTTP', r.status)
-except urllib.error.HTTPError as e: print('NO_COOKIE HTTP', e.code, e.read()[:60].decode('utf-8', 'replace'))
+    missing = body.strip() == 'Operazione non disponibile.'.encode()
+    if missing: absent.append(m)
+    print('PROBE %-28s HTTP %s %s' % (m, code, 'NON DISPONIBILE' if missing else 'esiste'))
+# CONTRACT-GATE-108: with LIFEOS_CONTRACT_GATE=1 the job fails when the app calls a method the online app Worker lacks.
+# Known gaps are listed in scripts/app-contract-known-gaps.txt (one name per line, with the reason); nothing else is tolerated.
+if os.environ.get('LIFEOS_CONTRACT_GATE') == '1':
+    known = {line.split()[0] for line in Path(__file__).with_name('app-contract-known-gaps.txt').read_text().splitlines() if line.strip() and not line.startswith('#')}
+    unexpected = sorted(set(absent) - known)
+    print('GATE mancanti', sorted(set(absent)), 'tollerati', sorted(known & set(absent)))
+    if unexpected:
+        print('::error title=Contratto app-server::Il server dell app non ha: ' + ', '.join(unexpected))
+        raise SystemExit(1)
+    print('CONTRACT_GATE_OK')

@@ -33,6 +33,9 @@ import SwiftUI
     @Published private(set) var analysisBusy = false
     @Published private(set) var financeGeneration = 0
     @Published private(set) var sharedDatabase = false
+    /// SIGNIN-401-108 (revisione 13/12): the server answered 401 (cookie missing or expired, e.g. after 30 days or a reinstall).
+    /// The app opens «Accedi» by itself instead of asking to reopen it; queued changes stay on the device.
+    @Published var needsSignIn = false
     private var weatherBusy = false
     private var analysisGeneration = -1
     private var lastAutomaticSync = Date.distantPast
@@ -369,6 +372,7 @@ import SwiftUI
         guard cookies.contains(where: { $0.name == "liquidita_session" && $0.isSecure }) else { throw Message(text: "Il server non ha confermato la sessione.") }
         if http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" { sharedDatabase = true }
         acceptCookies(cookies)
+        needsSignIn = false
     }
     func read(_ method: String, args: [JSONValue] = []) async throws -> JSONValue {
         for attempt in 0...2 {
@@ -378,7 +382,8 @@ import SwiftUI
                 // running (not a cancelled task: the system dropped it) is sent again instead of reaching the screen.
                 if (error as? URLError)?.code == .cancelled {
                     if Task.isCancelled { throw CancellationError() }
-                    guard attempt < 2 else { throw error }
+                    // RETRY-SAFE-108: a cancelled write may have reached the server; send it again only when that cannot duplicate it.
+                    guard attempt < 2, NativeSyncPolicy.canRepeat(method: method, args: args) else { throw error }
                     try await Task.sleep(nanoseconds: 300_000_000)
                     continue
                 }
@@ -410,6 +415,7 @@ import SwiftUI
         if let etagKey { etags[etagKey] = http.value(forHTTPHeaderField: "ETag") }
         guard (200..<300).contains(http.statusCode) else {
             if [429, 500, 502, 503, 504].contains(http.statusCode) { throw NativeServerUnavailable(status: http.statusCode) }
+            if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
             if http.mimeType == "application/json", let value = try? JSONDecoder().decode(JSONValue.self, from: data),
                case .string(let message)? = value.object["error"], !message.isEmpty { throw NativeRequestRejected(status: http.statusCode, message: NativePlanRules.serverError(message, status: http.statusCode, method: method)) }
             let text = String(data: data, encoding: .utf8) ?? ""
@@ -577,7 +583,8 @@ import SwiftUI
                 notice = syncStatus
             } else {
                 setStatus("Accesso o verifica richiesta")
-                if automatic { notice = error.localizedDescription } else { self.error = error.localizedDescription }
+                if (error as? NativeRequestRejected)?.status == 401 { notice = error.localizedDescription }
+                else if automatic { notice = error.localizedDescription } else { self.error = error.localizedDescription }
             }
         }
     }

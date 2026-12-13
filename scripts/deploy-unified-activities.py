@@ -72,6 +72,12 @@ def main(post_verification=None, label="ACTIVITIES_68_DEPLOYED_AND_VERIFIED"):
         except Exception as error:raise RuntimeError('Cloudflare: '+type(error).__name__+' '+str(getattr(error,'code',''))+' '+method+' '+path.split('/')[1]+'/'+(path.split('/')[-1] if path.count('/')>2 else '')) from None
     prepared=[]
     for name in helpers.WORKERS:
+        # DEPLOY-BASE-108 (revisione 13/12): content/v2 returns the LAST UPLOADED version, not the one online. After a rollback
+        # they differ, and patching content/v2 would silently publish the code that was rolled back. Stop instead.
+        live=[v['version_id'] for v in api('/workers/scripts/'+name+'/deployments')['deployments'][0]['versions']]
+        latest=api('/workers/scripts/'+name+'/versions')['items'][0]['id']
+        if live!=[latest] and os.environ.get('LIFEOS_ALLOW_LATEST_UPLOAD')!='1':
+            raise RuntimeError('Online '+','.join(v[:8] for v in live)+' diverso dall ultimo caricato '+latest[:8]+': ripristino in corso? Nessuna scrittura.')
         settings=api('/workers/scripts/'+name+'/settings')
         if next((b.get('id') for b in settings['bindings'] if b.get('name')=='DB'),None)!=helpers.DATABASE:raise RuntimeError('Database inatteso; nessuna scrittura.')
         entry,original=helpers.modules(*api('/workers/scripts/'+name+'/content/v2'))

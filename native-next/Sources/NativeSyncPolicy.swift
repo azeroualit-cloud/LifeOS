@@ -16,6 +16,19 @@ enum NativeSyncPolicy {
         guard let error = error as? URLError else { return false }
         return [.timedOut, .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed].contains(error.code)
     }
+    static let signInExpired = "Accesso scaduto: inserisci di nuovo la password. Le modifiche restano sul telefono."
+    /// RETRY-SAFE-108 (revisione 13/12): methods that can be sent twice with the same arguments without a second effect:
+    /// reads, writes keyed by a request id or by stable ids, and settings saved with their modification time.
+    static let repeatableWrites: Set<String> = ["saveSettings", "importHealthSamples", "deleteHealthSamples", "importFoods", "importFoodDiary",
+        "importBloom", "saveBloomItem", "saveBloomCollection", "saveFood", "saveFoodDiaryEntry", "deleteFood", "deleteFoodDiaryEntry",
+        "deleteBloomItem", "deleteBloomCollection", "trashBloomItem", "applyEventOps", "applyTypeOps", "setRoutineCheck", "paintShift",
+        "addAlertLog"]
+    static func canRepeat(method: String, args: [JSONValue]) -> Bool {
+        if method.hasPrefix("get") || method.hasPrefix("list") || method == "healthSyncSummary" || repeatableWrites.contains(method) { return true }
+        // Queued writes (movements, activities) carry a requestId the server uses to drop a second copy.
+        if case .object(let payload)? = args.first, !payload.text("requestId").isEmpty { return true }
+        return false
+    }
     static func canRetry(method: String, error: Error) -> Bool {
         if method.hasPrefix("get"), let issue = error as? NativeServerUnavailable { return [502, 503, 504].contains(issue.status) }
         guard method.hasPrefix("get"), let error = error as? URLError else { return false }

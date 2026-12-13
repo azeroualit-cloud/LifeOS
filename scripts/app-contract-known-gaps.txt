@@ -1,0 +1,10 @@
+# Metodi che l'app chiama e che il server dell'app non ha, tollerati dal cancello del contratto (CONTRACT-GATE-108).
+# Un nome per riga, poi il motivo. Ogni riga è un difetto noto da chiudere, non una regola.
+getShiftCalendar Impostazioni > Esporta turni: nessun server lo ha (P2 della revisione 13/12, da nascondere o implementare)
+importHealthSamples Salute verso il database: l'app tiene i dati sul telefono finché il server dell'app non torna a de732901 (togliere dopo il deploy)
+deleteHealthSamples come sopra
+healthSyncSummary come sopra
+listHealthDays come sopra
+listHealthWorkouts come sopra
+applyEventOps eventi personali: l'app ripiega su getSettings/saveSettings (togliere dopo il deploy de732901)
+applyTypeOps come sopra

@@ -82,13 +82,13 @@ enum NativeTab: Int, CaseIterable, Hashable, Identifiable {
 enum NativeDashboardDestination: Hashable { case finance, calendar, bloom }
 enum NativeSheet: Identifiable {
     case weight(NativeWeightTransfer?)
-    case financePlan, settings, task(Record), event(Record), movement(Record), extra(Record), routines, categories, budget, recurring(Record), planning
+    case financePlan, settings, task(Record), event(Record), movement(Record), extra(Record), routines, categories, budget, recurring(Record), planning, signIn
     var id: String {
         switch self {
         case .weight(let transfer): return "weight-" + (transfer?.id.uuidString ?? "new")
         case .financePlan: return "finance-plan"; case .settings: return "settings"; case .task: return "task"; case .event: return "event"
         case .movement: return "movement"; case .extra: return "extra"; case .routines: return "routines"
-        case .categories: return "categories"; case .budget: return "budget"; case .recurring: return "recurring"; case .planning: return "planning"
+        case .categories: return "categories"; case .budget: return "budget"; case .recurring: return "recurring"; case .planning: return "planning"; case .signIn: return "sign-in"
         }
     }
 }
@@ -139,6 +139,9 @@ struct NativeRoot: View {
     @AppStorage("native-theme") private var theme = "system"
     @State private var currentDay = CivilDate.day()
     @State private var returnedFromBackground = false
+    @State private var presentingSignIn = false
+    @State private var signInWaiting = false
+    private func presentSignIn() { presentingSignIn = true; router.sheet = .signIn }
     /// SYNC-ON-EVENTS-2026-12-05: no periodic sync. The 30 s clock only checks the day change.
     @EnvironmentObject private var health: NativeHealthStore
     @AppStorage("native-reminders-enabled") private var remindersEnabled = false
@@ -149,7 +152,10 @@ struct NativeRoot: View {
         .font(NativeDesign.body)
         .environment(\.defaultMinListRowHeight, NativeDesign.Layout.touchTarget)
         .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
-        .sheet(item: $router.sheet) { sheet in
+        .sheet(item: $router.sheet, onDismiss: {
+            if presentingSignIn { presentingSignIn = false; store.needsSignIn = false } // signed in, or «Annulla»: ask again at the next 401
+            else if signInWaiting { signInWaiting = false; if store.needsSignIn { DispatchQueue.main.async { presentSignIn() } } }
+        }) { sheet in
             NavigationStack {
                 switch sheet {
                 case .weight(let transfer): NativeAddWeightSheet(health: health, transfer: transfer)
@@ -164,6 +170,7 @@ struct NativeRoot: View {
                 case .budget: BudgetDetail()
                 case .recurring: NativePlansScreen()
                 case .planning: PlanningEditor()
+                case .signIn: NativeSignInScreen { router.sheet = nil; Task { await store.sync() } }
                 }
             }.modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
                 .loSheet()
@@ -178,6 +185,11 @@ struct NativeRoot: View {
             await store.sync(automatic: true)
         }
         .onOpenURL { route($0) }
+        // SIGNIN-401-108: the server no longer knows this phone (401): ask for the password here, not «reopen the app».
+        .onChange(of: store.needsSignIn) { _, needed in
+            guard needed, !store.isDemo else { return }
+            if router.sheet == nil { presentSignIn() } else { signInWaiting = true } // never close an editor the user is filling in
+        }
         .onReceive(NotificationCenter.default.publisher(for: .lifeOSRoute)) { note in
             if let url = note.object as? URL { route(url) }
         }

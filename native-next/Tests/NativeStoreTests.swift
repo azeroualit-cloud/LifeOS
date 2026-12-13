@@ -245,6 +245,30 @@ private final class MockAPI: URLProtocol {
         XCTAssertEqual(store.state.pending.first?.payload, payload)
         XCTAssertFalse(store.state.pending.first!.accepted)
     }
+    /// SIGNIN-401-108: a 401 asks for the password (no «reopen the app»), keeps the queue, and no alert covers the sign-in.
+    func testExpiredSessionAsksForSignInAndKeepsQueue() async throws {
+        let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        MockAPI.failAll = true
+        try await store.perform("saveTransaction", payload)
+        XCTAssertFalse(store.needsSignIn)
+        await store.sync()
+        XCTAssertTrue(store.needsSignIn)
+        XCTAssertNil(store.error)
+        XCTAssertEqual(store.notice, NativeSyncPolicy.signInExpired)
+        XCTAssertEqual(store.state.pending.count, 1)
+    }
+    /// RETRY-SAFE-108: a cancelled request is sent again only when a second copy has no effect.
+    func testOnlyRepeatableRequestsAreSentAgainAfterCancellation() {
+        XCTAssertTrue(NativeSyncPolicy.canRepeat(method: "getLifeData", args: [.string("2026-12")]))
+        XCTAssertTrue(NativeSyncPolicy.canRepeat(method: "listFoods", args: []))
+        XCTAssertTrue(NativeSyncPolicy.canRepeat(method: "saveSettings", args: [.string("private-log")]))
+        XCTAssertTrue(NativeSyncPolicy.canRepeat(method: "saveTransaction", args: [.object(["requestId": .string("abc")])]))
+        XCTAssertFalse(NativeSyncPolicy.canRepeat(method: "recordFinancePlanPayment", args: [.object(["planId": .int(3)])]))
+        XCTAssertFalse(NativeSyncPolicy.canRepeat(method: "deleteMovement", args: [.object(["row": .int(12)])]))
+        XCTAssertFalse(NativeSyncPolicy.canRepeat(method: "editMovement", args: []))
+    }
     func testFirstConnectionPreservesLocalTwoEuroWriteAcrossRelaunchThenSendsOnce() async throws {
         let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
         let initial = NativeArchive(pending: [PendingWrite(id: "regression-12345678", method: "saveTransaction", payload: payload)], demo: false)
