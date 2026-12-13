@@ -187,3 +187,37 @@ test('HEALTH-SYNC-106: Apple Health samples are stored 1:1, updated without dupl
   await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [Array(1001).fill(a)]));
   assert.deepEqual(await bloomFoodsAction(e, 'importHealthSamples', [[]]), { saved: 0 });
 });
+
+test('EVENT-OPS-107: personal events and types change by id, like the site', async () => {
+  const e = env(), w = (m, ops) => bloomFoodsAction(e, m, [ops]);
+  const doc = (k) => JSON.parse(e.sqlite.prepare('SELECT doc FROM web_settings WHERE key=?').get(k).doc);
+  // registro già scritto dal sito con saveSettings: le operazioni lo continuano, non lo sostituiscono
+  await bloomFoodsAction(e, 'saveSettings', ['private-log', { entries: [{ id: 'old', day: '2026-11-01', type: 'incontro', people: ['Persona A'] }] }, 1000]);
+  let r = await w('applyEventOps', [{ op: 'add', entry: { id: 'a', day: '2026-12-04', type: 'incontro', people: ['Persona A'], note: ' x ' } }]);
+  assert.equal(r.saved, true); assert.deepEqual(r.doc.entries.map((x) => x.id), ['old', 'a']); assert.ok(r.modified > 1000);
+  assert.equal(doc('private-log').entries[1].note, 'x');
+  await w('applyEventOps', [{ op: 'add', entry: { id: 'a', day: '2026-12-05', type: 'incontro' } }]);
+  assert.equal(doc('private-log').entries.length, 2, 'same id twice: no duplicate');
+  await w('applyEventOps', [{ op: 'update', id: 'a', patch: { time: '20:30', values: { f1: ['Cinema'] }, note: null } }]);
+  let a = doc('private-log').entries[1]; assert.equal(a.time, '20:30'); assert.deepEqual(a.values, { f1: ['Cinema'] }); assert.equal(a.note, undefined);
+  r = await w('applyEventOps', [{ op: 'remove', id: 'zzz' }]); assert.deepEqual(r.missing, ['zzz']);
+  await w('applyEventOps', [{ op: 'remove', id: 'a' }]); assert.deepEqual(doc('private-log').entries.map((x) => x.id), ['old']);
+  await assert.rejects(w('applyEventOps', [{ op: 'add', entry: { id: 'c', day: '4 dicembre' } }]), /Giorno/);
+  await assert.rejects(w('applyEventOps', [{ op: 'boh' }]), /sconosciuta/);
+  await assert.rejects(w('applyEventOps', []), /non valide/);
+  // tipi, con la scelta delle persone dell'app (PERSONAL-DYNAMIC-105)
+  r = await w('applyTypeOps', [{ op: 'upsertType', type: { name: 'Turno extra', people: 'none', brush: true, fields: [{ id: 'f1', name: 'Ore', kind: 'duration' }] } }]);
+  const id = r.types[0], t = doc('event-types').types.find((x) => x.id === id);
+  assert.equal(t.people, 'none'); assert.equal(t.fields[0].id, 'f1'); assert.equal(r.doc.types.length, 1);
+  await w('applyTypeOps', [{ op: 'upsertType', type: { id, name: 'Turno extra', people: 'boh' } }]);
+  assert.equal(doc('event-types').types[0].people, 'none', 'an invalid value keeps the old choice');
+  await w('applyEventOps', [{ op: 'add', entry: { id: 'd', day: '2026-12-07', type: id } }]);
+  r = await w('applyTypeOps', [{ op: 'removeType', id }]); assert.deepEqual(r.archived, [id]);
+  await w('applyTypeOps', [{ op: 'addPeople', names: ['Persona B', 'Persona B'] }]); assert.equal(doc('event-types').people.length, 1);
+  await w('applyTypeOps', [{ op: 'renamePerson', from: 'Persona A', to: 'Persona C' }]);
+  assert.deepEqual(doc('private-log').entries.find((x) => x.id === 'old').people, ['Persona C']);
+  await w('applyTypeOps', [{ op: 'archivePerson', name: 'Persona B' }]);
+  assert.equal(doc('event-types').people.find((p) => p.name === 'Persona B').archived, true);
+  // getSettings legge quello che le operazioni hanno scritto (l'app rilegge così)
+  assert.equal((await bloomFoodsAction(e, 'getSettings', ['private-log'])).doc.entries.length, 2);
+});
