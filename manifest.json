@@ -1,0 +1,50 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "23364CB5-BC60-42E1-9437-1C4823546D58",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "BB6DB593-77A8-477C-9E95-9EADCD30F6C3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02 Dati, riga Apple Salute_0_598CEBD3-9877-4025-9415-732D7A1D369B.png",
+        "timestamp" : 1797173843.524
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "23364CB5-BC60-42E1-9437-1C4823546D58",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "E59BD30A-2DD6-4653-8ECA-CD2832CC5681.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01 Impostazioni_0_6F51F43F-1185-4F6F-8BBF-34C904689391.png",
+        "timestamp" : 1797173839.12
+      }
+    ],
+    "testIdentifier" : "NativeIPA106ShotsUITests/testHealthSyncRow()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA106ShotsUITests/testHealthSyncRow"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "23364CB5-BC60-42E1-9437-1C4823546D58",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "B62B05A2-FA26-479F-B8DC-87905D726CC0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04 Agenda con gli allenamenti_0_FD879B2A-0014-477B-B69C-48D4C6CBA6FC.png",
+        "timestamp" : 1797173862.72
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "23364CB5-BC60-42E1-9437-1C4823546D58",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "9330D69E-00BD-401A-BA55-7764A3FCFEE6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03 Calendario, mese_0_A4452C04-7F55-4A0E-BA22-D1E30B5EFB5D.png",
+        "timestamp" : 1797173859.303
+      }
+    ],
+    "testIdentifier" : "NativeIPA106ShotsUITests/testWorkoutsInAgenda()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA106ShotsUITests/testWorkoutsInAgenda"
+  }
+]
