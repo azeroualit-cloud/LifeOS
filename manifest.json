@@ -1,0 +1,83 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "138688DB-C63F-4AEA-8778-D70E665337A6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05 Personali, tipo senza campi niente popup_0_FC1634F4-A373-47BE-B677-6BBED23D4111.png",
+        "timestamp" : 1797170003.181
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "E5E450D1-31AD-422D-8ACE-FCE967A3EFB3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04 Personali, dopo Fatto_0_10958908-E488-4ED9-83B9-CD13AD6E9DE7.png",
+        "timestamp" : 1797169998.699
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "7EC33653-2289-499F-9777-203C47104589.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03 Personali, tipo con campi popup_0_02706F37-5AA0-4F1B-8F75-D4A2F643A7D7.png",
+        "timestamp" : 1797169982.194
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "3179973E-658A-4511-8A6E-944CDE6CE61D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02 Personali, appena aperto_0_2498EAC1-65BE-410E-9085-0C04E47E3765.png",
+        "timestamp" : 1797169976.933
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "86D70735-CEC6-4D90-89C1-A68B1FB4088F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01 Turni_0_DDADDFA6-C3B0-4735-8A06-2B7F87E05B57.png",
+        "timestamp" : 1797169973.143
+      }
+    ],
+    "testIdentifier" : "NativeIPA105ShotsUITests/testCalendarBrushes()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA105ShotsUITests/testCalendarBrushes"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "41F60E12-569E-479E-A0CA-09E866AC0C79.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07 Nuovo alimento_0_E8FD071F-40E3-4540-9488-4C1C3E29373E.png",
+        "timestamp" : 1797170029.872
+      }
+    ],
+    "testIdentifier" : "NativeIPA105ShotsUITests/testFoodImport()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA105ShotsUITests/testFoodImport"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6A3FF308-C382-4E10-9750-92392147C0A2",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "8992E1CF-9128-49E9-8082-A6C2B1373CF0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "06 Abitudini_0_7CDE3DF8-C650-436A-9799-C851AD730574.png",
+        "timestamp" : 1797170060.13
+      }
+    ],
+    "testIdentifier" : "NativeIPA105ShotsUITests/testHabits()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA105ShotsUITests/testHabits"
+  }
+]
