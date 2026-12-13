@@ -1,7 +1,7 @@
 name: LifeOS IPA 106 (Apple Salute 1:1, tutto lo storico verso il DB) (shards in parallel + unsigned IPA artifact)
 # Not a release: no tag, no publication, no authorization gate. Compiles the app, runs every unit and UI test split over 8 runners at once,
 # and archives an unsigned IPA as a workflow artifact (valid only if every shard is green). Started by a push that touches this file, or by hand.
-# 13/12 IPA 106 = IPA 106 + HEALTH-SYNC-106 (Salute letta da 2014, sync a pagine verso web_health_samples, riparazione pasti su tutto lo storico).
+# 13/12 IPA 106 = IPA 105 + HEALTH-SYNC-106: peso, nutrizione, allenamenti, passi (totale del giorno) da Salute dal 2014 verso web_health_samples; allenamenti nell'agenda del Calendario; riparazione pasti su tutto lo storico.
 on:
   workflow_dispatch:
   push:
