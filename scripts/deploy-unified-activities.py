@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util,re,posixpath,os,json,urllib.request,subprocess,tempfile,hashlib
 spec=importlib.util.spec_from_file_location('deployment_helpers',Path(__file__).with_name('deploy-lifeos-61.py'))
 helpers=importlib.util.module_from_spec(spec);spec.loader.exec_module(helpers)
-module=Path('backend/activities/activities.mjs').read_text().replace('export async function','async function')
+module=Path('backend/activities/activities.mjs').read_text(encoding='utf-8').replace('export async function','async function')
 
 def active_module(entry,parts):
     sources={name:data.decode() for name,kind,data in parts if 'javascript' in kind or name.endswith(('.js','.mjs'))}
@@ -57,7 +57,7 @@ def transform(source):
     return expected+source
 
 def main(post_verification=None, label="ACTIVITIES_68_DEPLOYED_AND_VERIFIED"):
-    token=os.environ.get('CLOUDFLARE_API_TOKEN','')
+    token=os.environ.get('CLOUDFLARE_API_TOKEN','').strip()
     if not token:raise RuntimeError('Credenziale Cloudflare non disponibile.')
     def api(path,method='GET',data=None,kind=None):
         req=urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/'+helpers.ACCOUNT+path,data=data,method=method,headers={'Authorization':'Bearer '+token,**({'Content-Type':kind} if kind else {})})
@@ -69,7 +69,7 @@ def main(post_verification=None, label="ACTIVITIES_68_DEPLOYED_AND_VERIFIED"):
                     if not result.get('success'):raise RuntimeError('Richiesta rifiutata.')
                     return result.get('result')
                 return raw,response.headers
-        except Exception as error:raise RuntimeError('Cloudflare: '+type(error).__name__) from None
+        except Exception as error:raise RuntimeError('Cloudflare: '+type(error).__name__+' '+str(getattr(error,'code',''))+' '+method+' '+path.split('/')[1]+'/'+(path.split('/')[-1] if path.count('/')>2 else '')) from None
     prepared=[]
     for name in helpers.WORKERS:
         settings=api('/workers/scripts/'+name+'/settings')
