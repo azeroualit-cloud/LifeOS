@@ -66,6 +66,16 @@ struct NativeIslamicTag: View {
 
 /// The private log (server setting «private-log»), shared by the calendar mark, the sheet and Statistiche.
 @MainActor enum NativePrivateLog {
+    /// IPA-107 (Nas 13/12): «aggiorna il server» only when the server really lacks the settings; a dropped or cancelled
+    /// request says nothing (it is read again at the next opening), any other error shows its own text.
+    nonisolated static func loadProblem(_ error: Error) -> String? {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { return nil }
+        if let rejected = error as? NativeRequestRejected,
+           rejected.message.contains("Operazione non disponibile") || rejected.message.contains("Impostazione sconosciuta") {
+            return "Eventi personali non disponibili: aggiorna il server."
+        }
+        return "Eventi personali non letti: " + error.localizedDescription
+    }
     static func load(_ store: NativeStore) async -> [Record] {
         if store.isDemo { return demo() }
         return (try? await store.read("getSettings", args: [.string("private-log")]).object.record("doc").records("entries")) ?? []

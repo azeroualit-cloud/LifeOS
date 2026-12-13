@@ -657,3 +657,9 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 ## 13/12/2026 · Apple Salute 1:1 → IPA 106
 
 - **HEALTH-SYNC-106 — ACTIVE.** Nas 13/12: «Voglio che l'app nella prossima ipa possa sincronizzarsi completamente 1:1 con apple health e quindi contenere anche tutte le entry del passato di mesi fa (potrebbe richiedere tempo per fare la sincronizzazione anche verso il mio DB)». L'app legge tutto lo storico di Salute (dal 2014) e lo copia nel DB, un campione per riga, a pagine riprese se interrotte; ciò che sparisce da Salute sparisce dal DB. Tipi (Nas 13/12: «allenamenti (che poi posso vedere anche sul calendario) alimentazione e peso. Bf non ho molto. Passi si, calorie attive no che li conta male apple health. Macro micro alcol si. Sonno battito no. Così diciamo ho le cose principali anche per creare un futuro algoritmo che stima la mia energia»): allenamenti, alimentazione, peso, passi; niente grasso corporeo, calorie attive, sonno, battito. Allenamenti visibili nell'agenda del Calendario. Il diario LifeOS resta la fonte dei suoi pasti (HEALTH-REPAIR-104, ora su tutto lo storico, max 60 per lettura).
+
+## 13/12/2026 sera · Feedback IPA 106 → IPA 107
+
+- **CHART-SCRUB-107 — ACTIVE.** Nas 13/12: «come su Apple Health […] se io clicco c'è tipo una barra che se trascino mi mostra i dati del giorno sopra dove c'è la barra, giusto per capire un attimo i giorni precisi, quanto hanno di quel valore». Nei grafici a barre di dettaglio: tieni premuto e trascina, sopra la barra il giorno (o la settimana in 6M/A) e il valore.
+- Errori «annullato» e «Eventi personali non disponibili: aggiorna il server» (screenshot di Nas) da togliere nella 107.
+

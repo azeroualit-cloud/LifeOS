@@ -738,7 +738,7 @@ struct CalendarScreen: View {
             let r = try await NativePrivateLog.read(store); meetings = r.entries; meetingsModified = r.modified
             eventDoc = try await NativeEventTypes.read(store).doc
             if !personalTypes.contains(where: { $0.id == meetingType }) { meetingTypeChosen = false }
-        } catch { store.error = "Eventi personali non disponibili: aggiorna il server." }
+        } catch { if let text = NativePrivateLog.loadProblem(error) { store.error = text } }
     }
     /// The brush adds; on a day that already has the event it opens it (never deletes it).
     private func toggleMeeting(_ day: String) {

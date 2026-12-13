@@ -375,11 +375,19 @@ struct NativeStatsBars: View {
     let goal: Double?
     let selected: Date?
     let onSelect: ((Date) -> Void)?
+    /// 6M and A: each bar is a week (its average).
+    var weekly = false
+    /// Only the detail chart takes the finger; the small charts of the overview stay plain (they open the detail).
+    var scrubs = false
+    /// CHART-SCRUB-107 (Nas 13/12, «come Apple Salute»): hold and drag over the bars; the value of the bar under the finger shows above.
+    @State private var scrub: Int?
 
     var body: some View {
         GeometryReader { proxy in
             let top: Double = max(points.compactMap(\.value).max() ?? 0, (goal ?? 0) * 1.25, 1)
             let gap: CGFloat = points.count > 14 ? NativeDesign.Space.xxs : NativeDesign.Space.xs
+            let slot: CGFloat = proxy.size.width / CGFloat(max(points.count, 1))
+            let index: (CGFloat) -> Int = { x in min(max(Int(x / max(slot, 1)), 0), max(points.count - 1, 0)) }
             ZStack(alignment: .bottom) {
                 if let goal, goal > 0 {
                     Path { path in
@@ -389,26 +397,65 @@ struct NativeStatsBars: View {
                     .stroke(NativeDesign.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
                 HStack(alignment: .bottom, spacing: gap) {
-                    ForEach(points) { point in
+                    ForEach(Array(points.enumerated()), id: \.element.id) { number, point in
                         let height: CGFloat = point.value.map { max(proxy.size.height * CGFloat($0 / top), NativeDesign.Space.xxs) } ?? NativeDesign.Space.xxs
+                        let picked: Bool = scrub.map { $0 == number } ?? (selected.map { NativeHealthWeek.calendar.isDate($0, inSameDayAs: point.id) } ?? false)
                         RoundedRectangle(cornerRadius: NativeDesign.Space.xxs, style: .continuous)
                             .fill(metric.color(point.value, goal: goal))
+                            .opacity(scrub == nil || picked ? 1 : 0.45)
                             .frame(height: height)
                             .frame(maxWidth: .infinity)
                             .overlay {
-                                if let selected, NativeHealthWeek.calendar.isDate(selected, inSameDayAs: point.id) {
+                                if picked && scrub == nil {
                                     RoundedRectangle(cornerRadius: NativeDesign.Space.xxs, style: .continuous).stroke(Color.primary, lineWidth: 2)
                                 }
                             }
-                            .contentShape(Rectangle())
-                            .onTapGesture { onSelect?(point.id) }
-                            .allowsHitTesting(onSelect != nil)
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
+                if let scrub, points.indices.contains(scrub) {
+                    let x: CGFloat = (CGFloat(scrub) + 0.5) * slot
+                    Rectangle().fill(NativeDesign.secondary).frame(width: 1).frame(maxHeight: .infinity)
+                        .position(x: x, y: proxy.size.height / 2)
+                    callout(points[scrub])
+                        .fixedSize()
+                        .position(x: min(max(x, proxy.size.width * 0.2), proxy.size.width * 0.8), y: 0)
+                        .offset(y: -NativeDesign.Space.large)
+                }
+                if scrubs {
+                    NativeHealthChartInteraction(onSelect: { x in
+                        let number = index(x)
+                        guard points.indices.contains(number) else { return }
+                        if scrub != nil { if scrub != number { scrub = number } }
+                        else if !weekly { onSelect?(points[number].id) }
+                    }, onScrubbing: { active in
+                        // -1: held, bar not known yet (the position arrives right after).
+                        if active { scrub = scrub ?? -1 } else { scrub = nil }
+                    })
+                }
             }
         }
+        .sensoryFeedback(.selection, trigger: scrub)
+        #if DEBUG
+        .onAppear { if scrubs, ProcessInfo.processInfo.arguments.contains("--chart-scrub-demo"), !points.isEmpty { scrub = points.count * 2 / 3 } }
+        #endif
         .accessibilityHidden(onSelect == nil)
+        .zIndex(scrub == nil ? 0 : 1)
+    }
+
+    /// «lun 7 dic · 24,3 g» for a day, «sett. 7 dic · 24,3 g» for a week average.
+    private func callout(_ point: NativeStatsData.Point) -> some View {
+        let date: String = point.id.formatted(weekly ? .dateTime.day().month(.abbreviated) : .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        return VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
+            Text(weekly ? "Settimana dal " + date : date).font(.caption).foregroundStyle(NativeDesign.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xxs) {
+                Text(metric.format(point.value)).font(.headline).monospacedDigit()
+                Text(metric.unit).font(.caption).foregroundStyle(NativeDesign.secondary)
+            }
+        }
+        .padding(.horizontal, NativeDesign.Space.small).padding(.vertical, NativeDesign.Space.xs)
+        .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous))
+        .accessibilityIdentifier("stats-scrub-callout")
     }
 }
 
@@ -626,7 +673,7 @@ struct NativeStatsDetailScreen: View {
         } else {
             VStack(spacing: NativeDesign.Space.xs) {
                 NativeStatsBars(metric: metric, points: points, goal: goal, selected: period.weekly ? nil : day,
-                                onSelect: period.weekly ? nil : { selectedDay = $0 })
+                                onSelect: period.weekly ? nil : { selectedDay = $0 }, weekly: period.weekly, scrubs: true)
                 if period == .week {
                     HStack(spacing: NativeDesign.Space.xs) {
                         ForEach(points) { point in

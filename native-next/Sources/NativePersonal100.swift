@@ -294,7 +294,7 @@ struct NativePrivateDaySheet: View {
             if manageTypes { managing = true }
             else if let addType { startAdd(addType) }
             else if let editID, let entry = entries.first(where: { $0.text("id") == editID }) { unlock { startEdit(entry) } }
-        } catch { message = "Eventi personali non disponibili: aggiorna il server." }
+        } catch { message = NativePrivateLog.loadProblem(error) }
     }
     private func unlock(_ then: (() -> Void)?) {
         NativePersonalLock.unlock(isDemo: store.isDemo) { ok in unlocked = ok; if ok { then?() } }

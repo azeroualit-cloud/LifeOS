@@ -371,9 +371,17 @@ import SwiftUI
         acceptCookies(cookies)
     }
     func read(_ method: String, args: [JSONValue] = []) async throws -> JSONValue {
-        for attempt in 0...1 {
+        for attempt in 0...2 {
             do { return try await requestOnce(method, args: args) }
             catch {
+                // IPA-107 (Nas 13/12, «Operazione non riuscita: annullato»): a request cancelled while its caller is still
+                // running (not a cancelled task: the system dropped it) is sent again instead of reaching the screen.
+                if (error as? URLError)?.code == .cancelled {
+                    if Task.isCancelled { throw CancellationError() }
+                    guard attempt < 2 else { throw error }
+                    try await Task.sleep(nanoseconds: 300_000_000)
+                    continue
+                }
                 guard attempt == 0, NativeSyncPolicy.canRetry(method: method, error: error) else { throw error }
                 try await Task.sleep(nanoseconds: 400_000_000)
             }
@@ -561,6 +569,7 @@ import SwiftUI
             setStatus(transferablePending.isEmpty ? "Aggiornato" : "Modifiche sul dispositivo · in attesa di invio"); notice = transferablePending.isEmpty ? nil : syncStatus
             if !transferablePending.isEmpty { scheduleSync() }
         } catch is CancellationError { lastAutomaticSync = Date(); setStatus("Aggiornamento sospeso") }
+        catch let dropped as URLError where dropped.code == .cancelled { lastAutomaticSync = Date(); setStatus("Aggiornamento sospeso") } // IPA-107
         catch {
             lastAutomaticSync = Date()
             if NativeSyncPolicy.isTransient(error) {

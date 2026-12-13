@@ -19,6 +19,10 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Categorie: 8 aree e voci corte (NativeCategoryTree, uguale al sito ddd7ff0); nel database restano i nomi storici. Il nome del negozio suggerisce la voce finché non la scegli tu.
 - Calendario mese (scelta A): numero, barra turno piena sotto (18 pt), una riga fissa con le icone colorate degli eventi personali (max 2 tipi, poi «+N») e i punti degli altri eventi.
 
+## IPA 107 (13/12)
+
+- Grafici a barre di dettaglio (CHART-SCRUB-107): tieni premuto (stessa durata dei grafici di Salute) e trascina; linea verticale grigia sulla barra, le altre barre al 45%, sopra un riquadro surface con data piccola grigia («lun 7 dic» o «Settimana dal 7 dic») e valore in headline con unità; vibrazione leggera a ogni barra. Solo nel dettaglio, non nelle miniature.
+
 ## IPA 106 (13/12)
 
 - Impostazioni > Dati, sezione Fonte dei dati: riga «Apple Salute» come le altre (LabeledContent): «Server · N», «Invio in corso · N», «Server · N · da finire», «In attesa», «Telefono · server da aggiornare». Un problema compare sotto in rosso come gli altri errori della sezione.
