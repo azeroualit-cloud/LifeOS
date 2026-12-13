@@ -12007,7 +12007,7 @@ document.addEventListener("click", async (e) => {
    Andamento, Alimenti). Ogni scheda è una griglia a 12 colonne con riquadri di larghezza diversa secondo il contenuto, che si
    riorganizzano con la larghezza disponibile. Riusa diario (fd), alimenti (nb) e salvataggio del sito: l'app legge le voci come prima. */
 const n98 = { view: "oggi", undo: null, days: null, focusSearch: false, tab: "food", q: "", filter: "freq", fam: "", sel: null, qty: "", unit: "", meal: "", time: "", busy: false, msg: "",
-  usage: null, usageLoading: false, stacks: null, stacksLoading: false, skip: {}, xq: "", xsrc: "all", xfam: "", xprot: 0, xkcal: 0, xfibre: false, xmicro: false, xsort: "used", xsel: null, editQty: null, microAll: false };
+  usage: null, usageLoading: false, stacks: null, stacksLoading: false, skip: {}, xq: "", xsrc: "all", xfam: "", xprot: 0, xkcal: 0, xcarbs: 0, xfat: 0, xfibre: false, xmicro: false, xsort: "used", xsel: null, editQty: null, microAll: false };
 const N98_MEALS = [["colazione", "Colazione", 0, 11, "08:00"], ["pranzo", "Pranzo", 11, 15.5, "13:00"], ["spuntino", "Spuntino", 15.5, 18.75, "16:30"], ["cena", "Cena", 18.75, 24, "20:00"]];
 const N98_UNITS = { capsule: ["capsula", "capsule"], tablet: ["compressa", "compresse"], gram: ["g", "g"], millilitre: ["ml", "ml"], legacyServing: ["dose", "dosi"] };
 const n98Norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9%]+/g, " ").trim();
@@ -12212,7 +12212,7 @@ function n98Top() {
   const today = fdRomeDay(), d = fd.day || today, foods = nb.foods || [];
   const tabs = N98_VIEWS.map(([k, l]) => `<button type="button" role="tab" data-n98-view="${k}" aria-selected="${n98.view === k}" class="${n98.view === k ? "on" : ""}">${l}</button>`).join("");
   const right = n98.view === "alimenti"
-    ? `<span class="n98-count">${foods.length} alimenti · ${foods.filter(n98IsSup).length} integratori</span><button type="button" data-nb-act="import-foods">Importa</button><button type="button" class="save" data-nb-act="new-food">+ Nuovo alimento</button>`
+    ? `<span class="n98-count">${foods.length} alimenti · ${foods.filter(n98IsSup).length} integratori</span><button type="button" data-cibi-names title="Copia e scarica tutti i nomi, uno per riga, da dare all'AI">Esporta nomi</button><button type="button" data-nb-act="import-foods">Importa</button><button type="button" class="save" data-nb-act="new-food">+ Nuovo alimento</button>`
     : n98.view === "andamento" ? `<span class="n98-count">ultimi 90 giorni</span>`
     : `<button type="button" class="n98-round" data-fd-goto="${fdShift(d, -1)}" aria-label="Giorno precedente">‹</button><span class="n98-date"><b>${nbE(n98DayLabel(d))}</b><small>${nbE(new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long" }))}</small></span><button type="button" class="n98-round" data-fd-goto="${fdShift(d, 1)}" aria-label="Giorno successivo" ${d >= today ? "disabled" : ""}>›</button>${d !== today ? `<button type="button" class="n98-pill" data-fd-goto="${today}">Torna a oggi</button>` : ""}`;
   return `<div class="n98-top"><div class="n98-seg" role="tablist" aria-label="Sezioni della nutrizione">${tabs}</div><div class="n98-right">${right}</div></div>`;
@@ -12220,7 +12220,7 @@ function n98Top() {
 function n98Row(e) {
   const q = n98Qty(e), editing = n98.editQty === e.id, val = e.grams ?? e.ml ?? e.app?.supplementQuantity;
   return `<div class="n98-row"><span class="n98-tm">${fdRomeTime(e.at)}</span><button type="button" class="n98-name" data-fd-entry="${nbE(e.id)}" title="Modifica ${nbE(e.name || "")}">${nbE(e.name || "Pasto")}${e.app?.foodID ? "" : "<small>inserito a mano</small>"}</button>
-    ${editing ? `<input class="n98-qin" type="number" inputmode="decimal" min="0" step="any" value="${nbE(val)}" data-n98-qin="${nbE(e.id)}" aria-label="Nuova quantità">` : q ? `<button type="button" class="n98-qty" data-n98-qedit="${nbE(e.id)}" title="Cambia quantità">${q}</button>` : "<span></span>"}
+    ${editing ? `<input class="n98-qin" type="text" inputmode="decimal" autocomplete="off" value="${nbE(val)}" data-n98-qin="${nbE(e.id)}" aria-label="Nuova quantità">` : q ? `<button type="button" class="n98-qty" data-n98-qedit="${nbE(e.id)}" title="Cambia quantità">${q}</button>` : "<span></span>"}
     <span class="n98-kc">${fdNum(e.kcal)}</span></div>`;
 }
 const N98_MICRO_KEYS = [["vitaminC", "Vit. C"], ["vitaminD", "Vit. D"], ["iron", "Ferro"], ["calcium", "Calcio"], ["zinc", "Zinco"], ["magnesium", "Magnesio"], ["potassium", "Potassio"], ["epaDha", "Omega-3"]];
@@ -12309,7 +12309,7 @@ function n98Aggiungi(list) {
     const micro = sup ? Object.entries(sel.micro || {}).slice(0, 3).map(([k, val]) => { const m = NB_MICRO.find(([x]) => x === k); return m ? `<span>${nbE(m[1].replace(/^Vitamina /, "Vit. "))} <b>${fdNum(Number(val) * qty / 100, 1)} ${m[2]}</b></span>` : ""; }).join("") : "";
     pick = n98Card([4, 5, 12], "", n98Head(nbE(sel.name), nbE(sel.brand || NB_FAM[sel.family]?.[1] || ""), `<button type="button" class="n98-link" data-n98-pick="">Cambia</button>`)
       + `<p class="n98-hint">${sup ? "per " + (N98_UNITS[n98SupUnit(sel)] || N98_UNITS.legacyServing)[0] : "per 100 " + (sel.basis === "ml" ? "ml" : "g")}: ${fdNum(v.kcal)} kcal · P ${fdNum(v.protein, 1)} · C ${fdNum(v.carbs, 1)} · G ${fdNum(v.fat, 1)}</p>
-      <h5 class="n98-lbl">Quantità</h5><div class="n98-qrow">${sup ? `<button type="button" class="n98-step" data-n98-step="-1" aria-label="Meno">−</button>` : ""}<input class="n98-num" type="number" inputmode="decimal" min="0" step="any" value="${nbE(n98.qty)}" data-n98-qty aria-label="Quantità">${sup ? `<button type="button" class="n98-step" data-n98-step="1" aria-label="Più">+</button>` : ""}
+      <h5 class="n98-lbl">Quantità</h5><div class="n98-qrow">${sup ? `<button type="button" class="n98-step" data-n98-step="-1" aria-label="Meno">−</button>` : ""}<input class="n98-num" type="text" inputmode="decimal" autocomplete="off" value="${nbE(n98.qty)}" data-n98-qty aria-label="Quantità">${sup ? `<button type="button" class="n98-step" data-n98-step="1" aria-label="Più">+</button>` : ""}
         ${units.map(([k, l]) => `<button type="button" class="n98-unit${n98.unit === k ? " on" : ""}" data-n98-unit="${nbE(k)}">${nbE(l)}</button>`).join("")}</div>
       <h5 class="n98-lbl">Ora</h5><div class="n98-qrow"><input class="n98-tin" type="time" value="${time}" data-n98-time aria-label="Ora">${fd.day === fdRomeDay() ? `<button type="button" class="n98-unit" data-n98-now>Adesso</button>` : ""}</div>
       <div class="n98-prev"><span>+<b>${fdNum(a.kcal)}</b> kcal</span><span style="color:var(--mac-protein)">P +${fdNum(a.protein, 1)}</span><span style="color:var(--mac-carbs)">C +${fdNum(a.carbs, 1)}</span><span style="color:var(--mac-fat)">G +${fdNum(a.fat, 1)}</span>${micro}</div>
@@ -12369,20 +12369,25 @@ function n98Andamento() {
 function n98Alimenti() {
   const foods = nb.foods || [];
   if (!n98.usage) n98LoadUsage();
-  let rows = foods.filter((f) => (n98.xsrc === "all" || (n98.xsrc === "sup" ? n98IsSup(f) : n98.xsrc === "used" ? n98Use(f).n > 0 : n98Use(f).n === 0))
+  const dupKeys = n98.xsrc === "dup" && typeof cibiDupClusters === "function" ? cibiDupClusters(foods) : null;
+  let rows = foods.filter((f) => (n98.xsrc === "all" || (n98.xsrc === "sup" ? n98IsSup(f) : n98.xsrc === "used" ? n98Use(f).n > 0 : n98.xsrc === "dup" ? !!(dupKeys && dupKeys.has(f.id)) : n98.xsrc === "missing" ? (f.kcal == null || f.protein == null || f.carbs == null || f.fat == null) : n98Use(f).n === 0))
     && (!n98.xfam || f.family === n98.xfam) && (!n98.xprot || Number(f.protein) >= n98.xprot) && (!n98.xkcal || (f.kcal != null && Number(f.kcal) <= n98.xkcal))
+    && (!n98.xcarbs || (f.carbs != null && Number(f.carbs) <= n98.xcarbs)) && (!n98.xfat || (f.fat != null && Number(f.fat) <= n98.xfat))
     && (!n98.xfibre || Number(f.fibre) >= 5) && (!n98.xmicro || Object.keys(f.micro || {}).length));
   const q = n98.xq.trim();
   if (q) rows = rows.map((f) => [f, n98Score(f, q)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).map(([f]) => f);
+  else if (dupKeys) rows.sort((a, b) => dupKeys.get(a.id).localeCompare(dupKeys.get(b.id)) || a.name.localeCompare(b.name));
   else rows.sort(n98.xsort === "name" ? (a, b) => a.name.localeCompare(b.name) : n98.xsort === "protein" ? (a, b) => (b.protein || 0) / (b.kcal || 1e9) - (a.protein || 0) / (a.kcal || 1e9) : n98.xsort === "recent" ? (a, b) => n98Use(b).last.localeCompare(n98Use(a).last) : (a, b) => n98Use(b).n - n98Use(a).n || a.name.localeCompare(b.name));
   const fams = Object.entries(foods.reduce((m, f) => ((m[f.family] = (m[f.family] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
-  const src = [["all", "Tutti", foods.length], ["sup", "Integratori", foods.filter(n98IsSup).length], ["used", "Usati (90 giorni)", foods.filter((f) => n98Use(f).n).length], ["never", "Mai usati", foods.filter((f) => !n98Use(f).n).length]];
+  const src = [["all", "Tutti", foods.length], ["sup", "Integratori", foods.filter(n98IsSup).length], ["used", "Usati (90 giorni)", foods.filter((f) => n98Use(f).n).length], ["never", "Mai usati", foods.filter((f) => !n98Use(f).n).length], ["missing", "Valori mancanti", foods.filter((f) => f.kcal == null || f.protein == null || f.carbs == null || f.fat == null).length], ["dup", "Doppioni e simili", typeof cibiDupClusters === "function" ? cibiDupClusters(foods).size : 0]];
   const opt = (name, cur, list) => `<select data-n98-x="${name}">${list.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
   const rail = n98Card([3, 4, 12], "n98-rail", `<input type="search" class="n98-q" placeholder="Cerca" value="${nbE(n98.xq)}" data-n98-xq aria-label="Cerca alimenti">
     <h5 class="n98-lbl">Fonte</h5><div class="n98-fls">${src.map(([k, l, n]) => `<button type="button" class="n98-fl${n98.xsrc === k ? " on" : ""}" data-n98-xsrc="${k}"><span>${l}</span><span>${n}</span></button>`).join("")}</div>
     <h5 class="n98-lbl">Famiglia</h5><div class="n98-chips"><button type="button" class="n98-chip${n98.xfam ? "" : " on"}" data-n98-xfam="">Tutte</button>${fams.map(([k, n]) => `<button type="button" class="n98-chip${n98.xfam === k ? " on" : ""}" data-n98-xfam="${k}">${nbE(NB_FAM[k]?.[1] || k)} ${n}</button>`).join("")}</div>
     <h5 class="n98-lbl">Valori per 100 g</h5><label class="n98-sel">Proteine almeno ${opt("xprot", n98.xprot, [[0, "qualsiasi"], [10, "10 g"], [20, "20 g"], [30, "30 g"]])}</label>
     <label class="n98-sel">Calorie al massimo ${opt("xkcal", n98.xkcal, [[0, "qualsiasi"], [100, "100"], [250, "250"], [400, "400"]])}</label>
+    <label class="n98-sel">Carboidrati al massimo ${opt("xcarbs", n98.xcarbs, [[0, "qualsiasi"], [5, "5 g"], [15, "15 g"], [40, "40 g"]])}</label>
+    <label class="n98-sel">Grassi al massimo ${opt("xfat", n98.xfat, [[0, "qualsiasi"], [3, "3 g"], [10, "10 g"], [20, "20 g"]])}</label>
     <div class="n98-chips"><button type="button" class="n98-chip${n98.xfibre ? " on" : ""}" data-n98-xtoggle="xfibre">Fibre ≥ 5 g</button><button type="button" class="n98-chip${n98.xmicro ? " on" : ""}" data-n98-xtoggle="xmicro">Con micronutrienti</button></div>
     <h5 class="n98-lbl">Ordina</h5><div class="n98-chips">${[["used", "Più usati"], ["name", "Nome"], ["protein", "Proteine/kcal"], ["recent", "Recenti"]].map(([k, l]) => `<button type="button" class="n98-chip${n98.xsort === k && !q ? " on" : ""}" data-n98-xsort="${k}">${l}</button>`).join("")}</div>`, "Filtri");
   const sel = foods.find((f) => f.id === n98.xsel);
@@ -16996,5 +17001,206 @@ html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i>i{display:block;heigh
 })();
 
 </script>
+<script id="lifeos-cibi104">
+/* CIBI-104 (Nas 13/12, FOOD-DEDUP-2026-12-13): meno doppioni e aggiunta più veloce.
+   - Avviso «forse è un doppione» mentre scrivi il nome di un alimento nuovo e prima di salvarlo; nell'import i nomi già presenti
+     vengono saltati e quelli simili fermano l'import finché non premi di nuovo Importa. Stessa regola dell'app (FOOD-DUPLICATE-WARN-105):
+     nome in minuscolo senza accenti, parole senza «di, del, al...»; doppione se le parole sono le stesse in qualsiasi ordine,
+     simile se un nome contiene l'altro (il più corto almeno 4 lettere).
+   - «Esporta nomi»: copia e scarica tutti i nomi, uno per riga, da dare all'AI.
+   - Testo per l'AI: nomi generici e facili da cercare, niente marca o dettagli non scritti da Nas, niente doppioni dell'elenco.
+   - Cerca e grammi insieme: «avena 63», «63 avena», «latte 200 ml»; Invio aggiunge subito il primo risultato. */
+const CIBI_STOP = new Set("di del della dello dei degli delle al alla allo ai agli alle a con e ed in la il lo le i gli per da su un una uno".split(" "));
+function cibiWords(name) {
+  return String(name || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((w) => w && !CIBI_STOP.has(w));
+}
+function cibiKey(name) { return cibiWords(name).slice().sort().join(" "); }
+/** "same" (stesse parole), "similar" (una frase contiene l'altra) o null. */
+function cibiMatch(a, b) {
+  const wa = cibiWords(a), wb = cibiWords(b);
+  if (!wa.length || !wb.length) return null;
+  if (wa.slice().sort().join(" ") === wb.slice().sort().join(" ")) return "same";
+  const pa = wa.join(" "), pb = wb.join(" "), [s, l] = pa.length <= pb.length ? [pa, pb] : [pb, pa];
+  if (s.length >= 4 && (" " + l + " ").includes(" " + s + " ")) return "similar";
+  return null;
+}
+function cibiFind(name, foods, exceptId) {
+  const same = [], similar = [];
+  for (const f of foods || []) {
+    if (exceptId && f.id === exceptId) continue;
+    const m = cibiMatch(name, f.name);
+    if (m === "same") same.push(f); else if (m === "similar") similar.push(f);
+  }
+  return { same, similar };
+}
+/** id -> chiave del gruppo, solo per gli alimenti che hanno almeno un doppione o un simile. */
+let cibiDupCache = { list: null, map: null };
+function cibiDupClusters(foods) {
+  if (cibiDupCache.list === foods && cibiDupCache.map) return cibiDupCache.map;
+  const map = new Map(), byKey = new Map(), phrases = foods.map((f) => [f, cibiWords(f.name).join(" "), cibiKey(f.name)]);
+  for (const [f, , k] of phrases) { if (!k) continue; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(f); }
+  for (const [k, list] of byKey) if (list.length > 1) for (const f of list) map.set(f.id, k);
+  // simili: il nome corto (>= 4 lettere) dentro uno più lungo
+  const shorts = phrases.filter(([, p]) => p.length >= 4);
+  for (const [f, p] of phrases) {
+    if (!p) continue;
+    const hay = " " + p + " ";
+    for (const [g, q] of shorts) {
+      if (g === f || q.length >= p.length) continue;
+      if (hay.includes(" " + q + " ")) { const k = map.get(g.id) || cibiKey(g.name); map.set(g.id, k); if (!map.has(f.id)) map.set(f.id, k); }
+    }
+  }
+  cibiDupCache = { list: foods, map };
+  return map;
+}
+function cibiNames() {
+  const seen = new Set();
+  return (nb.foods || []).map((f) => String(f.name || "").trim()).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).sort((a, b) => a.localeCompare(b, "it"));
+}
+/* ---- Esporta nomi ---- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-cibi-names]"); if (!b) return;
+  if (!nb.foods) { b.textContent = "Caricamento…"; try { nb.foods = (await workerRequest("listFoods", [])).foods; } catch (err) { b.textContent = "Errore"; return; } }
+  const names = cibiNames(), text = names.join("\n");
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text + "\n"], { type: "text/plain;charset=utf-8" })); a.download = "alimenti-nomi.txt"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); } catch (err) {}
+  let copied = false; try { await navigator.clipboard.writeText(text); copied = true; } catch (err) {}
+  b.textContent = names.length + (copied ? " nomi copiati" : " nomi scaricati");
+  setTimeout(() => { if (b.isConnected) b.textContent = "Esporta nomi"; }, 2500);
+});
+/* ---- Testo per l'AI ---- */
+hubFoodPrompt = function () {
+  const names = cibiNames();
+  return `Prepara un file JSON per l'app LifeOS con gli alimenti che scrivo in fondo: possono essere uno o più, come nomi, marche, link o foto delle etichette.
+Rispondi sempre con un array JSON, anche se l'alimento è uno solo: un elemento per alimento, con i valori per 100 g (o 100 ml se "basis" è "ml"):
+[{"name": "Succo all'ananas", "brand": "", "family": "drink", "basis": "ml", "kcal": 52, "protein": 0.3, "carbs": 12.4, "fat": 0, "fibre": 0.2, "micro": {"vitaminC": 10}, "aliases": ["succo ananas"]}]
+
+Regole per il nome:
+- Generico e facile da cercare, come lo direbbe una persona: «Succo all'ananas», non «Succo Coop all'ananas 100% senza zuccheri aggiunti».
+- Niente marca, negozio, formato, peso della confezione o dettagli che non ho scritto io. Se scrivo «succo della Coop all'ananas» il nome è «Succo all'ananas».
+- La marca va solo nel campo "brand", e solo se la nomino io come marca da tenere (es. «Yogurt greco Fage» → name «Yogurt greco», brand «Fage»). Altrimenti "brand" resta vuoto.
+- Una variante che cambia i valori (crudo o cotto, intero o scremato, 0%) va nel nome solo se la scrivo io o se senza non si capisce quale valore usare.
+- Prima lettera maiuscola, il resto minuscolo; in italiano.
+
+Niente doppioni:
+${names.length ? `- Qui sotto c'è l'elenco degli alimenti che ho già (${names.length}). Se un alimento che chiedo è già nell'elenco, anche scritto diversamente (sinonimo, ordine delle parole, singolare o plurale), NON rimetterlo: scrivi dopo il JSON una riga «Già presenti: ...» con il nome dell'elenco.
+- Se è lo stesso alimento con un nome diverso, usa il nome dell'elenco e non crearne un altro.
+- Non creare due alimenti uguali nella stessa risposta.` : "- Non creare due alimenti uguali nella stessa risposta."}
+
+Famiglie ammesse: ${typeof NB_FAMILIES_LIST !== "undefined" ? NB_FAMILIES_LIST : "bakery, grain, egg, dairy, cheese, fat, legume, fruit, nut, poultry, meat, fish, meal, pantry, drink, sweet, vegetable, supplement"}.
+Micronutrienti ammessi (chiave = unità): ${(typeof NB_MICRO !== "undefined" ? NB_MICRO : []).map(([k, , u]) => k + " (" + u + ")").join(", ")}.
+Usa solo dati dell'etichetta o di fonti affidabili; se un valore non è noto, ometti il campo. Se un alimento è ambiguo (crudo o cotto, variante) chiedimelo prima; altrimenti rispondi solo con il JSON (più l'eventuale riga «Già presenti»).
+${names.length ? `\nAlimenti che ho già:\n${names.join("\n")}\n` : ""}
+Alimenti da aggiungere:
+- `;
+};
+/* ---- Avviso mentre scrivi il nome ---- */
+function cibiWarnHtml(r) {
+  const list = (a) => a.slice(0, 4).map((f) => "«" + nbE(f.name) + "»" + (f.brand ? " " + nbE(f.brand) : "")).join(", ") + (a.length > 4 ? " e altri " + (a.length - 4) : "");
+  if (r.same.length) return `<b>Esiste già:</b> ${list(r.same)}. Forse è un doppione.`;
+  if (r.similar.length) return `Simile a ${list(r.similar)}. Controlla che non sia lo stesso.`;
+  return "";
+}
+function cibiCheckForm(form) {
+  const input = form.querySelector('input[name="name"]'); if (!input) return { same: [], similar: [] };
+  let box = form.querySelector(".cibi-warn");
+  if (!box) { box = document.createElement("p"); box.className = "cibi-warn"; box.setAttribute("role", "status"); (input.closest("label") || input).insertAdjacentElement("afterend", box); }
+  const r = input.value.trim().length >= 3 ? cibiFind(input.value, nb.foods || [], nb.dialog?.id) : { same: [], similar: [] };
+  box.innerHTML = cibiWarnHtml(r); box.hidden = !box.innerHTML; box.classList.toggle("same", !!r.same.length);
+  return r;
+}
+document.addEventListener("input", (e) => {
+  const form = e.target.closest && e.target.closest('form[data-nb-form="food"]');
+  if (form && e.target.name === "name") { delete form.dataset.cibiOk; cibiCheckForm(form); }
+});
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest && e.target.closest('form[data-nb-form="food"]'); if (!form || nb.dialog?.id) return;
+  const r = cibiCheckForm(form);
+  if (r.same.length && !form.dataset.cibiOk) {
+    e.preventDefault(); e.stopImmediatePropagation(); form.dataset.cibiOk = "1";
+    const err = form.querySelector("[data-nb-err]"); if (err) err.textContent = "C'è già un alimento con questo nome. Premi di nuovo Salva se vuoi crearlo lo stesso.";
+  }
+}, true);
+/* ---- Import: salta i nomi già presenti, ferma i simili ---- */
+{
+  const prevImport = nbRunImport;
+  let pendingSig = "";
+  nbRunImport = async function (kind, file, pasted) {
+    if (kind !== "foods") return prevImport.apply(this, arguments);
+    const out = document.querySelector(".nb-import-out"), say = (t) => { if (out) out.textContent = t; };
+    let data;
+    try { data = pasted == null ? JSON.parse(await file.text()) : nbParseLooseJSON(pasted); } catch (err) { return prevImport.apply(this, arguments); }
+    const list = Array.isArray(data) ? data : data?.foods || data?.items || (data && data.name ? [data] : null);
+    if (!Array.isArray(list) || !list.length) return prevImport.apply(this, arguments);
+    if (!nb.foods) { try { nb.foods = (await workerRequest("listFoods", [])).foods; } catch (err) {} }
+    const have = nb.foods || [], ids = new Set(have.map((f) => f.id)), keep = [], skipped = [], similar = [], seen = new Set();
+    for (const item of list) {
+      const name = String(item?.name || "");
+      if (item?.id && ids.has(item.id)) { keep.push(item); continue; } // stesso alimento: aggiornamento
+      const key = cibiKey(name), r = cibiFind(name, have);
+      if (r.same.length || (key && seen.has(key))) { skipped.push(name); continue; }
+      if (key) seen.add(key);
+      if (r.similar.length) similar.push(name + " (simile a " + r.similar.slice(0, 2).map((f) => f.name).join(", ") + ")");
+      keep.push(item);
+    }
+    const sig = JSON.stringify(keep.map((x) => x?.name));
+    if (similar.length && pendingSig !== sig) {
+      pendingSig = sig;
+      say((skipped.length ? "Già presenti, saltati: " + skipped.join(", ") + ". " : "") + "Forse doppioni: " + similar.join("; ") + ". Premi di nuovo Importa per aggiungerli lo stesso.");
+      return;
+    }
+    pendingSig = "";
+    if (!keep.length) { say("Nessun alimento nuovo: " + (skipped.length === 1 ? "è già presente (" : "sono già presenti (") + skipped.join(", ") + ")."); return; }
+    await prevImport.call(this, kind, null, JSON.stringify(keep));
+    if (skipped.length && out) out.textContent += " Già presenti, saltati: " + skipped.join(", ") + ".";
+  };
+}
+/* ---- Cerca e grammi insieme (come «es. avena 63» nell'app) ---- */
+function cibiQuick(text) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean), units = ["grammi", "grammo", "gr", "ml", "g"];
+  let unit = null;
+  const num = (w) => { let x = w.toLowerCase(); for (const u of units) if (x.endsWith(u) && x.length > u.length) { unit = u === "ml" ? "ml" : "g"; x = x.slice(0, -u.length); break; }
+    if (!/^[0-9]+([.,][0-9]+)?$/.test(x)) return null; const v = Number(x.replace(",", ".")); return v > 0 && v <= 9999 ? v : null; };
+  if (words.length >= 2 && units.includes(words[words.length - 1].toLowerCase()) && num(words[words.length - 2]) != null) { unit = words.pop().toLowerCase() === "ml" ? "ml" : "g"; }
+  if (words.length >= 2) { const v = num(words[words.length - 1]); if (v != null) { words.pop(); return { name: words.join(" "), qty: v, unit }; } }
+  if (words.length >= 2) { const v = num(words[0]); if (v != null) { words.shift(); return { name: words.join(" "), qty: v, unit }; } }
+  return { name: String(text || ""), qty: null, unit: null };
+}
+{
+  const prevResults = n98Results;
+  n98Results = function () {
+    const full = n98.q, p = cibiQuick(full);
+    if (p.qty == null) return prevResults.apply(this, arguments);
+    n98.q = p.name; try { return prevResults.apply(this, arguments); } finally { n98.q = full; }
+  };
+  const prevSelect = n98Select;
+  n98Select = function (id) {
+    prevSelect.apply(this, arguments);
+    const p = cibiQuick(n98.q), f = (nb.foods || []).find((x) => x.id === id);
+    if (p.qty != null && f) { if (n98IsSup(f)) n98.qty = p.qty; else { n98.qty = p.qty; n98.unit = f.basis === "ml" ? "ml" : "g"; } }
+  };
+  const prevAgg = n98Aggiungi;
+  n98Aggiungi = function () {
+    const html = prevAgg.apply(this, arguments), p = cibiQuick(n98.q);
+    const hint = p.qty != null ? `<span class="cibi-qty">${fdNum(p.qty, 2)} ${p.unit || "g"} · Invio aggiunge il primo</span>` : `<span class="cibi-qty idle">Scrivi anche i grammi: «avena 63»</span>`;
+    return html.replace(/(<input type="search" class="n98-q"[^>]*data-n98-q[^>]*>)/, "$1" + hint);
+  };
+  // Invio con i grammi: aggiunge subito il primo risultato e torna alla ricerca per il prossimo.
+  document.addEventListener("keydown", async (e) => {
+    const t = e.target; if (e.key !== "Enter" || !t.matches || !t.matches("[data-n98-q]")) return;
+    const p = cibiQuick(t.value); if (p.qty == null || n98.sel) return;
+    n98.q = t.value; const first = n98Results()[0]; if (!first) return;
+    e.preventDefault(); e.stopPropagation();
+    n98Select(first.id); n98.q = "";
+    await n98Add(); n98.focusSearch = true; renderNutrition();
+  }, true);
+}
+</script>
+<style id="lifeos-cibi104-css">
+#nb-dialog .cibi-warn{margin:-6px 0 0;font-size:13px;line-height:1.35;color:var(--ink-2)}
+#nb-dialog .cibi-warn.same{color:var(--warn-t,#f5a03c)}
+#nb-dialog .cibi-warn[hidden]{display:none}
+.n98-pop .cibi-qty,#nutrition .cibi-qty{display:block;margin:6px 2px 0;font-size:13px;color:var(--sec-nutrition);font-variant-numeric:tabular-nums}
+.n98-pop .cibi-qty.idle,#nutrition .cibi-qty.idle{color:var(--ink-3)}
+</style>
 </body>
 </html>
