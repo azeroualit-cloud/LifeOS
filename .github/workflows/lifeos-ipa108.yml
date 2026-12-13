@@ -1,7 +1,7 @@
 name: LifeOS IPA 108 (accesso automatico su 401, niente doppie scritture, Statistiche allenamenti e passi) (shards in parallel + unsigned IPA artifact)
 # Not a release: no tag, no publication, no authorization gate. Compiles the app, runs every unit and UI test split over 8 runners at once,
 # and archives an unsigned IPA as a workflow artifact (valid only if every shard is green). Started by a push that touches this file, or by hand.
-# 13/12 IPA 108 = IPA 107 + SIGNIN-401-108 (Accedi si apre da solo quando il server risponde 401) + RETRY-SAFE-108 (una richiesta annullata si ripete solo se non può scrivere due volte) + Statistiche allenamenti e passi. Pubblica solo se esiste .github/ipa108-publish e il contratto app-server passa.
+# 13/12 IPA 108 = IPA 107 + SIGNIN-401-108 (Accedi si apre da solo quando il server risponde 401) + RETRY-SAFE-108 (una richiesta annullata si ripete solo se non può scrivere due volte) + Statistiche allenamenti e passi (sq8hld 0860cb4, unito in a95e484). Pubblica solo se esiste .github/ipa108-publish e il contratto app-server passa.
 on:
   workflow_dispatch:
   push:
