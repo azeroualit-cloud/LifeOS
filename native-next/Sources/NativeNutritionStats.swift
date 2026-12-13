@@ -639,7 +639,8 @@ struct NativeStatsDetailScreen: View {
     /// «Ven 11 dic» for a day, «Settimana dal 7 dic» for a week of 6M and A.
     private func scrubTitle(_ point: NativeStatsData.Point) -> String {
         if period.weekly { return "Settimana dal " + point.id.formatted(.dateTime.day().month(.abbreviated)) }
-        return point.id.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).capitalized
+        let text = point.id.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     @ViewBuilder private func header(_ summary: NativeStatsData.Summary, range: (start: Date, end: Date), goal: Double?) -> some View {
