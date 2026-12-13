@@ -1,0 +1,68 @@
+name: Life OS - Diagnosi app contro lifeos-native-test (solo lettura)
+# Nas 13/12 sera: «eventi personali non caricano, server da aggiornare, errori». Fa le stesse letture dell'app sul Worker dell'app
+# e stampa solo esito, tempo, chiavi e conteggi (mai contenuti privati). Nessuna scrittura. Parte a ogni push che cambia questo file.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-j6jcpp']
+    paths: ['.github/workflows/lifeos-app-server-diagnosi.yml']
+permissions:
+  contents: read
+jobs:
+  diagnosi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Letture dell'app
+        env:
+          LIFEOS_TEST_PASSWORD: ${{ secrets.LIFEOS_TEST_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os,json,time,http.cookiejar,urllib.request,urllib.error
+          origin='https://lifeos-native-test.a-zeroual-it.workers.dev'
+          jar=http.cookiejar.CookieJar(); client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+          def call(path,payload,show=True):
+              req=urllib.request.Request(origin+path,data=json.dumps(payload).encode(),method='POST',headers={'Origin':origin,'Content-Type':'application/json','User-Agent':'LifeOS-Native-Check/1.0','X-LifeOS-Plans-Version':'2'})
+              t=time.time()
+              try:
+                  with client.open(req,timeout=60) as r:
+                      body=r.read(); code=r.status; ctype=r.headers.get('Content-Type','')
+              except urllib.error.HTTPError as e:
+                  body=e.read(); code=e.code; ctype=e.headers.get('Content-Type','')
+              ms=int((time.time()-t)*1000)
+              try: data=json.loads(body)
+              except Exception: data=None
+              if not show: return code,data
+              desc=''
+              if isinstance(data,dict):
+                  err=data.get('error')
+                  if err: desc='ERRORE «'+str(err)[:200]+'»'
+                  else:
+                      parts=[]
+                      for k,v in list(data.items())[:14]:
+                          if isinstance(v,list): parts.append(k+'['+str(len(v))+']')
+                          elif isinstance(v,dict): parts.append(k+'{'+','.join(list(v.keys())[:8])+('…' if len(v)>8 else '')+'}')
+                          else: parts.append(k)
+                      desc=' '.join(parts)
+              elif data is None: desc='non JSON ('+ctype[:40]+') '+str(len(body))+' byte'
+              else: desc=type(data).__name__
+              print('%-34s HTTP %s %6d ms  %s'%(path[5:]+' '+json.dumps(payload)[:30],code,ms,desc))
+              return code,data
+          code,_=call('/auth/login',{'user':'nas','password':os.environ['LIFEOS_TEST_PASSWORD']},show=False)
+          print('login HTTP',code)
+          code,cap=call('/api/getLifeData',['2026-12'])
+          if isinstance(cap,dict): print('capabilities', json.dumps(cap.get('capabilities')))
+          for key in ['private-log','event-types','alerts','finance-categories','app-layout','nutrition-goals','supplement-stacks']:
+              c,d=call('/api/getSettings',[key])
+              if isinstance(d,dict) and isinstance(d.get('doc'),dict):
+                  doc=d['doc']; print('   doc chiavi', list(doc.keys())[:10], 'entries', len(doc.get('entries',[]) if isinstance(doc.get('entries'),list) else []), 'types', len(doc.get('types',[]) if isinstance(doc.get('types'),list) else []))
+          call('/api/applyEventOps',[[]])
+          call('/api/applyTypeOps',[[]])
+          call('/api/getFinanceData',[2026,12])
+          call('/api/getFinancePlans',['2026-12'])
+          call('/api/listFoods',[])
+          call('/api/listFoodDiary',[1e15])
+          call('/api/getBloom',[])
+          call('/api/healthSyncSummary',[])
+          call('/api/getSettings',['chiave-inesistente-diagnosi'])
+          call('/api/metodoInesistenteDiagnosi',[])
+          PY
