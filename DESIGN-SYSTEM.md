@@ -21,7 +21,7 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 
 ## IPA 107 (13/12)
 
-- Grafici a barre di dettaglio (CHART-SCRUB-107): tieni premuto (stessa durata dei grafici di Salute) e trascina; linea verticale grigia sulla barra, le altre barre al 45%, sopra un riquadro surface con data piccola grigia («lun 7 dic» o «Settimana dal 7 dic») e valore in headline con unità; vibrazione leggera a ogni barra. Solo nel dettaglio, non nelle miniature.
+- Grafici a barre di dettaglio (CHART-SCRUB-107): tieni premuto (stessa durata dei grafici di Salute) e trascina; linea verticale grigia sulla barra, le altre barre al 45%; come in Apple Salute il titolo sopra il grafico diventa il giorno («Ven 11 dic») o la settimana («Settimana dal 7 dic») e il numero grande il suo valore; lasciando torna la media. Vibrazione leggera a ogni barra. Solo nel dettaglio, non nelle miniature.
 
 ## IPA 106 (13/12)
 

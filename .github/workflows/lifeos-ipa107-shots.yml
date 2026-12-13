@@ -1,5 +1,5 @@
 name: LifeOS IPA 107 screenshots, 106 vs 107 (iPhone 15 Pro simulator)
-# Review material only: the Calorie detail with the finger on a bar (CHART-SCRUB-107) on IPA 106 and IPA 107. No package, no release.
+# Review material only (2nd run: value in the header): the Calorie detail with the finger on a bar (CHART-SCRUB-107) on IPA 106 and IPA 107. No package, no release.
 on:
   workflow_dispatch:
   push:

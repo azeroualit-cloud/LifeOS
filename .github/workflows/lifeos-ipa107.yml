@@ -1,7 +1,7 @@
 name: LifeOS IPA 107 (errori annullato/eventi personali, cursore nei grafici) (shards in parallel + unsigned IPA artifact)
 # Not a release: no tag, no publication, no authorization gate. Compiles the app, runs every unit and UI test split over 8 runners at once,
 # and archives an unsigned IPA as a workflow artifact (valid only if every shard is green). Started by a push that touches this file, or by hand.
-# 13/12 IPA 107 = IPA 107 + richieste annullate ripetute (niente «annullato»/«aggiorna il server» falsi) + cursore nei grafici di dettaglio (CHART-SCRUB-107).
+# 13/12 IPA 107 (2° giro: valore nel titolo come Apple Salute) = IPA 107 + richieste annullate ripetute (niente «annullato»/«aggiorna il server» falsi) + cursore nei grafici di dettaglio (CHART-SCRUB-107).
 on:
   workflow_dispatch:
   push:

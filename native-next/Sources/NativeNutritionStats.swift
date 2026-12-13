@@ -379,7 +379,9 @@ struct NativeStatsBars: View {
     var weekly = false
     /// Only the detail chart takes the finger; the small charts of the overview stay plain (they open the detail).
     var scrubs = false
-    /// CHART-SCRUB-107 (Nas 13/12, «come Apple Salute»): hold and drag over the bars; the value of the bar under the finger shows above.
+    /// CHART-SCRUB-107 (Nas 13/12, «come Apple Salute»): hold and drag over the bars; the bar under the finger goes to
+    /// `onScrub`, which shows its day (or week) and value in place of the average above the chart, as Apple Health does.
+    var onScrub: ((NativeStatsData.Point?) -> Void)? = nil
     @State private var scrub: Int?
 
     var body: some View {
@@ -414,13 +416,8 @@ struct NativeStatsBars: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 if let scrub, points.indices.contains(scrub) {
-                    let x: CGFloat = (CGFloat(scrub) + 0.5) * slot
                     Rectangle().fill(NativeDesign.secondary).frame(width: 1).frame(maxHeight: .infinity)
-                        .position(x: x, y: proxy.size.height / 2)
-                    callout(points[scrub])
-                        .fixedSize()
-                        .position(x: min(max(x, proxy.size.width * 0.2), proxy.size.width * 0.8), y: 0)
-                        .offset(y: -NativeDesign.Space.large)
+                        .position(x: (CGFloat(scrub) + 0.5) * slot, y: proxy.size.height / 2)
                 }
                 if scrubs {
                     NativeHealthChartInteraction(onSelect: { x in
@@ -436,27 +433,17 @@ struct NativeStatsBars: View {
             }
         }
         .sensoryFeedback(.selection, trigger: scrub)
+        .onChange(of: scrub) { _, number in onScrub?(number.flatMap { points.indices.contains($0) ? points[$0] : nil }) }
         #if DEBUG
-        .onAppear { if scrubs, ProcessInfo.processInfo.arguments.contains("--chart-scrub-demo"), !points.isEmpty { scrub = points.count * 2 / 3 } }
+        .onAppear {
+            guard scrubs, ProcessInfo.processInfo.arguments.contains("--chart-scrub-demo") else { return }
+            scrub = points.lastIndex { $0.value != nil }.map { max($0 - 1, 0) } ?? points.count / 2
+        }
         #endif
         .accessibilityHidden(onSelect == nil)
         .zIndex(scrub == nil ? 0 : 1)
     }
 
-    /// «lun 7 dic · 24,3 g» for a day, «sett. 7 dic · 24,3 g» for a week average.
-    private func callout(_ point: NativeStatsData.Point) -> some View {
-        let date: String = point.id.formatted(weekly ? .dateTime.day().month(.abbreviated) : .dateTime.weekday(.abbreviated).day().month(.abbreviated))
-        return VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
-            Text(weekly ? "Settimana dal " + date : date).font(.caption).foregroundStyle(NativeDesign.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xxs) {
-                Text(metric.format(point.value)).font(.headline).monospacedDigit()
-                Text(metric.unit).font(.caption).foregroundStyle(NativeDesign.secondary)
-            }
-        }
-        .padding(.horizontal, NativeDesign.Space.small).padding(.vertical, NativeDesign.Space.xs)
-        .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous))
-        .accessibilityIdentifier("stats-scrub-callout")
-    }
 }
 
 /// A line through the known values (missing days are skipped), with the last point marked.
@@ -560,6 +547,8 @@ struct NativeStatsDetailScreen: View {
     @State private var period: NativeStatsPeriod
     @State private var offset = 0
     @State private var selectedDay: Date?
+    /// CHART-SCRUB-107: the bar under the finger, shown in the header while it is held.
+    @State private var scrubbed: NativeStatsData.Point?
     @State private var openedTDEE = false
     @State private var openedSimulation = false
 
@@ -647,11 +636,18 @@ struct NativeStatsDetailScreen: View {
         return [low, high, rangeText(range)].joined(separator: " · ")
     }
 
+    /// «Ven 11 dic» for a day, «Settimana dal 7 dic» for a week of 6M and A.
+    private func scrubTitle(_ point: NativeStatsData.Point) -> String {
+        if period.weekly { return "Settimana dal " + point.id.formatted(.dateTime.day().month(.abbreviated)) }
+        return point.id.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).capitalized
+    }
+
     @ViewBuilder private func header(_ summary: NativeStatsData.Summary, range: (start: Date, end: Date), goal: Double?) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
-            Text(metric.isWeight ? "Media" : "Media al giorno").font(.footnote).foregroundStyle(NativeDesign.secondary)
+            Text(scrubbed.map(scrubTitle) ?? (metric.isWeight ? "Media" : "Media al giorno")).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                .accessibilityIdentifier(scrubbed == nil ? "stats-detail-average-title" : "stats-scrub-day")
             HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
-                Text(metric.format(summary.average)).font(.largeTitle.weight(.bold)).monospacedDigit()
+                Text(metric.format(scrubbed.map { $0.value } ?? summary.average)).font(.largeTitle.weight(.bold)).monospacedDigit()
                     .accessibilityIdentifier("stats-detail-average")
                 Text(metric.unit).font(.subheadline).foregroundStyle(NativeDesign.secondary)
                 if let goal, !metric.isWeight {
@@ -673,7 +669,8 @@ struct NativeStatsDetailScreen: View {
         } else {
             VStack(spacing: NativeDesign.Space.xs) {
                 NativeStatsBars(metric: metric, points: points, goal: goal, selected: period.weekly ? nil : day,
-                                onSelect: period.weekly ? nil : { selectedDay = $0 }, weekly: period.weekly, scrubs: true)
+                                onSelect: period.weekly ? nil : { selectedDay = $0 }, weekly: period.weekly, scrubs: true,
+                                onScrub: { scrubbed = $0 })
                 if period == .week {
                     HStack(spacing: NativeDesign.Space.xs) {
                         ForEach(points) { point in
