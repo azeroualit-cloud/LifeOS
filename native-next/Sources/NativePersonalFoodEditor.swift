@@ -19,10 +19,18 @@ struct NativePersonalFoodEditor: View {
     @State private var micronutrients: [NativeTrackedNutrient: String] = [:]
     let original: NativeGenericFood?
     let save: (NativeGenericFood) -> Void
+    /// FOOD-IMPORT-APP-105 (Nas 13/12): a new food can also come from an AI answer, like «Importa» on the site.
+    var importNames: [String] = []
+    var onImport: (([NativeGenericFood]) -> Bool)? = nil
+    @State private var importing = false
+    @State private var imported = false
 
-    init(original: NativeGenericFood? = nil, initialFamily: NativeGenericFood.Family = .meal, save: @escaping (NativeGenericFood) -> Void) {
+    init(original: NativeGenericFood? = nil, initialFamily: NativeGenericFood.Family = .meal, importNames: [String] = [],
+         onImport: (([NativeGenericFood]) -> Bool)? = nil, save: @escaping (NativeGenericFood) -> Void) {
         self.original = original
         self.save = save
+        self.importNames = importNames
+        self.onImport = onImport
         _family = State(initialValue: initialFamily)
         guard let original else { return }
         _identifier = State(initialValue: original.id)
@@ -50,6 +58,12 @@ struct NativePersonalFoodEditor: View {
 
     var body: some View {
         LOForm {
+            if original == nil, onImport != nil {
+                Section {
+                    Button { importing = true } label: { Label("Importa con l'AI", systemImage: "square.and.arrow.down") }
+                        .accessibilityIdentifier("personal-food-import")
+                }.listRowBackground(NativeDesign.surface)
+            }
             Section("Alimento") {
                 TextField("Nome", text: $name).accessibilityIdentifier("personal-food-name")
                 TextField("Marca, facoltativa", text: $brand).accessibilityIdentifier("personal-food-brand")
@@ -117,6 +131,13 @@ struct NativePersonalFoodEditor: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(NativeDesign.nutritionCanvas)
+        .sheet(isPresented: $importing, onDismiss: { if imported { dismiss() } }) {
+            NativeFoodImportSheet(existing: importNames) { added in
+                guard let onImport, onImport(added) else { return false }
+                imported = true
+                return true
+            }
+        }
         .navigationTitle(original == nil ? "Nuovo alimento" : "Modifica alimento")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

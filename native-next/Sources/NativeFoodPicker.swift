@@ -509,7 +509,13 @@ struct NativeFoodPicker: View {
         }
         .sheet(isPresented: $creating) {
             NavigationStack {
-                NativePersonalFoodEditor(initialFamily: scope == .supplements ? .supplement : .meal) { food in
+                NativePersonalFoodEditor(initialFamily: scope == .supplements ? .supplement : .meal, importNames: (personalFoods ?? []).map(\.name),
+                                         onImport: { added in
+                    // FOOD-IMPORT-APP-105: imported foods join the personal ones (sent to the server by the usual sync).
+                    guard let foods = personalFoods, persist(foods + added) else { storageError = true; return false }
+                    query = ""; scope = .personal
+                    return true
+                }) { food in
                     guard let foods = personalFoods, persist(foods + [food]) else {
                         storageError = true
                         return

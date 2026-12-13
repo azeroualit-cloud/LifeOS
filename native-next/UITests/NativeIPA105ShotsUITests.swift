@@ -45,4 +45,19 @@ final class NativeIPA105ShotsUITests: XCTestCase {
         tap(app.buttons["activity-view-habits"])
         shot("06 Abitudini", app)
     }
+
+    func testFoodImport() {
+        let app = XCUIApplication()
+        continueAfterFailure = true
+        app.launchArguments = ["--visual-test", "--empty-home", "--dark", "--nutrition-ui-fixture", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        let open = app.buttons["quick-nutrition-open"], dashboard = app.scrollViews["dashboard-scroll"]
+        _ = open.waitForExistence(timeout: 20)
+        for _ in 0..<8 where !open.isHittable { dashboard.swipeUp(velocity: .slow) }
+        tap(open)
+        if tap(app.buttons["food-quick-create"]) {
+            shot("07 Nuovo alimento", app)
+            if tap(app.buttons["personal-food-import"]) { shot("08 Importa con l'AI", app) }
+        }
+    }
 }

@@ -23,6 +23,7 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 
 - Calendario, Dipingi, Turni: ogni pillola è una riga sola (pallino + nome), niente orario: Mattina/Pomeriggio/Notte uguali a Riposo/Ferie.
 - Calendario, Dipingi, Personali: una fila di chip dei tipi; sotto, solo se il tipo ha risposte, una riga grigia con matita (persone e valori scelti) che riapre il popup. Il popup (foglio) mostra solo «Con chi» e i campi del tipo, «Fatto» in alto.
+- Nuovo alimento: prima riga «Importa con l'AI»; il foglio Importa ha due sezioni (1. Testo per l'AI con Copia il testo / Copia solo i nomi; 2. Risposta dell'AI con campo da incollare), «Importa» in alto a destra.
 - Abitudini: «Nuova abitudine» = riga della lista: «+» nella colonna dei cerchi, testo allineato ai nomi, fondo trasparente, divisore come le altre righe.
 
 ## IPA 104 (12/12)
