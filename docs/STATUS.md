@@ -502,3 +502,4 @@ Render approvato, implementazione del pulsante + Nutrizione → pannello con qua
 - 2026-12-07 19:55 sito: Casa › Lavori (senza arredo né tasse), Trasporti › Taxi per Bolt.
 - 2026-12-07 20:00 sito: Trasporti è una voce dentro Spostamenti (ex Auto).
 - 2026-12-07 22:15 sito: Micronutrienti Nutrizione a colori per utilità (verde ≥100%, neutro 50-99%, ambra <50%, rosso sodio oltre il max); tolta la riga «Tocca un riquadro… LARN» (resta solo Caffeina se presente). Nas: «anche qui del colore».
+- 2026-12-13 sito: tasto «Esporta dati» in Finanza (accanto a +) e «Tutti i dati finanziari» in Admin: scarica JSON con tutte le tabelle finanziarie del D1 (no Nutrizione/Bloom/Calendario/Attività) + CSV movimenti. Solo letture. Test web/tests/finexport104.mjs. Ramo claude/project-thread-fkiq4o, non deployato.

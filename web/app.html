@@ -2124,6 +2124,7 @@ body{font-variant-numeric:tabular-nums}
             <div class="adm-actions">
               <button class="save" data-adm="backup" ${adm.busy ? "disabled" : ""}>Backup completo (JSON)</button>
               <button data-adm="csv" ${adm.busy ? "disabled" : ""}>Movimenti (CSV)</button>
+              <button data-adm="finance" ${adm.busy ? "disabled" : ""}>Tutti i dati finanziari</button>
             </div>
             <div class="adm-progress" role="status" aria-live="polite">${escapeHtml(adm.progress)}</div>
           </section>
@@ -16164,6 +16165,55 @@ html body #page-actions .a101-bar [data-life-reorder]{display:none!important}
     p.hidden = !p.hidden; b.setAttribute("aria-expanded", String(!p.hidden));
   }, true);
   try { after(); } catch (e) {}
+})();
+</script>
+<script id="lifeos-finexport">
+/* EXPORT-FIN-104 (13/12) · «Esporta dati finanziari»: un tasto, due file. JSON con tutte le tabelle finanziarie del D1
+   (movimenti, categorie, regole, piani e impegni, conti e saldi, stipendi, impostazioni) + CSV dei movimenti.
+   Escluse Nutrizione, Bloom, Calendario e Attività. Solo letture, i file nascono nel browser. */
+(() => {
+  const SKIP = /food|bloom|link_preview|^os_|alert|habit|nutrition|diary|health/i;
+  const ID = "fin-export-btn";
+  let busy = false;
+  async function run(btn) {
+    if (busy) return; busy = true;
+    const label = btn.textContent, say = (t) => { btn.textContent = t; };
+    try {
+      say("Leggo le tabelle…");
+      const status = await workerRequest("getAdminStatus", []);
+      const names = status.tables.map((t) => t.name).filter((n) => !SKIP.test(n));
+      const day = new Date().toISOString().slice(0, 10);
+      const out = { app: "Life OS", kind: "finanza-completa", exportedAt: new Date().toISOString(), tables: {} };
+      for (const name of names) out.tables[name] = await exportTable(name, (n) => say(name + ": " + n));
+      downloadFile("lifeos-finanza-" + day + ".json", JSON.stringify(out), "application/json");
+      const rows = out.tables.movements || [];
+      if (rows.length) {
+        const cols = Object.keys(rows[0]);
+        const body = rows.map((r) => cols.map((c) => csvCell(c === "amount" ? String(r[c]).replace(".", ",") : r[c])).join(";"));
+        setTimeout(() => downloadFile("lifeos-finanza-movimenti-" + day + ".csv", "\ufeff" + [cols.join(";"), ...body].join("\r\n"), "text/csv;charset=utf-8"), 400);
+      }
+      say(names.length + " tabelle, " + rows.length + " movimenti scaricati");
+    } catch (e) { say("Errore: " + String(e.message || e).slice(0, 60)); }
+    busy = false; setTimeout(() => { if (btn.isConnected && !busy) say(label); }, 4000);
+  }
+  const FIN = ["overview", "movements", "budget", "extras", "analysis"];
+  function place() {
+    const host = document.getElementById("page-actions"); if (!host) return;
+    const old = document.getElementById(ID);
+    if (!FIN.includes(state.view)) { if (old) old.remove(); return; }
+    if (old && old.parentNode === host) return;
+    old?.remove();
+    const b = document.createElement("button"); b.type = "button"; b.id = ID; b.className = "os-button";
+    b.textContent = "Esporta dati"; b.title = "Scarica tutti i dati finanziari (JSON completo + CSV dei movimenti)";
+    host.append(b);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("#" + ID); if (b) return run(b);
+    const a = e.target.closest?.('[data-adm="finance"]'); if (a) { e.stopImmediatePropagation(); run(a); }
+  }, true);
+  const base = osPageActions;
+  osPageActions = function () { const r = base.apply(this, arguments); try { place(); } catch (e) {} return r; };
+  try { place(); } catch (e) {}
 })();
 </script>
 <script id="lifeos-admin101-eventi">

@@ -430,3 +430,4 @@ NON eseguiti, richiedono modifiche all'app e quindi IPA, da decidere: editor cat
 
 - SITE-FIN-CATEGORIES-SORT (2026-12-07 19:45, Nas): lista finale 9 aree: Casa (Affitto, Luce, Gas, Acqua, Condominio, Lavori; arredo va in Shopping, niente tasse casa: è in affitto), Cibo (Spesa, Fuori casa), Spostamenti (Benzina, Assicurazione, Bollo, Manutenzione e lavaggi, Pedaggi e parcheggi, Trasporti: treni bus voli taxi), Shopping (Vestiti, Oggetti e tecnologia), Abbonamenti, Salute e cura (Salute, Cura e sport), Tempo libero (Svago, Hotel e alloggi), Altro (Persone, Altro). Trasporti = nome DB Mezzi. App: venerdì 11/12.
 - **NUTRI-MICRO-COLOR-01 — ACTIVE (7/12).** Micronutrienti sito: colore come utilità (verde coperto, ambra sotto la metà, rosso oltre il max del sodio, neutro il resto); nessun testo di spiegazione non richiesto.
+- **SITE-FIN-EXPORT-2026-12-13 — ACTIVE (Nas, 13/12).** Il sito ha un tasto per esportare tutti i dati finanziari (JSON completo + CSV movimenti).
