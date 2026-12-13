@@ -58,12 +58,6 @@ struct NativePersonalFoodEditor: View {
 
     var body: some View {
         LOForm {
-            if original == nil, onImport != nil {
-                Section {
-                    Button { importing = true } label: { Label("Importa con l'AI", systemImage: "square.and.arrow.down") }
-                        .accessibilityIdentifier("personal-food-import")
-                }.listRowBackground(NativeDesign.surface)
-            }
             Section {
                 TextField("Nome", text: $name).accessibilityIdentifier("personal-food-name")
                 TextField("Marca, facoltativa", text: $brand).accessibilityIdentifier("personal-food-brand")
@@ -73,7 +67,17 @@ struct NativePersonalFoodEditor: View {
                     }
                 }
                 .accessibilityIdentifier("personal-food-family")
-            } header: { Text("Alimento") } footer: {
+            } header: {
+                // FOOD-IMPORT-APP-105: in the header, so the fields keep their place (no extra row above them).
+                HStack {
+                    Text("Alimento")
+                    Spacer(minLength: NativeDesign.Space.small)
+                    if original == nil, onImport != nil {
+                        Button { importing = true } label: { Label("Importa con l'AI", systemImage: "square.and.arrow.down") }
+                            .textCase(nil).accessibilityIdentifier("personal-food-import")
+                    }
+                }
+            } footer: {
                 // FOOD-DUPLICATE-WARN-105: warns while typing, before saving, when the name looks like a food already there.
                 if !duplicates.isEmpty {
                     Label("Forse c'è già: " + duplicates.prefix(3).joined(separator: ", "), systemImage: "exclamationmark.triangle")
