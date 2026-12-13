@@ -2,7 +2,7 @@
 /** Nutrizione (alimenti personali) e Bloom (libreria di link e note) sul sito. Tabelle create se mancanti, nessuna modifica a quelle esistenti. */
 const NB_FAMILIES = ["bakery", "grain", "egg", "dairy", "cheese", "fat", "legume", "fruit", "nut", "poultry", "meat", "fish", "meal", "pantry", "drink", "sweet", "vegetable", "supplement"];
 let nbReady = null;
-export function resetBloomFoodsForTests() { nbReady = null; hubReady = null; }
+export function resetBloomFoodsForTests() { nbReady = null; hubReady = null; hsReady = null; }
 async function nbTables(env) {
   if (!nbReady) {
     nbReady = env.DB.batch([
@@ -442,6 +442,71 @@ async function listAlertLog(env, limit) {
   return { entries: results };
 }
 
+// LIFEOS_HEALTH_SYNC_106 (HEALTH-SYNC-106, Nas 13/12): copia 1:1 dei campioni di Apple Salute letti dall'iPhone
+// (peso, corpo, nutrizione), tutto lo storico. Una riga per campione (uuid di Salute); quando un campione
+// sparisce da Salute l'app manda il suo uuid e la riga viene tolta. Le righe con sync_id «lifeos-nutrition-…»
+// sono le copie in Salute dei pasti del diario (web_food_diary): non sommarle al diario.
+let hsReady = null;
+async function hsTables(env) {
+  if (!hsReady) {
+    hsReady = env.DB.batch([
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS web_health_samples (uuid TEXT PRIMARY KEY, type TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, day TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', sync_id TEXT NOT NULL DEFAULT '', sync_version INTEGER NOT NULL DEFAULT 0, food TEXT NOT NULL DEFAULT '', received REAL NOT NULL DEFAULT 0)"),
+      env.DB.prepare("CREATE INDEX IF NOT EXISTS web_health_samples_type_day ON web_health_samples(type, day)"),
+    ]).catch((error) => { hsReady = null; throw error; });
+  }
+  await hsReady;
+}
+const HS_UUID = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/;
+const hsDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
+const hsText = (v, max) => String(v ?? "").slice(0, max);
+function hsClean(input) {
+  const v = input && typeof input === "object" ? input : {};
+  const uuid = String(v.uuid || "");
+  if (!HS_UUID.test(uuid)) throw Error("Campione di Salute senza identificativo valido.");
+  const type = String(v.type || "");
+  if (!/^HK[A-Za-z]{3,80}$/.test(type)) throw Error("Tipo di dato di Salute non valido.");
+  const start = new Date(v.start || ""), end = new Date(v.end || v.start || "");
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error("Data del campione di Salute non valida.");
+  const value = Number(v.value);
+  if (!Number.isFinite(value) || Math.abs(value) > 1e9) throw Error("Valore del campione di Salute non valido.");
+  return { uuid: uuid.toUpperCase(), type, start: start.toISOString(), end: end.toISOString(), day: hsDayFormat.format(start), value,
+    unit: hsText(v.unit, 16), source: hsText(v.source, 120), sync_id: hsText(v.syncId, 160),
+    sync_version: Math.max(0, Math.floor(Number(v.syncVersion) || 0)), food: hsText(v.food, 160) };
+}
+/** Salva o aggiorna fino a 1000 campioni con una sola query (json_each): ripetibile senza doppioni. */
+async function importHealthSamples(env, list) {
+  await hsTables(env);
+  if (!Array.isArray(list) || list.length > 1000) throw Error("Elenco dei campioni di Salute non valido.");
+  if (!list.length) return { saved: 0 };
+  const rows = list.map(hsClean), now = Date.now();
+  await env.DB.prepare("INSERT INTO web_health_samples(uuid,type,start,end,day,value,unit,source,sync_id,sync_version,food,received) SELECT json_extract(value,'$.uuid'),json_extract(value,'$.type'),json_extract(value,'$.start'),json_extract(value,'$.end'),json_extract(value,'$.day'),json_extract(value,'$.value'),json_extract(value,'$.unit'),json_extract(value,'$.source'),json_extract(value,'$.sync_id'),json_extract(value,'$.sync_version'),json_extract(value,'$.food'),? FROM json_each(?) WHERE true ON CONFLICT(uuid) DO UPDATE SET type=excluded.type,start=excluded.start,end=excluded.end,day=excluded.day,value=excluded.value,unit=excluded.unit,source=excluded.source,sync_id=excluded.sync_id,sync_version=excluded.sync_version,food=excluded.food,received=excluded.received")
+    .bind(now, JSON.stringify(rows)).run();
+  return { saved: rows.length };
+}
+/** Toglie i campioni cancellati in Salute (uuid); quelli già assenti sono ignorati. */
+async function deleteHealthSamples(env, list) {
+  await hsTables(env);
+  if (!Array.isArray(list) || list.length > 1000) throw Error("Elenco dei campioni di Salute non valido.");
+  const ids = list.map((v) => String(v || "")).filter((v) => HS_UUID.test(v)).map((v) => v.toUpperCase());
+  if (!ids.length) return { removed: 0 };
+  await env.DB.prepare("DELETE FROM web_health_samples WHERE uuid IN (SELECT value FROM json_each(?))").bind(JSON.stringify(ids)).run();
+  return { removed: ids.length };
+}
+/** Quanti campioni ci sono per tipo, con il primo e l'ultimo giorno. */
+async function healthSyncSummary(env) {
+  await hsTables(env);
+  const { results } = await env.DB.prepare("SELECT type, COUNT(*) AS count, MIN(day) AS first, MAX(day) AS last FROM web_health_samples GROUP BY type ORDER BY type").all();
+  return { version: 1, types: results.map((r) => ({ type: r.type, count: Number(r.count), first: r.first, last: r.last })) };
+}
+/** Totali per giorno e tipo (somma, minimo, massimo, numero di campioni) fra due giorni compresi. */
+async function listHealthDays(env, fromDay, toDay) {
+  await hsTables(env);
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(String(fromDay)) || !re.test(String(toDay))) throw Error("Intervallo di giorni non valido.");
+  const { results } = await env.DB.prepare("SELECT day, type, unit, SUM(value) AS sum, MIN(value) AS min, MAX(value) AS max, COUNT(*) AS count FROM web_health_samples WHERE day >= ? AND day <= ? GROUP BY day, type, unit ORDER BY day, type LIMIT 20000").bind(fromDay, toDay).all();
+  return { version: 1, days: results };
+}
+
 /** Gateway dell'app: stesse tabelle del sito, nessun metodo arbitrario. Restituisce undefined se il metodo non è suo. */
 const BLOOM_FOODS_METHODS = {
   listFoods: (env) => listFoods(env),
@@ -467,6 +532,10 @@ const BLOOM_FOODS_METHODS = {
   saveSettings: (env, a) => saveSettings(env, a[0], a[1], a[2]),
   addAlertLog: (env, a) => addAlertLog(env, a[0]),
   listAlertLog: (env, a) => listAlertLog(env, a[0]),
+  importHealthSamples: (env, a) => importHealthSamples(env, a[0]),
+  deleteHealthSamples: (env, a) => deleteHealthSamples(env, a[0]),
+  healthSyncSummary: (env) => healthSyncSummary(env),
+  listHealthDays: (env, a) => listHealthDays(env, a[0], a[1]),
 };
 export async function bloomFoodsAction(env, method, args) {
   if (!Object.prototype.hasOwnProperty.call(BLOOM_FOODS_METHODS, method)) return undefined;

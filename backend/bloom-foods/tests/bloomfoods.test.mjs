@@ -158,3 +158,25 @@ test('archiveFoods copies the list once and never overwrites the backup', async 
   const again = await bloomFoodsAction(e, 'archiveFoods', []);
   assert.equal(again.backup, 2, 'backup kept as it was'); assert.equal(again.current, 1);
 });
+
+test('HEALTH-SYNC-106: Apple Health samples are stored 1:1, updated without duplicates and removed on deletion', async () => {
+  const e = env();
+  const a = { uuid: '0a1b2c3d-0000-4000-8000-000000000001', type: 'HKQuantityTypeIdentifierBodyMass', start: '2026-03-01T06:30:00Z', end: '2026-03-01T06:30:00Z', value: 82.4, unit: 'kg', source: 'Bilancia' };
+  const b = { uuid: '0a1b2c3d-0000-4000-8000-000000000002', type: 'HKQuantityTypeIdentifierDietaryEnergyConsumed', start: '2026-02-28T23:30:00Z', value: 410, unit: 'kcal', syncId: 'lifeos-nutrition-X-3', syncVersion: 2, food: 'Pasta' };
+  assert.deepEqual(await bloomFoodsAction(e, 'importHealthSamples', [[a, b]]), { saved: 2 });
+  assert.deepEqual(await bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, value: 82.1 }]]), { saved: 1 });
+  const rows = e.sqlite.prepare('SELECT * FROM web_health_samples ORDER BY uuid').all();
+  assert.equal(rows.length, 2, 'same uuid twice: one row');
+  assert.equal(rows[0].value, 82.1); assert.equal(rows[0].uuid, a.uuid.toUpperCase());
+  assert.equal(rows[1].day, '2026-03-01', 'day in Italian time'); assert.equal(rows[1].sync_id, 'lifeos-nutrition-X-3'); assert.equal(rows[1].food, 'Pasta');
+  const summary = await bloomFoodsAction(e, 'healthSyncSummary', []);
+  assert.equal(summary.types.length, 2);
+  const days = await bloomFoodsAction(e, 'listHealthDays', ['2026-03-01', '2026-03-01']);
+  assert.equal(days.days.length, 2);
+  assert.deepEqual(await bloomFoodsAction(e, 'deleteHealthSamples', [[a.uuid, 'not-a-uuid']]), { removed: 1 });
+  assert.equal(e.sqlite.prepare('SELECT COUNT(*) AS n FROM web_health_samples').get().n, 1);
+  await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, uuid: 'x' }]]));
+  await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, type: 'DROP TABLE' }]]));
+  await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [Array(1001).fill(a)]));
+  assert.deepEqual(await bloomFoodsAction(e, 'importHealthSamples', [[]]), { saved: 0 });
+});
