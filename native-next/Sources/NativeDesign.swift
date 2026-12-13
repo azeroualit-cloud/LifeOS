@@ -302,3 +302,9 @@ struct NativeSwitchStyle: ToggleStyle {
         Toggle(configuration).toggleStyle(.switch).tint(NativeDesign.switchTint)
     }
 }
+
+extension NativeDesign {
+    /// Colori di Passi e Allenamenti (mockup 13/12: teal e viola, come i colori dei dati del sito).
+    static let statsSteps = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.176, green: 0.831, blue: 0.749, alpha: 1) : UIColor(red: 0.039, green: 0.510, blue: 0.455, alpha: 1) })
+    static let statsTraining = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.902, green: 0.451, blue: 0.980, alpha: 1) : UIColor(red: 0.608, green: 0.176, blue: 0.690, alpha: 1) })
+}

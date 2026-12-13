@@ -32,6 +32,10 @@ struct NativeLifeStatsScreen: View {
     }
     private var hiddenCount: Int { allTypes.filter { $0.isPrivate }.count }
 
+    static let stepsID = "__steps", trainID = "__train"
+    private var steps: NativeStats100.StepStats? { NativeStats100.stepStats(period: period, data: data, today: today) }
+    private var training: NativeStats100.TrainStats? { NativeStats100.trainStats(period: period, data: data, today: today) }
+
     // MARK: Colori (Grafite)
     private let line = Color.primary.opacity(0.14)
     private var accent: Color { NativeDesign.accent }
@@ -42,7 +46,9 @@ struct NativeLifeStatsScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.medium) {
                     periodBar
-                    if let type = visibleTypes.first(where: { $0.id == selected }) { detail(type) } else { overview() }
+                    if selected == Self.stepsID { stepsDetail() }
+                    else if selected == Self.trainID { trainDetail() }
+                    else if let type = visibleTypes.first(where: { $0.id == selected }) { detail(type) } else { overview() }
                     Text("Le statistiche mettono vicini dati degli stessi giorni: mostrano cosa va insieme, non il perché.")
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }
@@ -57,7 +63,7 @@ struct NativeLifeStatsScreen: View {
     private var header: some View {
         HStack(spacing: NativeDesign.Space.small) {
             NativeToolbarButton(symbol: "chevron.left", label: "Indietro") { if selected != nil { selected = nil; who = "" } else { dismiss() } }.accessibilityIdentifier("stats-back")
-            Text(visibleTypes.first(where: { $0.id == selected })?.name ?? "Statistiche").font(.title.bold()).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Text(selected == Self.stepsID ? "Passi" : selected == Self.trainID ? "Allenamenti" : visibleTypes.first(where: { $0.id == selected })?.name ?? "Statistiche").font(.title.bold()).lineLimit(1).accessibilityAddTraits(.isHeader)
             Spacer(minLength: NativeDesign.Space.small)
             if loading { ProgressView() }
         }
@@ -134,13 +140,13 @@ struct NativeLifeStatsScreen: View {
         }
     }
 
-    private func columns(_ values: [Double], _ labels: [String], format: @escaping (Double) -> String) -> some View {
+    private func columns(_ values: [Double], _ labels: [String], tint: Color? = nil, format: @escaping (Double) -> String) -> some View {
         let top = max(values.max() ?? 0, 0.0001), every = Int((Double(values.count) / 12).rounded(.up))
         return HStack(alignment: .bottom, spacing: NativeDesign.Space.xs) {
             ForEach(Array(values.enumerated()), id: \.offset) { index, v in
                 VStack(spacing: NativeDesign.Space.xs) {
                     Text(values.count <= 12 && v > 0 ? format(v) : "").font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.6)
-                    Capsule().fill(v > 0 ? accent : Color.clear).frame(height: v > 0 ? max(3, v / top * 64) : 0).frame(maxHeight: 64, alignment: .bottom)
+                    Capsule().fill(v > 0 ? (tint ?? accent) : Color.clear).frame(height: v > 0 ? max(3, v / top * 64) : 0).frame(maxHeight: 64, alignment: .bottom)
                     Text(index % max(every, 1) == 0 ? labels[index] : "").font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.6)
                 }.frame(maxWidth: .infinity)
             }
@@ -148,7 +154,7 @@ struct NativeLifeStatsScreen: View {
         .frame(height: 100, alignment: .bottom).accessibilityElement(children: .ignore).accessibilityLabel("Grafico a barre")
     }
 
-    private func hbars(_ rows: [(label: String, value: Double, text: String, dim: Bool)]) -> some View {
+    private func hbars(_ rows: [(label: String, value: Double, text: String, dim: Bool)], tint: Color? = nil) -> some View {
         let top = max(rows.map(\.value).max() ?? 0, 0.0001)
         return VStack(spacing: NativeDesign.Space.small) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
@@ -157,7 +163,7 @@ struct NativeLifeStatsScreen: View {
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.primary.opacity(0.07))
-                            Capsule().fill(r.dim ? accent.opacity(0.35) : accent).frame(width: max(r.value > 0 ? 4 : 0, g.size.width * r.value / top))
+                            Capsule().fill(r.dim ? (tint ?? accent).opacity(0.35) : (tint ?? accent)).frame(width: max(r.value > 0 ? 4 : 0, g.size.width * r.value / top))
                         }
                     }.frame(height: 8)
                     Text(r.text).font(.footnote.weight(.semibold)).monospacedDigit().frame(width: 62, alignment: .trailing)
@@ -174,6 +180,7 @@ struct NativeLifeStatsScreen: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: NativeDesign.Space.medium), GridItem(.flexible(), spacing: NativeDesign.Space.medium)], spacing: NativeDesign.Space.medium) {
             ForEach(tiles) { t in tile(t) }
         }
+        HStack(alignment: .top, spacing: NativeDesign.Space.medium) { healthTiles() }
         if !unlocked, hiddenCount > 0 {
             Button { unlock() } label: {
                 Label("Mostra i tipi privati (Face ID)", systemImage: "lock").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
@@ -213,7 +220,7 @@ struct NativeLifeStatsScreen: View {
     }
 
     private func summary() -> some View {
-        let lines = NativeStats100.insights(types: visibleTypes, entries: entries, period: period, data: data)
+        let lines = NativeStats100.insights(types: visibleTypes, entries: entries, period: period, data: data) + NativeStats100.healthInsights(period: period, data: data, today: today)
         return card("In breve", info: "Le differenze più nette tra tipi di giornata. Servono almeno 4 giorni per gruppo e una differenza di almeno il 30%.", id: "stats-summary") {
             if lines.isEmpty { Text(loading ? "Sto leggendo i dati…" : "Ancora pochi dati per vedere differenze.").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
             ForEach(lines, id: \.self) { line in
@@ -230,11 +237,18 @@ struct NativeLifeStatsScreen: View {
         let worked = days.filter { ["morning", "afternoon", "night"].contains(data.shifts[$0] ?? "") }.count
         let spend = days.isEmpty ? 0 : days.reduce(0) { $0 + (data.spend[$1] ?? 0) } / Double(days.count)
         let kcal = NativeStats100.mean(days.compactMap { data.kcal[$0] }.filter { $0 > 0 })
-        return card("Dalla tua giornata", info: "Turni, spese e calorie degli stessi giorni: servono per «Metti a confronto» dentro ogni tipo.", id: "stats-day") {
+        return card("Dalla tua giornata", info: "Turni, spese, calorie, passi e allenamenti degli stessi giorni: servono per «Metti a confronto» dentro ogni tipo.", id: "stats-day") {
             HStack(alignment: .top) {
                 dayFigure("Turni", String(worked))
                 dayFigure("Spesa al giorno", hideMoney ? "••••" : spend.euro)
                 dayFigure("Calorie", kcal > 0 ? String(Int(kcal.rounded())) : "—")
+            }
+            if steps != nil || training != nil {
+                HStack(alignment: .top) {
+                    dayFigure("Passi al giorno", steps.map { NativeStats100.number($0.average, 0) } ?? "—")
+                    dayFigure("Giorni allenati", training.map { String($0.days) } ?? "0")
+                    dayFigure("Tempo allenato", training.map { NativeStats100.duration(minutes: $0.minutes) } ?? "—")
+                }
             }
         }
     }
@@ -243,6 +257,90 @@ struct NativeLifeStatsScreen: View {
             Text(value).font(.title3.weight(.bold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
             Text(title).font(.caption).foregroundStyle(NativeDesign.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Passi e allenamenti (da Salute)
+
+    @ViewBuilder private func healthTiles() -> some View {
+        let b = NativeStats100.buckets(period)
+        if let s = steps {
+            healthTile(Self.stepsID, "Passi", "figure.walk", NativeDesign.statsSteps, NativeStats100.number(s.average, 0), "al giorno",
+                       NativeStats100.healthSeries(data.steps, period: period, buckets: b, today: today, average: true))
+        }
+        if let t = training {
+            healthTile(Self.trainID, "Allenamenti", "figure.strengthtraining.traditional", NativeDesign.statsTraining, String(t.days), "giorni · " + NativeStats100.duration(minutes: t.minutes),
+                       NativeStats100.trainDaySeries(period: period, data: data, buckets: b, today: today))
+        }
+    }
+
+    private func healthTile(_ id: String, _ title: String, _ symbol: String, _ color: Color, _ value: String, _ unit: String, _ series: [Double]) -> some View {
+        Button { selected = id; who = "" } label: {
+            VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
+                HStack(spacing: NativeDesign.Space.small) {
+                    Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(color).lineLimit(1)
+                }
+                big(value, unit)
+                spark(series, color: color)
+            }
+            .padding(NativeDesign.Space.medium).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            .overlay(RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous).strokeBorder(line, lineWidth: NativeDesign.Space.hairline))
+        }
+        .buttonStyle(NativePressStyle()).accessibilityIdentifier("stats-tile-" + id)
+    }
+
+    private func figureGrid(_ items: [(title: String, value: String, unit: String)]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: NativeDesign.Space.medium), GridItem(.flexible(), spacing: NativeDesign.Space.medium)], spacing: NativeDesign.Space.medium) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
+                    Text(item.title).font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                    HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
+                        Text(item.value).font(.title.bold()).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
+                        if !item.unit.isEmpty { Text(item.unit).font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                    }
+                }
+                .padding(NativeDesign.Space.medium).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous).strokeBorder(line, lineWidth: NativeDesign.Space.hairline))
+            }
+        }
+    }
+
+    @ViewBuilder private func stepsDetail() -> some View {
+        let b = NativeStats100.buckets(period), color = NativeDesign.statsSteps
+        if let s = steps {
+            figureGrid([("Media al giorno", NativeStats100.number(s.average, 0), ""), ("Giorni sopra 10.000", String(s.over10k), ""),
+                        ("Giorno migliore", NativeStats100.number(s.best, 0), ""), ("Totale", s.total >= 100_000 ? NativeStats100.number(s.total / 1000, 0) : NativeStats100.number(s.total, 0), s.total >= 100_000 ? "mila" : "")])
+            card("Media per " + (b.weekly ? "settimana" : "mese"), info: "Media dei passi dei giorni con dati, come il totale di Salute (iPhone e Watch non contati due volte).", id: "stats-steps-series") {
+                columns(NativeStats100.healthSeries(data.steps, period: period, buckets: b, today: today, average: true), b.keys.map(b.label), tint: color, format: { NativeStats100.number($0, 0) })
+            }
+            let rows = NativeStats100.healthByShift(.steps, period: period, data: data, today: today)
+            if rows.count >= 2 {
+                card("Per turno", info: "Passi medi al giorno nei giorni di ogni turno. Le barre spente hanno meno di 4 giorni.", id: "stats-steps-shift") {
+                    hbars(rows.map { ($0.label, $0.value, $0.text, $0.dim) }, tint: color)
+                }
+            }
+        } else {
+            Text("Pochi passi in questo periodo (servono almeno 3 giorni con dati di Salute).").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+        }
+    }
+
+    @ViewBuilder private func trainDetail() -> some View {
+        let b = NativeStats100.buckets(period), color = NativeDesign.statsTraining
+        if let t = training {
+            figureGrid([("Giorni allenati", String(t.days), ""), ("A settimana", NativeStats100.number(t.perWeek), "giorni"),
+                        ("Tempo totale", NativeStats100.duration(minutes: t.minutes), ""), ("Per allenamento", NativeStats100.number(t.perSession, 0), "min")])
+            card("Minuti per " + (b.weekly ? "settimana" : "mese"), info: "Quanto tempo ti sei allenato, secondo gli allenamenti registrati in Salute.", id: "stats-train-series") {
+                columns(NativeStats100.healthSeries(data.trainMin, period: period, buckets: b, today: today, average: false), b.keys.map(b.label), tint: color, format: { NativeStats100.number($0, 0) })
+            }
+            let rows = NativeStats100.healthByShift(.training, period: period, data: data, today: today)
+            if rows.count >= 2 {
+                card("Giorni con allenamento, per turno", info: "Su 100 giorni di ogni turno, in quanti ti sei allenato. Le barre spente hanno meno di 4 giorni.", id: "stats-train-shift") {
+                    hbars(rows.map { ($0.label, $0.value, $0.text, $0.dim) }, tint: color)
+                }
+            }
+        } else {
+            Text("Nessun allenamento in questo periodo.").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+        }
     }
 
     // MARK: Dettaglio
@@ -467,6 +565,14 @@ struct NativeLifeStatsScreen: View {
         }
         for entry in NativeNutritionUIFixture.current.entries where entry.confirmed && entry.deletionPending != true {
             next.kcal[CivilDate.day(entry.date), default: 0] += NSDecimalNumber(decimal: entry.calories).doubleValue
+        }
+        // STATS-HEALTH-108: passi e allenamenti da Salute (sul telefono, ultimi 400 giorni).
+        let hp = NativeStats100.healthPeriod(p, today: today)
+        next.steps = await NativeHealthSteps.daily(from: hp.from, to: hp.to)
+        await NativeHealthWorkouts.shared.load()
+        for (day, list) in NativeHealthWorkouts.shared.byDay where day >= hp.from && day <= hp.to {
+            next.trainCount[day] = list.count
+            next.trainMin[day] = list.reduce(0.0) { $0 + Double($1.minutes) }
         }
         data = next
     }
