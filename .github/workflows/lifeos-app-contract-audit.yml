@@ -1,0 +1,20 @@
+name: Life OS - Contratto app-server (solo lettura)
+# Revisione 13/12: confronta i metodi che l'app chiama con quelli dei Worker app (lifeos-native-test) e sito (lifeos).
+# Solo letture: scarica il codice per contare i nomi, prova online solo i metodi di lettura. Mai codice, dati o chiavi nei log.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-wm24qc']
+    paths: ['.github/workflows/lifeos-app-contract-audit.yml', 'scripts/audit-app-contract.py', 'scripts/app-methods-107.txt']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Contratto
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIFEOS_TEST_PASSWORD: ${{ secrets.LIFEOS_TEST_PASSWORD }}
+        run: python3 scripts/audit-app-contract.py
