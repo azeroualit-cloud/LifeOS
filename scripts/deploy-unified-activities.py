@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util,re,posixpath,os,json,urllib.request,subprocess,tempfile,hashlib
 spec=importlib.util.spec_from_file_location('deployment_helpers',Path(__file__).with_name('deploy-lifeos-61.py'))
 helpers=importlib.util.module_from_spec(spec);spec.loader.exec_module(helpers)
-module=Path('backend/activities/activities.mjs').read_text().replace('export async function','async function')
+module=Path('backend/activities/activities.mjs').read_text(encoding='utf-8').replace('export async function','async function')
 
 def active_module(entry,parts):
     sources={name:data.decode() for name,kind,data in parts if 'javascript' in kind or name.endswith(('.js','.mjs'))}

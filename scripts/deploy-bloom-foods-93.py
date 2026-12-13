@@ -17,7 +17,7 @@ HOOK_BEFORE = '      const result = await writeAction(env, method, args);'
 HOOK = '      const bloomFoods = await bloomFoodsAction(env, method, args);\n      if (bloomFoods !== undefined) return response(bloomFoods);\n'
 
 def module():
-    text = Path('backend/bloom-foods/bloomfoods.mjs').read_text()
+    text = Path('backend/bloom-foods/bloomfoods.mjs').read_text(encoding='utf-8')
     text = re.sub(r'^export (async function|function)', r'\1', text, flags=re.M)
     if not text.startswith(MARKER + '\n'):
         raise RuntimeError('Modulo Bloom e alimenti senza marcatore; nessuna scrittura.')
