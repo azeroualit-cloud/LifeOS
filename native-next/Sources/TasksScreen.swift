@@ -280,6 +280,7 @@ struct TasksScreen: View {
         Section {
             if routines.isEmpty {
                 Text("Nessuna abitudine").foregroundStyle(NativeDesign.secondary)
+                    .modifier(NativeChecklistListRow(first: true, last: false))
             }
             ForEach(Array(routines.enumerated()), id: \.offset) { index, routine in
                 let due = NativeRoutineSchedule.due(routine)
@@ -292,11 +293,21 @@ struct TasksScreen: View {
                     completionLabel: "Completa abitudine " + routine.text("title"),
                     onComplete: { if due { checkRoutine(routine) } },
                     onOpen: { router.routineFocus = routine.integer("id"); router.sheet = .routines })
-                    .modifier(NativeChecklistListRow(first: index == 0, last: index == routines.count - 1))
+                    .modifier(NativeChecklistListRow(first: index == 0, last: false))
                     .disabled(store.busy || !due)
             }
-            Button { router.sheet = .routines } label: { Label("Nuova abitudine", systemImage: "plus") }
-                .frame(minHeight: NativeDesign.Layout.touchTarget)
+            // HABIT-ADD-ROW-105 (Nas 13/12): «Nuova abitudine» is one more row of the list (no grey band, «+» in the
+            // circle column, text aligned with the habit names), not a full-width button with its own background.
+            Button { router.sheet = .routines } label: {
+                HStack(spacing: NativeDesign.Space.small) {
+                    Image(systemName: "plus").font(.body.weight(.medium)).foregroundStyle(NativeDesign.secondary)
+                        .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+                    Text("Nuova abitudine").foregroundStyle(NativeDesign.secondary)
+                    Spacer(minLength: 0)
+                }.frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading).contentShape(Rectangle())
+            }
+                .buttonStyle(.borderless)
+                .modifier(NativeChecklistListRow(first: false, last: true))
                 .accessibilityIdentifier("habit-add")
         } header: { checklistHeading("Abitudini") }.listRowBackground(NativeDesign.surface)
     }

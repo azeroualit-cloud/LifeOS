@@ -35,10 +35,14 @@ struct CalendarScreen: View {
     @State private var paintMeetings = false
     @State private var meetings: [Record] = []
     @State private var meetingsModified: Double = 0
-    @State private var meetingPerson = ""
-    /// PERSONALI (Nas 10/12): con più tipi di evento personale, prima si sceglie il tipo e solo
-    /// dopo compaiono le persone — prima le pillole delle persone erano già lì e il tipo passava inosservato.
+    /// PERSONAL-DYNAMIC-105 (Nas 13/12): Personali shows the types first. A type with people or fields opens a popup with
+    /// exactly those (people mandatory when the type says so); its answers are then used for every day tapped. A type with
+    /// nothing to fill in (e.g. a service shift) adds the event at the tap, no popup. All of it read from «event-types».
     @State private var meetingTypeChosen = false
+    @State private var brushPeople: [String] = []
+    @State private var brushValues: [String: JSONValue] = [:]
+    @State private var brushReady = false
+    @State private var showingBrushForm = false
     @State private var lastMeetingID: String?
     /// EVENTI-PERSONALI-100: entries of the log by day, for the masked rows of the agenda.
     @State private var personalByDay: [String: [Record]] = [:]
@@ -305,8 +309,9 @@ struct CalendarScreen: View {
                 Button { router.sheet = .event(["day": .string(selected)]) } label: { Label("Evento", systemImage: "calendar") }
                     .accessibilityIdentifier("calendar-add-event-item")
                 Button {
-                    if let first = eventDoc.active.first { privateDay = NativePrivateDay(day: selected, addType: first.id) }
-                    else { privateDay = NativePrivateDay(day: selected, manageTypes: true) }
+                    // PERSONAL-DYNAMIC-105: the day sheet opens on the types (first the type, then only what it asks).
+                    if eventDoc.active.isEmpty { privateDay = NativePrivateDay(day: selected, manageTypes: true) }
+                    else { privateDay = NativePrivateDay(day: selected) }
                 } label: { Label("Evento personale", systemImage: "lock") }
                     .accessibilityIdentifier("calendar-add-personal")
                 Divider()
@@ -318,6 +323,13 @@ struct CalendarScreen: View {
             .accessibilityIdentifier("calendar-add-event")
         }
         .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes).loSheet() }
+        .sheet(isPresented: $showingBrushForm, onDismiss: { if !brushReady { meetingTypeChosen = false } }) {
+            let type = eventDoc.type(meetingType)
+            NativeBrushPresetSheet(type: type, peopleMode: NativeEventTypes.peopleMode(type, entries: meetings),
+                                   known: NativeEventTypes.knownPeople(entries: meetings, doc: eventDoc), people: brushPeople, values: brushValues) { people, values in
+                brushPeople = people; brushValues = values; brushReady = true
+            }.loSheet()
+        }
         .fullScreenCover(isPresented: $showingStats) { NativeLifeStatsScreen() }
     }
 
@@ -685,60 +697,49 @@ struct CalendarScreen: View {
                 else if value == "Mese", showingDay { returnToMonth() }
             }), identifierPrefix: "calendar-view-")
     }
-    private var meetingPeople: [String] { NativeEventTypes.knownPeople(entries: meetings, doc: eventDoc) }
-    private var brushTypes: [NativeEventType] { eventDoc.active.filter(\.brush) }
+    private var personalTypes: [NativeEventType] { eventDoc.active }
     private var meetingBrush: some View {
-        // Con più di un tipo pennello il tipo va scelto prima delle persone.
-        let needsTypeFirst = brushTypes.count > 1
-        let typeReady = !needsTypeFirst || meetingTypeChosen
+        let type = eventDoc.type(meetingType)
+        let summary = meetingTypeChosen && brushReady
+            ? (brushPeople + type.fields.map { NativeEventTypes.valueText($0, brushValues[$0.id]) }).filter { !$0.isEmpty }.joined(separator: " · ") : ""
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            // PERSONALI (Nas 10/12): le chip del tipo si vedono sempre, anche con un solo tipo pennello —
-            // prima sparivano se brushTypes.count == 1 e restavano solo le persone.
-            if needsTypeFirst {
-                Text("Che tipo di evento?").font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.secondary)
+            NativeEventChips(items: personalTypes.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) },
+                             isOn: { meetingTypeChosen && $0 == meetingType }, toggle: { chooseBrushType($0) }, identifier: "paint-type-")
+            if !summary.isEmpty {
+                Button { showingBrushForm = true } label: {
+                    Label(summary, systemImage: "pencil").font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                        .frame(minHeight: NativeDesign.Layout.touchTarget, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("paint-preset-edit")
             }
-            NativeEventChips(items: brushTypes.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) },
-                             isOn: { typeReady && $0 == meetingType }, toggle: { meetingType = $0; meetingTypeChosen = true }, identifier: "paint-type-")
-            if typeReady {
-                ScrollView(.horizontal) {
-                    HStack(spacing: NativeDesign.Space.small) {
-                        ForEach(meetingPeople, id: \.self) { name in
-                            Button { meetingPerson = name } label: {
-                                Text(name).font(.footnote.weight(.semibold)).lineLimit(1)
-                                    .padding(.horizontal, NativeDesign.Space.small)
-                                    .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                    .contentShape(Rectangle())
-                            }.buttonStyle(NativeGlassButtonStyle())
-                                .overlay(Capsule().strokeBorder(meetingPerson == name ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
-                                .accessibilityAddTraits(meetingPerson == name ? .isSelected : [])
-                                .accessibilityHint("Tocca i giorni per aggiungere un evento")
-                        }
-                    }.padding(.vertical, NativeDesign.Space.xs)
-                }.fixedSize(horizontal: false, vertical: true)
-                TextField("Con chi", text: $meetingPerson).textInputAutocapitalization(.words)
-                    .accessibilityIdentifier("paint-meeting-person")
-            }
-            Text(!typeReady ? "Scegli prima il tipo di evento, poi con chi." : meetingPerson.trimmingCharacters(in: .whitespaces).isEmpty ? "Scegli o scrivi con chi, poi tocca i giorni." : "Tocca un giorno per aggiungere «" + eventDoc.type(meetingType).name + "». Se c'è già, si apre.")
-                .font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.accessibilityIdentifier("paint-meetings")
+    }
+    private func chooseBrushType(_ id: String) {
+        let again = meetingTypeChosen && meetingType == id
+        meetingType = id; meetingTypeChosen = true
+        if !again { brushPeople = []; brushValues = [:] }
+        if NativeEventTypes.asksInput(eventDoc.type(id), entries: meetings) { if !again { brushReady = false }; showingBrushForm = true }
+        else { brushReady = true }
     }
     private func loadMeetings() async {
         do {
             let r = try await NativePrivateLog.read(store); meetings = r.entries; meetingsModified = r.modified
             eventDoc = try await NativeEventTypes.read(store).doc
-            if !brushTypes.contains(where: { $0.id == meetingType }) { meetingType = brushTypes.first?.id ?? "incontro" }
+            if !personalTypes.contains(where: { $0.id == meetingType }) { meetingTypeChosen = false }
         } catch { store.error = "Eventi personali non disponibili: aggiorna il server." }
     }
     /// The brush adds; on a day that already has the event it opens it (never deletes it).
     private func toggleMeeting(_ day: String) {
-        let person = meetingPerson.trimmingCharacters(in: .whitespaces)
-        guard !person.isEmpty, !meetingsBusy else { return }
-        let type = meetingType
-        if let have = meetings.first(where: { $0.text("day") == day && $0.text("type", fallback: "incontro") == type && NativeEventTypes.people($0).contains(person) }) {
+        guard meetingTypeChosen, !meetingsBusy else { return }
+        guard brushReady else { showingBrushForm = true; return }
+        let type = meetingType, people = brushPeople
+        if let have = meetings.first(where: { $0.text("day") == day && $0.text("type", fallback: "incontro") == type
+                                               && (people.isEmpty || !Set(NativeEventTypes.people($0)).isDisjoint(with: people)) }) {
             privateDay = NativePrivateDay(day: day, editID: have.text("id")); return
         }
-        let entry: Record = ["id": .string(UUID().uuidString), "day": .string(day), "type": .string(type), "people": .array([.string(person)]), "person": .string(person)]
+        var entry: Record = ["id": .string(UUID().uuidString), "day": .string(day), "type": .string(type)]
+        if !people.isEmpty { entry["people"] = .array(people.map(JSONValue.string)); entry["person"] = .string(people[0]) }
+        let kept = brushValues.filter { key, _ in eventDoc.type(type).fields.contains { $0.id == key } }
+        if !kept.isEmpty { entry["values"] = .object(kept) }
         Task { if await applyMeetings([["op": .string("add"), "entry": .object(entry)]]) { lastMeetingID = entry.text("id") } }
     }
     @discardableResult private func applyMeetings(_ ops: [Record]) async -> Bool {
@@ -803,7 +804,7 @@ struct CalendarScreen: View {
                 HStack(spacing: NativeDesign.Space.small) {
                     LOSegmented(options: [("Turni", "shifts"), ("Personali", "meetings")], selection: Binding(
                         get: { paintMeetings ? "Personali" : "Turni" },
-                        set: { value in paintMeetings = value == "Personali"; if paintMeetings { meetingTypeChosen = false; Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
+                        set: { value in paintMeetings = value == "Personali"; if paintMeetings { meetingTypeChosen = false; brushReady = false; Task { await loadMeetings() } } }), identifierPrefix: "paint-target-")
                     if canUndoPaint { undoPaintButton }
                 }
             }
@@ -828,31 +829,25 @@ private struct NativeShiftBrushOption: View {
     let kind: ShiftKind
     @Binding var brush: String
     var body: some View {
+        // SHIFT-BRUSH-105 (Nas 13/12): no hours under Mattina/Pomeriggio/Notte; every option is one line like Riposo/Ferie.
         Button { brush = kind.rawValue } label: {
-            VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                HStack(spacing: NativeDesign.Space.xs) {
-                    if kind == .erase {
-                        Image(systemName: kind.symbol).font(.footnote.weight(.semibold))
-                    } else {
-                        Circle().fill(kind.color).frame(width: NativeDesign.Space.medium, height: NativeDesign.Space.medium)
-                    }
-                    Text(kind.title).font(.footnote.weight(.semibold)).lineLimit(1)
+            HStack(spacing: NativeDesign.Space.xs) {
+                if kind == .erase {
+                    Image(systemName: kind.symbol).font(.footnote.weight(.semibold))
+                } else {
+                    Circle().fill(kind.color).frame(width: NativeDesign.Space.medium, height: NativeDesign.Space.medium)
                 }
-                if !kind.time.isEmpty {
-                    Text(kind.time).font(.caption2).foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(kind.title).font(.footnote.weight(.semibold)).lineLimit(1)
             }
-                .padding(.horizontal, NativeDesign.Space.small)
-                .padding(.vertical, NativeDesign.Space.xs)
-                .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading)
+                .padding(.horizontal, NativeDesign.Space.medium)
+                .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                 .fixedSize(horizontal: true, vertical: false)
                 .contentShape(Rectangle())
         }.buttonStyle(NativeGlassButtonStyle())
             .background { Capsule().fill(brush == kind.rawValue && kind != .erase ? kind.color.opacity(0.28) : .clear) }
             .overlay(Capsule()
                 .strokeBorder(brush == kind.rawValue ? (kind == .erase ? NativeDesign.secondary : kind.color) : .clear, lineWidth: NativeDesign.Layout.selectionLine))
-            .accessibilityLabel(kind.title + (kind.time.isEmpty ? "" : ", " + kind.time))
+            .accessibilityLabel(kind.title)
             .accessibilityHint("Tocca i giorni per applicare questo turno")
             .accessibilityIdentifier("shift-brush-" + kind.rawValue).accessibilityAddTraits(brush == kind.rawValue ? .isSelected : [])
     }

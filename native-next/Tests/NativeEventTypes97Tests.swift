@@ -40,4 +40,17 @@ import XCTest
         XCTAssertEqual(NativeEventTypes.valueText(NativeEventField(kind: "multi"), .array([.string("Cena"), .string("Cinema")])), "Cena, Cinema")
         XCTAssertEqual(NativeEventTypes.valueText(NativeEventField(kind: "text"), nil), "")
     }
+    /// PERSONAL-DYNAMIC-105: «Persone» comes from the type; old types without it read it from their events.
+    func testPeopleModeFromTypeOrFromEvents() {
+        let auls = NativeEventType(id: "auls", name: "AULS"), date = NativeEventType(id: "t1", name: "Date")
+        let entries: [Record] = [["type": .string("t1"), "people": .array([.string("A")])], ["type": .string("auls")]]
+        XCTAssertEqual(NativeEventTypes.peopleMode(auls, entries: entries), "none")
+        XCTAssertFalse(NativeEventTypes.asksInput(auls, entries: entries))
+        XCTAssertEqual(NativeEventTypes.peopleMode(date, entries: entries), "optional")
+        var required = date; required.people = "required"
+        XCTAssertEqual(NativeEventTypes.peopleMode(required, entries: []), "required")
+        XCTAssertEqual(NativeEventTypesDoc(["types": .array([.object(required.record)])]).type("t1").people, "required")
+        var withField = auls; withField.fields = [NativeEventField(name: "Note")]
+        XCTAssertTrue(NativeEventTypes.asksInput(withField, entries: []))
+    }
 }

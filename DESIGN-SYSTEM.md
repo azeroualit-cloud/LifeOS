@@ -19,6 +19,12 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Categorie: 8 aree e voci corte (NativeCategoryTree, uguale al sito ddd7ff0); nel database restano i nomi storici. Il nome del negozio suggerisce la voce finché non la scegli tu.
 - Calendario mese (scelta A): numero, barra turno piena sotto (18 pt), una riga fissa con le icone colorate degli eventi personali (max 2 tipi, poi «+N») e i punti degli altri eventi.
 
+## IPA 105 (13/12)
+
+- Calendario, Dipingi, Turni: ogni pillola è una riga sola (pallino + nome), niente orario: Mattina/Pomeriggio/Notte uguali a Riposo/Ferie.
+- Calendario, Dipingi, Personali: una fila di chip dei tipi; sotto, solo se il tipo ha risposte, una riga grigia con matita (persone e valori scelti) che riapre il popup. Il popup (foglio) mostra solo «Con chi» e i campi del tipo, «Fatto» in alto.
+- Abitudini: «Nuova abitudine» = riga della lista: «+» nella colonna dei cerchi, testo allineato ai nomi, fondo trasparente, divisore come le altre righe.
+
 ## IPA 104 (12/12)
 
 - Calendario, Dipingi: «Annulla» sta a destra del selettore Turni/Personali, nella stessa riga. Nessuna riga solo per Annulla (era lo spazio vuoto sopra Turni/Personali). Con testo molto grande «Oggi» resta in una riga sua.

@@ -33,21 +33,28 @@ struct NativeEventType: Identifiable, Equatable {
     var brush: Bool
     var archived: Bool
     var fields: [NativeEventField]
+    /// PERSONAL-DYNAMIC-105 (Nas 13/12): whether the type asks for people — "none", "optional" or "required".
+    /// Empty = never set (types made before build 105): then it is read from the log (see NativeEventTypes.peopleMode).
+    var people: String
     init(id: String = "t" + UUID().uuidString.prefix(8).lowercased(), name: String = "", icon: String = "star.fill", color: String = "blue",
-         isPrivate: Bool = false, brush: Bool = false, archived: Bool = false, fields: [NativeEventField] = []) {
+         isPrivate: Bool = false, brush: Bool = false, archived: Bool = false, fields: [NativeEventField] = [], people: String = "") {
         self.id = id; self.name = name; self.icon = icon; self.color = color; self.isPrivate = isPrivate; self.brush = brush; self.archived = archived; self.fields = fields
+        self.people = people
     }
     init(_ r: Record) {
+        let people = r.text("people")
         self.init(id: r.text("id"), name: r.text("name"), icon: r.text("icon", fallback: "sparkles"), color: r.text("color", fallback: "violet"),
-                  isPrivate: r.flag("private"), brush: r.flag("brush"), archived: r.flag("archived"), fields: r.records("fields").map(NativeEventField.init))
+                  isPrivate: r.flag("private"), brush: r.flag("brush"), archived: r.flag("archived"), fields: r.records("fields").map(NativeEventField.init),
+                  people: ["none", "optional", "required"].contains(people) ? people : "")
     }
     var record: Record {
         var r: Record = ["id": .string(id), "name": .string(name.trimmingCharacters(in: .whitespaces)), "icon": .string(icon), "color": .string(color),
                          "private": .bool(isPrivate), "brush": .bool(brush), "fields": .array(fields.map { .object($0.record) })]
         if archived { r["archived"] = .bool(true) }
+        if !people.isEmpty { r["people"] = .string(people) }
         return r
     }
-    static let incontro = NativeEventType(id: "incontro", name: "Incontro", icon: "sparkles", color: "violet", isPrivate: true, brush: true)
+    static let incontro = NativeEventType(id: "incontro", name: "Incontro", icon: "sparkles", color: "violet", isPrivate: true, brush: true, people: "optional")
 }
 
 struct NativeEventPerson: Identifiable, Equatable {
@@ -90,11 +97,11 @@ struct NativeEventTypesError: LocalizedError { let errorDescription: String? }
 
     /// Demo only (tour and screenshots): neutral types, one with a multiple-choice field.
     static let demoDoc: Record = ["types": .array([
-        .object(["id": .string("incontro"), "name": .string("Incontro"), "icon": .string("sparkles"), "color": .string("violet"), "private": .bool(true), "brush": .bool(true),
+        .object(["id": .string("incontro"), "name": .string("Incontro"), "icon": .string("sparkles"), "color": .string("violet"), "private": .bool(true), "brush": .bool(true), "people": .string("required"),
                  "fields": .array([.object(["id": .string("f_att"), "name": .string("Attività"), "kind": .string("multi"), "options": .array(["Cinema", "Cena", "Passeggiata", "Casa", "Una opzione con un testo molto lungo che deve andare a capo"].map(JSONValue.string))]),
                                    .object(["id": .string("f_min"), "name": .string("Durata"), "kind": .string("duration")]),
                                    .object(["id": .string("f_voto"), "name": .string("Voto"), "kind": .string("rating")])])]),
-        .object(["id": .string("cena"), "name": .string("Cena"), "icon": .string("fork.knife"), "color": .string("orange"), "private": .bool(true), "brush": .bool(true), "fields": .array([])])]),
+        .object(["id": .string("cena"), "name": .string("Cena"), "icon": .string("fork.knife"), "color": .string("orange"), "private": .bool(true), "brush": .bool(true), "fields": .array([]), "people": .string("none")])]),
         "people": .array([.object(["name": .string("Persona A")]), .object(["name": .string("Persona B")])])]
     static func read(_ store: NativeStore) async throws -> (doc: NativeEventTypesDoc, modified: Double) {
         if store.isDemo { return (NativeEventTypesDoc(demoDoc), 0) }
@@ -107,6 +114,17 @@ struct NativeEventTypesError: LocalizedError { let errorDescription: String? }
         let r = try await store.read("saveSettings", args: [.string("event-types"), .object(doc.record), .number(when)]).object
         if r["saved"] != nil, !r.flag("saved") { throw NativeEventTypesError(errorDescription: "I tipi sono cambiati altrove (forse dal sito): riapri e riprova.") }
         return (NativeEventTypesDoc(r.record("doc")), r.amount("modified"))
+    }
+    static let peopleModes: [(String, String)] = [("none", "No"), ("optional", "Facoltative"), ("required", "Obbligatorie")]
+    /// PERSONAL-DYNAMIC-105: the type's own setting; for a type that never set it, "optional" if any of its events has
+    /// people (Incontro), otherwise "none" (a type like a service shift, where there is nobody to choose).
+    static func peopleMode(_ type: NativeEventType, entries: [Record]) -> String {
+        if !type.people.isEmpty { return type.people }
+        return entries.contains { $0.text("type", fallback: "incontro") == type.id && !people($0).isEmpty } ? "optional" : "none"
+    }
+    /// True when adding an event of this type has something to fill in (people or fields): then a popup asks first.
+    static func asksInput(_ type: NativeEventType, entries: [Record]) -> Bool {
+        peopleMode(type, entries: entries) != "none" || !type.fields.isEmpty
     }
     static func people(_ entry: Record) -> [String] {
         let list = (entry["people"]?.array ?? []).map(\.string).filter { !$0.isEmpty }
@@ -295,9 +313,14 @@ struct NativeEventTypeEditor: View {
                     }
                 }
             }.listRowBackground(NativeDesign.surface)
+            Section("Persone") {
+                Picker("Persone", selection: Binding(get: { type.people.isEmpty ? "optional" : type.people }, set: { type.people = $0 })) {
+                    ForEach(NativeEventTypes.peopleModes, id: \.0) { Text($0.1).tag($0.0) }
+                }.pickerStyle(.segmented).accessibilityIdentifier("event-type-people")
+            }.listRowBackground(NativeDesign.surface)
             Section {
                 Toggle("Pennello nel calendario", isOn: $type.brush)
-            } footer: { Text("Pennello: un tocco sul giorno aggiunge questo evento con la persona scelta; se c'è già, si apre. Nome e dettagli degli eventi sono sempre nascosti: si mostrano con Face ID.") }.listRowBackground(NativeDesign.surface)
+            }.listRowBackground(NativeDesign.surface)
             Section("Campi") {
                 ForEach($type.fields) { $field in
                     VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {

@@ -199,7 +199,10 @@ struct NativePrivateDaySheet: View {
     @ViewBuilder private var addSection: some View {
         Section("Aggiungi") {
             NativeEventChips(items: doc.active.map { NativeEventChip(id: $0.id, title: $0.name, icon: $0.icon, color: $0.color) }, isOn: { _ in false },
-                             toggle: { startAdd($0) }, identifier: "event-type-")
+                             toggle: { id in
+                                 // PERSONAL-DYNAMIC-105: a type with nothing to ask is added at the tap, no form.
+                                 if NativeEventTypes.asksInput(doc.type(id), entries: entries) { startAdd(id) } else { Task { await quickAdd(id) } }
+                             }, identifier: "event-type-")
             Button("Modifica tipi") { managing = true }.font(.footnote).accessibilityIdentifier("event-types-open")
         }
     }
@@ -226,7 +229,8 @@ struct NativePrivateDaySheet: View {
             Toggle("Con un orario", isOn: $hasTime.animation())
             if hasTime { DatePicker("Ora", selection: $time, displayedComponents: .hourAndMinute) }
         }
-        Section("Con chi") {
+        let peopleMode = NativeEventTypes.peopleMode(currentType, entries: entries)
+        if peopleMode != "none" { Section(peopleMode == "required" ? "Con chi" : "Con chi (facoltativo)") {
             if unlocked {
                 let people = NativeEventTypes.knownPeople(entries: entries, doc: doc) + chosenPeople.filter { name in !NativeEventTypes.knownPeople(entries: entries, doc: doc).contains(name) }.sorted()
                 if !people.isEmpty {
@@ -244,7 +248,7 @@ struct NativePrivateDaySheet: View {
             } else {
                 Button("Scegli con chi (Face ID)") { unlock(nil) }.accessibilityIdentifier("private-unlock-people")
             }
-        }
+        } }
         if !currentType.fields.isEmpty {
             Section("Dettagli di «" + currentType.name + "»") {
                 ForEach(currentType.fields) { field in
@@ -256,7 +260,7 @@ struct NativePrivateDaySheet: View {
             TextField("Nota (facoltativa)", text: $note).accessibilityIdentifier("private-note")
         }
         Section {
-            Button(editing == nil ? "Aggiungi " + currentType.name : "Salva") { Task { await saveForm() } }.disabled(busy).accessibilityIdentifier("private-add")
+            Button(editing == nil ? "Aggiungi " + currentType.name : "Salva") { Task { await saveForm() } }.disabled(busy || (peopleMode == "required" && chosenPeople.isEmpty)).accessibilityIdentifier("private-add")
             if let editing, let entry = entries.first(where: { $0.text("id") == editing }) {
                 Button("Togli", role: .destructive) { Task { await remove(entry); form = false } }
             }
@@ -302,7 +306,8 @@ struct NativePrivateDaySheet: View {
     }
     private func saveForm() async {
         let t = currentType
-        let people = NativeEventTypes.knownPeople(entries: entries, doc: doc).filter { chosenPeople.contains($0) } + chosenPeople.filter { name in !NativeEventTypes.knownPeople(entries: entries, doc: doc).contains(name) }.sorted()
+        let asks = NativeEventTypes.peopleMode(t, entries: entries) != "none"
+        let people = !asks ? [] : NativeEventTypes.knownPeople(entries: entries, doc: doc).filter { chosenPeople.contains($0) } + chosenPeople.filter { name in !NativeEventTypes.knownPeople(entries: entries, doc: doc).contains(name) }.sorted()
         let kept = values.filter { key, _ in t.fields.contains { $0.id == key } }
         let text = note.trimmingCharacters(in: .whitespaces)
         var entry: Record = ["day": .string(day), "type": .string(t.id), "people": .array(people.map(JSONValue.string)), "person": people.first.map(JSONValue.string) ?? .null,
@@ -322,6 +327,9 @@ struct NativePrivateDaySheet: View {
             if let r = try? await NativeEventTypes.applyTypes(store, [["op": .string("addPeople"), "names": .array(fresh.map(JSONValue.string))]], current: next) { doc = r.doc }
         }
         form = false; editing = nil
+    }
+    private func quickAdd(_ type: String) async {
+        _ = await run([["op": .string("add"), "entry": .object(["id": .string(UUID().uuidString), "day": .string(day), "type": .string(type)])]])
     }
     private func remove(_ entry: Record) async {
         guard await run([["op": .string("remove"), "id": .string(entry.text("id"))]]) else { return }
@@ -369,6 +377,9 @@ struct NativeEventTypesScreen: View {
             catch { message = error.localizedDescription }
             if let entries = try? await NativePrivateLog.read(store).entries, var d = draft {
                 for e in entries { for name in NativeEventTypes.people(e) { counts[name, default: 0] += 1 } }
+                // PERSONAL-DYNAMIC-105: types that never chose «Persone» show what the app already does with them.
+                for i in d.types.indices where d.types[i].people.isEmpty { d.types[i].people = NativeEventTypes.peopleMode(d.types[i], entries: entries) }
+                for i in base.types.indices where base.types[i].people.isEmpty { base.types[i].people = NativeEventTypes.peopleMode(base.types[i], entries: entries) }
                 for name in NativeEventTypes.knownPeople(entries: entries, doc: d) where !d.people.contains(where: { $0.name == name }) {
                     d.people.append(NativeEventPerson(name: name, original: name))
                 }
@@ -454,5 +465,69 @@ struct NativeEventTypesScreen: View {
             onSaved(r.doc, r.modified, entries, 0)
             dismiss()
         } catch { message = error.localizedDescription }
+    }
+}
+
+/// PERSONAL-DYNAMIC-105 (Nas 13/12): the popup of the Personali brush. It shows only what the chosen type asks for on the
+/// server: people (when «Persone» is not «No», mandatory when «Obbligatorie») and the type's own fields. «Fatto» keeps
+/// the answers for every day tapped afterwards; a type with nothing to ask never opens it.
+struct NativeBrushPresetSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let type: NativeEventType
+    let peopleMode: String
+    let known: [String]
+    @State var people: [String]
+    @State var values: [String: JSONValue]
+    let onDone: ([String], [String: JSONValue]) -> Void
+    @State private var newPerson = ""
+
+    init(type: NativeEventType, peopleMode: String, known: [String], people: [String], values: [String: JSONValue],
+         onDone: @escaping ([String], [String: JSONValue]) -> Void) {
+        self.type = type; self.peopleMode = peopleMode; self.known = known; self.onDone = onDone
+        _people = State(initialValue: people); _values = State(initialValue: values)
+    }
+    private var missingPeople: Bool { peopleMode == "required" && people.isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if peopleMode != "none" {
+                    Section(peopleMode == "required" ? "Con chi" : "Con chi (facoltativo)") {
+                        let all = known + people.filter { !known.contains($0) }
+                        if !all.isEmpty {
+                            NativeEventChips(items: all.map { NativeEventChip(id: $0, title: $0) }, isOn: { people.contains($0) },
+                                             toggle: { name in if let i = people.firstIndex(of: name) { people.remove(at: i) } else { people.append(name) } },
+                                             identifier: "brush-person-")
+                        }
+                        HStack {
+                            TextField("Nuova persona", text: $newPerson).textInputAutocapitalization(.words).submitLabel(.done)
+                                .onSubmit(addPerson).accessibilityIdentifier("brush-person-new")
+                            Button("Aggiungi", action: addPerson).disabled(newPerson.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                    }
+                }
+                if !type.fields.isEmpty {
+                    Section("Dettagli") {
+                        ForEach(type.fields) { field in
+                            NativeEventFieldInput(field: field, value: Binding(get: { values[field.id] }, set: { values[field.id] = $0 }))
+                        }
+                    }
+                }
+            }
+            .modifier(NativeListAppearance())
+            .navigationTitle(type.name).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fatto") { onDone(people, values); dismiss() }.disabled(missingPeople).accessibilityIdentifier("brush-preset-done")
+                }
+            }
+        }
+        .accessibilityIdentifier("brush-preset-sheet")
+    }
+    private func addPerson() {
+        let name = newPerson.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty, !people.contains(name) { people.append(name) }
+        newPerson = ""
     }
 }
