@@ -24,8 +24,12 @@ struct NativeHealthFoodEntry: Identifiable {
     @Published private(set) var nutrientFailures: Set<HKQuantityTypeIdentifier> = []
     private static let nutrientTypes: [HKQuantityTypeIdentifier] = [.dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal, .dietaryFiber]
     private static var readTypes: Set<HKObjectType> {
+        // HEALTH-SYNC-106: the types sent to the database are asked here too, so iOS shows one permission sheet.
         Set(([HKQuantityTypeIdentifier.bodyMass, .dietaryEnergyConsumed] + nutrientTypes).map { HKObjectType.quantityType(forIdentifier: $0)! })
+            .union(NativeHealthServerSync.readTypes)
     }
+    /// HEALTH-SYNC-106: first day read from Apple Health (HealthKit has nothing before 2014).
+    nonisolated static let historyStart = Date(timeIntervalSince1970: 1_388_534_400) // 1 Jan 2014
     private let health = HKHealthStore()
     private var didStart = false
     private var demo = false
@@ -110,8 +114,8 @@ struct NativeHealthFoodEntry: Identifiable {
         loading = true; message = nil
         defer { loading = false }
         do {
-            let today = calendar.startOfDay(for: Date())
-            let start = calendar.date(byAdding: .month, value: -6, to: today)!
+            // HEALTH-SYNC-106 (Nas 13/12): the whole history, not only the last 6 months.
+            let start = Self.historyStart
             let end = Date()
             let newWeights = try await samples(.bodyMass, start: start, end: end)
             var newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
@@ -249,10 +253,14 @@ struct NativeHealthFoodEntry: Identifiable {
 }
 
 /// HEALTH-REPAIR-104: the LifeOS diary is the source of truth for meals; Apple Health only receives copies.
+/// HEALTH-SYNC-106: the check covers the whole history (Apple Health is now read from 2014), at most
+/// `perRead` meals per read, newest first, so an old gap is closed over a few reads without a burst of writes.
+/// A rewritten meal keeps its sync identifier with a higher version, so Apple Health keeps one copy; the
+/// database follows Health 1:1 (the new sample arrives, the old uuid is removed), so no duplicate stays there either.
 enum NativeHealthRepair {
     static let prefix = "lifeos-nutrition-"
-    /// Days checked on each read of Apple Health.
-    static let windowDays = 30
+    /// Meals written again at most on each read of Apple Health.
+    static let perRead = 60
 
     /// The diary id written in the energy sample's sync identifier («lifeos-nutrition-<uuid>-3»).
     static func lifeOSID(_ syncIdentifier: String?) -> UUID? {
@@ -260,14 +268,15 @@ enum NativeHealthRepair {
         return UUID(uuidString: String(key.dropFirst(prefix.count).dropLast(2)))
     }
 
-    /// Confirmed diary meals of the last days with energy that Apple Health no longer has.
+    /// Confirmed diary meals with energy that Apple Health no longer has, the newest `perRead`.
     /// Nothing is reported when Apple Health shows no LifeOS meal at all (reading not allowed or not finished):
     /// rewriting everything in that case would only repeat the same writes at every read.
     static func missing(_ entries: [NativeNutritionEntry], inHealth: Set<UUID>, now: Date, calendar: Calendar = .current) -> Set<UUID> {
-        guard !inHealth.isEmpty, let start = calendar.date(byAdding: .day, value: -windowDays, to: calendar.startOfDay(for: now)) else { return [] }
-        return Set(entries.filter {
+        guard !inHealth.isEmpty else { return [] }
+        let lost = entries.filter {
             $0.confirmed && $0.deletionPending != true && $0.nutritionNotDeclared != true
-                && $0.date >= start && $0.date <= now && !inHealth.contains($0.id)
-        }.map(\.id))
+                && $0.date >= NativeHealthStore.historyStart && $0.date <= now && !inHealth.contains($0.id)
+        }
+        return Set(lost.sorted { $0.date > $1.date }.prefix(perRead).map(\.id))
     }
 }

@@ -1,4 +1,5 @@
 import XCTest
+import HealthKit
 @testable import LifeOSProbe
 
 final class NativeHealthTests: XCTestCase {
@@ -197,5 +198,27 @@ final class NativeHealthTests: XCTestCase {
         XCTAssertGreaterThan(NativeHealthMath.forecast(e, intake: 2800)[56].value, 80)
         XCTAssertTrue(NativeHealthMath.forecast(e, intake: .nan).isEmpty)
         XCTAssertTrue(NativeHealthMath.forecast(e, intake: -100).isEmpty)
+    }
+
+    /// HEALTH-SYNC-106: one database row per Health sample, with its uuid, unit and the LifeOS sync identifier.
+    @MainActor func testHealthSampleBecomesOneDatabaseRow() throws {
+        let energy = try XCTUnwrap(NativeHealthServerSync.kinds.first { $0.id == .dietaryEnergyConsumed })
+        let date = now
+        let sample = HKQuantitySample(type: HKQuantityType(.dietaryEnergyConsumed), quantity: HKQuantity(unit: .kilocalorie(), doubleValue: 410),
+            start: date, end: date, metadata: [HKMetadataKeySyncIdentifier: "lifeos-nutrition-X-3", HKMetadataKeySyncVersion: NSNumber(value: 2), HKMetadataKeyFoodType: "Pasta"])
+        guard case .object(let row)? = NativeHealthServerSync.row(sample, energy) else { return XCTFail("no row") }
+        XCTAssertEqual(row.text("uuid"), sample.uuid.uuidString)
+        XCTAssertEqual(row.text("type"), "HKQuantityTypeIdentifierDietaryEnergyConsumed")
+        XCTAssertEqual(row.amount("value"), 410, accuracy: 0.001)
+        XCTAssertEqual(row.text("unit"), "kcal")
+        XCTAssertEqual(row.text("syncId"), "lifeos-nutrition-X-3")
+        XCTAssertEqual(row.amount("syncVersion"), 2)
+        XCTAssertEqual(row.text("food"), "Pasta")
+        let fat = try XCTUnwrap(NativeHealthServerSync.kinds.first { $0.id == .bodyFatPercentage })
+        let percent = HKQuantitySample(type: HKQuantityType(.bodyFatPercentage), quantity: HKQuantity(unit: .percent(), doubleValue: 0.18), start: date, end: date)
+        guard case .object(let fatRow)? = NativeHealthServerSync.row(percent, fat) else { return XCTFail("no row") }
+        XCTAssertEqual(fatRow.amount("value"), 18, accuracy: 0.001)
+        XCTAssertNil(NativeHealthServerSync.row(sample, fat), "a value in a different unit is never sent")
+        XCTAssertEqual(Set(NativeHealthServerSync.kinds.map(\.id.rawValue)).count, NativeHealthServerSync.kinds.count, "each type once")
     }
 }

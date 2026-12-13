@@ -156,4 +156,18 @@ import XCTest
         XCTAssertEqual(NativeHealthRepair.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-3"), lost.id)
         XCTAssertNil(NativeHealthRepair.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-0"))
     }
+
+    /// HEALTH-SYNC-106: the repair covers the whole history, newest first, at most `perRead` meals per read.
+    func testRepairCoversOldMealsNewestFirstWithACap() {
+        let now = Date()
+        let kept = NativeNutritionEntry(id: UUID(), revision: 1, date: now, protein: 1, carbohydrate: 1, fat: 1, confirmed: true)
+        let old = NativeNutritionEntry(id: UUID(), revision: 1, date: now.addingTimeInterval(-200 * 86_400), protein: 1, carbohydrate: 1, fat: 1, confirmed: true)
+        XCTAssertEqual(NativeHealthRepair.missing([kept, old], inHealth: [kept.id], now: now), [old.id], "a meal 200 days old is rewritten too")
+        let many = (0..<(NativeHealthRepair.perRead + 10)).map { day in
+            NativeNutritionEntry(id: UUID(), revision: 1, date: now.addingTimeInterval(-Double(day + 1) * 86_400), protein: 1, carbohydrate: 1, fat: 1, confirmed: true)
+        }
+        let picked = NativeHealthRepair.missing([kept] + many, inHealth: [kept.id], now: now)
+        XCTAssertEqual(picked.count, NativeHealthRepair.perRead)
+        XCTAssertEqual(picked, Set(many.prefix(NativeHealthRepair.perRead).map(\.id)), "the newest meals first")
+    }
 }

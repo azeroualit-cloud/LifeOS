@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-12-07",
+  "updated_on": "2026-12-13",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -2699,6 +2699,15 @@
       "rule": "Salute ha tre posti: Oggi, Obiettivi, Statistiche. Oggi: design e colori attuali (arco calorie, diario con ripeti e cestino), fibre come quarta colonna delle macro, micronutrienti fissati come fila che scorre di lato, illimitati, ognuno con barra; in alto accanto al giorno due tasti bianchi Statistiche e Obiettivi. Obiettivi: foglio attuale con − e +. Statistiche (= storico): una riga per valore (peso, calorie, valori scelti da Nas), numero a sinistra e grafico a destra; tocco = dettaglio stile Apple Salute con S/M/6M/A, media, min e max, periodi swipabili; M = calendario a colori per tutti i valori tranne il peso (linea); tocco su un giorno = alimenti del giorno ordinati per quel valore (la cronologia). Peso: linea, TDEE e Previsione (niente peso obiettivo). Tocco sulla scheda calorie = dettaglio Calorie. Niente testo non richiesto.",
       "relation": "Sostituisce SALUTE-SINGLE-ENTRY-2026-11-26 (ingressi Obiettivi e statistiche, Cronologia) e MICRO-FULL-NO-LIST-98 (pagina Micronutrienti tolta).",
       "mockup": "Canvas artifact JFKVAMVQSjb5WmwW8FqDDr (riga «Nuova strada»)"
+    },
+    {
+      "id": "HEALTH-SYNC-106",
+      "status": "ACTIVE",
+      "scope": "App iOS, Apple Salute e database (Worker dell'app)",
+      "recorded_on": "2026-12-13",
+      "provenance": "Progetto LifeOS, 13/12/2026: richiesta di Nas inoltrata al thread «Sincronizzare tutto con Apple Salute»",
+      "original_quote": "Voglio che l'app nella prossima ipa possa sincronizzarsi completamente 1:1 con apple health e quindi contenere anche tutte le entry del passato di mesi fa (potrebbe richiedere tempo per fare la sincronizzazione anche verso il mio DB)",
+      "rule": "L'app legge tutto lo storico di Apple Salute (dal 2014) e copia ogni campione nel DB (web_health_samples, chiave uuid di Salute), a pagine riprese se interrotte; i campioni cancellati in Salute vengono tolti dal DB. Tipi: corpo e nutrizione (opzione consigliata, conferma di Nas in attesa). Il diario LifeOS resta la fonte dei suoi pasti: HEALTH-REPAIR-104 su tutto lo storico, max 60 per lettura."
     }
   ],
   "pending_confirmations": [

@@ -77,6 +77,8 @@ import Foundation
                 try await syncBloom(reader)
                 try await NativeFoodDiarySync.shared.sync(reader)
                 online = true; lastSync = Date(); lastError = nil
+                // HEALTH-SYNC-106: Apple Health → database runs on its own, in pages; it never holds up the rest.
+                NativeHealthServerSync.shared.start(reader)
             } catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") {
                 online = false // Worker not updated yet: keep working on the device.
                 return

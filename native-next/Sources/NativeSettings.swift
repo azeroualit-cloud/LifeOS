@@ -152,10 +152,19 @@ struct PasteJSONScreen: View {
 struct NativeOnlineDataScreen: View {
     @ObservedObject private var online = NativeOnlineSync.shared
     @ObservedObject private var bloom = NativeBloomStore.shared
+    @ObservedObject private var healthSync = NativeHealthServerSync.shared
     @AppStorage(NativeOnlineSync.foodsKey) private var foods = Data()
     @EnvironmentObject var store: NativeStore
     private var waiting: Int { (bloom.archive.lifeosPendingItems ?? []).count + (bloom.archive.lifeosDeletedItems ?? []).count }
     private var foodCount: Int { (try? JSONDecoder().decode([NativeGenericFood].self, from: foods))?.count ?? 0 }
+    /// HEALTH-SYNC-106: Apple Health samples copied 1:1 to the database (whole history, in pages).
+    private var healthValue: String {
+        let count = healthSync.sent.formatted()
+        if healthSync.serverMissing { return "Telefono · server da aggiornare" }
+        if healthSync.running { return "Invio in corso · " + count }
+        if healthSync.complete { return "Server · " + count }
+        return healthSync.sent == 0 ? "In attesa" : "Server · " + count + " · da finire"
+    }
     private var attachmentBytes: Int {
         bloom.archive.items.reduce(0) { total, item in total + ([item] + item.records("noteFiles")).reduce(0) { $0 + $1.integer("lifeosFileBytes") } }
     }
@@ -164,9 +173,11 @@ struct NativeOnlineDataScreen: View {
             Section("Fonte dei dati") {
                 LabeledContent("Bloom", value: bloom.archive.lifeosTransferred93 == true ? "Server · \(bloom.archive.items.count)" : "Telefono · \(bloom.archive.items.count)")
                 LabeledContent("Alimenti personali", value: (UserDefaults.standard.bool(forKey: NativeOnlineSync.foodsTransferredKey) ? "Server · " : "Telefono · ") + String(foodCount))
+                LabeledContent("Apple Salute", value: healthValue).accessibilityIdentifier("online-data-health")
                 if waiting > 0 { LabeledContent("In attesa di invio", value: String(waiting)) }
                 if let last = online.lastSync { LabeledContent("Ultimo aggiornamento", value: last.formatted(date: .omitted, time: .shortened)) }
                 if let error = online.lastError { Text(error).foregroundStyle(NativeDesign.danger) }
+                if let problem = healthSync.problem { Text(problem).foregroundStyle(NativeDesign.danger) }
             }.listRowBackground(NativeDesign.surface)
             Section("Allegati di Bloom") {
                 LabeledContent("Sul telefono", value: ByteCountFormatter.string(fromByteCount: Int64(attachmentBytes), countStyle: .file))
