@@ -51,7 +51,7 @@ enum NativeFoodImport {
     /// FOOD-DUPLICATE-WARN-105 (Nas 13/12, «un sistema che ti avverte di duplicati prima ancora che lo aggiungi»): names that
     /// look like the same food. Same rule as the site: compare without case, accents and punctuation; equal, one contained in
     /// the other (4+ letters), or the same words in any order ignoring «di, al, alla, con, e…».
-    static let stopWords: Set<String> = ["di", "del", "della", "dello", "dei", "delle", "al", "alla", "allo", "ai", "alle", "a", "con", "e", "in", "la", "il", "lo", "le", "i", "gli", "per"]
+    static let stopWords: Set<String> = ["di", "del", "della", "dello", "dei", "delle", "al", "alla", "allo", "ai", "alle", "a", "con", "e", "in", "la", "il", "lo", "le", "i", "gli", "per", "ed", "da", "su", "un", "una", "uno", "degli"]
     static func words(_ name: String) -> [String] {
         key(name).components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty && !stopWords.contains($0) }
     }

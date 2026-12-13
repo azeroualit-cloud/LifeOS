@@ -1,7 +1,7 @@
 name: LifeOS IPA 105 (Personali dinamici, Turni, Abitudini) (shards in parallel + unsigned IPA artifact)
 # Not a release: no tag, no publication, no authorization gate. Compiles the app, runs every unit and UI test split over 8 runners at once,
 # and archives an unsigned IPA as a workflow artifact (valid only if every shard is green). Started by a push that touches this file, or by hand.
-# 13/12: rilanciato con FOOD-IMPORT-APP-105 e FOOD-DUPLICATE-WARN-105.
+# 13/12: rilanciato con FOOD-IMPORT-APP-105 e FOOD-DUPLICATE-WARN-105 (parole vuote come il sito).
 on:
   workflow_dispatch:
   push:
