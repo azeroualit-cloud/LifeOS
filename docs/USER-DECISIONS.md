@@ -663,3 +663,7 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 - **CHART-SCRUB-107 — ACTIVE.** Nas 13/12: «come su Apple Health […] se io clicco c'è tipo una barra che se trascino mi mostra i dati del giorno sopra dove c'è la barra, giusto per capire un attimo i giorni precisi, quanto hanno di quel valore». Nei grafici a barre di dettaglio: tieni premuto e trascina, sopra la barra il giorno (o la settimana in 6M/A) e il valore.
 - Errori «annullato» e «Eventi personali non disponibili: aggiorna il server» (screenshot di Nas) da togliere nella 107.
 
+## 13/12/2026 notte · Passi e Allenamenti in Statistiche (IPA 108)
+
+- **STATS-HEALTH-108 — ACTIVE.** Nas 13/12: allenamenti e passi (da Apple Salute) nella pagina Statistiche, su sito e app, nella IPA 108; la grafica prima passa dalla sua approvazione. Dopo il primo mockup: «di allenamenti voglio solo che l'ho fatto e quanto tempo. Il tipo di allenamento non mi interessa» → Allenamenti = giorni allenati e tempo (totale, per allenamento, minuti per settimana, % di giorni allenati per turno), niente tipo né «Per tipo». Passi = media al giorno, giorni sopra 10.000, giorno migliore, totale, per settimana e per turno. Nas: «procedi» sui mockup rifatti.
+

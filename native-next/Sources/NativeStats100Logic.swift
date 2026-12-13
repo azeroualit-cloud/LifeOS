@@ -141,6 +141,10 @@ enum NativeStats100 {
         var shifts: [String: String] = [:]
         var spend: [String: Double] = [:]
         var kcal: [String: Double] = [:]
+        /// STATS-HEALTH-108: passi del giorno, minuti di allenamento e numero di allenamenti (da Salute).
+        var steps: [String: Double] = [:]
+        var trainMin: [String: Double] = [:]
+        var trainCount: [String: Int] = [:]
     }
     enum MetricKind: Equatable { case count, number, rating, bool, spend, kcal }
     struct Metric: Identifiable, Equatable {
@@ -260,7 +264,8 @@ enum NativeStats100 {
     /// Demo only: a regular rota with typical numbers.
     static func demoData(days: [String]) -> DayData {
         let demo = NativeLifeStats.demo(days: days)
-        return DayData(shifts: demo.shifts, spend: demo.spend, kcal: demo.kcal)
+        let health = demoHealth(days: days, shifts: demo.shifts)
+        return DayData(shifts: demo.shifts, spend: demo.spend, kcal: demo.kcal, steps: health.steps, trainMin: health.trainMin, trainCount: health.trainCount)
     }
     /// Demo only (tour, screenshots): neutral types «Corsa» and «Peso» with their own fields, plus the private «Incontro».
     static var demoTypes: Record {

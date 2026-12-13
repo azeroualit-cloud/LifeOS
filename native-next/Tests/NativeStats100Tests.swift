@@ -67,4 +67,71 @@ final class NativeStats100Tests: XCTestCase {
         XCTAssertLessThanOrEqual(lines.count, 3)
         XCTAssertTrue(NativeStats100.insights(types: types.types, entries: [], period: p, data: data).isEmpty)
     }
+
+    // MARK: STATS-HEALTH-108 (Passi e Allenamenti)
+
+    private func healthData() -> NativeStats100.DayData {
+        let period = NativeStats100.Period(from: "2026-11-06", to: today)
+        var data = NativeStats100.DayData()
+        for (i, day) in period.days.enumerated() {
+            data.shifts[day] = i % 2 == 0 ? "rest" : "morning"
+            data.steps[day] = i % 2 == 0 ? 12_000 : 6_000
+            if i % 2 == 0 { data.trainCount[day] = 1; data.trainMin[day] = 60 }
+        }
+        return data
+    }
+
+    func testStepStatsAndTooFewDays() {
+        let p = NativeStats100.Period(from: "2026-11-06", to: today), data = healthData()
+        let s = NativeStats100.stepStats(period: p, data: data, today: today)
+        XCTAssertEqual(s?.average, 9_000)
+        XCTAssertEqual(s?.over10k, 15, "un giorno su due oltre 10.000")
+        XCTAssertEqual(s?.best, 12_000)
+        var thin = NativeStats100.DayData(); thin.steps["2026-12-04"] = 5_000; thin.steps["2026-12-05"] = 7_000
+        XCTAssertNil(NativeStats100.stepStats(period: p, data: thin, today: today), "meno di 3 giorni: niente scheda")
+    }
+
+    func testTrainStatsCountDaysAndMinutesOnly() {
+        let p = NativeStats100.Period(from: "2026-11-06", to: today), data = healthData()
+        let t = NativeStats100.trainStats(period: p, data: data, today: today)
+        XCTAssertEqual(t?.days, 15)
+        XCTAssertEqual(t?.minutes, 900)
+        XCTAssertEqual(t?.perSession, 60)
+        XCTAssertEqual(t?.sessions, 15)
+        XCTAssertEqual(NativeStats100.duration(minutes: 900), "15 h")
+        XCTAssertEqual(NativeStats100.duration(minutes: 46), "46 min")
+        XCTAssertNil(NativeStats100.trainStats(period: p, data: .init(), today: today))
+    }
+
+    func testHealthIsCutToTodayAndToFourHundredDays() {
+        let all = NativeStats100.Period(from: "2020-01-01", to: "2027-01-01")
+        let hp = NativeStats100.healthPeriod(all, today: today)
+        XCTAssertEqual(hp.to, today)
+        XCTAssertEqual(hp.count, NativeStats100.healthDays)
+    }
+
+    func testHealthByShiftAndInsights() {
+        let p = NativeStats100.Period(from: "2026-11-06", to: today), data = healthData()
+        let steps = NativeStats100.healthByShift(.steps, period: p, data: data, today: today)
+        XCTAssertEqual(steps.first { $0.key == "rest" }?.value, 12_000)
+        XCTAssertEqual(steps.first { $0.key == "morning" }?.value, 6_000)
+        let train = NativeStats100.healthByShift(.training, period: p, data: data, today: today)
+        XCTAssertEqual(train.first { $0.key == "rest" }?.text, "100%")
+        XCTAssertEqual(train.first { $0.key == "morning" }?.text, "0%")
+        let lines = NativeStats100.healthInsights(period: p, data: data, today: today)
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[0].hasPrefix("Passi: "))
+        XCTAssertTrue(lines[0].contains("nei giorni di"))
+        XCTAssertTrue(lines[1].hasPrefix("Allenamenti: "))
+        XCTAssertTrue(NativeStats100.healthInsights(period: p, data: .init(), today: today).isEmpty)
+    }
+
+    func testHealthSeriesAveragesStepsAndSumsMinutes() {
+        let p = NativeStats100.Period(from: "2026-11-06", to: today), data = healthData(), b = NativeStats100.buckets(p)
+        let steps = NativeStats100.healthSeries(data.steps, period: p, buckets: b, today: today, average: true)
+        XCTAssertEqual(steps.count, b.keys.count)
+        XCTAssertTrue(steps.allSatisfy { $0 == 0 || (8_000...10_000).contains($0) })
+        let minutes = NativeStats100.healthSeries(data.trainMin, period: p, buckets: b, today: today, average: false)
+        XCTAssertEqual(minutes.reduce(0, +), 900)
+    }
 }
