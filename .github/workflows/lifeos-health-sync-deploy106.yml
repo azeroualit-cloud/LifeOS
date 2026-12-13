@@ -1,7 +1,9 @@
-name: Life OS - Salute 1:1 nel Worker dell'app (IPA 106)
+name: Life OS - Salute 1:1 ed eventi per id nel Worker dell'app (IPA 106-107)
 # HEALTH-SYNC-106 (Nas 13/12, via sulla card del thread): aggiunge a lifeos-native-test la tabella web_health_samples e i metodi
 # importHealthSamples, deleteHealthSamples, healthSyncSummary, listHealthDays, listHealthWorkouts (modulo backend/bloom-foods, stesso
 # script di sostituzione del build 93/95, audit prima e verifica con rollback). Parte con un push che cambia questo file.
+# EVENT-OPS-107 (Nas 13/12 sera): anche applyEventOps / applyTypeOps, come sul sito. Chiave Cloudflare di account senza scadenza.
+# Giro 2: 13/12 sera, accenti in UTF-8 + operazioni eventi.
 on:
   workflow_dispatch:
   push:
@@ -33,7 +35,7 @@ jobs:
           raw = os.environ.get('CLOUDFLARE_API_TOKEN', '')
           token = raw.strip()
           print('TOKEN_PRESENT', bool(token), 'SURROUNDING_WHITESPACE', raw != token)
-          req = urllib.request.Request('https://api.cloudflare.com/client/v4/user/tokens/verify', headers={'Authorization': 'Bearer ' + token})
+          req = urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/1728c3b1b852eb6285646842db7256de/tokens/verify', headers={'Authorization': 'Bearer ' + token})
           try:
               with urllib.request.urlopen(req, timeout=30) as r: data = json.loads(r.read())
               status = (data.get('result') or {}).get('status')
@@ -57,7 +59,7 @@ jobs:
           LIFEOS_TEST_PASSWORD: ${{ secrets.LIFEOS_TEST_PASSWORD }}
         run: |
           python3 - <<'PY'
-          import os,json,http.cookiejar,urllib.request
+          import os,json,http.cookiejar,urllib.request,urllib.error
           origin='https://lifeos-native-test.a-zeroual-it.workers.dev'
           client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
           def post(path,payload):
@@ -73,6 +75,13 @@ jobs:
               stage='health'; hs=post('/api/healthSyncSummary',[]); assert hs['version']==1 and isinstance(hs['types'],list)
               stage='health-days'; hd=post('/api/listHealthDays',['2026-01-01','2026-01-02']); assert isinstance(hd['days'],list)
               stage='health-workouts'; hw=post('/api/listHealthWorkouts',['2026-01-01','2026-01-02']); assert isinstance(hw['workouts'],list)
+              stage='event-ops'
+              for m in ['applyEventOps','applyTypeOps']:
+                  try: post('/api/'+m,[[]]); raise RuntimeError('lista vuota accettata')
+                  except urllib.error.HTTPError as e:
+                      text=e.read().decode('utf-8','replace')
+                      assert 'non valide' in text and 'non disponibile' not in text, m+' assente'
+              stage='private-log'; pl=post('/api/getSettings',['private-log']); assert isinstance(pl['doc'].get('entries',[]),list)
               print('HEALTH_SYNC_106_READ_CONTRACT_OK foods=%d items=%d health_types=%d; no private content logged.'%(len(foods['foods']),len(bloom['items']),len(hs['types'])))
           except Exception as error:
               print('::error title=Verifica lifeos-native-test::stage='+stage+' class='+type(error).__name__+' HTTP='+str(getattr(error,'code','n/a')))
