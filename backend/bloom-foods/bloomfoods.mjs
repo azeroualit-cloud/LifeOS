@@ -443,14 +443,14 @@ async function listAlertLog(env, limit) {
 }
 
 // LIFEOS_HEALTH_SYNC_106 (HEALTH-SYNC-106, Nas 13/12): copia 1:1 dei campioni di Apple Salute letti dall'iPhone
-// (peso, corpo, nutrizione), tutto lo storico. Una riga per campione (uuid di Salute); quando un campione
+// (peso, nutrizione, allenamenti, passi come totale del giorno), tutto lo storico. Una riga per campione (uuid di Salute); quando un campione
 // sparisce da Salute l'app manda il suo uuid e la riga viene tolta. Le righe con sync_id «lifeos-nutrition-…»
 // sono le copie in Salute dei pasti del diario (web_food_diary): non sommarle al diario.
 let hsReady = null;
 async function hsTables(env) {
   if (!hsReady) {
     hsReady = env.DB.batch([
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS web_health_samples (uuid TEXT PRIMARY KEY, type TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, day TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', sync_id TEXT NOT NULL DEFAULT '', sync_version INTEGER NOT NULL DEFAULT 0, food TEXT NOT NULL DEFAULT '', received REAL NOT NULL DEFAULT 0)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS web_health_samples (uuid TEXT PRIMARY KEY, type TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, day TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', sync_id TEXT NOT NULL DEFAULT '', sync_version INTEGER NOT NULL DEFAULT 0, food TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '{}', received REAL NOT NULL DEFAULT 0)"),
       env.DB.prepare("CREATE INDEX IF NOT EXISTS web_health_samples_type_day ON web_health_samples(type, day)"),
     ]).catch((error) => { hsReady = null; throw error; });
   }
@@ -459,6 +459,12 @@ async function hsTables(env) {
 const HS_UUID = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/;
 const hsDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
 const hsText = (v, max) => String(v ?? "").slice(0, max);
+/** Dati in più di un allenamento (attività, kcal, distanza): oggetto piccolo, altrimenti vuoto. */
+const hsDetail = (v) => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return "{}";
+  const text = JSON.stringify(v);
+  return text.length > 2000 ? "{}" : text;
+};
 function hsClean(input) {
   const v = input && typeof input === "object" ? input : {};
   const uuid = String(v.uuid || "");
@@ -471,7 +477,7 @@ function hsClean(input) {
   if (!Number.isFinite(value) || Math.abs(value) > 1e9) throw Error("Valore del campione di Salute non valido.");
   return { uuid: uuid.toUpperCase(), type, start: start.toISOString(), end: end.toISOString(), day: hsDayFormat.format(start), value,
     unit: hsText(v.unit, 16), source: hsText(v.source, 120), sync_id: hsText(v.syncId, 160),
-    sync_version: Math.max(0, Math.floor(Number(v.syncVersion) || 0)), food: hsText(v.food, 160) };
+    sync_version: Math.max(0, Math.floor(Number(v.syncVersion) || 0)), food: hsText(v.food, 160), detail: hsDetail(v.detail) };
 }
 /** Salva o aggiorna fino a 1000 campioni con una sola query (json_each): ripetibile senza doppioni. */
 async function importHealthSamples(env, list) {
@@ -479,7 +485,7 @@ async function importHealthSamples(env, list) {
   if (!Array.isArray(list) || list.length > 1000) throw Error("Elenco dei campioni di Salute non valido.");
   if (!list.length) return { saved: 0 };
   const rows = list.map(hsClean), now = Date.now();
-  await env.DB.prepare("INSERT INTO web_health_samples(uuid,type,start,end,day,value,unit,source,sync_id,sync_version,food,received) SELECT json_extract(value,'$.uuid'),json_extract(value,'$.type'),json_extract(value,'$.start'),json_extract(value,'$.end'),json_extract(value,'$.day'),json_extract(value,'$.value'),json_extract(value,'$.unit'),json_extract(value,'$.source'),json_extract(value,'$.sync_id'),json_extract(value,'$.sync_version'),json_extract(value,'$.food'),? FROM json_each(?) WHERE true ON CONFLICT(uuid) DO UPDATE SET type=excluded.type,start=excluded.start,end=excluded.end,day=excluded.day,value=excluded.value,unit=excluded.unit,source=excluded.source,sync_id=excluded.sync_id,sync_version=excluded.sync_version,food=excluded.food,received=excluded.received")
+  await env.DB.prepare("INSERT INTO web_health_samples(uuid,type,start,end,day,value,unit,source,sync_id,sync_version,food,detail,received) SELECT json_extract(value,'$.uuid'),json_extract(value,'$.type'),json_extract(value,'$.start'),json_extract(value,'$.end'),json_extract(value,'$.day'),json_extract(value,'$.value'),json_extract(value,'$.unit'),json_extract(value,'$.source'),json_extract(value,'$.sync_id'),json_extract(value,'$.sync_version'),json_extract(value,'$.food'),json_extract(value,'$.detail'),? FROM json_each(?) WHERE true ON CONFLICT(uuid) DO UPDATE SET type=excluded.type,start=excluded.start,end=excluded.end,day=excluded.day,value=excluded.value,unit=excluded.unit,source=excluded.source,sync_id=excluded.sync_id,sync_version=excluded.sync_version,food=excluded.food,detail=excluded.detail,received=excluded.received")
     .bind(now, JSON.stringify(rows)).run();
   return { saved: rows.length };
 }
@@ -498,12 +504,20 @@ async function healthSyncSummary(env) {
   const { results } = await env.DB.prepare("SELECT type, COUNT(*) AS count, MIN(day) AS first, MAX(day) AS last FROM web_health_samples GROUP BY type ORDER BY type").all();
   return { version: 1, types: results.map((r) => ({ type: r.type, count: Number(r.count), first: r.first, last: r.last })) };
 }
-/** Totali per giorno e tipo (somma, minimo, massimo, numero di campioni) fra due giorni compresi. */
+/** Totali per giorno e tipo fra due giorni compresi; `lifeos` = parte che viene dai pasti del diario (già in web_food_diary). */
+/** Allenamenti fra due giorni compresi, per il calendario. */
+async function listHealthWorkouts(env, fromDay, toDay) {
+  await hsTables(env);
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(String(fromDay)) || !re.test(String(toDay))) throw Error("Intervallo di giorni non valido.");
+  const { results } = await env.DB.prepare("SELECT uuid, start, end, day, value, unit, source, detail FROM web_health_samples WHERE type = 'HKWorkoutTypeIdentifier' AND day >= ? AND day <= ? ORDER BY start LIMIT 5000").bind(fromDay, toDay).all();
+  return { version: 1, workouts: results.map((r) => ({ ...r, detail: (() => { try { return JSON.parse(r.detail || "{}"); } catch { return {}; } })() })) };
+}
 async function listHealthDays(env, fromDay, toDay) {
   await hsTables(env);
   const re = /^\d{4}-\d{2}-\d{2}$/;
   if (!re.test(String(fromDay)) || !re.test(String(toDay))) throw Error("Intervallo di giorni non valido.");
-  const { results } = await env.DB.prepare("SELECT day, type, unit, SUM(value) AS sum, MIN(value) AS min, MAX(value) AS max, COUNT(*) AS count FROM web_health_samples WHERE day >= ? AND day <= ? GROUP BY day, type, unit ORDER BY day, type LIMIT 20000").bind(fromDay, toDay).all();
+  const { results } = await env.DB.prepare("SELECT day, type, unit, SUM(value) AS sum, MIN(value) AS min, MAX(value) AS max, COUNT(*) AS count, SUM(CASE WHEN sync_id LIKE 'lifeos-nutrition-%' THEN value ELSE 0 END) AS lifeos FROM web_health_samples WHERE day >= ? AND day <= ? GROUP BY day, type, unit ORDER BY day, type LIMIT 20000").bind(fromDay, toDay).all();
   return { version: 1, days: results };
 }
 
@@ -536,6 +550,7 @@ const BLOOM_FOODS_METHODS = {
   deleteHealthSamples: (env, a) => deleteHealthSamples(env, a[0]),
   healthSyncSummary: (env) => healthSyncSummary(env),
   listHealthDays: (env, a) => listHealthDays(env, a[0], a[1]),
+  listHealthWorkouts: (env, a) => listHealthWorkouts(env, a[0], a[1]),
 };
 export async function bloomFoodsAction(env, method, args) {
   if (!Object.prototype.hasOwnProperty.call(BLOOM_FOODS_METHODS, method)) return undefined;

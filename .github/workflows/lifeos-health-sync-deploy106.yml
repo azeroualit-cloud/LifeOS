@@ -1,0 +1,80 @@
+name: Life OS - Salute 1:1 nel Worker dell'app (IPA 106)
+# HEALTH-SYNC-106 (Nas 13/12, via sulla card del thread): aggiunge a lifeos-native-test la tabella web_health_samples e i metodi
+# importHealthSamples, deleteHealthSamples, healthSyncSummary, listHealthDays, listHealthWorkouts (modulo backend/bloom-foods, stesso
+# script di sostituzione del build 93/95, audit prima e verifica con rollback). Parte con un push che cambia questo file.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-j6jcpp']
+    paths: ['.github/workflows/lifeos-health-sync-deploy106.yml']
+concurrency:
+  group: lifeos-bloomfoods-deploy93
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test del modulo e della trasformazione
+        run: |
+          node --test backend/bloom-foods/tests/bloomfoods.test.mjs
+          python3 backend/bloom-foods/tests/test_transform.py
+      - name: Verifica della chiave Cloudflare (nessun valore stampato)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          raw = os.environ.get('CLOUDFLARE_API_TOKEN', '')
+          token = raw.strip()
+          print('TOKEN_PRESENT', bool(token), 'SURROUNDING_WHITESPACE', raw != token)
+          req = urllib.request.Request('https://api.cloudflare.com/client/v4/user/tokens/verify', headers={'Authorization': 'Bearer ' + token})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r: data = json.loads(r.read())
+              status = (data.get('result') or {}).get('status')
+              print('::notice title=Chiave Cloudflare::verify HTTP 200, stato ' + str(status))
+          except urllib.error.HTTPError as e:
+              body = json.loads(e.read() or b'{}')
+              codes = [x.get('code') for x in body.get('errors', [])]
+              print('::error title=Chiave Cloudflare::verify HTTP ' + str(e.code) + ' codici ' + str(codes))
+          PY
+      - name: Audit del Worker attuale senza scritture
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIFEOS_BACKEND_AUDIT_ONLY: '1'
+        run: python3 scripts/deploy-bloom-foods-93.py
+      - name: Aggiorna lifeos-native-test
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/deploy-bloom-foods-93.py
+      - name: Verifica letture reali senza scrivere dati
+        env:
+          LIFEOS_TEST_PASSWORD: ${{ secrets.LIFEOS_TEST_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os,json,http.cookiejar,urllib.request
+          origin='https://lifeos-native-test.a-zeroual-it.workers.dev'
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def post(path,payload):
+              request=urllib.request.Request(origin+path,data=json.dumps(payload).encode(),method='POST',headers={'Origin':origin,'Content-Type':'application/json','User-Agent':'LifeOS-Native-Check/1.0'})
+              with client.open(request,timeout=90) as response:return json.loads(response.read())
+          stage='login'
+          try:
+              post('/auth/login',{'user':'nas','password':os.environ['LIFEOS_TEST_PASSWORD']})
+              stage='foods'; foods=post('/api/listFoods',[]); assert isinstance(foods['foods'],list)
+              stage='bloom'; bloom=post('/api/getBloom',[]); assert isinstance(bloom['items'],list) and isinstance(bloom['collections'],list)
+              stage='changes'; ch=post('/api/listFoodChanges',[None]); assert isinstance(ch['foods'],list) and ch['stamp']; again=post('/api/listFoodChanges',[ch['stamp']]); assert isinstance(again['deleted'],list)
+              stage='diary'; diary=post('/api/listFoodDiary',[1e15]); assert diary['version']==1 and isinstance(diary['entries'],list)
+              stage='health'; hs=post('/api/healthSyncSummary',[]); assert hs['version']==1 and isinstance(hs['types'],list)
+              stage='health-days'; hd=post('/api/listHealthDays',['2026-01-01','2026-01-02']); assert isinstance(hd['days'],list)
+              stage='health-workouts'; hw=post('/api/listHealthWorkouts',['2026-01-01','2026-01-02']); assert isinstance(hw['workouts'],list)
+              print('HEALTH_SYNC_106_READ_CONTRACT_OK foods=%d items=%d health_types=%d; no private content logged.'%(len(foods['foods']),len(bloom['items']),len(hs['types'])))
+          except Exception as error:
+              print('::error title=Verifica lifeos-native-test::stage='+stage+' class='+type(error).__name__+' HTTP='+str(getattr(error,'code','n/a')))
+              raise SystemExit('Verifica API fallita: stage='+stage+' class='+type(error).__name__+' HTTP='+str(getattr(error,'code','n/a')))
+          PY

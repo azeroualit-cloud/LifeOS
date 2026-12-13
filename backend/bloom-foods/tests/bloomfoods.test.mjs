@@ -175,6 +175,13 @@ test('HEALTH-SYNC-106: Apple Health samples are stored 1:1, updated without dupl
   assert.equal(days.days.length, 2);
   assert.deepEqual(await bloomFoodsAction(e, 'deleteHealthSamples', [[a.uuid, 'not-a-uuid']]), { removed: 1 });
   assert.equal(e.sqlite.prepare('SELECT COUNT(*) AS n FROM web_health_samples').get().n, 1);
+  const w = { uuid: '0a1b2c3d-0000-4000-8000-000000000003', type: 'HKWorkoutTypeIdentifier', start: '2026-03-01T17:00:00Z', end: '2026-03-01T18:10:00Z', value: 70, unit: 'min', detail: { activity: 'Forza', kcal: 420 } };
+  await bloomFoodsAction(e, 'importHealthSamples', [[w]]);
+  const ws = await bloomFoodsAction(e, 'listHealthWorkouts', ['2026-03-01', '2026-03-01']);
+  assert.equal(ws.workouts.length, 1); assert.equal(ws.workouts[0].detail.activity, 'Forza');
+  const lifeos = (await bloomFoodsAction(e, 'listHealthDays', ['2026-03-01', '2026-03-01'])).days.find((d) => d.type.endsWith('EnergyConsumed'));
+  assert.equal(lifeos.lifeos, 410, 'diary copies are reported apart');
+  await bloomFoodsAction(e, 'deleteHealthSamples', [[w.uuid]]);
   await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, uuid: 'x' }]]));
   await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, type: 'DROP TABLE' }]]));
   await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [Array(1001).fill(a)]));
