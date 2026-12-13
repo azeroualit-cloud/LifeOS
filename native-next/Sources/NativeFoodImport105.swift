@@ -48,6 +48,26 @@ enum NativeFoodImport {
         return foods
     }
 
+    /// FOOD-DUPLICATE-WARN-105 (Nas 13/12, «un sistema che ti avverte di duplicati prima ancora che lo aggiungi»): names that
+    /// look like the same food. Same rule as the site: compare without case, accents and punctuation; equal, one contained in
+    /// the other (4+ letters), or the same words in any order ignoring «di, al, alla, con, e…».
+    static let stopWords: Set<String> = ["di", "del", "della", "dello", "dei", "delle", "al", "alla", "allo", "ai", "alle", "a", "con", "e", "in", "la", "il", "lo", "le", "i", "gli", "per"]
+    static func words(_ name: String) -> [String] {
+        key(name).components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty && !stopWords.contains($0) }
+    }
+    static func similar(_ name: String, in names: [String]) -> [String] {
+        let mine = words(name), joined = mine.joined(separator: " ")
+        guard !mine.isEmpty else { return [] }
+        var out: [String] = []
+        for other in names {
+            let theirs = words(other), their = theirs.joined(separator: " ")
+            guard !theirs.isEmpty else { continue }
+            let same = Set(mine) == Set(theirs)
+            let contained = min(joined.count, their.count) >= 4 && (joined.contains(their) || their.contains(joined))
+            if (same || contained), !out.contains(other) { out.append(other) }
+        }
+        return out
+    }
     static func key(_ name: String) -> String { name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "it_IT")).trimmingCharacters(in: .whitespaces) }
 
     /// Rows → new personal foods; a name already present (or repeated in the answer) is skipped, never doubled.
@@ -73,6 +93,7 @@ struct NativeFoodImportSheet: View {
     @State private var pasted = ""
     @State private var message: String?
     @State private var copied = false
+    @State private var warned: String?
 
     var body: some View {
         NavigationStack {
@@ -109,6 +130,16 @@ struct NativeFoodImportSheet: View {
     private func run() {
         do {
             let result = NativeFoodImport.foods(try NativeFoodImport.parse(pasted), existing: existing)
+            // FOOD-DUPLICATE-WARN-105: names close to one already present are shown first; a second «Importa» adds them anyway.
+            let close = result.added.compactMap { food -> String? in
+                let hits = NativeFoodImport.similar(food.name, in: existing)
+                return hits.isEmpty ? nil : food.name + " (simile a " + hits.prefix(3).joined(separator: ", ") + ")"
+            }
+            if !close.isEmpty, warned != pasted {
+                warned = pasted
+                message = "Forse doppioni: " + close.joined(separator: "; ") + ". Tocca di nuovo Importa per aggiungerli comunque, o correggi la risposta."
+                return
+            }
             guard !result.added.isEmpty else { message = "Già presenti: " + result.skipped.joined(separator: ", ") + ". Nessun alimento aggiunto."; return }
             guard onImport(result.added) else { message = "Archivio alimenti non disponibile."; return }
             if result.skipped.isEmpty { dismiss() }

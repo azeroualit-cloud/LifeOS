@@ -23,4 +23,11 @@ import XCTest
         XCTAssertTrue(text.contains("Alimenti già presenti: Avena; Riso."))
         XCTAssertTrue(text.contains("senza marca, negozio"))
     }
+    func testSimilarNamesWarnBeforeAdding() {
+        let names = ["Succo di ananas", "Petto di pollo", "Riso"]
+        XCTAssertEqual(NativeFoodImport.similar("Ananas succo", in: names), ["Succo di ananas"])
+        XCTAssertEqual(NativeFoodImport.similar("succo ananas Coop", in: names), ["Succo di ananas"])
+        XCTAssertEqual(NativeFoodImport.similar("Petto di pollo cotto", in: names), ["Petto di pollo"])
+        XCTAssertEqual(NativeFoodImport.similar("Avena", in: names), [])
+    }
 }

@@ -528,7 +528,7 @@ struct NativeFoodPicker: View {
         }
         .sheet(item: $editingFood) { original in
             NavigationStack {
-                NativePersonalFoodEditor(original: original) { food in
+                NativePersonalFoodEditor(original: original, importNames: (personalFoods ?? []).map(\.name)) { food in
                     guard let foods = personalFoods else { storageError = true; return }
                     var updated = foods
                     if copyingFood {

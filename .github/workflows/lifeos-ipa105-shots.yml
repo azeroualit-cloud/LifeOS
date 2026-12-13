@@ -1,6 +1,6 @@
 name: LifeOS IPA 105 screenshots, 104 vs 105 (iPhone 15 Pro simulator)
 # Review material only: photographs Calendario (Turni, Personali) and Abitudini on IPA 104 and on IPA 105. No package, no release.
-# 13/12: rilanciato con FOOD-IMPORT-APP-105.
+# 13/12: rilanciato con FOOD-IMPORT-APP-105 e FOOD-DUPLICATE-WARN-105.
 on:
   workflow_dispatch:
   push:

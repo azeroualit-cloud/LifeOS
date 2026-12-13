@@ -64,7 +64,7 @@ struct NativePersonalFoodEditor: View {
                         .accessibilityIdentifier("personal-food-import")
                 }.listRowBackground(NativeDesign.surface)
             }
-            Section("Alimento") {
+            Section {
                 TextField("Nome", text: $name).accessibilityIdentifier("personal-food-name")
                 TextField("Marca, facoltativa", text: $brand).accessibilityIdentifier("personal-food-brand")
                 Picker("Famiglia", selection: $family) {
@@ -73,6 +73,12 @@ struct NativePersonalFoodEditor: View {
                     }
                 }
                 .accessibilityIdentifier("personal-food-family")
+            } header: { Text("Alimento") } footer: {
+                // FOOD-DUPLICATE-WARN-105: warns while typing, before saving, when the name looks like a food already there.
+                if !duplicates.isEmpty {
+                    Label("Forse c'è già: " + duplicates.prefix(3).joined(separator: ", "), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(NativeDesign.warning).accessibilityIdentifier("personal-food-duplicate")
+                }
             }.listRowBackground(NativeDesign.surface)
             Section {
                 Toggle("Energia e macro non dichiarati", isOn: $nutritionNotDeclared)
@@ -150,6 +156,12 @@ struct NativePersonalFoodEditor: View {
                     .accessibilityIdentifier("personal-food-save")
             }
         }
+    }
+
+    private var duplicates: [String] {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard title.count >= 3 else { return [] }
+        return NativeFoodImport.similar(title, in: importNames.filter { $0 != original?.name })
     }
 
     private func amount(_ label: String, text: Binding<String>) -> some View {
