@@ -1,4 +1,5 @@
 name: "LifeOS Statistiche 108 (passi e allenamenti), test e screenshot"
+# (2º giro: entrata dal menu Aggiungi corretta)
 # Not a release: no tag, no package, no publication. Compiles, runs the Statistiche unit tests and the existing Statistiche UI tests,
 # and photographs the new tiles (iPhone 15 Pro simulator, dark). Started by a push that touches this file, or by hand.
 on:
