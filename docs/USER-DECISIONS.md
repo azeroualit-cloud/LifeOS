@@ -1,5 +1,9 @@
 # LifeOS — registro persistente delle decisioni utente
 
+## FOOD-NAMES-2026-12-13 — ACTIVE
+
+Fonte: Nas 13/12 («controlla tutto il database per elementi duplicati... il prompt va adattato per dare nomi generici e facilmente trovabili senza duplicati, se io dico succo della coop all'ananas, mi deve scrivere il nome senza specifiche non richieste come coop tranne se lo specifico io. Intanto correggi il db»; poi «oppure un sistema che ti avverte di duplicati prima ancora che lo aggiungi sia in app che in sito»). Nomi dei cibi generici e facili da cercare; marca solo se la dice Nas (nel campo marca, non nel nome); niente doppioni: avviso prima di salvare (sito e app, stessa regola), import AI che salta i nomi già presenti, tasto per esportare tutti i nomi da dare all'AI. Sul sito i grammi si scrivono anche nella ricerca, come nell'app.
+
 ## NUTRITION-STATS-103 — ACTIVE
 
 Fonte: Nas 7/12 (approvato «ok lo approvo, procedi con il codice»), prima app poi sito. Nutrizione in tre posti: Oggi (panoramica), Obiettivi (un tasto), Statistiche (cronologia + statistiche unite). Qualsiasi valore si può fissare e se ne vede la media nel periodo; tocco sulla scheda calorie = cronologia. Dettaglio stile Salute: S/M/6M/A, media, min/max, periodi che si scorrono, M come calendario a colori. Niente testo non richiesto; colori e design attuali. Sul sito sostituisce le viste Micronutrienti e Andamento.
