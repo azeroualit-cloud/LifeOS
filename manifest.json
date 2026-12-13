@@ -1,0 +1,92 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "7ED0C8AD-8F5B-4DAC-AA76-E99FF2338EC0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05 Personali, tipo senza campi niente popup_0_6DCE6DD6-5BE5-4E52-959D-5075DABD2E1F.png",
+        "timestamp" : 1797170031.013
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "0295D57B-1CD9-405A-8F64-294B964E501B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04 Personali, dopo Fatto_0_C238AC6B-3648-4B4E-AE24-1010A642091C.png",
+        "timestamp" : 1797170026.047
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "B8236F2F-11FD-49AD-ADA7-B0C421116C22.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03 Personali, tipo con campi popup_0_43107FAA-DA03-4284-B510-48DA579F495F.png",
+        "timestamp" : 1797170018.041
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "FC1424D8-3DDA-4EF2-A24A-116F4EDCD27D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02 Personali, appena aperto_0_36CFB87A-CBEF-4122-9A82-8FD279824FB0.png",
+        "timestamp" : 1797170012.496
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "2503EA67-DE70-4557-9109-CF383D0C8667.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01 Turni_0_A1F5EB09-B3F3-44F6-8A4C-10D28FFA78B0.png",
+        "timestamp" : 1797170008.858
+      }
+    ],
+    "testIdentifier" : "NativeIPA105ShotsUITests/testCalendarBrushes()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA105ShotsUITests/testCalendarBrushes"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "95E40770-530C-4FCE-A8C2-CB5BC5B11AF2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "08 Importa con l'AI_0_A6558DD4-8BEB-404F-A436-E04A91F43633.png",
+        "timestamp" : 1797170074.081
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "A006C5F2-2329-4753-AFBE-21734C304F76.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07 Nuovo alimento_0_38A813AD-B36C-4AD2-A5D5-DEA0E8E0AC12.png",
+        "timestamp" : 1797170066.957
+      }
+    ],
+    "testIdentifier" : "NativeIPA105ShotsUITests/testFoodImport()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA105ShotsUITests/testFoodImport"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "13DBA2AF-6FFD-4A75-BEBC-B3C1DA9CC999",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "F2434031-D76E-4550-8F27-A649FFFDC910.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "06 Abitudini_0_BD61D175-4C42-4DB1-80C5-03F07EE1ECB3.png",
+        "timestamp" : 1797170095.084
+      }
+    ],
+    "testIdentifier" : "NativeIPA105ShotsUITests/testHabits()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeIPA105ShotsUITests/testHabits"
+  }
+]
