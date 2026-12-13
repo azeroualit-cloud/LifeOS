@@ -93,6 +93,16 @@ struct CalendarScreen: View {
                 ])
             }
         }
+        // PERSONAL-DYNAMIC-105: the personal sheets belong to the whole screen. They sat on the day agenda only, so in the
+        // month (Dipingi > Personali) neither the brush popup nor «already there, open it» could appear.
+        .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes).loSheet() }
+        .sheet(isPresented: $showingBrushForm, onDismiss: { if !brushReady { meetingTypeChosen = false } }) {
+            let type = eventDoc.type(meetingType)
+            NativeBrushPresetSheet(type: type, peopleMode: NativeEventTypes.peopleMode(type, entries: meetings),
+                                   known: NativeEventTypes.knownPeople(entries: meetings, doc: eventDoc), people: brushPeople, values: brushValues) { people, values in
+                brushPeople = people; brushValues = values; brushReady = true
+            }.loSheet()
+        }
         .toolbar(.hidden, for: .navigationBar).tint(NativeDesign.accent)
         .animation(reduceMotion ? nil : .smooth(duration: NativeDesign.Motion.navigationResponse), value: showingDay)
         .sensoryFeedback(.selection, trigger: selected)
@@ -321,14 +331,6 @@ struct CalendarScreen: View {
             }
             .buttonStyle(LOGlassButtonStyle(fillsWidth: true))
             .accessibilityIdentifier("calendar-add-event")
-        }
-        .sheet(item: $privateDay) { item in NativePrivateDaySheet(day: item.day, addType: item.addType, editID: item.editID, manageTypes: item.manageTypes).loSheet() }
-        .sheet(isPresented: $showingBrushForm, onDismiss: { if !brushReady { meetingTypeChosen = false } }) {
-            let type = eventDoc.type(meetingType)
-            NativeBrushPresetSheet(type: type, peopleMode: NativeEventTypes.peopleMode(type, entries: meetings),
-                                   known: NativeEventTypes.knownPeople(entries: meetings, doc: eventDoc), people: brushPeople, values: brushValues) { people, values in
-                brushPeople = people; brushValues = values; brushReady = true
-            }.loSheet()
         }
         .fullScreenCover(isPresented: $showingStats) { NativeLifeStatsScreen() }
     }
