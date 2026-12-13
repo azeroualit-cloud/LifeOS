@@ -22,11 +22,10 @@ import UIKit
 
     private static let mg = HKUnit.gramUnit(with: .milli)
     private static let mcg = HKUnit.gramUnit(with: .micro)
-    /// Body and nutrition: what LifeOS reads and writes. Activity is not included (Nas 13/12, first option).
+    /// Weight and nutrition, sample by sample (Nas 13/12: «allenamenti, alimentazione e peso […] passi si, calorie attive no,
+    /// macro micro alcol si, sonno battito no»). Workouts and daily steps are handled below.
     static let kinds: [Kind] = [
         Kind(id: .bodyMass, unit: .gramUnit(with: .kilo), label: "kg"),
-        Kind(id: .bodyFatPercentage, unit: .percent(), label: "%", scale: 100),
-        Kind(id: .leanBodyMass, unit: .gramUnit(with: .kilo), label: "kg"),
         Kind(id: .dietaryEnergyConsumed, unit: .kilocalorie(), label: "kcal"),
         Kind(id: .dietaryProtein, unit: .gram(), label: "g"),
         Kind(id: .dietaryCarbohydrates, unit: .gram(), label: "g"),
@@ -69,13 +68,17 @@ import UIKit
         Kind(id: .numberOfAlcoholicBeverages, unit: .count(), label: "count"),
     ]
     /// Asked together with the Health screen's own types, so iOS shows one permission sheet.
-    static var readTypes: Set<HKObjectType> { Set(kinds.compactMap { HKObjectType.quantityType(forIdentifier: $0.id) }) }
+    static var readTypes: Set<HKObjectType> {
+        Set(kinds.compactMap { HKObjectType.quantityType(forIdentifier: $0.id) } + [HKObjectType.workoutType(), HKQuantityType(.stepCount)])
+    }
 
     /// Samples per page and per call to the server (the server accepts up to 1000).
     static let batch = 400
     static let anchorPrefix = "lifeos-health-anchor-106-"
     static let sentKey = "lifeos-health-sent-106"
     static let doneKey = "lifeos-health-done-106"
+    static let workoutAnchorKey = "lifeos-health-anchor-106-workouts"
+    static let stepsFromKey = "lifeos-health-steps-from-106"
 
     @Published private(set) var running = false
     /// Samples confirmed by the server since the first sync (new and changed ones).
@@ -127,6 +130,8 @@ import UIKit
                 guard let type = HKObjectType.quantityType(forIdentifier: kind.id) else { continue }
                 try await syncType(type, kind, read)
             }
+            try await syncWorkouts(read)
+            try await syncSteps(read)
             serverMissing = false
             complete = true; defaults.set(true, forKey: Self.doneKey)
         } catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") {
@@ -140,7 +145,7 @@ import UIKit
     private func syncType(_ type: HKQuantityType, _ kind: Kind, _ read: Reader) async throws {
         while true {
             try Task.checkCancellation()
-            let page = try await anchored(type, from: anchor(kind.id))
+            let page = try await anchored(type, from: anchor(kind.id), of: HKQuantitySample.self)
             let rows = page.samples.compactMap { Self.row($0, kind) }
             if !rows.isEmpty { _ = try await read("importHealthSamples", [.array(rows)]) }
             let gone = page.deleted.map { JSONValue.string($0.uuid.uuidString) }
@@ -175,23 +180,195 @@ import UIKit
 
     // MARK: Anchors
 
-    private func anchor(_ id: HKQuantityTypeIdentifier) -> HKQueryAnchor? {
-        guard let data = defaults.data(forKey: Self.anchorPrefix + id.rawValue) else { return nil }
+    private func anchor(_ id: HKQuantityTypeIdentifier) -> HKQueryAnchor? { anchor(key: Self.anchorPrefix + id.rawValue) }
+    private func anchor(key: String) -> HKQueryAnchor? {
+        guard let data = defaults.data(forKey: key) else { return nil }
         return try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: data)
     }
-    private func save(_ anchor: HKQueryAnchor, for id: HKQuantityTypeIdentifier) {
+    private func save(_ anchor: HKQueryAnchor, for id: HKQuantityTypeIdentifier) { save(anchor, key: Self.anchorPrefix + id.rawValue) }
+    private func save(_ anchor: HKQueryAnchor, key: String) {
         guard let data = try? NSKeyedArchiver.archivedData(withRootObject: anchor, requiringSecureCoding: true) else { return }
-        defaults.set(data, forKey: Self.anchorPrefix + id.rawValue)
+        defaults.set(data, forKey: key)
     }
 
-    private struct Page { var samples: [HKQuantitySample]; var deleted: [HKDeletedObject]; var anchor: HKQueryAnchor? }
-    private func anchored(_ type: HKQuantityType, from anchor: HKQueryAnchor?) async throws -> Page {
+    private struct Page<Sample: HKSample> { var samples: [Sample]; var deleted: [HKDeletedObject]; var anchor: HKQueryAnchor? }
+    private func anchored<Sample: HKSample>(_ type: HKSampleType, from anchor: HKQueryAnchor?, of _: Sample.Type = Sample.self) async throws -> Page<Sample> {
         try await withCheckedThrowingContinuation { continuation in
             let query = HKAnchoredObjectQuery(type: type, predicate: nil, anchor: anchor, limit: Self.batch) { _, samples, deleted, next, error in
                 if let error { continuation.resume(throwing: error) }
-                else { continuation.resume(returning: Page(samples: samples?.compactMap { $0 as? HKQuantitySample } ?? [], deleted: deleted ?? [], anchor: next)) }
+                else { continuation.resume(returning: Page(samples: samples?.compactMap { $0 as? Sample } ?? [], deleted: deleted ?? [], anchor: next)) }
             }
             health.execute(query)
         }
     }
+
+    // MARK: Workouts and steps
+
+    /// Workouts 1:1 like the other samples: duration in minutes, activity, distance and energy in `detail`.
+    private func syncWorkouts(_ read: Reader) async throws {
+        while true {
+            try Task.checkCancellation()
+            let page = try await anchored(HKObjectType.workoutType(), from: anchor(key: Self.workoutAnchorKey), of: HKWorkout.self)
+            let rows = page.samples.map(Self.row)
+            if !rows.isEmpty { _ = try await read("importHealthSamples", [.array(rows)]) }
+            let gone = page.deleted.map { JSONValue.string($0.uuid.uuidString) }
+            if !gone.isEmpty { _ = try await read("deleteHealthSamples", [.array(gone)]) }
+            if let next = page.anchor, !page.samples.isEmpty || !page.deleted.isEmpty { save(next, key: Self.workoutAnchorKey) }
+            if !rows.isEmpty { sent += rows.count; defaults.set(sent, forKey: Self.sentKey) }
+            if page.samples.count + page.deleted.count < Self.batch || page.anchor == nil { return }
+        }
+    }
+
+    nonisolated static func row(_ workout: HKWorkout) -> JSONValue {
+        var detail: Record = ["activity": .string(NativeWorkout.name(workout.workoutActivityType)), "code": .number(Double(workout.workoutActivityType.rawValue))]
+        if let metres = workout.totalDistance?.doubleValue(for: .meter()), metres.isFinite, metres > 0 { detail["km"] = .number((metres / 10).rounded() / 100) }
+        if let kcal = workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()), kcal.isFinite, kcal > 0 { detail["kcal"] = .number(kcal.rounded()) }
+        return .object([
+            "uuid": .string(workout.uuid.uuidString),
+            "type": .string("HKWorkoutTypeIdentifier"),
+            "start": .string(NativeFoodDiarySync.iso(workout.startDate)),
+            "end": .string(NativeFoodDiarySync.iso(workout.endDate)),
+            "value": .number((workout.duration / 60 * 10).rounded() / 10),
+            "unit": .string("min"),
+            "source": .string(workout.sourceRevision.source.name),
+            "detail": .object(detail),
+        ])
+    }
+
+    /// Steps as one row per day with the total iOS shows in Salute (iPhone and Watch are not counted twice):
+    /// the raw step samples are hundreds a day. Each run sends again the last 3 days, which can still change.
+    private func syncSteps(_ read: Reader) async throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let saved = defaults.object(forKey: Self.stepsFromKey) as? Date
+        let from = saved.flatMap { calendar.date(byAdding: .day, value: -3, to: $0) } ?? NativeHealthStore.historyStart
+        let totals = try await dailySteps(from: from, calendar: calendar)
+        let rows = totals.map { Self.stepRow(day: $0.day, steps: $0.steps, calendar: calendar) }
+        for start in stride(from: 0, to: rows.count, by: Self.batch) {
+            try Task.checkCancellation()
+            _ = try await read("importHealthSamples", [.array(Array(rows[start..<min(rows.count, start + Self.batch)]))])
+        }
+        if !rows.isEmpty { defaults.set(today, forKey: Self.stepsFromKey) }
+    }
+
+    /// The same id for the same day, so a day sent again replaces its row.
+    nonisolated static func stepRow(day: Date, steps: Double, calendar: Calendar = .current) -> JSONValue {
+        let parts = calendar.dateComponents([.year, .month, .day], from: day)
+        let number = (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
+        let end = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        return .object([
+            "uuid": .string("00000000-0000-4000-8000-" + String(String(number).suffix(12)).leftPadded(to: 12)),
+            "type": .string("HKQuantityTypeIdentifierStepCount"),
+            "start": .string(NativeFoodDiarySync.iso(day)),
+            "end": .string(NativeFoodDiarySync.iso(end)),
+            "value": .number(steps.rounded()),
+            "unit": .string("count"),
+            "source": .string("Totale del giorno"),
+        ])
+    }
+
+    private func dailySteps(from: Date, calendar: Calendar) async throws -> [(day: Date, steps: Double)] {
+        let start = calendar.startOfDay(for: from)
+        let type = HKQuantityType(.stepCount)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: Date()),
+                                                    options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
+            query.initialResultsHandler = { _, collection, error in
+                if let error { continuation.resume(throwing: error); return }
+                var out: [(day: Date, steps: Double)] = []
+                collection?.enumerateStatistics(from: start, to: Date()) { statistics, _ in
+                    if let steps = statistics.sumQuantity()?.doubleValue(for: .count()), steps > 0 { out.append((statistics.startDate, steps)) }
+                }
+                continuation.resume(returning: out)
+            }
+            health.execute(query)
+        }
+    }
+}
+
+private extension String {
+    func leftPadded(to length: Int) -> String { count >= length ? self : String(repeating: "0", count: length - count) + self }
+}
+
+/// A workout from Apple Health, for the calendar agenda (Nas 13/12: «allenamenti (che poi posso vedere anche sul calendario)»).
+struct NativeWorkout: Identifiable, Equatable {
+    let id: UUID
+    let start: Date
+    let end: Date
+    let name: String
+    let kilometres: Double?
+    var minutes: Int { max(1, Int((end.timeIntervalSince(start) / 60).rounded())) }
+    var detail: String {
+        var parts = [String(minutes) + " min"]
+        if let kilometres { parts.append(kilometres.formatted(.number.precision(.fractionLength(1))) + " km") }
+        return parts.joined(separator: " · ")
+    }
+
+    nonisolated static func name(_ type: HKWorkoutActivityType) -> String {
+        switch type {
+        case .traditionalStrengthTraining, .functionalStrengthTraining: "Forza"
+        case .running: "Corsa"
+        case .walking: "Camminata"
+        case .cycling: "Bici"
+        case .swimming: "Nuoto"
+        case .highIntensityIntervalTraining: "HIIT"
+        case .hiking: "Escursione"
+        case .yoga: "Yoga"
+        case .elliptical: "Ellittica"
+        case .rowing: "Vogatore"
+        case .stairClimbing, .stairs: "Scale"
+        case .soccer: "Calcio"
+        case .coreTraining: "Core"
+        case .mixedCardio: "Cardio"
+        case .cooldown: "Defaticamento"
+        case .flexibility: "Mobilità"
+        case .boxing, .kickboxing, .martialArts: "Combattimento"
+        case .pilates: "Pilates"
+        case .tennis: "Tennis"
+        default: "Allenamento"
+        }
+    }
+}
+
+/// Workouts by civil day, read from Apple Health for the calendar (last 400 days, at most every 2 minutes).
+@MainActor final class NativeHealthWorkouts: ObservableObject {
+    static let shared = NativeHealthWorkouts()
+    @Published private(set) var byDay: [String: [NativeWorkout]] = [:]
+    private let health = HKHealthStore()
+    private var loadedAt = Date.distantPast
+
+    func load() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--demo-workouts") { showDemo(); return }
+        if ProcessInfo.processInfo.arguments.contains("--visual-test") { return }
+        #endif
+        guard HKHealthStore.isHealthDataAvailable(), Date().timeIntervalSince(loadedAt) > 120 else { return }
+        loadedAt = Date()
+        let start = Calendar.current.date(byAdding: .day, value: -400, to: Date()) ?? Date()
+        let workouts: [HKWorkout] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: HKQuery.predicateForSamples(withStart: start, end: Date()),
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, samples, _ in
+                continuation.resume(returning: samples?.compactMap { $0 as? HKWorkout } ?? [])
+            }
+            health.execute(query)
+        }
+        byDay = Dictionary(grouping: workouts.map { workout in
+            let metres = workout.totalDistance?.doubleValue(for: .meter())
+            return NativeWorkout(id: workout.uuid, start: workout.startDate, end: workout.endDate, name: NativeWorkout.name(workout.workoutActivityType),
+                                 kilometres: metres.flatMap { $0 > 0 ? $0 / 1000 : nil })
+        }, by: { CivilDate.day($0.start) })
+    }
+
+    #if DEBUG
+    private func showDemo() {
+        guard byDay.isEmpty else { return }
+        let calendar = Calendar.current, today = calendar.startOfDay(for: Date())
+        func at(_ days: Int, _ hour: Int, _ minutes: Int) -> Date { calendar.date(byAdding: .minute, value: hour * 60, to: calendar.date(byAdding: .day, value: days, to: today)!)!.addingTimeInterval(Double(minutes) * 60) }
+        let list = [
+            NativeWorkout(id: UUID(), start: at(0, 18, 30), end: at(0, 19, 40), name: "Forza", kilometres: nil),
+            NativeWorkout(id: UUID(), start: at(0, 7, 0), end: at(0, 7, 32), name: "Corsa", kilometres: 5.2),
+        ]
+        byDay = Dictionary(grouping: list.sorted { $0.start < $1.start }, by: { CivilDate.day($0.start) })
+    }
+    #endif
 }

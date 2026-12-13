@@ -1,5 +1,5 @@
 name: LifeOS IPA 106 screenshots, 105 vs 106 (iPhone 15 Pro simulator)
-# Review material only: photographs Impostazioni > Dati (riga Apple Salute, HEALTH-SYNC-106) on IPA 105 and on IPA 106. No package, no release.
+# Review material only: photographs Impostazioni > Dati (riga Apple Salute) and the Calendario agenda with workouts (HEALTH-SYNC-106) on IPA 105 and on IPA 106. No package, no release.
 on:
   workflow_dispatch:
   push:

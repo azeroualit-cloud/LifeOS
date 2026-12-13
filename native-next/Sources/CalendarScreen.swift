@@ -46,6 +46,8 @@ struct CalendarScreen: View {
     @State private var lastMeetingID: String?
     /// EVENTI-PERSONALI-100: entries of the log by day, for the masked rows of the agenda.
     @State private var personalByDay: [String: [Record]] = [:]
+    /// HEALTH-SYNC-106: workouts from Apple Health in the agenda (Nas 13/12).
+    @ObservedObject private var workouts = NativeHealthWorkouts.shared
     @State private var meetingsBusy = false
     @State private var months: [String] = []
     @State private var visibleMonth: String?
@@ -134,6 +136,7 @@ struct CalendarScreen: View {
             if let changes = new.shiftChanges(from: old) { patchShifts(changes) }
             else { monthData = [:]; seedSnapshot(); rebuildMonth(); reload += 1 }
         }
+        .task { await workouts.load() }
         .task(id: privateDay == nil) {
             guard privateDay == nil else { return }
             let entries = await NativePrivateLog.load(store)
@@ -365,6 +368,7 @@ struct CalendarScreen: View {
             guard monthData[String(day.prefix(7))] != nil else { return false }
             let events = (eventsByDay[day] ?? []).filter { $0.text("occurrence_status") != "skipped" }
             return !events.isEmpty || !(tasksByDay[day] ?? []).isEmpty || !NativeIslamicDays.events(on: day).isEmpty || !(personalByDay[day] ?? []).isEmpty
+                || !(workouts.byDay[day] ?? []).isEmpty
         }
     }
     private func followingDay(_ day: String) -> some View {
@@ -392,6 +396,7 @@ struct CalendarScreen: View {
             .sorted { ($0.text("start_time").isEmpty ? "00:00" : $0.text("start_time"), $0.integer("id")) < ($1.text("start_time").isEmpty ? "00:00" : $1.text("start_time"), $1.integer("id")) }
         let tasks = tasksByDay[day] ?? []
         let personal = personalByDay[day] ?? []
+        let trained = workouts.byDay[day] ?? []
         let dayShift = self.shift(on: day)
         // AGENDA-TIMELINE-2026-11-24: one circle per entry, joined by a line through the timed entries of the day.
         let timed = events.map { !$0.text("start_time").isEmpty } + tasks.map { !$0.text("scheduled_time").isEmpty }
@@ -403,7 +408,7 @@ struct CalendarScreen: View {
             ForEach(Array(events.enumerated()), id: \.offset) { index, event in
                 agendaRow(time: event.text("start_time").isEmpty ? "Giornata" : event.text("start_time"),
                           title: event.text("title", fallback: "Evento"), detail: eventDetail(event),
-                          color: line, isLast: index == events.count - 1 && tasks.isEmpty && personal.isEmpty,
+                          color: line, isLast: index == events.count - 1 && tasks.isEmpty && personal.isEmpty && trained.isEmpty,
                           link: links(index), done: event.text("occurrence_status") == "done") {
                     router.sheet = .event(event)
                 }
@@ -411,7 +416,7 @@ struct CalendarScreen: View {
             }
             ForEach(Array(tasks.enumerated()), id: \.offset) { index, task in
                 agendaRow(time: task.text("scheduled_time").isEmpty ? "Attività" : task.text("scheduled_time"),
-                          title: task.text("title"), detail: "", color: NativeDesign.secondary, isLast: index == tasks.count - 1 && personal.isEmpty,
+                          title: task.text("title"), detail: "", color: NativeDesign.secondary, isLast: index == tasks.count - 1 && personal.isEmpty && trained.isEmpty,
                           link: links(events.count + index), done: task.text("status") == "done") {
                     router.sheet = .task(task)
                 }
@@ -422,16 +427,22 @@ struct CalendarScreen: View {
             // and details stay hidden until Face ID in the sheet.
             ForEach(Array(personal.enumerated()), id: \.offset) { index, entry in
                 let ptype = eventDoc.type(entry.text("type"))
-                agendaRow(time: "Personale", title: ptype.name, detail: "", color: NativeDesign.eventColor(ptype.color), isLast: index == personal.count - 1) {
+                agendaRow(time: "Personale", title: ptype.name, detail: "", color: NativeDesign.eventColor(ptype.color), isLast: index == personal.count - 1 && trained.isEmpty) {
                     privateDay = NativePrivateDay(day: day)
                 }
                 .accessibilityIdentifier("calendar-timeline-personal:" + entry.text("id"))
+            }
+            // HEALTH-SYNC-106: workouts recorded in Apple Health (time, activity, minutes and km), read only.
+            ForEach(Array(trained.enumerated()), id: \.element.id) { index, workout in
+                agendaRow(time: workout.start.formatted(date: .omitted, time: .shortened), title: workout.name, detail: workout.detail,
+                          color: NativeDesign.healthAccent, isLast: index == trained.count - 1) {}
+                .accessibilityIdentifier("calendar-timeline-workout:" + workout.id.uuidString)
             }
         }
     }
     @ViewBuilder private var selectedDayList: some View {
         let events = (eventsByDay[selected] ?? []).filter { $0.text("occurrence_status") != "skipped" }
-        if events.isEmpty && (tasksByDay[selected] ?? []).isEmpty && (personalByDay[selected] ?? []).isEmpty {
+        if events.isEmpty && (tasksByDay[selected] ?? []).isEmpty && (personalByDay[selected] ?? []).isEmpty && (workouts.byDay[selected] ?? []).isEmpty {
             LOListCard {
                 LOListRow(isLast: true) { Text("Nessun impegno").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
             }

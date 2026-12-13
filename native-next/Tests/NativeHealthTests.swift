@@ -200,7 +200,7 @@ final class NativeHealthTests: XCTestCase {
         XCTAssertTrue(NativeHealthMath.forecast(e, intake: -100).isEmpty)
     }
 
-    /// HEALTH-SYNC-106: one database row per Health sample, with its uuid, unit and the LifeOS sync identifier.
+    /// HEALTH-SYNC-106: one database row per Health sample, with its uuid, unit and the LifeOS sync identifier; steps one row per day.
     @MainActor func testHealthSampleBecomesOneDatabaseRow() throws {
         let energy = try XCTUnwrap(NativeHealthServerSync.kinds.first { $0.id == .dietaryEnergyConsumed })
         let date = now
@@ -214,11 +214,17 @@ final class NativeHealthTests: XCTestCase {
         XCTAssertEqual(row.text("syncId"), "lifeos-nutrition-X-3")
         XCTAssertEqual(row.amount("syncVersion"), 2)
         XCTAssertEqual(row.text("food"), "Pasta")
-        let fat = try XCTUnwrap(NativeHealthServerSync.kinds.first { $0.id == .bodyFatPercentage })
-        let percent = HKQuantitySample(type: HKQuantityType(.bodyFatPercentage), quantity: HKQuantity(unit: .percent(), doubleValue: 0.18), start: date, end: date)
-        guard case .object(let fatRow)? = NativeHealthServerSync.row(percent, fat) else { return XCTFail("no row") }
-        XCTAssertEqual(fatRow.amount("value"), 18, accuracy: 0.001)
-        XCTAssertNil(NativeHealthServerSync.row(sample, fat), "a value in a different unit is never sent")
+        let weight = try XCTUnwrap(NativeHealthServerSync.kinds.first { $0.id == .bodyMass })
+        XCTAssertNil(NativeHealthServerSync.row(sample, weight), "a value in a different unit is never sent")
+        XCTAssertFalse(NativeHealthServerSync.kinds.contains { $0.id == .bodyFatPercentage || $0.id == .activeEnergyBurned }, "Nas 13/12: no body fat, no active energy")
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = utc.date(from: DateComponents(year: 2026, month: 3, day: 1))!
+        guard case .object(let steps) = NativeHealthServerSync.stepRow(day: day, steps: 8421.4, calendar: utc) else { return XCTFail("no steps row") }
+        XCTAssertEqual(steps.text("uuid"), "00000000-0000-4000-8000-000020260301", "one stable row per day")
+        XCTAssertEqual(steps.amount("value"), 8421)
+        XCTAssertEqual(NativeWorkout.name(.traditionalStrengthTraining), "Forza")
+        let workout = NativeWorkout(id: UUID(), start: day, end: day.addingTimeInterval(32 * 60), name: "Corsa", kilometres: nil)
+        XCTAssertEqual(workout.detail, "32 min")
         XCTAssertEqual(Set(NativeHealthServerSync.kinds.map(\.id.rawValue)).count, NativeHealthServerSync.kinds.count, "each type once")
     }
 }

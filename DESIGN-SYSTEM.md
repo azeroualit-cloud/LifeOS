@@ -22,6 +22,7 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 ## IPA 106 (13/12)
 
 - Impostazioni > Dati, sezione Fonte dei dati: riga «Apple Salute» come le altre (LabeledContent): «Server · N», «Invio in corso · N», «Server · N · da finire», «In attesa», «Telefono · server da aggiornare». Un problema compare sotto in rosso come gli altri errori della sezione.
+- Calendario, Agenda: gli allenamenti di Apple Salute sono righe come le altre (ora | segno sulla linea | attività, sotto «70 min · 5,2 km»), colore healthAccent (arancione), dopo eventi, attività e personali; solo lettura.
 
 ## IPA 105 (13/12)
 
