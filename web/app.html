@@ -12379,7 +12379,7 @@ function n98Alimenti() {
   else if (dupKeys) rows.sort((a, b) => dupKeys.get(a.id).localeCompare(dupKeys.get(b.id)) || a.name.localeCompare(b.name));
   else rows.sort(n98.xsort === "name" ? (a, b) => a.name.localeCompare(b.name) : n98.xsort === "protein" ? (a, b) => (b.protein || 0) / (b.kcal || 1e9) - (a.protein || 0) / (a.kcal || 1e9) : n98.xsort === "recent" ? (a, b) => n98Use(b).last.localeCompare(n98Use(a).last) : (a, b) => n98Use(b).n - n98Use(a).n || a.name.localeCompare(b.name));
   const fams = Object.entries(foods.reduce((m, f) => ((m[f.family] = (m[f.family] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
-  const src = [["all", "Tutti", foods.length], ["sup", "Integratori", foods.filter(n98IsSup).length], ["used", "Usati (90 giorni)", foods.filter((f) => n98Use(f).n).length], ["never", "Mai usati", foods.filter((f) => !n98Use(f).n).length], ["missing", "Valori mancanti", foods.filter((f) => f.kcal == null || f.protein == null || f.carbs == null || f.fat == null).length], ["dup", "Doppioni e simili", typeof cibiDupClusters === "function" ? cibiDupClusters(foods).size : 0]];
+  const src = [["all", "Tutti", foods.length], ["sup", "Integratori", foods.filter(n98IsSup).length], ["used", "Usati (90 giorni)", foods.filter((f) => n98Use(f).n).length], ["never", "Mai usati", foods.filter((f) => !n98Use(f).n).length], ["missing", "Valori mancanti", foods.filter((f) => f.kcal == null || f.protein == null || f.carbs == null || f.fat == null).length], ["dup", "Doppioni", typeof cibiDupClusters === "function" ? cibiDupClusters(foods).size : 0]];
   const opt = (name, cur, list) => `<select data-n98-x="${name}">${list.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
   const rail = n98Card([3, 4, 12], "n98-rail", `<input type="search" class="n98-q" placeholder="Cerca" value="${nbE(n98.xq)}" data-n98-xq aria-label="Cerca alimenti">
     <h5 class="n98-lbl">Fonte</h5><div class="n98-fls">${src.map(([k, l, n]) => `<button type="button" class="n98-fl${n98.xsrc === k ? " on" : ""}" data-n98-xsrc="${k}"><span>${l}</span><span>${n}</span></button>`).join("")}</div>
@@ -17033,23 +17033,15 @@ function cibiFind(name, foods, exceptId) {
   }
   return { same, similar };
 }
-/** id -> chiave del gruppo, solo per gli alimenti che hanno almeno un doppione o un simile. */
+/** id -> chiave del gruppo, solo per gli alimenti che hanno almeno un doppione (stesse parole). */
 let cibiDupCache = { list: null, map: null };
 function cibiDupClusters(foods) {
   if (cibiDupCache.list === foods && cibiDupCache.map) return cibiDupCache.map;
   const map = new Map(), byKey = new Map(), phrases = foods.map((f) => [f, cibiWords(f.name).join(" "), cibiKey(f.name)]);
   for (const [f, , k] of phrases) { if (!k) continue; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(f); }
   for (const [k, list] of byKey) if (list.length > 1) for (const f of list) map.set(f.id, k);
-  // simili: il nome corto (>= 4 lettere) dentro uno più lungo
-  const shorts = phrases.filter(([, p]) => p.length >= 4);
-  for (const [f, p] of phrases) {
-    if (!p) continue;
-    const hay = " " + p + " ";
-    for (const [g, q] of shorts) {
-      if (g === f || q.length >= p.length) continue;
-      if (hay.includes(" " + q + " ")) { const k = map.get(g.id) || cibiKey(g.name); map.set(g.id, k); if (!map.has(f.id)) map.set(f.id, k); }
-    }
-  }
+  // Solo le stesse parole: «simile» (un nome dentro l'altro) prende anche crudo/cotto del catalogo base e
+  // renderebbe il filtro inutile; i simili restano nell'avviso mentre scrivi un nome nuovo.
   cibiDupCache = { list: foods, map };
   return map;
 }
@@ -17196,7 +17188,7 @@ function cibiQuick(text) {
 }
 </script>
 <style id="lifeos-cibi104-css">
-#nb-dialog .cibi-warn{margin:-6px 0 0;font-size:13px;line-height:1.35;color:var(--ink-2)}
+#nb-dialog .cibi-warn{grid-column:1/-1;margin:-6px 0 0;font-size:13px;line-height:1.35;color:var(--ink-2)}
 #nb-dialog .cibi-warn.same{color:var(--warn-t,#f5a03c)}
 #nb-dialog .cibi-warn[hidden]{display:none}
 .n98-pop .cibi-qty,#nutrition .cibi-qty{display:block;margin:6px 2px 0;font-size:13px;color:var(--sec-nutrition);font-variant-numeric:tabular-nums}

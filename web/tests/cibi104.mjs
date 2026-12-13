@@ -7,7 +7,7 @@ const html=fs.readFileSync(process.env.HTML||new URL('../app.html',import.meta.u
 const shots=process.env.SHOTS||'';if(shots)fs.mkdirSync(shots,{recursive:true});
 const F=(id,name,kcal,p,c,f,extra={})=>({id,name,brand:'',family:'meal',basis:'g',kcal,protein:p,carbs:c,fat:f,fibre:1,notDeclared:false,micro:{},aliases:[],note:'',...extra});
 const foods=[F('a1','Avena',372,13,60,7,{family:'grain'}),F('a2','Petto di pollo',110,23,0,1.5,{family:'poultry'}),F('a3','Pollo petto',112,23,0,2,{family:'poultry'}),
- F('a4','Succo all\'ananas',52,0.3,12,0,{family:'drink',basis:'ml'}),F('a5','Riso basmati',350,8,78,1,{family:'grain'}),F('a6','Riso',350,7,79,0.6,{family:'grain'}),F('a7','Yogurt greco',60,10,4,0,{family:'dairy'})];
+ F('a4','Succo all\'ananas',52,0.3,12,0,{family:'drink',basis:'ml'}),F('a5','Riso basmati',350,8,78,1,{family:'grain'}),F('a6','Riso',350,7,79,0.6,{family:'grain'}),F('a8','Avena',370,13,60,7,{family:'grain'}),F('a7','Yogurt greco',60,10,4,0,{family:'dairy'})];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
 const errors=[],saved=[],imported=[];
 const ctx=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark',permissions:['clipboard-read','clipboard-write']});
@@ -48,9 +48,9 @@ if(shots)await page.screenshot({path:shots+'/quantita.png'});
 await page.evaluate(()=>{n98.pop=false;n98.sel=null;n98.view='alimenti';renderNutrition();});await page.waitForTimeout(300);
 assert.equal(await page.locator('[data-cibi-names]').count(),1,'tasto Esporta nomi');
 await page.locator('[data-cibi-names]').click();await page.waitForTimeout(300);
-const clip=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(clip.split('\n').length,foods.length,'un nome per riga');
+const clip=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(clip.split('\n').length,foods.length-1,'un nome per riga, senza ripetizioni');
 await page.locator('[data-n98-xsrc="dup"]').click();await page.waitForTimeout(200);
-const dupRows=await page.locator('tr[data-n98-xsel]').count();assert.ok(dupRows>=4,'filtro doppioni: '+dupRows);
+const dupRows=await page.locator('tr[data-n98-xsel]').count();assert.ok(dupRows===4,'filtro doppioni: '+dupRows);
 if(shots)await page.screenshot({path:shots+'/alimenti-doppioni.png'});
 await page.evaluate(()=>{nb.dialog={};nbOpen('Nuovo alimento',nbFoodForm(null),true);});
 await page.locator('#nb-dialog input[name="name"]').fill('');await page.locator('#nb-dialog input[name="name"]').type('pollo di petto');
