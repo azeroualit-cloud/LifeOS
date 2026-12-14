@@ -181,6 +181,7 @@ struct NativeRoot: View {
         .task {
             if let url = NativeIntentDraft.pendingURL { route(url) }
             if NativeIntentDraft.taskTitle != nil { route(URL(string: "lifeos://task")!) }
+            if NativeIntentDraft.expense != nil { route(URL(string: "lifeos://expense")!) }
             await health.start(demo: NativeHealthLaunchPolicy.simulated)
             await store.sync(automatic: true)
         }
@@ -247,6 +248,13 @@ struct NativeRoot: View {
                 router.bloomCaptureURL = raw
             }
             NativeIntentDraft.pendingURL = nil; router.open(.bloom)
+            return
+        }
+        if url.scheme == "lifeos", url.host == "expense" { // SIRI-109
+            guard let draft = NativeIntentDraft.expense else { return }
+            guard router.sheet == nil else { store.notice = "Chiudi la schermata aperta per aggiungere una spesa."; return }
+            NativeIntentDraft.expense = nil
+            router.sheet = .movement(["type": .string("Spesa"), "description": .string(draft.name), "amount": .number(draft.amount)])
             return
         }
         if url.scheme == "lifeos", url.host == "weight", url.query != nil {

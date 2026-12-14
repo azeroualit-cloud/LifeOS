@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-12-13",
+  "updated_on": "2026-12-14",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -2718,6 +2718,33 @@
       "provenance": "Progetto LifeOS, 13/12/2026, messaggio di Nas con screenshot del grafico Fibre",
       "original_quote": "come su Apple Health che tipo se io clicco c’è tipo una barra che se trascino mi mostra i dati del giorno sopra dove c’è la barra, giusto per capire un attimo i giorni precisi, quanto hanno di quel valore",
       "rule": "Nei grafici a barre di dettaglio (S, 6M, A): tieni premuto e trascina; sopra compaiono il giorno (o la settimana) e il valore della barra sotto il dito; le altre barre si attenuano. Tocco breve: scelta del giorno come prima."
+    },
+    {
+      "id": "SIRI-109",
+      "status": "ACTIVE",
+      "scope": "App iOS, Siri e Comandi rapidi (App Intents)",
+      "recorded_on": "2026-12-14",
+      "provenance": "Progetto LifeOS, 14/12/2026, risposta di Nas all'elenco di proposte",
+      "original_quote": "Il punto 14 va bene, anche se non so come vuoi implementarlo.",
+      "rule": "Comandi Siri/Comandi rapidi: Aggiungi spesa (importo e descrizione dettati: apre Nuova spesa già compilata, Salva nell'app conferma, la destinazione non si indovina), Segna pasto (alimento cercato per nome come nella ricerca dell'app e grammi: registrato subito nel diario), Aggiungi peso (già esistente, frase in più). Nessun invio automatico di spese."
+    },
+    {
+      "id": "TREND-109",
+      "status": "ACTIVE",
+      "scope": "App iOS e sito, tendenza del peso",
+      "recorded_on": "2026-12-14",
+      "provenance": "Progetto LifeOS, 14/12/2026, risposta di Nas all'elenco di proposte",
+      "original_quote": "Punto 30 sì.",
+      "rule": "La linea di tendenza del peso è depurata dalle oscillazioni: media esponenziale delle pesate (10% della distanza dal nuovo peso al giorno, dopo n giorni di pausa 1-0,9^n), al posto della mediana a 7 giorni. App fatta (NativeHealthMath.trend). Sito: mockup in attesa del sì di Nas, nessun codice."
+    },
+    {
+      "id": "BLOOM-SEARCH-109",
+      "status": "ACTIVE",
+      "scope": "App iOS, ricerca in Bloom",
+      "recorded_on": "2026-12-14",
+      "provenance": "Progetto LifeOS, 14/12/2026, risposta di Nas all'elenco di proposte",
+      "original_quote": "Punto 32 sì.",
+      "rule": "La ricerca della Libreria Bloom trova anche il testo dentro le foto (riconoscimento testo sul telefono, Vision) e il titolo delle pagine dei link salvati; parole senza maiuscole e accenti, tutte le parole devono comparire. Indice solo sul telefono (Caches), mai sincronizzato. Sito: non compreso."
     }
   ],
   "pending_confirmations": [

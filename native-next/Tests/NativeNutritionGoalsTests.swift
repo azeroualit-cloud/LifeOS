@@ -132,7 +132,7 @@ final class NativeNutritionGoalsTests: XCTestCase {
     func testTrendSimulationFollowsTheMeasuredSlope() throws {
         let rows = history(slope: -0.05)
         let slope = try XCTUnwrap(NativeWeightSimulation.trendSlope(rows, weeks: 4, now: now, calendar: calendar))
-        XCTAssertEqual(slope, -0.05, accuracy: 0.005)
+        XCTAssertEqual(slope, -0.05, accuracy: 0.01) // TREND-109: the smoothed line lags a little behind a steady ramp
         let points = NativeWeightSimulation.trendForecast(rows, weeks: 4, horizon: 2, now: now, calendar: calendar)
         XCTAssertEqual(points.count, 15)
         XCTAssertLessThan(try XCTUnwrap(points.last).value, try XCTUnwrap(points.first).value)

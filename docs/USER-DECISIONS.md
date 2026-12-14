@@ -667,3 +667,9 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 
 - **STATS-HEALTH-108 — ACTIVE.** Nas 13/12: allenamenti e passi (da Apple Salute) nella pagina Statistiche, su sito e app, nella IPA 108; la grafica prima passa dalla sua approvazione. Dopo il primo mockup: «di allenamenti voglio solo che l'ho fatto e quanto tempo. Il tipo di allenamento non mi interessa» → Allenamenti = giorni allenati e tempo (totale, per allenamento, minuti per settimana, % di giorni allenati per turno), niente tipo né «Per tipo». Passi = media al giorno, giorni sopra 10.000, giorno migliore, totale, per settimana e per turno. Nas: «procedi» sui mockup rifatti.
 
+## 14/12/2026 notte · Siri, peso depurato, ricerca Bloom (IPA 109, ramo claude/siri-peso-ricerca-bloom)
+
+- **SIRI-109 — ACTIVE.** Nas 14/12: «Il punto 14 va bene, anche se non so come vuoi implementarlo». Comandi Siri/Comandi rapidi: Aggiungi spesa (apre Nuova spesa già compilata con importo e descrizione; Salva nell'app conferma, la destinazione non si indovina), Segna pasto (alimento per nome + grammi, subito nel diario), Aggiungi peso (esisteva, frase in più). Nessuna IPA senza suo via (IPA-GATE-01).
+- **TREND-109 — ACTIVE.** Nas 14/12: «Punto 30 sì». Tendenza del peso depurata: media esponenziale (10% al giorno, pausa di n giorni = 1-0,9^n) al posto della mediana a 7 giorni. App fatta; sito: prima il mockup, codice dopo il sì.
+- **BLOOM-SEARCH-109 — ACTIVE.** Nas 14/12: «Punto 32 sì». Ricerca Bloom anche nel testo delle foto e nei titoli dei link; indice solo sul telefono.
+

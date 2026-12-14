@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+**14 dicembre sera, IPA 109 IN LAVORO, nessuna IPA prodotta** (ramo claude/siri-peso-ricerca-bloom sopra IPA 108 1b1ce18, solo workflow `lifeos-check109.yml` = compilazione e test, niente pacchetto). Contiene per ora: SIRI-109 (Aggiungi spesa, Segna pasto, frasi Siri), TREND-109 (tendenza peso a media esponenziale, app), BLOOM-SEARCH-109 (ricerca Bloom in foto e titoli dei link, indice locale). Non provato su iPhone. Sito: tendenza peso in attesa del mockup approvato.
+
 **14 dicembre 01:40 (ora italiana), IPA 108 PUBBLICATA** (https://github.com/azeroualit-cloud/LifeOS/releases/download/build-108/LifeOS-108.ipa, commit 0697d8f, run 49178170642: 8 shard + archivio + contratto verdi; Release dal job `lifeos-ipa108-publish.yml`, run 49185117044, senza ricompilare). Versione 0.10.45 build 108. Contiene: IPA 107 + SIGNIN-401-108 + RETRY-SAFE-108 + Statistiche con allenamenti e passi (sq8hld 0860cb4). Non provata su iPhone.
 
 **14 dicembre 00:05 (ora italiana), Worker app su de732901** (run 49176437792, `lifeos-native-redeploy-de732901.yml`, dopo l'Accedi di Nas): Salute + applyEventOps/applyTypeOps online. Cancello del contratto passato: manca solo getShiftCalendar (Esporta turni, noto). Ritorno indietro: `lifeos-native-rollback.yml`.
