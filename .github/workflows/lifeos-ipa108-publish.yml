@@ -1,0 +1,37 @@
+name: LifeOS IPA 108 - pubblica la Release dal run verde 49178170642
+# La IPA 108 (commit 0697d8f) è stata compilata e provata nel run 49178170642 (8 shard + archivio + contratto, tutto verde).
+# Questo job prende quell'artifact e lo pubblica come Release build-108, senza ricompilare. Parte al push di questo file.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-wm24qc']
+    paths: ['.github/workflows/lifeos-ipa108-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Tutti i job del run 49178170642 verdi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bad=$(gh api repos/${{ github.repository }}/actions/runs/49178170642/jobs --jq '[.jobs[] | select(.name != "publish" and .conclusion != "success")] | length')
+          test "$bad" = "0" || { echo "::error::Run 49178170642 non tutto verde"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: LifeOS-108-0697d8f4999df7dd19e1d9ef84b915875c3946d2
+          path: download
+          run-id: 49178170642
+          github-token: ${{ github.token }}
+      - name: Release build-108
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view build-108 --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create build-108 --repo "${{ github.repository }}" --prerelease --target 0697d8f4999df7dd19e1d9ef84b915875c3946d2 --title "LifeOS IPA 108 (non firmata)" --notes "IPA non firmata, build 108 (0.10.45), commit 0697d8f4999df7dd19e1d9ef84b915875c3946d2, run 49178170642."
+          gh release upload build-108 download/LifeOS-108.ipa --repo "${{ github.repository }}" --clobber
+          echo "https://github.com/${{ github.repository }}/releases/download/build-108/LifeOS-108.ipa"
