@@ -72,3 +72,11 @@ Il vecchio documento (build 52, raggio 24/20, accento platino) è superato. Per 
 
 ## Dashboard (7 dicembre 2026)
 Nutrizione e Finanza affiancate (HStack, stesse altezze, spazio medium tra le schede); azioni rapide Peso/Alimento/Nuova spesa nella pillola flottante LOFloatingActions. Solo token (screenInset, cardInset, section, radius da NativeSurface).
+
+## 14/12/2026: feedback di Nas, rifinitura «da ingegnere Apple» (da fare, non ancora in codice)
+
+- Calendario e Attività sembrano già Apple; Salute, Dashboard e Finanza no: sospetto il grigio delle schede e il contrasto in alto. Rifinire colori, animazioni e contrasto come un'app di sistema. PENDING_CONFIRMATION: cambiare il grigio #1C1C1E delle card tocca la regola Grafite; chiedere a Nas prima.
+- NON toccare i colori dei turni né la palette già approvata; Nas li ama.
+- Le tre icone della pillola azioni (peso = corpo, alimento = mela, spesa = euro) non sono simmetriche: stessa cornice, stesso peso, centrate otticamente.
+- Sito: solo una rifinitura leggera, nessun restyle (NO-SITE-RESTYLE-14).
+- Animazioni: stile curato come Spotify dove Nas lo ha chiesto (punto 24 del 14/12), con le regole già in vigore (niente bounce, popover da 0.95).

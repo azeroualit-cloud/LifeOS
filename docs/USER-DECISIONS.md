@@ -667,3 +667,24 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 
 - **STATS-HEALTH-108 — ACTIVE.** Nas 13/12: allenamenti e passi (da Apple Salute) nella pagina Statistiche, su sito e app, nella IPA 108; la grafica prima passa dalla sua approvazione. Dopo il primo mockup: «di allenamenti voglio solo che l'ho fatto e quanto tempo. Il tipo di allenamento non mi interessa» → Allenamenti = giorni allenati e tempo (totale, per allenamento, minuti per settimana, % di giorni allenati per turno), niente tipo né «Per tipo». Passi = media al giorno, giorni sopra 10.000, giorno migliore, totale, per settimana e per turno. Nas: «procedi» sui mockup rifatti.
 
+
+## 14/12/2026 sera · Ultimo giro prima della fine dell'abbonamento
+
+Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas riguardano un elenco numerato di proposte del coordinatore, non riportato qui: sono registrate solo le decisioni che Nas ha spiegato a parole; per le altre vale ciò che è scritto sotto.
+
+- **EXPORT-SHIFTS-NO-14 — ACTIVE.** «Per il punto 2 non voglio l'esportazione.» Esporta turni (getShiftCalendar, Impostazioni) non si implementa: va tolto dall'app. Chiude il difetto noto in `scripts/app-contract-known-gaps.txt`.
+- **HEALTH-MIRROR-14 — ACTIVE (precisa HEALTH-SYNC-106).** «Voglio vedere sull'app quello che vedo su Apple Salute, che è sincronizzato 1 a 1, anche se è da altre app, e sono io a eliminare o meno.» Apple Salute e database devono combaciare senza andare in conflitto con eventuali altre app di calorie tracking. L'app non dice «su Salute non c'è, lo elimino» e non cancella dati altrui: i dati presenti in Salute (anche da altre app) compaiono nell'app, e solo Nas decide cosa cancellare. CONFLITTO DA CONFERMARE (META-01): HEALTH-REPAIR-104 riscrive in Salute i pasti del diario mancanti; l'input di Nas va letto come sostituzione, ma chi implementa deve chiedere conferma prima di togliere quella regola.
+- **FULL-REVIEW-14 — ACTIVE (task).** Revisione di sicurezza e bug di sito e Worker, con correzioni e test.
+- **LAST-IPA-14 — ACTIVE (task).** Un'ultima IPA con tutto dentro, sul link solito (build-<N>/LifeOS-<N>.ipa). È la richiesta esplicita IPA-GATE-01 per questo giro.
+- **NUTR-WEEK-14 — verifica.** La settimana di Nutrizione tornando indietro deve andare a domenica: la verifica spetta a chi implementa (già in codice dalla 102). Lo spazio vuoto sopra Turni/Personali «è già corretto» (104).
+- **PERF-14 — ACTIVE.** L'app deve essere completamente ottimizzata, «super veloce».
+- **FINANCE-FIX-14 — ACTIVE (task).** «Voglio che tu corregga Finanza» (dettagli non specificati: chiedere a Nas quali schermate).
+- **NO-SITE-RESTYLE-14 — ACTIVE.** «Non voglio il restyle del sito.» Sul sito solo rifinitura leggera.
+- **CODE-CLEAN-14 — ACTIVE (task).** Pulizia completa del codice, il più efficiente possibile, leggibile come scritto a mano da un ingegnere.
+- **ALERT-TESTS-14 — ACTIVE.** Test automatici ok, ma gli avvisi arrivano sul sito o sull'app senza diventare spam (raggruppare, soglie).
+- **BACKUP-PRIVATE-14 — ACTIVE.** Backup automatico mai pubblico: il repo GitHub è PUBBLICO, quindi non va lì; destinazione privata (da scegliere con Nas).
+- **WEEKLY-POPUP-14 — ACTIVE.** Riepilogo settimanale sì, come pop-up nell'app, non come notifica.
+- **ALERTS-UNIFIED-14 — ACTIVE.** Tutti gli avvisi seguono la stessa logica e sono modificabili sia dal sito sia dall'app; niente 3 avvisi fissi + custom. Nas decide quali avere; per le notifiche decide lui.
+- **YEAR-ANALYSIS-14 — ACTIVE.** Va bene l'analisi dei dati di un anno (calorie, peso, spese ecc.) per ciò che emerge.
+- **POINTS-14 — registro delle risposte numeriche.** Sì: 14 (con implementazione da proporre), 18 («assolutamente»), 20, 24 (stiloso, tipo Spotify, con animazioni), 25, 30, 32, 35. No: 13, 15, 16, 17, 19, 21, 22 (magari in futuro), 23, 27, 28, 29, 31, 33, 34. Il 26 rimanda alla regola sulle notifiche (decide Nas). Il testo dei punti è nell'elenco del coordinatore del 14/12: ritrovarlo prima di agire.
+- **APPLE-POLISH-14 — PENDING_CONFIRMATION.** Nas: lo stile di Calendario e Attività è «abbastanza Apple»; Salute, Dashboard e Finanza no, «forse è quel grigio delle schede»; vuole una rifinitura completa (colori, animazioni, contrasto sopra) come fatta da un ingegnere Apple; NON toccare i colori dei turni; icone dei 3 tasti (peso/corpo, mela, euro) da rendere simmetriche. Possibile conflitto con la regola Grafite «card #1C1C1E senza bordo» (DESIGN-SYSTEM): se si cambia il grigio delle schede, chiedere prima: «Il nuovo input è in conflitto con Grafite: card grigio #1C1C1E. Vuoi sostituire questa regola?». Sito: rifinitura leggera, nessun restyle.
