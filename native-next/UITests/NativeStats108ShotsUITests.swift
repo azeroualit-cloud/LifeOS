@@ -17,15 +17,12 @@ final class NativeStats108ShotsUITests: XCTestCase {
     func testStatsHealth() {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["--visual-test", "--busy-home", "--demo-diary", "--dark", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launchArguments = ["--visual-test", "--busy-home", "--demo-diary", "--open-stats", "--dark", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         app.openMainTab("Calendario")
         _ = app.buttons["calendar-add-event"].waitForExistence(timeout: 10)
-        _ = tap(app.buttons["calendar-add-event"])
-        Thread.sleep(forTimeInterval: 1.0)
-        let entry = [app.buttons["calendar-stats"], app.menuItems["Statistiche"], app.buttons["Statistiche"], app.staticTexts["Statistiche"]].first { $0.waitForExistence(timeout: 3) }
-        guard let entry, tap(entry) else { shot("00 Entrata non trovata (menu aperto?)", app); return }
+        guard app.buttons["stats-back"].waitForExistence(timeout: 15) else { shot("00 Entrata non trovata", app); return }
         shot("01 Panoramica", app)
         app.swipeUp(velocity: .slow)
         shot("02 Panoramica in basso", app)

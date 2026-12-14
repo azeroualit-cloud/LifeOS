@@ -336,6 +336,9 @@ struct CalendarScreen: View {
             .accessibilityIdentifier("calendar-add-event")
         }
         .fullScreenCover(isPresented: $showingStats) { NativeLifeStatsScreen() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("--open-stats") { showingStats = true } } // screenshots of Statistiche (STATS-HEALTH-108)
+        #endif
     }
 
     private var agendaContent: some View {
