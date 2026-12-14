@@ -16829,7 +16829,7 @@ html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i>i{display:block;heigh
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const PINS = "lifeos-stats-metrics", PERIODS = ["S", "M", "6M", "A"];
-  const S = { period: "S", open: null, offset: 0, day: null, byDay: {}, months: new Set(), loading: false, editQ: "" };
+  const S = { period: "S", open: null, offset: 0, day: null, byDay: {}, health: {}, months: new Set(), loading: false, editQ: "" };
   window.n103 = S;
 
   /* Tabs: Oggi, Statistiche, Alimenti. */
@@ -16863,9 +16863,13 @@ html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i>i{display:block;heigh
     if (id === "epaDha") return (fdMicroValue(e, "epa")?.amount || 0) + (fdMicroValue(e, "dha")?.amount || 0) + (fdMicroValue(e, "epaDha")?.amount || 0);
     return fdMicroValue(e, id)?.amount || 0;
   }
+  /* STORICO-ANNO-109: il diario del sito parte da novembre 2026; prima (e nei giorni senza voci) i valori vengono da Apple Salute, come nell'app. */
+  const HK = { calories: "HKQuantityTypeIdentifierDietaryEnergyConsumed", protein: "HKQuantityTypeIdentifierDietaryProtein", carbs: "HKQuantityTypeIdentifierDietaryCarbohydrates", fat: "HKQuantityTypeIdentifierDietaryFatTotal", fibre: "HKQuantityTypeIdentifierDietaryFiber" };
+  const HK_ID = Object.fromEntries(Object.entries(HK).map(([k, v]) => [v, k]));
+  const fromHealth = (day) => !(S.byDay[day] && S.byDay[day].length) && !!S.health[day]?.calories;
   function dayValue(day, id) {
     const list = S.byDay[day];
-    if (!list || !list.length) return null;
+    if (!list || !list.length) { const v = S.health[day]?.[id]; return v > 0 ? v : null; }
     const v = list.reduce((n, e) => n + entryValue(e, id), 0);
     return v > 0 ? v : null;
   }
@@ -16914,10 +16918,12 @@ html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i>i{display:block;heigh
     if (!months.length || S.loading) return !months.length;
     S.loading = true;
     const a = months[0] + "-01", last = months[months.length - 1], b = ymd(+last.slice(0, 4), +last.slice(5, 7), 0);
-    workerRequest("listFoodDiaryDays", [a, b < today ? b : today]).then((r) => {
+    const end = b < today ? b : today;
+    Promise.all([workerRequest("listFoodDiaryDays", [a, end]), workerRequest("listHealthDays", [a, end]).catch(() => ({ days: [] }))]).then(([r, hr]) => {
       const add = {};
       for (const e of r.entries || []) { const d = fdRomeDay(new Date(e.at)); (add[d] ||= []).push(e); }
-      for (const d of days(a, b < today ? b : today)) S.byDay[d] = add[d] || [];
+      for (const d of days(a, end)) S.byDay[d] = add[d] || [];
+      for (const x of hr.days || []) { const k = HK_ID[x.type]; if (k && Number(x.sum) > 0) (S.health[x.day] ||= {})[k] = Number(x.sum); }
       months.forEach((m) => S.months.add(m));
     }).catch(() => {}).finally(() => { S.loading = false; if (state.view === "nutrition") renderNutrition(); });
     return false;
@@ -16986,7 +16992,7 @@ html body:not(#u1):not(#u2):not(#u3) #nutrition .n3-pill>i>i{display:block;heigh
       const title = new Date(day + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
       right = `<section class="n98-c n3-card n3-foods">${n98Head(esc(title), "", fmt(dayValue(day, id)) + " " + esc(m.unit))}
         ${rows.length ? `<div class="n3-fl">${rows.map((x) => `<div class="n3-f"><span><b>${esc(x.e.name || "Pasto")}</b>${x.e.grams ? `<small>${fdNum(x.e.grams)} g</small>` : x.e.ml ? `<small>${fdNum(x.e.ml)} ml</small>` : ""}<i><i style="width:${(x.v / top * 100).toFixed(1)}%;background:${TINT[id] && id !== "calories" ? TINT[id] : "var(--sec-nutrition)"}"></i></i></span><em>${fmt(x.v)}</em></div>`).join("")}</div>`
-          : `<p class="n98-hint">Nessun alimento registrato</p>`}</section>`;
+          : `<p class="n98-hint">${fromHealth(day) ? "Giorno letto da Apple Salute: il dettaglio degli alimenti non c'è." : "Nessun alimento registrato"}</p>`}</section>`;
     }
     return `<div class="n3 n3-d"><div class="n3-bar"><button type="button" class="n3-back" data-n3-back>‹ Statistiche</button><h2 style="color:${titleColor(id) === "var(--ink-3)" ? "var(--ink)" : titleColor(id)}">${esc(m.title)}</h2>${seg}</div>
       <div class="n3-grid${right ? "" : " one"}">${left}${right}</div></div>`;

@@ -1,0 +1,51 @@
+name: "LifeOS sito: anno di calorie da Apple Salute (deploy del Worker lifeos)"
+# Nas 6/12: i deploy del sito sono autorizzati in modo permanente. Parte da un push che cambia questo file, o a mano.
+# Parte dal modulo ONLINE: si ferma se la pagina online non è quella del ramo base (niente modifiche perse); se l'upload
+# non si verifica rimette il modulo precedente. Non tocca lifeos-native-test (l'app).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-djtj4s']
+    paths: ['.github/workflows/lifeos-site-year-deploy109.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-site-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pagina del ramo base (online dal 14/12)
+        run: git show origin/claude/site-sq8hld:web/app.html > /tmp/base-app.html
+      - name: Collaudo del sito
+        working-directory: web
+        run: |
+          npm ci --silent
+          CHROMIUM_PATH=/usr/bin/google-chrome node tests/stats-year-health109.mjs
+          CHROMIUM_PATH=/usr/bin/google-chrome node tests/stats-health108.mjs
+      - name: Versione online prima del deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, importlib.util
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location('h', Path('scripts/deploy-lifeos-61.py')); h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
+          req = urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/' + h.ACCOUNT + '/workers/scripts/lifeos/deployments', headers={'Authorization': 'Bearer ' + os.environ['CLOUDFLARE_API_TOKEN'].strip()})
+          d = json.loads(urllib.request.urlopen(req, timeout=30).read())['result']
+          dep = (d.get('deployments') or [{}])[0]
+          print('::notice title=Versione online prima (per il rollback)::' + str([v.get('version_id') for v in dep.get('versions', [])]))
+          PY
+      - name: Deploy (Worker lifeos)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BASE_APP_HTML: /tmp/base-app.html
+        run: python3 scripts/deploy-site-year-109.py
