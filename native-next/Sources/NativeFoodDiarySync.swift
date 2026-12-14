@@ -11,6 +11,7 @@ import Foundation
     static let transferredKey = "lifeos-food-diary-transferred-93"
     static let pendingKey = "lifeos-food-diary-pending-93"
     static let cursorKey = "lifeos-food-diary-cursor-93"
+    static let reconciledKey = "lifeos-food-diary-reconciled-109"
 
     struct Change: Codable, Equatable { var id: String; var deleted: Bool; var modified: Double }
 
@@ -146,6 +147,17 @@ import Foundation
         }
         pending = remaining
         guard remaining.isEmpty else { return } // keep unsent edits until they reach the server
+
+        // HEALTH-MIRROR-109: once, the meals of this diary that never reached the server are sent (2 found on 14/12).
+        // A meal deleted on the server stays deleted: only ids the server has never seen are sent.
+        if !defaults.bool(forKey: Self.reconciledKey) {
+            let known = Set(try await read("listFoodDiary", [.number(0)]).object.records("entries").map { $0.text("id").uppercased() })
+            let rows = try store.entries.filter { $0.confirmed && $0.deletionPending != true && !known.contains($0.id.uuidString.uppercased()) }.map(Self.row)
+            for start in stride(from: 0, to: rows.count, by: 200) {
+                _ = try await read("importFoodDiary", [.array(rows[start..<min(rows.count, start + 200)].map(JSONValue.object))])
+            }
+            defaults.set(true, forKey: Self.reconciledKey)
+        }
 
         let since = defaults.double(forKey: Self.cursorKey)
         let response = try await read("listFoodDiary", [.number(since)]).object
