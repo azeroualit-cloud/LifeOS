@@ -1,4 +1,4 @@
-name: LifeOS check 109 (Siri, tendenza peso, ricerca Bloom): solo test, NESSUNA IPA
+name: LifeOS check 109 (Siri, tendenza peso, ricerca Bloom) - solo test, nessuna IPA
 # Solo compilazione e test in 8 parti: nessun pacchetto IPA, nessuna Release. Parte con un push che tocca questo file, o a mano.
 on:
   workflow_dispatch:
