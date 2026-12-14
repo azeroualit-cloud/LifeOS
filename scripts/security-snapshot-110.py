@@ -1,0 +1,68 @@
+"""SECURITY-REVIEW-110: copia in sola lettura dei due Worker online (lifeos = sito, lifeos-native-test = app) per la revisione.
+Scarica codice, nomi e tipi dei binding (mai i valori dei segreti), cron, workers.dev e route; prova le URL senza login.
+Il risultato esce solo cifrato (chiave pubblica scripts/security-snapshot-110.pub.pem). Nessuna scrittura su Cloudflare."""
+import importlib.util, json, os, subprocess, urllib.request, urllib.error
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location('d61', Path(__file__).with_name('deploy-lifeos-61.py'))
+d61 = importlib.util.module_from_spec(spec); spec.loader.exec_module(d61)
+TOKEN = os.environ['CLOUDFLARE_API_TOKEN'].strip()
+BASE = 'https://api.cloudflare.com/client/v4/accounts/' + d61.ACCOUNT
+
+
+def api(path):
+    req = urllib.request.Request(BASE + path, headers={'Authorization': 'Bearer ' + TOKEN})
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            raw = r.read()
+            if 'json' in r.headers.get('Content-Type', ''): return json.loads(raw).get('result')
+            return raw, r.headers
+    except urllib.error.HTTPError as e:
+        return {'error': e.code}
+
+
+def probe(url, method='GET', body=None, headers=None):
+    req = urllib.request.Request(url, data=body, method=method, headers={'User-Agent': 'lifeos-review', **(headers or {})})
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k): return None
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        r = opener.open(req, timeout=30); status, h, data = r.status, dict(r.headers), r.read(400)
+    except urllib.error.HTTPError as e:
+        status, h, data = e.code, dict(e.headers), e.read(400)
+    except Exception as e:
+        return {'url': url, 'error': type(e).__name__}
+    keep = {k: v for k, v in h.items() if k.lower() in ('location', 'content-type', 'set-cookie', 'access-control-allow-origin',
+            'content-security-policy', 'x-frame-options', 'strict-transport-security', 'cache-control', 'www-authenticate')}
+    return {'url': url, 'method': method, 'status': status, 'headers': keep, 'body': data.decode('utf-8', 'replace')}
+
+
+out = {}
+for name in d61.WORKERS:
+    settings = api('/workers/scripts/' + name + '/settings') or {}
+    bindings = [{k: v for k, v in b.items() if k != 'text' or b.get('type') == 'plain_text'} for b in settings.get('bindings', [])]
+    content = api('/workers/scripts/' + name + '/content/v2')
+    entry, parts = d61.modules(*content) if isinstance(content, tuple) else (None, [])
+    out[name] = {
+        'settings': {k: v for k, v in settings.items() if k != 'bindings'}, 'bindings': bindings,
+        'entry': entry, 'modules': {n: d.decode('utf-8', 'replace') for n, _, d in parts},
+        'schedules': api('/workers/scripts/' + name + '/schedules'),
+        'subdomain': api('/workers/scripts/' + name + '/subdomain'),
+        'domains': api('/workers/domains?service=' + name),
+    }
+    host = 'https://' + name + '.a-zeroual-it.workers.dev'
+    out[name]['probes'] = [probe(host + p) for p in ('/', '/login', '/setup', '/manifest.webmanifest', '/api/getLifeData')] + [
+        probe(host + '/api/getLifeData', 'POST', b'[]', {'Content-Type': 'application/json'}),
+        probe(host + '/api/getLifeData', 'POST', b'[]', {'Content-Type': 'application/json', 'Origin': host}),
+        probe(host + '/api/getLifeData', 'OPTIONS', None, {'Origin': 'https://evil.example', 'Access-Control-Request-Method': 'POST'}),
+        probe(host + '/auth/login', 'POST', b'{"user":"nas","password":"x"}', {'Content-Type': 'application/json', 'Origin': host}),
+    ]
+    print(name, 'moduli', len(parts), 'binding', [(b.get('name'), b.get('type')) for b in bindings])
+
+Path('snap.json').write_text(json.dumps(out))
+sh = lambda c: subprocess.run(c, shell=True, check=True)
+sh('openssl rand -out k.bin 32')
+sh('openssl enc -aes-256-cbc -pbkdf2 -salt -in snap.json -out snap.json.enc -pass file:k.bin')
+sh('openssl pkeyutl -encrypt -pubin -inkey scripts/security-snapshot-110.pub.pem -in k.bin -out k.bin.enc')
+sh('rm -f snap.json k.bin')
+print('SNAPSHOT_CIFRATO_PRONTO')
