@@ -1,0 +1,176 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "8587AF36-7C5A-474F-BCAB-A15F61E6014E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 09 Attività_0_3F2A1A8C-2D50-4E59-8C48-C69CFE6A27DE.png",
+        "timestamp" : 1797291157.775
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "BD689579-1653-4371-B841-339A5AE2B4A5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 08 Calendario_0_823E7C8B-C42E-492D-83B2-AA49BE7E0409.png",
+        "timestamp" : 1797291152.878
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "7BC6D877-25C0-433C-9C9D-573A1989FD12.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 07 Finanza sotto_0_387EF837-2B83-403D-9CCA-86813FDE02C1.png",
+        "timestamp" : 1797291146.868
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "46D2EB81-49EB-4080-AFBF-F99FBD2E33CC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 06 Finanza_0_69D5C879-3492-444D-83C6-88979831B247.png",
+        "timestamp" : 1797291142.824
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "FE17FFF5-A714-4CB2-9ECB-60BFF9EE95CA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 05 Salute sotto_0_77B6A98F-532D-4A5C-ADE2-B21ECDCA78EB.png",
+        "timestamp" : 1797291129.202
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "5E7A4130-2DAB-4737-9747-0649F70BA9E3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 04 Salute_0_287D5F1A-8E59-49FD-BC59-D08890EA0C70.png",
+        "timestamp" : 1797291126.009
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "DC9361FB-11A1-49DB-893C-C36EB1095765.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 03 Dashboard sotto_0_D3D3267D-391E-4979-AB94-316327B8AD11.png",
+        "timestamp" : 1797291121.208
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "DAE058E8-06A8-41DC-B457-5E2624B32AC7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 02 Pillola_0_AC206AAF-E284-4359-8007-E913559F6B55.png",
+        "timestamp" : 1797291116.674
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "88E601EA-ED90-4D28-9841-690DFB5AA7EC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "S 01 Dashboard_0_004D5425-7D7F-4336-8614-698819EB5FC8.png",
+        "timestamp" : 1797291114.849
+      }
+    ],
+    "testIdentifier" : "NativeApple109ShotsUITests/testDark()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeApple109ShotsUITests/testDark"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "B2E5B50B-DA3F-46CB-91A3-9C36E6B95C2F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 09 Attività_0_70BAF094-C965-4EAD-8C18-AF6108D6F6CF.png",
+        "timestamp" : 1797291236.017
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "34E15785-8C03-49BE-BD7A-1E8EECCB7225.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 08 Calendario_0_29AD5CD4-6084-4EC1-91FC-67CD574B4A1B.png",
+        "timestamp" : 1797291230.457
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "C4D8929C-22BB-40CF-B9D7-ED3004F76818.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 07 Finanza sotto_0_1A3002F6-17B1-4ED4-AA12-08A3043B8769.png",
+        "timestamp" : 1797291225.232
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "6498B4AA-339A-4D3C-9B39-C47128848028.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 06 Finanza_0_06A26C02-28E0-4ECD-A0F4-4722018B5D41.png",
+        "timestamp" : 1797291220.751
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "F078230A-F91E-463A-A6E3-CDE862D3915D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 05 Salute sotto_0_560A8708-A04B-4E41-83FD-1D5288F73BD2.png",
+        "timestamp" : 1797291209.43
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "A463CCB4-C24F-4D20-A3FA-0A5B8B2F32DD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 04 Salute_0_C7754F85-4CCF-44CB-9443-D3C84FEB69C3.png",
+        "timestamp" : 1797291206.874
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "66B281A4-BCFF-4782-9A33-F6C78316F44C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 03 Dashboard sotto_0_1D5FAB98-DA47-4D17-857F-6F220D36538E.png",
+        "timestamp" : 1797291202.4
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "62953415-2035-4D1F-9E17-BB9A0CD653C6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 02 Pillola_0_4E28DAD8-0D2D-40BD-A3C6-A24CD8931B5D.png",
+        "timestamp" : 1797291196.962
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2E36D699-90A8-445B-9CC9-1637EE96C30A",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "FBD86DD5-14F9-4A30-A9BF-D20AD39C9119.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "C 01 Dashboard_0_A8531957-16D9-46FD-9AFC-C27A0844D33D.png",
+        "timestamp" : 1797291190.658
+      }
+    ],
+    "testIdentifier" : "NativeApple109ShotsUITests/testLight()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeApple109ShotsUITests/testLight"
+  }
+]
