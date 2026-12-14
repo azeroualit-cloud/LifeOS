@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-12-13",
+  "updated_on": "2026-12-14",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -2718,6 +2718,27 @@
       "provenance": "Progetto LifeOS, 13/12/2026, messaggio di Nas con screenshot del grafico Fibre",
       "original_quote": "come su Apple Health che tipo se io clicco c’è tipo una barra che se trascino mi mostra i dati del giorno sopra dove c’è la barra, giusto per capire un attimo i giorni precisi, quanto hanno di quel valore",
       "rule": "Nei grafici a barre di dettaglio (S, 6M, A): tieni premuto e trascina; sopra compaiono il giorno (o la settimana) e il valore della barra sotto il dito; le altre barre si attenuano. Tocco breve: scelta del giorno come prima."
+    },
+    {
+      "id": "HEALTH-MIRROR-109",
+      "status": "ACTIVE",
+      "scope": "App iOS, diario Nutrizione, Apple Salute e database",
+      "recorded_on": "2026-12-14",
+      "provenance": "Progetto LifeOS, 14/12/2026, messaggio di Nas inoltrato al thread «Allineare 1:1 Apple Salute e database»",
+      "original_quote": "E voglio che Apple salute e il database combaciano, senza però che vadano in conflitto con future app di calorie tracking nel caso io dovessi installarne una. Non è che l'app mi dice questa cosa su Apple Salute non c'è, questa cosa su Apple Salute c'è ma io non l'ho aggiunta quindi la elimino. No, io voglio vedere sull'app quello che vedo su Apple Salute, che è sincronizzato 1 a 1, anche se è da altre app, e sono io a eliminare o meno.",
+      "rule": "Apple Salute è la fonte. L'app mostra ogni campione di energia di Salute, di qualunque app, con o senza nome, e non scrive né cancella mai niente in Salute da sola (tolto HEALTH-REPAIR-104). Un pasto LifeOS cancellato in Salute esce dal diario e il server lo segna cancellato (riga conservata, recuperabile). Le cancellazioni le fa Nas (in Salute, o dal diario LifeOS per i pasti LifeOS). Il DB copia Salute 1:1 (web_health_samples).",
+      "supersedes": [
+        "HEALTH-REPAIR-104",
+        "HEALTH-SYNC-106 (solo la frase «il diario LifeOS resta la fonte dei suoi pasti»)"
+      ]
+    },
+    {
+      "id": "SHIFT-EXPORT-OFF-109",
+      "status": "ACTIVE",
+      "scope": "App iOS, Impostazioni",
+      "recorded_on": "2026-12-14",
+      "provenance": "Progetto LifeOS, 14/12/2026: Nas non vuole Esporta turni (inoltrato dal coordinatore; nessun server lo aveva)",
+      "rule": "Niente «Esporta turni su Apple» nell'app: tolti voce, pannello, codice e test."
     }
   ],
   "pending_confirmations": [
