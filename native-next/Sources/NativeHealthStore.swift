@@ -8,6 +8,8 @@ struct NativeHealthFoodEntry: Identifiable {
     let date: Date
     let name: String?
     let calories: Double
+    /// The app that wrote the sample, as Salute shows it.
+    let source: String
 }
 
 @MainActor final class NativeHealthStore: ObservableObject {
@@ -61,8 +63,8 @@ struct NativeHealthFoodEntry: Identifiable {
             guard calendar.isDate(sample.startDate, inSameDayAs: date) else { return nil }
             let calories = sample.quantity.doubleValue(for: .kilocalorie())
             guard calories.isFinite, calories >= 0 else { return nil }
-            return NativeHealthFoodEntry(id: sample.uuid, lifeOSID: NativeHealthRepair.lifeOSID(sample.metadata?[HKMetadataKeySyncIdentifier] as? String), date: sample.startDate,
-                name: sample.metadata?[HKMetadataKeyFoodType] as? String, calories: calories)
+            return NativeHealthFoodEntry(id: sample.uuid, lifeOSID: NativeHealthMirror.lifeOSID(sample.metadata?[HKMetadataKeySyncIdentifier] as? String), date: sample.startDate,
+                name: sample.metadata?[HKMetadataKeyFoodType] as? String, calories: calories, source: sample.sourceRevision.source.name)
         }
     }
 
@@ -118,16 +120,14 @@ struct NativeHealthFoodEntry: Identifiable {
             let start = Self.historyStart
             let end = Date()
             let newWeights = try await samples(.bodyMass, start: start, end: end)
-            var newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
-            // HEALTH-REPAIR-104 (Nas 11/12: macro manuali spariti da Apple Salute): meals still in the LifeOS diary
-            // whose energy sample is gone from Apple Health are written again (same ids, higher version).
-            let present = Set(newFood.compactMap { NativeHealthRepair.lifeOSID($0.metadata?[HKMetadataKeySyncIdentifier] as? String) })
-            let missing = NativeHealthRepair.missing(NativeNutritionStore.shared.entries, inHealth: present, now: end, calendar: calendar)
-            if !missing.isEmpty, await NativeNutritionStore.shared.restoreInHealth(missing) > 0 {
-                newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
-            }
+            let newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
             weights = newWeights; food = newFood
             rebuild()
+            // HEALTH-MIRROR-109 (Nas 14/12): Apple Salute decides. A LifeOS meal deleted there leaves the diary too;
+            // LifeOS never writes back or deletes anything in Salute by itself.
+            let present = Set(newFood.compactMap { NativeHealthMirror.lifeOSID($0.metadata?[HKMetadataKeySyncIdentifier] as? String) })
+            let gone = NativeHealthMirror.deletedInHealth(NativeNutritionStore.shared.entries, energyRead: !newFood.isEmpty, inHealth: present, readAt: end)
+            if !gone.isEmpty { NativeNutritionStore.shared.forgetDeletedInHealth(gone) }
             // Each read has an independent outcome; one failure must not hide other nutrients.
             // Every readable HealthKit source contributes; the local journal is not added.
             var totals: [Date: [HKQuantityTypeIdentifier: Double]] = [:]
@@ -252,15 +252,13 @@ struct NativeHealthFoodEntry: Identifiable {
     }
 }
 
-/// HEALTH-REPAIR-104: the LifeOS diary is the source of truth for meals; Apple Health only receives copies.
-/// HEALTH-SYNC-106: the check covers the whole history (Apple Health is now read from 2014), at most
-/// `perRead` meals per read, newest first, so an old gap is closed over a few reads without a burst of writes.
-/// A rewritten meal keeps its sync identifier with a higher version, so Apple Health keeps one copy; the
-/// database follows Health 1:1 (the new sample arrives, the old uuid is removed), so no duplicate stays there either.
-enum NativeHealthRepair {
+/// HEALTH-MIRROR-109 (Nas 14/12: «voglio vedere sull'app quello che vedo su Apple Salute […] sono io a eliminare»).
+/// Apple Salute is the source of truth for meals: the diary keeps a LifeOS meal only while its energy sample is in Salute.
+/// Replaces HEALTH-REPAIR-104, which wrote missing meals back into Salute.
+enum NativeHealthMirror {
     static let prefix = "lifeos-nutrition-"
-    /// Meals written again at most on each read of Apple Health.
-    static let perRead = 60
+    /// A meal saved this close to the read may not be in it yet.
+    static let settle: TimeInterval = 120
 
     /// The diary id written in the energy sample's sync identifier («lifeos-nutrition-<uuid>-3»).
     static func lifeOSID(_ syncIdentifier: String?) -> UUID? {
@@ -268,15 +266,14 @@ enum NativeHealthRepair {
         return UUID(uuidString: String(key.dropFirst(prefix.count).dropLast(2)))
     }
 
-    /// Confirmed diary meals with energy that Apple Health no longer has, the newest `perRead`.
-    /// Nothing is reported when Apple Health shows no LifeOS meal at all (reading not allowed or not finished):
-    /// rewriting everything in that case would only repeat the same writes at every read.
-    static func missing(_ entries: [NativeNutritionEntry], inHealth: Set<UUID>, now: Date, calendar: Calendar = .current) -> Set<UUID> {
-        guard !inHealth.isEmpty else { return [] }
-        let lost = entries.filter {
+    /// Confirmed diary meals with energy whose sample Salute no longer has. Nothing when no energy sample was read
+    /// at all (reading not allowed, or Salute empty): that is not proof of a deletion.
+    static func deletedInHealth(_ entries: [NativeNutritionEntry], energyRead: Bool, inHealth: Set<UUID>, readAt: Date) -> Set<UUID> {
+        guard energyRead else { return [] }
+        let settled = readAt.addingTimeInterval(-settle)
+        return Set(entries.filter {
             $0.confirmed && $0.deletionPending != true && $0.nutritionNotDeclared != true
-                && $0.date >= NativeHealthStore.historyStart && $0.date <= now && !inHealth.contains($0.id)
-        }
-        return Set(lost.sorted { $0.date > $1.date }.prefix(perRead).map(\.id))
+                && ($0.modifiedAt ?? $0.date) < settled && !inHealth.contains($0.id)
+        }.map(\.id))
     }
 }

@@ -1,3 +1,2 @@
 # Metodi che l'app chiama e che il server dell'app non ha, tollerati dal cancello del contratto (CONTRACT-GATE-108).
 # Un nome per riga, poi il motivo. Ogni riga è un difetto noto da chiudere, non una regola.
-getShiftCalendar Impostazioni > Esporta turni: nessun server lo ha (P2 della revisione 13/12, da nascondere o implementare)

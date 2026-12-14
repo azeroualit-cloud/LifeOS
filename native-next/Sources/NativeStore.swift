@@ -726,26 +726,6 @@ import SwiftUI
         try save(next)
         notice = "Modifica locale rimossa. Dati del server ripristinati."
     }
-    func updateShiftCalendar(_ method: String, month: String) async throws -> Record {
-        guard ["getShiftCalendar", "publishShiftCalendar", "rotateShiftCalendarLink"].contains(method),
-              !isDemo, server != nil else { throw Message(text: "Collega prima il server Life OS.") }
-        let mutates = method != "getShiftCalendar"
-        if mutates {
-            guard !busy, !syncing else { throw Message(text: "Attendi la fine del salvataggio e riprova.") }
-            if method == "publishShiftCalendar", state.pending.contains(where: { $0.method == "paintShift" }) {
-                throw Message(text: "Sincronizza prima i turni salvati sul dispositivo, poi pubblica il mese.")
-            }
-            busy = true
-        }
-        defer { if mutates { busy = false } }
-        let version = revision
-        let result = try await read(method, args: [.object(["month": .string(month)])])
-        guard version == revision else { throw CancellationError() }
-        guard case .object(let record) = result, record["path"] != nil, record["publishedAt"] != nil else {
-            throw Message(text: "Il server non ha confermato il collegamento del calendario.")
-        }
-        return record
-    }
     func run(_ method: String, _ payload: Record = [:], args: [JSONValue]? = nil) async {
         do { try await perform(method, payload, args: args) } catch { self.error = error.localizedDescription }
     }

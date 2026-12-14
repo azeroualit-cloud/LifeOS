@@ -438,11 +438,12 @@ struct NativeHealthDetail: View {
     private var diaryRows: [DiaryRow] {
         let local = NativeNutritionHistory.foods(on: selectedDate, entries: nutrition.entries)
         let localIDs = Set(local.map(\.id))
+        // HEALTH-MIRROR-109: every energy sample in Salute is a row, from any app, named or not (Nas deletes them in Salute).
         let imported = health.foodEntries(on: selectedDate).compactMap { sample -> DiaryRow? in
             if let id = sample.lifeOSID, localIDs.contains(id) { return nil }
-            guard let name = sample.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
-            return DiaryRow(id: sample.id, name: name, date: sample.date,
-                source: sample.lifeOSID == nil ? "Apple Salute" : "LifeOS", calories: sample.calories)
+            let name = sample.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return DiaryRow(id: sample.id, name: name.isEmpty ? "Energia alimentare" : name, date: sample.date,
+                source: sample.lifeOSID == nil ? sample.source : "LifeOS", calories: sample.calories)
         }
         return (imported + local.map {
             DiaryRow(id: $0.id, name: $0.foodName ?? "Energia alimentare", date: $0.date,

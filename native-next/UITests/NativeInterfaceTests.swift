@@ -191,17 +191,15 @@ final class NativeInterfaceTests: XCTestCase {
         capture("native-tabs-after-repeated-switches")
     }
 
-    func testShiftExportRemainsReachableFromSettings() {
+    /// SHIFT-EXPORT-OFF-109 (Nas 14/12): «Esporta turni» non c'è più (nessun server lo aveva).
+    func testShiftExportIsGoneFromSettings() {
         let app = launch(["--dark"])
         app.buttons["Impostazioni"].tap()
-        let action = app.buttons["shift-export-settings"]
         let form = app.collectionViews.firstMatch
-        for _ in 0..<12 { if action.isHittable { break }; form.swipeUp(velocity: .slow) }
-        XCTAssertTrue(action.waitForExistence(timeout: 10))
-        XCTAssertTrue(action.isHittable)
-        action.tap()
-        XCTAssertTrue(app.navigationBars["Esporta turni"].waitForExistence(timeout: 10))
-        capture("shift-export-settings-reachable")
+        XCTAssertTrue(form.waitForExistence(timeout: 10))
+        for _ in 0..<12 { form.swipeUp(velocity: .slow) }
+        XCTAssertFalse(app.buttons["shift-export-settings"].exists)
+        XCTAssertFalse(app.staticTexts["Esporta turni su Apple"].exists)
     }
     func testOffDayHabitIsHiddenButRemainsManageable() {
         let app = launch(["--dark", "--off-day-habit"])
