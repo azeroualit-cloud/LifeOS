@@ -18,7 +18,7 @@ jobs:
       - name: Esporta e cifra
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TABLES: ''
+          TABLES: 'movements,movement_financial_categories,financial_categories,recurring_history,account_balance_snapshots,web_food_diary,web_health_samples,os_shifts,os_events,os_event_occurrences,os_routines,os_routine_checks,web_settings'
         run: |
           umask 077
           python3 scripts/data-year-export.py "$RUNNER_TEMP/dump.json"
