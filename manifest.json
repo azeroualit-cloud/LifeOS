@@ -1,0 +1,17 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "97B6921A-F712-4163-87D5-0E98461D2311",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "8CC72720-8B59-4C06-9304-0439B3F8079B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "00 Entrata non trovata_0_06DAF25A-C730-43DC-959B-E4463AED7D28.png",
+        "timestamp" : 1797210996.097
+      }
+    ],
+    "testIdentifier" : "NativeStats108ShotsUITests/testStatsHealth()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeStats108ShotsUITests/testStatsHealth"
+  }
+]
