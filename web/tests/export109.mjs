@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const html=fs.readFileSync(new URL('../app.html',import.meta.url),'utf8');
+const html=fs.readFileSync(process.env.HTML||new URL('../app.html',import.meta.url),'utf8');
 const tables={
  movements:Array.from({length:450},(_,i)=>({id:i,description:i%7===0?'Caffè, "bar" \nCentro':'Spesa '+i,amount:-(i+0.5),note:null})),
  web_settings:[{key:'a',doc:{x:[1,2],y:'è'}}],

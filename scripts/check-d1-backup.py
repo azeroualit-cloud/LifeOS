@@ -31,10 +31,8 @@ def main():
     if not bookmark: raise RuntimeError('Time Travel non ha restituito un bookmark.')
     names = [r['name'] for r in call('/query', {'sql': "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' ORDER BY name"})[0]['results']]
     counts = {}
-    for i in range(0, len(names), 50):
-        part = names[i:i + 50]
-        sql = ' UNION ALL '.join('SELECT %d AS i, COUNT(*) AS n FROM "%s"' % (k, n.replace('"', '""')) for k, n in enumerate(part))
-        for r in call('/query', {'sql': sql})[0]['results']: counts[part[int(r['i'])]] = int(r['n'])
+    for name in names:  # una tabella per richiesta: D1 rifiuta le SELECT composte lunghe
+        counts[name] = int(call('/query', {'sql': 'SELECT COUNT(*) AS n FROM "%s"' % name.replace('"', '""')})[0]['results'][0]['n'])
     empty = [t for t in MUST_HAVE_ROWS if counts.get(t, 0) == 0]
     summary = f'Time Travel attivo. Tabelle: {len(counts)}, righe: {sum(counts.values())}. Bookmark: {bookmark}'
     print(summary)

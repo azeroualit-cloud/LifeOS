@@ -1,6 +1,6 @@
 name: "LifeOS sito: Esporta tutto (ZIP) in Admin (deploy del Worker lifeos)"
 # Nas 6/12: i deploy del sito sono autorizzati in modo permanente. Parte da un push che cambia questo file, o a mano.
-# Parte dal modulo ONLINE: si ferma se la pagina online non è quella del ramo base (niente modifiche perse); se l'upload
+# Parte dal modulo ONLINE e ci applica solo le modifiche dell'esportazione (non lo sostituisce); se l'upload
 # non si verifica rimette il modulo precedente. Non tocca lifeos-native-test (l'app).
 on:
   workflow_dispatch:
@@ -23,8 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Pagina del ramo base (online dal 14/12, 13f0107)
-        run: git show origin/claude/site-sq8hld:web/app.html > /tmp/base-app.html
       - name: Collaudo del sito
         working-directory: web
         run: |
@@ -46,5 +44,4 @@ jobs:
       - name: Deploy (Worker lifeos)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          BASE_APP_HTML: /tmp/base-app.html
         run: python3 scripts/deploy-site-export-109.py
