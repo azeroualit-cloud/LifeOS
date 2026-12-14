@@ -1,0 +1,33 @@
+name: Life OS - Analisi di un anno di dati (solo lettura, cifrata)
+# Nas 14/12: analisi di un anno di dati. Solo SELECT sul D1; l'esportazione esce solo cifrata
+# (chiave pubblica nel repo, privata fuori). Nessun dato nei log.
+on:
+  push:
+    branches: ['claude/project-thread-542020']
+    paths: ['.github/workflows/lifeos-data-year-analysis.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    if: github.repository == 'azeroualit-cloud/LifeOS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Esporta e cifra
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TABLES: ''
+        run: |
+          umask 077
+          python3 scripts/data-year-export.py "$RUNNER_TEMP/dump.json"
+          openssl rand -out "$RUNNER_TEMP/k" 32
+          mkdir out
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/dump.json" -out out/dump.enc -pass file:"$RUNNER_TEMP/k"
+          openssl pkeyutl -encrypt -pubin -inkey scripts/data-year-analysis.pub.pem -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/k" -out out/key.enc
+          rm -f "$RUNNER_TEMP/dump.json" "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-year-encrypted
+          path: out/
+          retention-days: 1
