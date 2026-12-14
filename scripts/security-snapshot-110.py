@@ -79,6 +79,21 @@ for n in (5, 6, 8, 10, 20, 50, 100):
 out['d1']['compound'] = limit
 print('UNION ALL', limit)
 print('d1 oggetti', len(schema))
+# Errori degli ultimi 3 giorni dai log dei Worker (Workers Observability): eccezioni ed errori, per trovare i bug veri.
+import time
+def telemetry(worker):
+    now = int(time.time() * 1000)
+    body = {'queryId': 'lifeos-review-' + worker, 'timeframe': {'from': now - 3 * 864e5, 'to': now}, 'view': 'events', 'limit': 500,
+            'parameters': {'filters': [{'key': '$metadata.service', 'operation': 'eq', 'type': 'string', 'value': worker},
+                                       {'key': '$metadata.error', 'operation': 'exists', 'type': 'string'}]}}
+    req = urllib.request.Request(BASE + '/workers/observability/telemetry/query', data=json.dumps(body).encode(), method='POST',
+                                 headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r: return json.loads(r.read()).get('result')
+    except urllib.error.HTTPError as e: return {'error': e.code, 'body': e.read()[:300].decode('utf-8', 'replace')}
+for name in d61.WORKERS:
+    out[name]['errors'] = telemetry(name)
+    print(name, 'log errori:', 'errore API' if 'error' in (out[name]['errors'] or {}) else 'letti')
 Path('snap.json').write_text(json.dumps(out))
 sh = lambda c: subprocess.run(c, shell=True, check=True)
 sh('openssl rand -out k.bin 32')
