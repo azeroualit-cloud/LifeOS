@@ -1,12 +1,13 @@
 name: Life OS - Analisi di un anno di dati (solo lettura, cifrata)
 # Nas 14/12: analisi di un anno di dati. Solo SELECT sul D1; l'esportazione esce solo cifrata
+# Uscita: bozza di Release (non pubblica) con i file cifrati, cancellata dopo la lettura.
 # (chiave pubblica nel repo, privata fuori). Nessun dato nei log.
 on:
   push:
     branches: ['claude/project-thread-542020']
     paths: ['.github/workflows/lifeos-data-year-analysis.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   export:
     if: github.repository == 'azeroualit-cloud/LifeOS'
@@ -26,8 +27,9 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/dump.json" -out out/dump.enc -pass file:"$RUNNER_TEMP/k"
           openssl pkeyutl -encrypt -pubin -inkey scripts/data-year-analysis.pub.pem -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/k" -out out/key.enc
           rm -f "$RUNNER_TEMP/dump.json" "$RUNNER_TEMP/k"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: data-year-encrypted
-          path: out/
-          retention-days: 1
+      - name: Bozza privata con il file cifrato
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="data-year-$GITHUB_RUN_ID"
+          gh release create "$tag" out/dump.enc out/key.enc --draft --title "$tag" --notes "cifrato, temporaneo" --target "$GITHUB_SHA"
