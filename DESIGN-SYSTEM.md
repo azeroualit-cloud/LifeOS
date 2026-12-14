@@ -75,7 +75,7 @@ Nutrizione e Finanza affiancate (HStack, stesse altezze, spazio medium tra le sc
 
 ## 14/12/2026: feedback di Nas, rifinitura «da ingegnere Apple» (da fare, non ancora in codice)
 
-- Calendario e Attività sembrano già Apple; Salute, Dashboard e Finanza no: sospetto il grigio delle schede e il contrasto in alto. Rifinire colori, animazioni e contrasto come un'app di sistema. PENDING_CONFIRMATION: cambiare il grigio #1C1C1E delle card tocca la regola Grafite; chiedere a Nas prima.
+- Calendario e Attività sembrano già Apple; Salute, Dashboard e Finanza no: sospetto il grigio delle schede e il contrasto in alto. Rifinire colori, animazioni e contrasto come un'app di sistema. Approvato da Nas (14/12): si può cambiare il grigio/contrasto delle card #1C1C1E; prima un mockup, poi il codice. Tema chiaro completo di sito e app richiesto (punto 35).
 - NON toccare i colori dei turni né la palette già approvata; Nas li ama.
 - Le tre icone della pillola azioni (peso = corpo, alimento = mela, spesa = euro) non sono simmetriche: stessa cornice, stesso peso, centrate otticamente.
 - Sito: solo una rifinitura leggera, nessun restyle (NO-SITE-RESTYLE-14).
