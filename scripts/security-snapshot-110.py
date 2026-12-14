@@ -59,6 +59,19 @@ for name in d61.WORKERS:
     ]
     print(name, 'moduli', len(parts), 'binding', [(b.get('name'), b.get('type')) for b in bindings])
 
+def d1(sql):
+    req = urllib.request.Request(BASE + '/d1/database/' + d61.DATABASE + '/query', data=json.dumps({'sql': sql}).encode(), method='POST',
+                                 headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=90) as r: return json.loads(r.read())['result'][0]['results']
+
+# Solo struttura (CREATE TABLE/INDEX/TRIGGER) e conteggi: nessun dato.
+schema = d1("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE '_cf_%' ORDER BY type,name")
+counts = {}
+for t in [x['name'] for x in schema if x['type'] == 'table']:
+    try: counts[t] = d1('SELECT COUNT(*) AS n FROM "' + t.replace('"', '""') + '"')[0]['n']
+    except Exception as e: counts[t] = type(e).__name__
+out['d1'] = {'schema': schema, 'counts': counts}
+print('d1 oggetti', len(schema))
 Path('snap.json').write_text(json.dumps(out))
 sh = lambda c: subprocess.run(c, shell=True, check=True)
 sh('openssl rand -out k.bin 32')
