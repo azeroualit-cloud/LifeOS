@@ -430,3 +430,9 @@ NON eseguiti, richiedono modifiche all'app e quindi IPA, da decidere: editor cat
 
 - SITE-FIN-CATEGORIES-SORT (2026-12-07 19:45, Nas): lista finale 9 aree: Casa (Affitto, Luce, Gas, Acqua, Condominio, Lavori; arredo va in Shopping, niente tasse casa: è in affitto), Cibo (Spesa, Fuori casa), Spostamenti (Benzina, Assicurazione, Bollo, Manutenzione e lavaggi, Pedaggi e parcheggi, Trasporti: treni bus voli taxi), Shopping (Vestiti, Oggetti e tecnologia), Abbonamenti, Salute e cura (Salute, Cura e sport), Tempo libero (Svago, Hotel e alloggi), Altro (Persone, Altro). Trasporti = nome DB Mezzi. App: venerdì 11/12.
 - **NUTRI-MICRO-COLOR-01 — ACTIVE (7/12).** Micronutrienti sito: colore come utilità (verde coperto, ambra sotto la metà, rosso oltre il max del sodio, neutro il resto); nessun testo di spiegazione non richiesto.
+
+## 2026-12-14 - Avvisi (Nas)
+- **ALERTS-UNIFIED-2026-12-14 — ACTIVE (sito e app).** Tutti gli avvisi seguono la stessa logica: niente avvisi standard fissi (i 3 di Finanza nell'app compresi), ognuno si modifica, spegne o elimina sia dal sito sia dall'app; le notifiche le decide Nas. Originale: «tutti gli avvisi devono essere modificabili sia dal sito sia dall'app e gestisco io il resto». Sostituisce la sezione fissa «Avvisi della Finanza» (FINANCE-ALERTS-2026-11-21) come forma, non i calcoli.
+- **WEEKLY-SUMMARY-POPUP-2026-12-14 — ACTIVE.** Il riepilogo settimanale è una finestra (pop-up) in app e sito, non una notifica. Originale: «Riepilogo settimanale ci sta, ma come pop-up e non come avviso, notifica e basta».
+- **HEALTH-CHECKS-NOSPAM-2026-12-14 — ACTIVE.** I controlli automatici vanno bene ma devono avvisare nel sito o nell'app senza diventare spam. Originale: «Vanno bene i test automatici, però mi devono avvertire sul sito o sull'app senza diventare uno spam».
+
