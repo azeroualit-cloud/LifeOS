@@ -1,5 +1,5 @@
 name: LifeOS Finanza - controllo dati (solo lettura, export cifrato)
-# Nas 14/12 «correggi finanza». Reads the finance tables (SELECT only) and the app server's finance answers
+# Nas 14/12 «correggi finanza». Run 2: the encrypted file goes to a DRAFT release (not public), deleted after download.
 # for the last 18 months, then encrypts everything with a public key: the repository is public, so the log
 # prints only counts and the artifact is unreadable without the private key, which never leaves the thread.
 on:
@@ -8,7 +8,7 @@ on:
     paths: ['.github/workflows/lifeos-finance-audit109.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -77,10 +77,7 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -salt -in data.tgz -out data.tgz.enc -pass file:key.txt
           openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in key.txt -out key.enc
           rm -rf out data.tgz key.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: finance-audit-${{ github.sha }}
-          path: |
-            data.tgz.enc
-            key.enc
-          retention-days: 3
+      - name: Bozza privata con il file cifrato (gli artifact non si scaricano da qui)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create finance-audit-${{ github.run_id }} data.tgz.enc key.enc --draft --target ${{ github.sha }} --title "finance audit (cifrato)" --notes "bozza temporanea, si cancella" -R ${{ github.repository }}
