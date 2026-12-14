@@ -6,7 +6,7 @@ on:
     branches: ['claude/project-thread-ra6cyx']
     paths: ['.github/workflows/lifeos-security-snapshot110.yml', 'scripts/security-snapshot-110.py']
 permissions:
-  contents: read
+  contents: write
 jobs:
   snapshot:
     runs-on: ubuntu-latest
@@ -17,10 +17,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 scripts/security-snapshot-110.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: security-snapshot-${{ github.sha }}
-          path: |
-            snap.json.enc
-            k.bin.enc
-          retention-days: 2
+      - name: Bozza di Release privata (non visibile al pubblico) con i due file cifrati
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete sec110-snapshot --yes --cleanup-tag 2>/dev/null || true
+          gh release create sec110-snapshot snap.json.enc k.bin.enc --draft --title "sec110 (cifrato, temporaneo)" --notes "Copia cifrata per la revisione, da cancellare." --target ${{ github.sha }}
