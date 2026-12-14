@@ -22,7 +22,10 @@ final class NativeStats108ShotsUITests: XCTestCase {
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         app.openMainTab("Calendario")
         _ = app.buttons["calendar-add-event"].waitForExistence(timeout: 10)
-        guard tap(app.buttons["calendar-add-event"]), tap(app.buttons["calendar-stats"].exists ? app.buttons["calendar-stats"] : app.buttons["Statistiche"]) else { shot("00 Entrata non trovata", app); return }
+        _ = tap(app.buttons["calendar-add-event"])
+        Thread.sleep(forTimeInterval: 1.0)
+        let entry = [app.buttons["calendar-stats"], app.menuItems["Statistiche"], app.buttons["Statistiche"], app.staticTexts["Statistiche"]].first { $0.waitForExistence(timeout: 3) }
+        guard let entry, tap(entry) else { shot("00 Entrata non trovata (menu aperto?)", app); return }
         shot("01 Panoramica", app)
         app.swipeUp(velocity: .slow)
         shot("02 Panoramica in basso", app)
