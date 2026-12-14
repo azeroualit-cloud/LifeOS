@@ -337,7 +337,7 @@ struct CalendarScreen: View {
         }
         .fullScreenCover(isPresented: $showingStats) { NativeLifeStatsScreen() }
         #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("--open-stats") { showingStats = true } } // screenshots of Statistiche (STATS-HEALTH-108)
+        .task { if ProcessInfo.processInfo.arguments.contains("--open-stats") { try? await Task.sleep(nanoseconds: 2_500_000_000); showingStats = true } } // screenshots of Statistiche (STATS-HEALTH-108)
         #endif
     }
 
