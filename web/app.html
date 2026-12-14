@@ -2076,11 +2076,43 @@ body{font-variant-numeric:tabular-nums}
         return /[";\n\r]/.test(t) ? '"' + t.replaceAll('"', '""') + '"' : t;
       };
       function downloadFile(name, text, type) {
-        const url = URL.createObjectURL(new Blob([text], { type }));
+        const url = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type }));
         const a = Object.assign(document.createElement("a"), { href: url, download: name });
         document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
       }
+      /* EXPORT-ALL-109: archivio ZIP (senza compressione) con un CSV e un JSON per ogni tabella + LEGGIMI.txt. Formati aperti,
+         generato nel browser: i dati non passano da nessun altro servizio. */
+      const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+      const crc32 = (bytes) => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+      function makeZip(files, when = new Date()) {
+        const enc = new TextEncoder(), parts = [], central = [];
+        const dosTime = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+        const dosDate = ((Math.max(when.getFullYear(), 1980) - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+        let offset = 0;
+        for (const [name, text] of files) {
+          const nameBytes = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+          const head = new DataView(new ArrayBuffer(30));
+          [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dosTime, 2], [12, dosDate, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, nameBytes.length, 2], [28, 0, 2]]
+            .forEach(([at, v, size]) => (size === 4 ? head.setUint32(at, v, true) : head.setUint16(at, v, true)));
+          const dir = new DataView(new ArrayBuffer(46));
+          [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, dosTime, 2], [14, dosDate, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, nameBytes.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]]
+            .forEach(([at, v, size]) => (size === 4 ? dir.setUint32(at, v, true) : dir.setUint16(at, v, true)));
+          parts.push(head, nameBytes, data); central.push(dir, nameBytes);
+          offset += 30 + nameBytes.length + data.length;
+        }
+        const size = central.reduce((n, p) => n + (p.byteLength ?? p.length), 0);
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, offset, true);
+        return new Blob([...parts, ...central, end], { type: "application/zip" });
+      }
+      /** CSV RFC 4180 (virgola, CRLF, UTF-8 con BOM per Excel). Oggetti e liste diventano JSON dentro la cella. */
+      function tableCsv(rows) {
+        const cols = []; for (const r of rows) for (const k of Object.keys(r)) if (!cols.includes(k)) cols.push(k);
+        const cell = (v) => { const t = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(t) ? '"' + t.replaceAll('"', '""') + '"' : t; };
+        return "\ufeff" + [cols.map(cell).join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n") + "\r\n";
+      }
+      const safeName = (n) => String(n).replace(/[^A-Za-z0-9_.-]/g, "_");
       async function exportTable(table, onPage) {
         const rows = [];
         for (let offset = 0; ; offset += 200) {
@@ -2123,6 +2155,7 @@ body{font-variant-numeric:tabular-nums}
             <p class="hint adm-note">I file vengono generati nel browser e scaricati sul tuo computer. Contengono dati personali: non condividerli.</p>
             <div class="adm-actions">
               <button class="save" data-adm="backup" ${adm.busy ? "disabled" : ""}>Backup completo (JSON)</button>
+              <button data-adm="zip" ${adm.busy ? "disabled" : ""}>Esporta tutto (ZIP: CSV + JSON)</button>
               <button data-adm="csv" ${adm.busy ? "disabled" : ""}>Movimenti (CSV)</button>
             </div>
             <div class="adm-progress" role="status" aria-live="polite">${escapeHtml(adm.progress)}</div>
@@ -2143,6 +2176,17 @@ body{font-variant-numeric:tabular-nums}
             const body = rows.map((r) => cols.map((c) => csvCell(c === "amount" ? String(r[c]).replace(".", ",") : r[c])).join(";"));
             downloadFile("lifeos-movimenti-" + day + ".csv", "﻿" + [cols.join(";"), ...body].join("\r\n"), "text/csv;charset=utf-8");
             adm.progress = rows.length + " movimenti esportati.";
+          } else if (kind === "zip") {
+            const status = adm.status || (adm.status = await workerRequest("getAdminStatus", []));
+            const files = [], report = [];
+            for (const { name, rows: expected } of status.tables) {
+              const rows = await exportTable(name, (n) => { document.querySelector(".adm-progress").textContent = name + ": " + n + " righe"; });
+              files.push(["csv/" + safeName(name) + ".csv", tableCsv(rows)], ["json/" + safeName(name) + ".json", JSON.stringify(rows)]);
+              report.push(name + ": " + rows.length + " righe" + (rows.length === expected ? "" : " (il database ne contava " + expected + ": modificato durante l'esportazione, riesporta)"));
+            }
+            files.unshift(["LEGGIMI.txt", ["Life OS, esportazione completa dei dati", "Creata il " + new Date().toISOString(), "", "csv/   una tabella per file (UTF-8, separatore virgola, apribile con Excel, Numbers, LibreOffice)", "json/  le stesse tabelle in JSON (celle strutturate intatte)", "", ...report, ""].join("\r\n")]);
+            downloadFile("lifeos-esportazione-" + day + ".zip", makeZip(files), "application/zip");
+            adm.progress = status.tables.length + " tabelle esportate (ZIP).";
           } else {
             const names = (adm.status || (adm.status = await workerRequest("getAdminStatus", []))).tables.map((t) => t.name);
             const out = { app: "Life OS", exportedAt: new Date().toISOString(), tables: {} };

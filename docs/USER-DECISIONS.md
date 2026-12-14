@@ -1,5 +1,9 @@
 # LifeOS — registro persistente delle decisioni utente
 
+## BACKUP-EXPORT-109 — ACTIVE
+
+Fonte: Nas 14/12 («il backup automatico non so se conviene su GitHub, io non voglio che sia pubblico, deve essere privato»; punto 25 del piano: esportazione completa dei dati). Il repo GitHub è pubblico: nessun dato del database va mai lì (né file, né artifact). Backup = D1 Time Travel di Cloudflare (privato, 30 giorni, ripristino al minuto); un controllo notturno da GitHub Actions avvisa con una mail solo se qualcosa non va (niente messaggi quando va tutto bene). Esportazione completa dal sito (Admin › Backup ed esportazione): ZIP con un CSV e un JSON per tabella e un LEGGIMI, generato nel browser. Nas non vuole l'esportazione di altro tipo (punto 2 del piano).
+
 ## FOOD-NAMES-2026-12-13 — ACTIVE
 
 Fonte: Nas 13/12 («controlla tutto il database per elementi duplicati... il prompt va adattato per dare nomi generici e facilmente trovabili senza duplicati, se io dico succo della coop all'ananas, mi deve scrivere il nome senza specifiche non richieste come coop tranne se lo specifico io. Intanto correggi il db»; poi «oppure un sistema che ti avverte di duplicati prima ancora che lo aggiungi sia in app che in sito»). Nomi dei cibi generici e facili da cercare; marca solo se la dice Nas (nel campo marca, non nel nome); niente doppioni: avviso prima di salvare (sito e app, stessa regola), import AI che salta i nomi già presenti, tasto per esportare tutti i nomi da dare all'AI. Sul sito i grammi si scrivono anche nella ricerca, come nell'app.
