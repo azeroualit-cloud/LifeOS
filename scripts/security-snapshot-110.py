@@ -71,6 +71,13 @@ for t in [x['name'] for x in schema if x['type'] == 'table']:
     try: counts[t] = d1('SELECT COUNT(*) AS n FROM "' + t.replace('"', '""') + '"')[0]['n']
     except Exception as e: counts[t] = type(e).__name__
 out['d1'] = {'schema': schema, 'counts': counts}
+# Limite dei termini UNION ALL nel D1 vero (getAdminStatus li usa a blocchi): solo SELECT di costanti, nessun dato.
+limit = {}
+for n in (5, 6, 8, 10, 20, 50, 100):
+    try: d1(' UNION ALL '.join('SELECT %d AS i' % i for i in range(n))); limit[n] = 'ok'
+    except Exception as e: limit[n] = type(e).__name__
+out['d1']['compound'] = limit
+print('UNION ALL', limit)
 print('d1 oggetti', len(schema))
 Path('snap.json').write_text(json.dumps(out))
 sh = lambda c: subprocess.run(c, shell=True, check=True)
