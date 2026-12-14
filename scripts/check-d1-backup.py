@@ -4,7 +4,7 @@ da Cloudflare (il repo GitHub è pubblico: niente dati qui). Questo script verif
 non sia vuoto o svuotato; se qualcosa non va esce con errore e GitHub avvisa con una mail (nessun messaggio quando va tutto bene).
 Non stampa dati: solo nomi di tabella, conteggi e il bookmark (un puntatore temporale, inutile senza accesso all'account).
 Ripristino (dal PC): npx wrangler d1 time-travel restore liquidita-4-prova --bookmark=<bookmark> (oppure --timestamp=<ISO>)."""
-import json, os, sys, urllib.request
+import json, os, sys, urllib.error, urllib.request
 
 ACCOUNT = '1728c3b1b852eb6285646842db7256de'
 DATABASE = 'a90a8c6d-d6eb-4dc6-8fdb-382e4ad4485a'
@@ -17,8 +17,11 @@ def call(path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(BASE + path, data=data, method='POST' if data else 'GET',
                                      headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        payload = json.loads(response.read())
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            payload = json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        raise RuntimeError('%s %s: HTTP %d %s' % (request.get_method(), path, error.code, error.read()[:300].decode('utf-8', 'replace')))
     if not payload.get('success'):
         raise RuntimeError('Cloudflare ha risposto con errore: ' + str(payload.get('errors'))[:200])
     return payload['result']

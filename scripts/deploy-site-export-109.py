@@ -16,7 +16,10 @@ def transform(source):
     html = Path('web/app.html').read_text(encoding='utf-8')
     if 'data-adm="zip"' not in html: raise RuntimeError('web/app.html senza esportazione ZIP; nessuna scrittura.')
     base = Path(os.environ.get('BASE_APP_HTML', '/tmp/base-app.html')).read_text(encoding='utf-8')
-    if health.live_html(source) != html and health.live_html(source) != base:
+    live = health.live_html(source)
+    if live != html and live != base:
+        at = next((i for i, (a, b) in enumerate(zip(live, base)) if a != b), min(len(live), len(base)))
+        print('::notice title=Differenza pagina online::lunghezza online %d, ramo base %d, prima differenza al carattere %d: online «%s» / base «%s»' % (len(live), len(base), at, live[at:at + 70].replace('\n', ' '), base[at:at + 70].replace('\n', ' ')))
         raise RuntimeError('La pagina online non è quella del ramo base: qualcosa è stato pubblicato da altrove; nessuna scrittura.')
     return site93.replace_app_html(source, html)
 
