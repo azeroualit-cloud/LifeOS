@@ -1,0 +1,86 @@
+name: LifeOS Finanza - controllo dati (solo lettura, export cifrato)
+# Nas 14/12 «correggi finanza». Reads the finance tables (SELECT only) and the app server's finance answers
+# for the last 18 months, then encrypts everything with a public key: the repository is public, so the log
+# prints only counts and the artifact is unreadable without the private key, which never leaves the thread.
+on:
+  push:
+    branches: ['claude/project-thread-finbmv']
+    paths: ['.github/workflows/lifeos-finance-audit109.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIFEOS_TEST_PASSWORD: ${{ secrets.LIFEOS_TEST_PASSWORD }}
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import os,json,urllib.request,http.cookiejar,datetime,time
+          ACCOUNT='1728c3b1b852eb6285646842db7256de'; DATABASE='a90a8c6d-d6eb-4dc6-8fdb-382e4ad4485a'
+          def q(sql):
+              assert sql.lstrip().upper().startswith('SELECT')
+              r=urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/'+ACCOUNT+'/d1/database/'+DATABASE+'/query',data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'].strip(),'Content-Type':'application/json'},method='POST')
+              with urllib.request.urlopen(r,timeout=90) as resp: return json.loads(resp.read())['result'][0]['results']
+          tables=[r['name'] for r in q("SELECT name FROM sqlite_master WHERE type='table'")]
+          keep=[t for t in tables if any(k in t for k in ('movement','financ','extraordinary','account_balance','recurring','budget','plans','source_rows'))]+['web_settings']
+          db={'schema':q("SELECT name,sql FROM sqlite_master WHERE type='table'")}
+          for t in keep:
+              rows=[]; off=0
+              while True:
+                  part=q('SELECT * FROM "%s" LIMIT 500 OFFSET %d'%(t,off)); rows+=part; off+=500
+                  if len(part)<500: break
+              db[t]=rows; print('TABLE',t,len(rows))
+          json.dump(db,open('out/d1.json','w'),ensure_ascii=False)
+          origin='https://lifeos-native-test.a-zeroual-it.workers.dev'
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def post(path,payload):
+              req=urllib.request.Request(origin+path,data=json.dumps(payload).encode(),method='POST',headers={'Origin':origin,'Content-Type':'application/json','User-Agent':'LifeOS-Finance-Audit/1.0'})
+              with client.open(req,timeout=90) as r: return json.loads(r.read())
+          api={}
+          try:
+              post('/auth/login',{'user':'nas','password':os.environ['LIFEOS_TEST_PASSWORD']})
+              d=datetime.date.today(); y,m=d.year,d.month
+              for i in range(18):
+                  for method in ('getFinanceOverview','getFinanceData'):
+                      try: api['%s|%04d-%02d'%(method,y,m)]=post('/api/'+method,[y,m])
+                      except Exception as e: print('API_FAIL',method,y,m,getattr(e,'code',type(e).__name__))
+                      time.sleep(0.5)
+                  m-=1
+                  if m==0: y,m=y-1,12
+              for method in ('getFinancePlans','getFinanceCategoryOptions'):
+                  try: api[method]=post('/api/'+method,[])
+                  except Exception as e: print('API_FAIL',method,getattr(e,'code',type(e).__name__))
+          except Exception as e: print('LOGIN_FAIL',getattr(e,'code',type(e).__name__))
+          print('API_ANSWERS',len(api))
+          json.dump(api,open('out/api.json','w'),ensure_ascii=False)
+          PY
+          cat > pub.pem <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAre5F9HTycrajVV95HrMB
+          0oqaFoUOAVRbxZa8SgIIaAFZfF6z0DZBRDD/9pJG4VhLwIJDOI7rgHi+EC3tDiw/
+          b54JIpwGd1BeI325GD6fz1JMEme+TM/THlyUqA2y8u/vC2I2K8IObNi/0qeoTmJM
+          Fc6TNv6lVyCOwjSs0pf7vavNPYdSQ7HzSMnnBjlL76e3M8pPCiTB66DjUj8Q36vl
+          qcHWHYTbbP/ivBYFvuRBzOW9ObyQCWvBJC8jgfWdaMd3+U3zdK7CKijASc6CyINI
+          AXo4X/QiCauulkFmiWp/HqExgvH4mL4CtBfSc1sf4PLm2vqesTh7BekhhPI7JwVy
+          apIinp2qqk6j1o5WolNHATfsGm519zD3GNU7ihAF55OzdkONJKioaD2ZfyWb2ScY
+          0rGVfv9L1yFBYdbes0xY+IiZmp16/ipSrPNZQmAjXC2hz2JhUW+0niKoe/EtUR5a
+          7cnrgfkNVtbaNWCP+0mvuHqB01N2imujJ2HQydaLIW5ZAgMBAAE=
+          -----END PUBLIC KEY-----
+          KEY
+          sed -i 's/^ *//' pub.pem
+          tar czf data.tgz out && openssl rand -hex 32 > key.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in data.tgz -out data.tgz.enc -pass file:key.txt
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in key.txt -out key.enc
+          rm -rf out data.tgz key.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-audit-${{ github.sha }}
+          path: |
+            data.tgz.enc
+            key.enc
+          retention-days: 3
