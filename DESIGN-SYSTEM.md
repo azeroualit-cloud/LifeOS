@@ -7,7 +7,7 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Sfondo nero puro in scuro. Card con solo riempimento grigio scuro Apple (#1C1C1E), SENZA bordo e senza ombra (IPA 102, Nas 7/12: «Apple non consiglia i bordi»).
 - Raggio card e controlli: 13 (prima 21). Un solo raggio per le card.
 - Numeri bianchi pieni, grandi; etichette in grigio secondario.
-- Icone: glifo sottile (peso light) in un punto solo (LOSymbol e NativeSymbol, token symbolWeight), dentro un quadrato fisso (token iconBox, 24 pt scalato col testo). Mai impostare peso o misura a mano nelle schermate.
+- Icone: glifo semibold (Nas 10/12; prima peso light) in un punto solo (LOSymbol e NativeSymbol, token symbolWeight), dentro un quadrato fisso (token iconBox, 24 pt scalato col testo). Mai impostare peso o misura a mano nelle schermate.
 - Palette sezioni (Nas 5/12): Dashboard bianco, Attività giallo #f3c84b, Calendario sabbia #f2ba87, Finanza blu #a8c7ff, Salute verde Fitia (titoli schede bianchi, colore solo sull'icona; peso viola), Bloom indaco #8f95ff. Un colore, un significato. Colori d'accento: restano quelli con significato. Titoli e icone per sezione (LOSection), colori dei turni, rosso spese e verde entrate solo per la direzione dei soldi, arancio per stati di attenzione. Nessun accento unico: interazione e selezione restano neutre.
 - Dashboard: Grafite come le altre pagine (Nas 5/12 sera). L'ambiente nativeHybridStyle resta disponibile ma non è usato.
 
@@ -18,6 +18,14 @@ Riferimento: Apple Human Interface Guidelines e "Adopting Liquid Glass". Quando 
 - Dove va lo stipendio: interruttore Per area (Casa, Cibo, Spostamenti, Shopping, Abbonamenti, Salute e cura, Tempo libero, Risparmio, Anticipi, Altro) / Per natura (Fisse, Spese di vita, Messo da parte); Libero verde #4cc38a. Colori aree uguali al sito.
 - Categorie: 8 aree e voci corte (NativeCategoryTree, uguale al sito ddd7ff0); nel database restano i nomi storici. Il nome del negozio suggerisce la voce finché non la scegli tu.
 - Calendario mese (scelta A): numero, barra turno piena sotto (18 pt), una riga fissa con le icone colorate degli eventi personali (max 2 tipi, poi «+N») e i punti degli altri eventi.
+
+## Rifinitura Apple (APPLE-POLISH-109, 15/12)
+
+- Pillola flottante: ogni glifo dentro lo stesso quadrato (token Layout.floatingGlyph, 22 pt, scaledToFit), peso semibold. Peso = scalemass.fill, cibo = fork.knife (anche in Salute e nelle schede), spesa = eurosign. Colori invariati.
+- Titoli di sezione sulle pagine principali: LOSectionLabel(prominent: true) = title3 grassetto, colore primario, allineato al bordo della scheda. Le maiuscole grigie piccole restano solo nei fogli tipo Impostazioni e in Attività.
+- Riquadri delle icone (NativeIcon, righe dei movimenti): colore della sezione al 16% (token tintedTile) con glifo pieno di quel colore, come Impostazioni e Wallet. Mai grigio neutro.
+- Schede: niente ombra neanche in chiaro (cardShadow = clear), come le liste raggruppate iOS.
+- Movimento: Motion.layout = .smooth (senza rimbalzo), Motion.press = molla smorzata; pressione a 0.97.
 
 ## IPA 107 (13/12)
 
