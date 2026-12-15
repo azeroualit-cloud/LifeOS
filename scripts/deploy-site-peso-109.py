@@ -34,10 +34,20 @@ def transform(source):
     if 'async function listHealthDays(' not in source: raise RuntimeError('Il Worker online non ha listHealthDays; nessuna scrittura.')
     base = Path(os.environ.get('BASE_APP_HTML', '/tmp/base-app.html')).read_text(encoding='utf-8')
     live = live_html(source)
-    if live != base:
-        i = next((k for k, (x, y) in enumerate(zip(live, base)) if x != y), min(len(live), len(base)))
-        print('::notice title=Differenza pagina online::lunghezza online %d, base %d, prima differenza a %d; online «%s» base «%s»' % (len(live), len(base), i, live[max(0, i - 30):i + 50].replace('\n', ' '), base[max(0, i - 30):i + 50].replace('\n', ' ')))
-    if live != base: raise RuntimeError('La pagina online non è quella del ramo base: qualcosa è stato pubblicato da altrove; nessuna scrittura.')
+    if live == base: merged = html
+    else:
+        # Online c'è una pagina più nuova della base (altro lavoro già pubblicato): si applica SOLO la differenza base -> questo ramo (merge a 3 vie).
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            files = []
+            for name, text in (('live', live), ('base', base), ('mine', html)):
+                path = Path(tmp) / name; path.write_text(text, encoding='utf-8'); files.append(str(path))
+            done = subprocess.run(['git', 'merge-file', '-p'] + files, capture_output=True)
+        if done.returncode != 0: raise RuntimeError('Conflitto tra la pagina online e le modifiche del Peso (%d); nessuna scrittura.' % done.returncode)
+        merged = done.stdout.decode('utf-8')
+        if 'stWeightStats' not in merged or 'stHealthDetail' not in merged: raise RuntimeError('Pagina unita incompleta; nessuna scrittura.')
+        print('::notice title=Pagina online diversa dalla base::unita con merge a 3 vie, senza conflitti')
+    html = merged
     return site93.replace_app_html(source, html)
 
 if __name__ == '__main__':
