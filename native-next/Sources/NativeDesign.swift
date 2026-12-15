@@ -249,7 +249,10 @@ enum NativeDesign {
         static let navigationPressResponse = 0.20
         static let navigationPressScale: CGFloat = 0.94
         static let navigationSelectionOpacity = 0.12
-        static let pressedScale: CGFloat = 0.985
+        static let pressedScale: CGFloat = 0.97 // APPLE-POLISH-109: was 0.985, too faint to feel
+        /// APPLE-POLISH-109: Apple springs without bounce (Nas: niente rimbalzi) for layout and press.
+        static let layout = Animation.smooth(duration: layoutDuration)
+        static let press = Animation.spring(response: 0.28, dampingFraction: 1)
         static let pressedOpacity = 0.75
     }
     static let warning = Color(uiColor: UIColor { traits in

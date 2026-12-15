@@ -89,7 +89,7 @@ struct CalendarScreen: View {
             if !showingDay {
                 LOFloatingActions(items: [
                     LOFloatingAction(id: "paint", symbol: painting ? "checkmark" : "paintbrush.pointed", label: painting ? "Fine" : "Dipingi turni", identifier: "toggle-shift-paint", color: NativeDesign.calendarTitle) {
-                        withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { painting.toggle(); brush = painting ? "morning" : "consult" }
+                        withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : NativeDesign.Motion.layout) { painting.toggle(); brush = painting ? "morning" : "consult" }
                     },
                     LOFloatingAction(id: "add", symbol: "plus", label: "Aggiungi evento", prominent: true, identifier: "primary-add") { router.sheet = .event(["day": .string(selected)]) }
                 ])

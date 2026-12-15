@@ -188,7 +188,7 @@ struct DashboardScreen: View {
                 .accessibilityHint("Apre il calendario completo")
                 .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: NativeDesign.Motion.pressedScale)))
         }
-        }.animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: model.phase)
+        }.animation(reduceMotion ? nil : NativeDesign.Motion.layout, value: model.phase)
     }
     /// DASHBOARD-TODO-BUTTONS-97 (corrected by the user on 28/11, option 1 of the mockup): «Cose da fare» is a card like
     /// Settimana and Nutrizione; title and icon inside it, Attività and Abitudini as two small capsules on the same line.
