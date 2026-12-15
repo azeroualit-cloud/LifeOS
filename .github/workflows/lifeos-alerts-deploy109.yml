@@ -1,0 +1,38 @@
+name: "LifeOS sito: avvisi tutti uguali (deploy del Worker lifeos)"
+# Nas 6/12: deploy del sito autorizzati in modo permanente; 15/12 «continua con tutto». Parte da un push che cambia questo file, o a mano.
+# Parte dal modulo ONLINE: aggiunge solo lo strato Avvisi alla pagina e il motore avvisi al Cron (niente lavoro altrui perso).
+# Prima una prova a secco (nessuna scrittura); se l'upload non si verifica rimette il modulo precedente. Non tocca lifeos-native-test.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-8734wb']
+    paths: ['.github/workflows/lifeos-alerts-deploy109.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-site-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Collaudo (motore e pagina)
+        working-directory: web
+        run: |
+          npm ci --silent
+          node --test tests/server-alerts.test.mjs
+          CHROMIUM_PATH=/usr/bin/google-chrome node tests/alerts109.mjs
+      - name: Prova a secco sul modulo online
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIFEOS_BACKEND_AUDIT_ONLY: '1'
+        run: python3 scripts/deploy-alerts-109.py
+      - name: Deploy (Worker lifeos)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/deploy-alerts-109.py
