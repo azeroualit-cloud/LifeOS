@@ -49,6 +49,8 @@ for name in d61.WORKERS:
         'schedules': api('/workers/scripts/' + name + '/schedules'),
         'subdomain': api('/workers/scripts/' + name + '/subdomain'),
         'domains': api('/workers/domains?service=' + name),
+        'deployments': api('/workers/scripts/' + name + '/deployments'),
+        'versions': (api('/workers/scripts/' + name + '/versions') or {}),
     }
     host = 'https://' + name + '.a-zeroual-it.workers.dev'
     out[name]['probes'] = [probe(host + p) for p in ('/', '/login', '/setup', '/manifest.webmanifest', '/api/getLifeData')] + [
