@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "03011FAD-7278-40AC-A573-640882A3628E",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "27BD4191-CDEE-4F4F-A89F-5011261002AB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "90 Statistiche non trovata_0_6870FA78-2CAA-4712-9FC8-3B6342CAB85B.png",
+        "timestamp" : 1797309611.746
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "03011FAD-7278-40AC-A573-640882A3628E",
+        "deviceName" : "LifeOS 76 primary",
+        "exportedFileName" : "3DF8F0A9-2E6B-4F03-BEB0-7525B9B83646.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "00 Dashboard_0_7C1AF8F6-C0F6-461C-A57B-09757A44E62C.png",
+        "timestamp" : 1797309587.212
+      }
+    ],
+    "testIdentifier" : "NativeWrapped109ShotsUITests/testWrappedStories()",
+    "testIdentifierURL" : "test://com.apple.xcode/LifeOSProbe/LifeOSProbeUITests/NativeWrapped109ShotsUITests/testWrappedStories"
+  }
+]
