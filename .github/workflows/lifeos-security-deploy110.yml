@@ -41,8 +41,14 @@ jobs:
           sleep 20
           H=https://lifeos-native-test.a-zeroual-it.workers.dev
           test "$(curl -s -o /dev/null -w '%{http_code}' $H/)" = 302
-          codes=""
-          for i in $(seq 1 20); do sleep 0.5; codes="$codes $(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: $H" -H 'Content-Type: application/json' -d "{\"user\":\"nas\",\"password\":\"prova-sbagliata-$i\"}" $H/auth/login)"; done
+          # Una sola connessione (keep-alive) e 20 tentativi: stesso IP d'uscita e stessa sede.
+          codes=$(python3 -c "
+          import http.client, json
+          c = http.client.HTTPSConnection('lifeos-native-test.a-zeroual-it.workers.dev', timeout=20); out = []
+          for i in range(20):
+              c.request('POST', '/auth/login', json.dumps({'user': 'nas', 'password': 'prova-sbagliata-%d' % i}), {'Origin': '$H', 'Content-Type': 'application/json'})
+              r = c.getresponse(); r.read(); out.append(str(r.status))
+          print(' '.join(out))")
           echo "risposte:$codes"
           case "$codes" in *429*) echo "::notice title=Sicurezza 110::blocco attivo ($codes)";; *) echo "::warning title=Sicurezza 110::nessun 429 (richieste finite su istanze diverse?): $codes";; esac
       - name: Cancella la bozza cifrata della revisione
