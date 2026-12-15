@@ -3,7 +3,7 @@ import XCTest
 
 /// BLOOM-SEARCH-109: search by words, without case or accents, also in the text of photos and link titles.
 @MainActor final class NativeBloomSearchTests: XCTestCase {
-    private let hash = String(repeating: "a", count: 64)
+    private let fileHash = String(repeating: "a", count: 64)
     private func note(_ fields: Record = [:]) -> Record { var row: Record = ["id": .string("1"), "kind": .string("text")]; row.merge(fields) { _, new in new }; return row }
 
     func testMatchesTitleWithoutCaseOrAccents() {
@@ -17,11 +17,11 @@ import XCTest
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let index = NativeBloomSearchIndex(directory: dir)
-        let photo = note(["kind": .string("image"), "lifeosFileSHA256": .string(hash)])
+        let photo = note(["kind": .string("image"), "lifeosFileSHA256": .string(fileHash)])
         XCTAssertFalse(NativeBloomSearch.matches(photo, indexed: index.text(for: photo), query: "scontrino"))
-        index.record("img:" + hash, text: "Scontrino Esselunga 12,40", ok: true)
+        index.record("img:" + fileHash, text: "Scontrino Esselunga 12,40", ok: true)
         XCTAssertTrue(NativeBloomSearch.matches(photo, indexed: index.text(for: photo), query: "SCONTRINO esselunga"))
-        XCTAssertFalse(index.needs("img:" + hash))
+        XCTAssertFalse(index.needs("img:" + fileHash))
     }
     func testFailedLinkIsRetriedOnlyAfterAWeek() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
