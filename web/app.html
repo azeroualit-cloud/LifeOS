@@ -3109,22 +3109,57 @@ document.addEventListener("keydown", (e) => {
       }
       /* ---- STATS-HEALTH-108: passi e allenamenti da Salute (solo se il server ha listHealthDays) ---- */
       const ST_HEALTH_DAYS = 400, ST_STEP = "HKQuantityTypeIdentifierStepCount", ST_WORKOUT = "HKWorkoutTypeIdentifier";
-      const ST_C_STEPS = "#00a888", ST_C_TRAIN = "#9887ef";
+      const ST_C_STEPS = "#00a888", ST_C_TRAIN = "#9887ef", ST_C_WEIGHT = "#e24d8b", ST_BODYMASS = "HKQuantityTypeIdentifierBodyMass", ST_WARMUP = 60;
       const stSteps = (v) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0, useGrouping: "always" }).format(Math.round(v));
       const stDur = (m) => m >= 90 ? stNum(m / 60, m >= 600 ? 0 : 1) + " h" : stNum(m, 0) + " min";
       function stHealthPeriod(p) { const today = todayIso(), first = stAddDays(today, -(ST_HEALTH_DAYS - 1)), from = p.from > first ? p.from : first, to = p.to < today ? p.to : today; return { from, to: to < from ? from : to, n: stDiff(from, to < from ? from : to) + 1 }; }
       async function stLoadHealth(p) {
         const hp = stHealthPeriod(p);
         try {
-          const r = await workerRequest("listHealthDays", [hp.from, hp.to]);
+          const r = await workerRequest("listHealthDays", [stAddDays(hp.from, -ST_WARMUP), hp.to]);
           if (!r || !Array.isArray(r.days)) return null;
-          const steps = {}, trainMin = {}, trainCount = {};
+          const steps = {}, trainMin = {}, trainCount = {}, wSum = {}, wCnt = {};
           for (const x of r.days) {
             if (x.type === ST_STEP) steps[x.day] = (steps[x.day] || 0) + (Number(x.sum) || 0);
+            else if (x.type === ST_BODYMASS) { const c = Number(x.count) || 0, v = Number(x.sum) || 0; if (c > 0 && v > 0) { wSum[x.day] = (wSum[x.day] || 0) + v; wCnt[x.day] = (wCnt[x.day] || 0) + c; } }
             else if (x.type === ST_WORKOUT) { trainMin[x.day] = (trainMin[x.day] || 0) + (Number(x.sum) || 0); trainCount[x.day] = (trainCount[x.day] || 0) + (Number(x.count) || 0); }
           }
-          return { steps, trainMin, trainCount };
+          const weight = {}; for (const day in wSum) if (wCnt[day] > 0) weight[day] = wSum[day] / wCnt[day];
+          return { steps, trainMin, trainCount, weight };
         } catch (e) { return null; }
+      }
+      /** TREND-109: peso depurato dalle oscillazioni, stessa formula dell'app (NativeHealthMath.trend): media esponenziale delle pesate,
+       *  10% della distanza dal nuovo peso al giorno; dopo n giorni di pausa pesa 1 - 0,9^n. `weight` = {giorno: kg}. */
+      function stTrendWeight(weight) {
+        const days = Object.keys(weight).filter((x) => weight[x] > 0).sort(), out = [];
+        let v = 0, prev = null;
+        for (const day of days) {
+          if (prev) v += (weight[day] - v) * (1 - Math.pow(0.9, Math.max(1, stDiff(prev, day)))); else v = weight[day];
+          prev = day; out.push({ day, raw: weight[day], v });
+        }
+        return out;
+      }
+      function stWeightStats(p, d) {
+        if (!d.health?.weight) return null;
+        const hp = stHealthPeriod(p), all = stTrendWeight(d.health.weight), pts = all.filter((x) => x.day >= hp.from && x.day <= hp.to);
+        if (pts.length < 2) return null;
+        const first = pts[0], last = pts[pts.length - 1];
+        return { trend: last.v, change: last.v - first.v, latest: last.raw, latestDay: last.day, count: pts.length, pts, all };
+      }
+      function stWeightSeries(p, d, bk) {
+        const pts = stWeightStats(p, d)?.pts || [], out = bk.keys.map(() => 0);
+        for (const x of pts) { const i = bk.keys.indexOf(bk.of(x.day)); if (i >= 0) out[i] = x.v; }
+        let carry = 0; return out.map((v) => (v ? (carry = v) : carry));
+      }
+      /** Pesate (punti) e tendenza (linea) del periodo; scala in kg a destra, mesi sotto. */
+      function stWeightChart(st1, color) {
+        const W = 640, H = 230, L = 14, R = 34, T = 12, B = 24, pts = st1.pts, from = pts[0].day, span = Math.max(1, stDiff(from, pts[pts.length - 1].day));
+        const vals = pts.flatMap((x) => [x.raw, x.v]), lo = Math.floor(Math.min(...vals) - 0.5), hi = Math.ceil(Math.max(...vals) + 0.5);
+        const X = (day) => L + stDiff(from, day) / span * (W - L - R), Y = (v) => T + (hi - v) / Math.max(1, hi - lo) * (H - T - B);
+        const step = Math.max(1, Math.ceil((hi - lo) / 4)), grid = []; for (let g = lo; g <= hi; g += step) grid.push(g);
+        const months = []; for (const x of pts) { const m = x.day.slice(0, 7); if (!months.length || months[months.length - 1].m !== m) months.push({ m, day: x.day }); }
+        const every = Math.ceil(months.length / 6);
+        return `<svg class="s1-wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pesate e tendenza del peso" style="width:100%;height:auto;display:block">${grid.map((g) => `<line x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" stroke="currentColor" opacity=".12"/><text x="${W - R + 6}" y="${(Y(g) + 4).toFixed(1)}" fill="currentColor" opacity=".55" font-size="11">${g}</text>`).join("")}${months.filter((_, i) => i % every === 0).map((x) => `<text x="${X(x.day).toFixed(1)}" y="${H - 6}" fill="currentColor" opacity=".55" font-size="11">${new Date(x.day + "T12:00:00Z").toLocaleDateString("it-IT", { month: "short", timeZone: "UTC" })}</text>`).join("")}${pts.map((x) => `<circle cx="${X(x.day).toFixed(1)}" cy="${Y(x.raw).toFixed(1)}" r="2.4" fill="${color}" opacity=".35"/>`).join("")}<path d="${pts.map((x, i) => (i ? "L" : "M") + X(x.day).toFixed(1) + "," + Y(x.v).toFixed(1)).join("")}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(pts[pts.length - 1].day).toFixed(1)}" cy="${Y(st1.trend).toFixed(1)}" r="4.5" fill="${color}"/></svg>`;
       }
       function stStepStats(p, d) {
         const v = stDayList(stHealthPeriod(p)).map((x) => d.health?.steps[x]).filter((x) => x > 0);
@@ -3168,17 +3203,25 @@ document.addEventListener("keydown", (e) => {
       }
       const ST_IC_STEPS = `<svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c1.5 0 2.5 1.5 2.5 3S9.5 10 8 10 5.5 8.5 5.5 7 6.5 4 8 4zM6 13h4v3H6zM16 8c1.5 0 2.5 1.5 2.5 3S17.5 14 16 14s-2.5-1.5-2.5-3S14.5 8 16 8zM14 17h4v3h-4z"/></svg>`;
       const ST_IC_TRAIN = `<svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>`;
-      const stHealthMeta = (id) => id === "__steps" ? { name: "Passi", color: ST_C_STEPS, icon: ST_IC_STEPS } : { name: "Allenamenti", color: ST_C_TRAIN, icon: ST_IC_TRAIN };
+      const ST_IC_WEIGHT = `<svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l3 16H3zM9 9a3 3 0 0 1 6 0M12 9l1.5-2"/></svg>`;
+      const stHealthMeta = (id) => id === "__steps" ? { name: "Passi", color: ST_C_STEPS, icon: ST_IC_STEPS } : id === "__weight" ? { name: "Peso", color: ST_C_WEIGHT, icon: ST_IC_WEIGHT } : { name: "Allenamenti", color: ST_C_TRAIN, icon: ST_IC_TRAIN };
+      const stHealthIds = ["__steps", "__train", "__weight"];
       /** Tessere e voci del menu: solo se il periodo ha dati. */
-      function stHealthAvail(p, d) { return d.health ? { __steps: stStepStats(p, d), __train: stTrainStats(p, d) } : { __steps: null, __train: null }; }
+      function stHealthAvail(p, d) { return d.health ? { __steps: stStepStats(p, d), __train: stTrainStats(p, d), __weight: stWeightStats(p, d) } : { __steps: null, __train: null, __weight: null }; }
       function stHealthTile(id, p, d, bk, av) {
         const m = stHealthMeta(id), a = av[id]; if (!a) return "";
-        const big = id === "__steps" ? `${stSteps(a.avg)}<small>al giorno</small>` : `${a.days}<small>giorni · ${stDur(a.min)}</small>`;
-        const ser = id === "__steps" ? stHealthSeries(p, d, bk, "steps") : stHealthSeries(p, d, bk, "days");
+        const big = id === "__steps" ? `${stSteps(a.avg)}<small>al giorno</small>` : id === "__weight" ? `${stNum(a.trend)}<small>kg · tendenza</small>` : `${a.days}<small>giorni · ${stDur(a.min)}</small>`;
+        const ser = id === "__steps" ? stHealthSeries(p, d, bk, "steps") : id === "__weight" ? stWeightSeries(p, d, bk) : stHealthSeries(p, d, bk, "days");
         return `<button type="button" class="s1-tile${st.type === id ? " on" : ""}" data-st-type="${id}"><span class="s1-th" style="color:${m.color}">${m.icon}<b>${m.name}</b></span><span class="s1-big">${big}</span><span class="s1-mu">&nbsp;</span>${stSpark(ser, m.color)}</button>`;
       }
       function stHealthDetail(id, p, d, bk, av) {
         const m = stHealthMeta(id), a = av[id], cards = [];
+        if (id === "__weight") {
+          const sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + stNum(Math.abs(v)), dt = new Date(a.latestDay + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short", timeZone: "UTC" });
+          const sum0 = stCard("Riepilogo", `<div class="s1-figs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 18px">${[["Tendenza", stNum(a.trend) + "<small>kg</small>"], ["Nel periodo", sg(a.change) + "<small>kg</small>"], ["Ultima pesata", stNum(a.latest) + "<small>kg · " + dt + "</small>"], ["Pesate", a.count]].map(([l, v]) => `<div><small class="s1-mu">${l}</small><div class="s1-big">${v}</div></div>`).join("")}</div>`);
+          const chart = stCard("Pesate e tendenza", stWeightChart(a, m.color) + `<div class="s1-mu" style="display:flex;gap:16px;margin-top:6px"><span style="color:${m.color}">● pesate</span><span style="color:${m.color}">━ tendenza depurata</span></div>`, "La linea è una media che pesa il 10% al giorno la pesata nuova: una giornata alta (acqua, sale, cena) la sposta di un decimo. Stessa formula dell'app. Pesate da Apple Salute, più pesate nello stesso giorno fanno la media.");
+          return `<div class="s1-dh"><button type="button" class="s1-back" data-st-type="" aria-label="Torna alla panoramica">‹</button><span style="color:${m.color};display:inline-flex">${m.icon.replace('class="et-ic"', 'class="et-ic s1-dic"')}</span><h2 style="color:${m.color}">${m.name}</h2></div><div class="s1-cards" style="grid-template-columns:minmax(0,1fr);margin-bottom:var(--s4,16px)">${sum0}</div><div class="s1-cards" style="grid-template-columns:minmax(0,1fr)">${chart}</div>`;
+        }
         const figs = (list) => stCard("Riepilogo", `<div class="s1-figs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 18px">${list.map(([l, v]) => `<div><small class="s1-mu">${l}</small><div class="s1-big">${v}</div></div>`).join("")}</div>`);
         let sum1;
         if (id === "__steps") {
@@ -3233,9 +3276,9 @@ document.addEventListener("keydown", (e) => {
         const days = stDayList(p), wk = stWeeks(p), per = (fn) => wk.keys.map((k) => fn(days.filter((x) => wk.of(x) === k)));
         const work = ["morning", "afternoon", "night"], worked = days.filter((x) => work.includes(d.shifts[x])).length;
         const spendDays = days.length, tot = sum(days.map((x) => d.spend[x] || 0)), kd = days.filter((x) => d.kcal[x] > 0), kAvg = kd.length ? sum(kd.map((x) => d.kcal[x])) / kd.length : 0;
-        const hav = stHealthAvail(p, d), hrow = (id, val, sub, ser) => { const m = stHealthMeta(id); return hav[id] ? row(m.name, val, sub, stSpark(ser, m.color), m.color) : ""; };
+        const sgn1 = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + stNum(Math.abs(v)), hav = stHealthAvail(p, d), hrow = (id, val, sub, ser) => { const m = stHealthMeta(id); return hav[id] ? row(m.name, val, sub, stSpark(ser, m.color), m.color) : ""; };
         const row = (name, val, sub, spark, color) => `<div class="s1-src"><span class="s1-dot" style="background:${color};--sc:${color}"></span><div><b>${name}</b><small>${sub}</small></div><div class="s1-sv">${spark}<strong>${val}</strong></div></div>`;
-        const hrows = d.health ? hrow("__steps", hav.__steps ? stSteps(hav.__steps.avg) : "", "al giorno", stHealthSeries(p, d, stBuckets(p), "steps")) + hrow("__train", hav.__train ? stDur(hav.__train.min) : "", hav.__train ? `${hav.__train.days} giorni allenati` : "", stHealthSeries(p, d, stBuckets(p), "min")) : "";
+        const hrows = d.health ? hrow("__steps", hav.__steps ? stSteps(hav.__steps.avg) : "", "al giorno", stHealthSeries(p, d, stBuckets(p), "steps")) + hrow("__train", hav.__train ? stDur(hav.__train.min) : "", hav.__train ? `${hav.__train.days} giorni allenati` : "", stHealthSeries(p, d, stBuckets(p), "min")) + hrow("__weight", hav.__weight ? stNum(hav.__weight.trend) + " kg" : "", hav.__weight ? `${sgn1(hav.__weight.change)} kg nel periodo` : "", stWeightSeries(p, d, stBuckets(p))) : "";
         return stCard("Dalla tua giornata", row("Turni", `${worked}`, `${days.filter((x) => d.shifts[x] === "rest").length} riposi`, stSpark(per((a) => a.filter((x) => work.includes(d.shifts[x])).length), "var(--sec-calendar,#b5b5b5)"), "var(--sec-calendar,#b5b5b5)") + row("Spese", stMoney(tot / spendDays), "al giorno", stSpark(per((a) => sum(a.map((x) => d.spend[x] || 0))), "var(--sec-finance,#969696)"), "var(--sec-finance,#969696)") + row("Calorie", kAvg ? Math.round(kAvg) + " kcal" : "—", `al giorno, ${kd.length} con diario`, stSpark(per((a) => { const k = a.filter((x) => d.kcal[x] > 0); return k.length ? sum(k.map((x) => d.kcal[x])) / k.length : 0; }), "var(--sec-nutrition,#b1b1b1)"), "var(--sec-nutrition,#b1b1b1)") + hrows, "Turni, spese, calorie, passi e allenamenti degli stessi giorni: sono anche le metriche di «Metti a confronto».").replace('class="card s1-card"', 'class="card s1-card s1-srccard"') + (d.partial ? `<p class="s1-mu">Turni, spese e calorie: solo gli ultimi 24 mesi del periodo.</p>` : "");
       }
       function stTile(t, i, p, bk) {
@@ -3280,19 +3323,19 @@ document.addEventListener("keydown", (e) => {
         const all = stTypes(), hasPriv = all.some((t) => t.private && stOf(t, p, "").length), vis = all.filter((t) => st.open || !t.private);
         const withData = vis.map((t) => [t, stOf(t, p, "").length]).sort((a, b) => b[1] - a[1]), shown = withData.filter(([, n]) => n > 0).map(([t]) => t);
         let sel = st.type && st.type !== "__all" && shown.some((t) => t.id === st.type) ? st.type : (st.type === "__all" ? "" : (wide ? (shown[0]?.id || "") : ""));
-        const hav = stHealthAvail(p, d), hsel = (st.type === "__steps" || st.type === "__train") && hav[st.type] ? st.type : "";
+        const hav = stHealthAvail(p, d), hsel = stHealthIds.includes(st.type) && hav[st.type] ? st.type : "";
         if (hsel) sel = hsel;
         const bk = stBuckets(p), idx = (t) => all.indexOf(t), type = shown.find((t) => t.id === sel);
         const priv = false && hasPriv ? `<button type="button" class="s1-priv" data-st-private="${st.open ? 0 : 1}">${st.open ? "Nascondi privati" : "Mostra privati"}</button>` : "";
         const lock = false && hasPriv && !st.open ? `<button type="button" class="s1-tile s1-lock" data-st-private="1"><span class="s1-th"><svg class="et-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Privato</b></span><span class="s1-big">•••</span><span class="s1-mu">Tocca per mostrare</span><span class="s1-spark"></span></button>` : "";
-        const rail = `<aside class="s1-rail"><nav class="s1-nav" aria-label="Tipi di evento"><button type="button" class="s1-ri${sel ? "" : " on"}" data-st-type="__all"><b>Panoramica</b></button>${shown.map((t) => { const n = withData.find(([x]) => x === t)[1]; return `<button type="button" class="s1-ri${sel === t.id ? " on" : ""}" data-st-type="${nbE(t.id)}">${etIcon(t)}<b>${nbE(t.name)}</b><em>${n}</em></button>`; }).join("")}${["__steps", "__train"].filter((id) => hav[id]).map((id) => { const m = stHealthMeta(id); return `<button type="button" class="s1-ri${sel === id ? " on" : ""}" data-st-type="${id}"><span style="color:${m.color};display:inline-flex">${m.icon}</span><b>${m.name}</b><em>${id === "__steps" ? stSteps(hav[id].avg) : hav[id].days}</em></button>`; }).join("")}${lock ? `<button type="button" class="s1-ri" data-st-private="1"><b>Privato</b><em>•••</em></button>` : ""}</nav>${stSources(p, d, bk)}</aside>`;
+        const rail = `<aside class="s1-rail"><nav class="s1-nav" aria-label="Tipi di evento"><button type="button" class="s1-ri${sel ? "" : " on"}" data-st-type="__all"><b>Panoramica</b></button>${shown.map((t) => { const n = withData.find(([x]) => x === t)[1]; return `<button type="button" class="s1-ri${sel === t.id ? " on" : ""}" data-st-type="${nbE(t.id)}">${etIcon(t)}<b>${nbE(t.name)}</b><em>${n}</em></button>`; }).join("")}${stHealthIds.filter((id) => hav[id]).map((id) => { const m = stHealthMeta(id); return `<button type="button" class="s1-ri${sel === id ? " on" : ""}" data-st-type="${id}"><span style="color:${m.color};display:inline-flex">${m.icon}</span><b>${m.name}</b><em>${id === "__steps" ? stSteps(hav[id].avg) : id === "__weight" ? stNum(hav[id].trend) : hav[id].days}</em></button>`; }).join("")}${lock ? `<button type="button" class="s1-ri" data-st-private="1"><b>Privato</b><em>•••</em></button>` : ""}</nav>${stSources(p, d, bk)}</aside>`;
         let main;
         if (type) main = stDetail(type, idx(type), p, d, bk);
         else if (hsel) main = stHealthDetail(hsel, p, d, bk, hav);
         else {
           const lines = stInsights(shown, p, d).concat(stHealthInsights(p, d)), anyEv = shown.length;
           main = `${stCard("In breve", lines.length ? `<ul class="st-lines">${lines.map((l) => `<li>${nbE(l)}</li>`).join("")}</ul>` : `<p class="s1-mu">Servono più giorni con dati per vedere differenze.</p>`, "Le differenze più nette trovate nel periodo, solo dove ci sono almeno 3-4 giorni o eventi per gruppo.")}
-            <div class="s1-tiles">${shown.map((t) => stTile(t, idx(t), p, bk)).join("")}${lock}</div>${hav.__steps || hav.__train ? `<div class="s1-tiles" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${stHealthTile("__steps", p, d, bk, hav)}${stHealthTile("__train", p, d, bk, hav)}</div>` : ""}${anyEv ? "" : `<p class="os-empty">Nessun evento personale nel periodo.</p>`}${priv}${stSources(p, d, bk)}`;
+            <div class="s1-tiles">${shown.map((t) => stTile(t, idx(t), p, bk)).join("")}${lock}</div>${stHealthIds.some((id) => hav[id]) ? `<div class="s1-tiles" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${stHealthIds.map((id) => stHealthTile(id, p, d, bk, hav)).join("")}</div>` : ""}${anyEv ? "" : `<p class="os-empty">Nessun evento personale nel periodo.</p>`}${priv}${stSources(p, d, bk)}`;
         }
         host.innerHTML = `<div class="s1${sel ? " is-detail" : ""}">${head}<div class="s1-body">${rail}<div class="s1-main">${main}</div></div></div>`;
         stBind(host);
