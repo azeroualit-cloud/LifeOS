@@ -36,7 +36,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 scripts/deploy-security-110.py lifeos-native-test
-      - name: Verifica dall'esterno (app): pagina protetta e blocco dopo 5 password sbagliate
+      - name: "Verifica dall'esterno (app), pagina protetta e blocco dopo 5 password sbagliate"
         run: |
           sleep 20
           H=https://lifeos-native-test.a-zeroual-it.workers.dev
