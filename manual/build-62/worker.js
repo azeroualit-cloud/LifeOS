@@ -1216,7 +1216,7 @@ function computeFinance(book, year, month2, extraPlan, bankSnapshots = [], bankE
     return date2 instanceof Date && !Number.isNaN(date2.getTime()) ? date2.toISOString().slice(0, 10) : "";
   }
 }
-var PRIVATE_RULES_BLOB = { "identity": "6701beea61046c84a3a74b2d1000895ae7f00c1f17180088fdae30f09318637a", "iv": "h6hG/U/LaEvMdM+S", "ciphertext": "mjug8N0UqJLg3I0fTsSEE4PvjB1ag27tqquqoqOo7Nn6zPKc8R8veQd6SF6nWexmsTYdC3nlGkY+UNB3sEmUKAwKvfWZYmmNeiWpx0Oyctb8VB71NNPA0V5CmPNIUBHFCcUw2iH73aRUaZNH9x3BD73kDd2wrfVHASL4Q0H0/YSiaYql3UOyz051dHatY/n5zx8qvwLew5iK4QL+KoBGMfyfgPj51dcaOgQTtHJpCMSyrvOSaWjtcglCSmkDZKzCtuqPt8f7oU7iRPwyiOMZGIy0W45pRHQjijyVpg8uFcC88J7K7xQa8DQXPnwmwxrzE8JIY3va5teRoJZ7yJBiCN2WTcyEiMBGItzFPRDiiHWUfq6URf7bH7vUBsDMDSZXovmS308gYQ738VOMb+NZF7zUe5qsdtt1eQbhgWj1o8FUmkV1XgtNJ02qyrD7NW/+OItxL72zlLUJe8a2KH6ba2LPO7ZDipDobiZErro2CJT2UTkiME2KpQrZRwLyUUHUyMMnCTgrD60ePKs/POMyZ2xqd3QtGQ4BUCyCdG3JIL8h1BH7JvpD+tpeOU9Cwouo5TsbNl5P6Z5BHcz0gf4M1V3MLOvVJkGYPLiNSLYJSc00ZDjt+pCcIKGDMecvDzUgra8C58y5/u82hrNZXOCtkHF7ty4vhFV/zxUtYGVCzqsnpvgLM27KHF96NwrT+etIYBx2MgTzu8M1gQmq+hsml4X1PzgBhSguX/l219roEEEyUYNa+Ik3/tim6gvmrcwiqDhne9xvTWLtgLnhHeLXyezqpSwfaK45HM4xtB5ECe/H7CpbiqljmSz7iw==" };
+var PRIVATE_RULES_BLOB = { "identity": "", "iv": "", "ciphertext": "" };
 var privateRulesByDB = /* @__PURE__ */ new WeakMap();
 async function privateRulesForProof(proof) {
   if (!proof.rows?.length) return {};
