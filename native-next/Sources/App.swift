@@ -206,7 +206,7 @@ struct NativeRoot: View {
         .onChange(of: remindersEnabled) { _, _ in updateReminders() }
         .onChange(of: store.isDemo) { _, _ in updateReminders() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { returnedFromBackground = true }
+            if phase == .background { returnedFromBackground = true; NativeArchiveWriter.shared.flush() } // PERF-109: the last copy is on disk before suspension
             if phase == .active {
                 if returnedFromBackground {
                     returnedFromBackground = false; router.activationDate = Date()

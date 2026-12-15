@@ -47,6 +47,8 @@ import SwiftUI
     var hasSavedConnection: Bool { FileManager.default.fileExists(atPath: connectionFile.path) }
     private var revision = 0
     private var archiveWritable = true
+    /// OFFLINE-109: last answer of each read, used when the server cannot be reached.
+    private let readCache: NativeReadCache
     var server: URL? { state.endpoint.flatMap(URL.init(string:)) }
     var isDemo: Bool { state.demo }
     var life: Record { state.life }
@@ -124,10 +126,12 @@ import SwiftUI
         session = injectedSession ?? URLSession(configuration: config)
         let folder = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         file = folder.appendingPathComponent("lifeos-native-v2.json")
+        readCache = NativeReadCache(folder: folder.appendingPathComponent("lifeos-read-cache", isDirectory: true))
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            NativeArchiveWriter.shared.flush() // a copy still being written by a previous store is read, not the older file
             if FileManager.default.fileExists(atPath: file.path) {
-                state = try JSONDecoder().decode(NativeArchive.self, from: Data(contentsOf: file))
+                state = try NativeArchive.fast(Data(contentsOf: file)) // PERF-109
             } else {
                 var initial = DemoData.make()
                 let legacy = migrateLegacy ? try Storage(folder: folder).load() : Archive()
@@ -152,6 +156,12 @@ import SwiftUI
             rollover()
             if persistsSession, let server { acceptCookies(SessionVault.load(origin: server.absoluteString)) }
             if publishesWidgets { NativeWidgetBridge.publish(life: state.life, demo: state.demo, updatedAt: state.lifeRefreshedAt) }
+            if publishesWidgets {
+                // OFFLINE-109: changes saved without network leave as soon as it is back, without opening the app again.
+                NativeNetworkMonitor.shared.start { [weak self] in
+                    Task { @MainActor in await self?.sync(automatic: true, writeTriggered: true) }
+                }
+            }
         } catch { archiveWritable = false; self.error = "Archivio non disponibile: \(error.localizedDescription). I dati precedenti non sono stati cancellati." }
     }
     #if DEBUG
@@ -254,8 +264,17 @@ import SwiftUI
     #endif
     private func save(_ next: NativeArchive) throws {
         guard archiveWritable else { throw Message(text: "L’archivio esistente non è leggibile. Conserva i file prima di tentare un recupero.") }
-        let data = try JSONEncoder().encode(next)
-        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // PERF-109: a new change waiting for the server is on disk before the call returns (it must survive a crash);
+        // every other save (server copies, accepted flags, months) is written off the main thread, newest copy only.
+        let known = Set(state.pending.map(\.id))
+        if next.pending.contains(where: { !known.contains($0.id) }) {
+            NativeArchiveWriter.shared.flush()
+            try NativeArchiveWriter.store(next, to: file)
+        } else {
+            NativeArchiveWriter.shared.write(next, to: file) { [weak self] message in
+                Task { @MainActor in self?.error = "Archivio non salvato: \(message). I dati restano in memoria finché l’app è aperta." }
+            }
+        }
         let widgetChanged = state.life != next.life || state.demo != next.demo || state.lifeRefreshedAt != next.lifeRefreshedAt
         state = next
         if publishesWidgets && widgetChanged { NativeWidgetBridge.publish(life: next.life, demo: next.demo, updatedAt: next.lifeRefreshedAt) }
@@ -375,6 +394,39 @@ import SwiftUI
         needsSignIn = false
     }
     func read(_ method: String, args: [JSONValue] = []) async throws -> JSONValue {
+        try await readDetailed(method, args: args).value
+    }
+    /// OFFLINE-109: a read that cannot reach the server answers with the last copy received for the same call (`cached` true).
+    /// Writes never do. `useCache: false` when an old copy would be worse than an error.
+    func readDetailed(_ method: String, args: [JSONValue] = [], useCache: Bool = true) async throws -> (value: JSONValue, cached: Bool) {
+        let cacheKey = NativeOfflinePolicy.cacheable(method) ? server.flatMap { origin in
+            (try? JSONEncoder().encode(args)).map { NativeReadCache.key(origin: origin.absoluteString, method: method, body: $0) }
+        } : nil
+        do {
+            let (value, data) = try await requestWithRetry(method, args: args)
+            if let cacheKey { readCache.store(data, key: cacheKey) }
+            return (withPendingPersonal(value, method: method, args: args), false)
+        } catch {
+            guard useCache, let cacheKey, NativeOfflinePolicy.unreachable(error), let cached = readCache.value(cacheKey) else { throw error }
+            return (withPendingPersonal(cached, method: method, args: args), true)
+        }
+    }
+    /// OFFLINE-109: personal events saved without network stay visible in the agenda until the server has them.
+    private func withPendingPersonal(_ value: JSONValue, method: String, args: [JSONValue]) -> JSONValue {
+        guard method == "getSettings", args.first == .string("private-log") else { return value }
+        let ops = state.pending.filter { !$0.accepted && $0.method == "applyEventOps" }.flatMap { $0.args?.first?.array.map(\.object) ?? [] }
+        guard !ops.isEmpty else { return value }
+        var root = value.object, doc = root.record("doc")
+        doc["entries"] = .array(NativePrivateLog.applyLocally(ops, to: doc.records("entries")).map(JSONValue.object))
+        root["doc"] = .object(doc)
+        return .object(root)
+    }
+    /// OFFLINE-109: the last copy of a read, without asking the server (screens show it while the fresh one arrives).
+    func cachedRead(_ method: String, args: [JSONValue] = []) -> JSONValue? {
+        guard !isDemo, NativeOfflinePolicy.cacheable(method), let origin = server, let body = try? JSONEncoder().encode(args) else { return nil }
+        return readCache.value(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
+    }
+    private func requestWithRetry(_ method: String, args: [JSONValue]) async throws -> (JSONValue, Data) {
         for attempt in 0...2 {
             do { return try await requestOnce(method, args: args) }
             catch {
@@ -393,7 +445,7 @@ import SwiftUI
         }
         throw URLError(.unknown)
     }
-    private func requestOnce(_ method: String, args: [JSONValue]) async throws -> JSONValue {
+    private func requestOnce(_ method: String, args: [JSONValue]) async throws -> (JSONValue, Data) {
         guard let server else { throw Message(text: "Collega prima Life OS nelle Impostazioni.") }
         var request = URLRequest(url: server.appendingPathComponent("api/" + method))
         request.httpMethod = "POST"; request.setValue(server.absoluteString, forHTTPHeaderField: "Origin")
@@ -424,56 +476,78 @@ import SwiftUI
         }
         guard http.mimeType == "application/json" else { throw Message(text: "Il server non ha restituito JSON. Verifica l’accesso a Life OS.") }
         // APP-LAG-2026-11-26: large answers (finance, Bloom) are decoded away from the main thread.
-        return try await Task.detached(priority: .userInitiated) { try JSONDecoder().decode(JSONValue.self, from: data) }.value
+        // PERF-109: with JSONSerialization (see NativeFastJSON), not the throwing Codable path.
+        return (try await Task.detached(priority: .userInitiated) { try NativeFastJSON.parse(data) }.value, data)
     }
-    private func fetchPart(_ method: String, args: [JSONValue], needed: Bool) async -> Result<JSONValue, Error>? {
+    private func fetchPart(_ method: String, args: [JSONValue], needed: Bool, otherMonth: Bool) async -> Result<(value: JSONValue, cached: Bool), Error>? {
         guard needed else { return nil }
-        do { return .success(try await read(method, args: args)) }
+        // OFFLINE-109: another month opened without network shows its last copy; the month on screen keeps its own.
+        do { return .success(try await readDetailed(method, args: args, useCache: otherMonth)) }
         catch is NativeNotModified { return nil } // SYNC-ON-EVENTS: server says unchanged
         catch { return .failure(error) }
     }
     private func refresh(_ scope: NativeRefreshScope = .all) async throws {
         let version = revision, fm = financeMonth, cm = calendarMonth
         let y = Int(fm.prefix(4)) ?? 2026, m = Int(fm.suffix(2)) ?? 1
-        async let lifeResult = fetchPart("getLifeData", args: [.string(cm)], needed: scope.contains(.life))
-        async let financeResult = fetchPart("getFinanceOverview", args: [.int(y), .int(m)], needed: scope.contains(.finance))
+        async let lifeResult = fetchPart("getLifeData", args: [.string(cm)], needed: scope.contains(.life), otherMonth: cm != state.calendarMonth)
+        async let financeResult = fetchPart("getFinanceOverview", args: [.int(y), .int(m)], needed: scope.contains(.finance), otherMonth: fm != state.financeMonth)
         let (l, f) = await (lifeResult, financeResult)
         guard version == revision, fm == financeMonth, cm == calendarMonth else { throw CancellationError() }
         var next = state, failure: Error?, changed = false, financeChanged = false
+        // A copy from the phone is shown but never dated as fresh, and the sync still reports the missing network.
+        let offlineCopy = (try? l?.get().cached) == true || (try? f?.get().cached) == true
         if let l {
             do {
-                let value = try l.get().object
+                let (answer, cached) = try l.get()
+                let value = answer.object
                 guard case .array? = value["tasks"] else { throw Message(text: "Elenco attività non compatibile.") }
                 let legacy = next.life.records("health")
                 var life = value
                 if !legacy.isEmpty { life["health"] = .array(legacy.map(JSONValue.object)) }
-                for write in next.pending where write.method != "saveHealthEntry" && (write.method != "saveActivity" || !write.accepted) && LocalLifeMutation.supports(write.method) { try LocalLifeMutation.apply(write.method, write.payload, to: &life) }
+                try replayPending(next.pending, life: &life)
                 // APP-LAG-2026-11-26: identical data is not saved again nor redrawn.
                 if life != next.life || next.calendarMonth != cm {
-                    next.life = life; next.calendarMonth = cm; next.lifeRefreshedAt = Date(); changed = true
-                } else if next.lifeRefreshedAt.map({ Date().timeIntervalSince($0) > 3600 || !Calendar.current.isDateInToday($0) }) ?? true {
+                    next.life = life; next.calendarMonth = cm; if !cached { next.lifeRefreshedAt = Date() }; changed = true
+                } else if !cached, next.lifeRefreshedAt.map({ Date().timeIntervalSince($0) > 3600 || !Calendar.current.isDateInToday($0) }) ?? true {
                     next.lifeRefreshedAt = Date(); changed = true // the widget must not look stale (6 h)
                 }
             } catch { failure = error }
         }
         if let f {
             do {
-                let value = try f.get().object
+                let (answer, cached) = try f.get()
+                var value = answer.object
                 _ = try NativeValidation.financeResponse(.object(value))
+                var unusedLife: Record = [:]
+                for write in next.pending where !write.accepted && NativeOfflinePolicy.deferrable.contains(write.method) {
+                    NativeOfflinePolicy.applyLocally(write, life: &unusedLife, finance: &value)
+                }
                 guard case .array? = value.record("extraPlan")["allocations"] else { throw Message(text: "Piano finanziario non compatibile.") }
                 // Preserve cached charts for this month until the optional analysis refresh finishes.
                 var merged = state.financeMonth == fm ? next.finance : [:]
                 merged.merge(value) { _, new in new }
                 if merged != next.finance || next.financeMonth != fm {
-                    next.finance = merged; next.plan = value.record("extraPlan"); next.financeMonth = fm; next.financeRefreshedAt = Date()
+                    next.finance = merged; next.plan = value.record("extraPlan"); next.financeMonth = fm; if !cached { next.financeRefreshedAt = Date() }
                     changed = true; financeChanged = true
                 }
             } catch { failure = failure ?? error }
         }
         if next.imported && (l != nil || f != nil) && failure == nil { changed = true } // a fresh read replaces an imported file
-        if changed { next.refreshedAt = Date(); next.imported = false; try save(next) }
+        if changed { if !offlineCopy { next.refreshedAt = Date() }; next.imported = false; try save(next) }
         if financeChanged { financeGeneration += 1 }
         if let failure { throw failure }
+        if offlineCopy { throw URLError(.notConnectedToInternet) }
+    }
+    /// Changes still on the phone, drawn over a copy of the server data (fresh or from the phone).
+    private func replayPending(_ pending: [PendingWrite], life: inout Record) throws {
+        var unusedFinance: Record = [:]
+        for write in pending where write.method != "saveHealthEntry" {
+            if LocalLifeMutation.supports(write.method) {
+                if write.method != "saveActivity" || !write.accepted { try LocalLifeMutation.apply(write.method, write.payload, to: &life) }
+            } else if !write.accepted, NativeOfflinePolicy.deferrable.contains(write.method) {
+                NativeOfflinePolicy.applyLocally(write, life: &life, finance: &unusedFinance)
+            }
+        }
     }
     func loadFinancePlans() async {
         do { while plansBusy { try await Task.sleep(nanoseconds: 100_000_000) } }
@@ -546,8 +620,10 @@ import SwiftUI
                 if blockedKeys.contains(key) { continue }
                 pendingScope.formUnion(NativeSyncPolicy.scope(for: write.method))
                 do {
-                    let result = try await read(write.method, args: [.object(write.payload)])
-                    let accepted = write.method == "saveExtra" ? result.object.integer("row") > 0 : result == .bool(true)
+                    let result = try await read(write.method, args: write.args ?? [.object(write.payload)])
+                    // OFFLINE-109: calls queued without network keep the confirmation rule they had when sent directly.
+                    let accepted = write.method == "saveExtra" ? result.object.integer("row") > 0
+                        : NativeOfflinePolicy.deferrable.contains(write.method) ? result != .bool(false) : result == .bool(true)
                     guard accepted else { throw Message(text: "Il server non ha confermato la modifica. La coda è conservata.") }
                     var next = state
                     if let index = next.pending.firstIndex(where: { $0.id == write.id }) { next.pending[index].accepted = true }
@@ -663,14 +739,32 @@ import SwiftUI
             scheduleSync(); return
         }
         guard server != nil else { throw Message(text: "Questo snapshot è consultabile. Per modificare attività e calendario usa la demo o collega Life OS.") }
+        // OFFLINE-109: without network the change waits on the phone instead of failing.
+        if NativeNetworkMonitor.shared.offline, NativeOfflinePolicy.deferrable.contains(method) { try queueOffline(method, payload, args: args); return }
         while syncing { try await Task.sleep(nanoseconds: 50_000_000) }
         guard !busy else { throw Message(text: "Attendi la fine del salvataggio.") }
         busy = true; defer { busy = false }
         // No automatic retry: these API methods do not all support request IDs.
-        let result = try await read(method, args: args ?? [.object(payload)])
+        let result: JSONValue
+        do { result = try await read(method, args: args ?? [.object(payload)]) }
+        catch let error where NativeOfflinePolicy.notSent(error) && NativeOfflinePolicy.deferrable.contains(method) {
+            try queueOffline(method, payload, args: args); return
+        }
         guard result != .bool(false) else { throw Message(text: "Il server non ha confermato la modifica.") }
         do { try await refresh(NativeSyncPolicy.scope(for: method)) }
         catch { notice = "Operazione inviata. Aggiornamento non riuscito: sincronizza prima di ripetere l’azione." }
+    }
+    /// OFFLINE-109: keeps a change made without network, shows it where it is safe (see NativeOfflinePolicy), sends it later.
+    func queueOffline(_ method: String, _ payload: Record, args: [JSONValue]?) throws {
+        // A row created offline has no server id yet: changes to it wait for its first send.
+        guard payload.integer("id") >= 0, (args?.first?.number ?? 0) >= 0 else { throw Message(text: "Attendi che la modifica precedente arrivi al server, poi riprova.") }
+        var next = state
+        let write = PendingWrite(id: UUID().uuidString, method: method, payload: payload, args: args)
+        NativeOfflinePolicy.applyLocally(write, life: &next.life, finance: &next.finance)
+        next.pending.append(write)
+        try save(next)
+        notice = "Salvato sul dispositivo · parte quando torna la rete"
+        setStatus("Modifiche sul dispositivo · in attesa di rete")
     }
     func cancelPendingExpense(_ id: String) async throws {
         guard !busy, !syncing, let write = state.pending.first(where: { $0.id == id }), !write.accepted, write.payload.integer("expenseRoutingVersion") == 1 else { throw Message(text: "Attendi la sincronizzazione in corso.") }
@@ -711,7 +805,7 @@ import SwiftUI
     }
     func discardLocalWrite(_ id: String) async throws {
         guard !busy, !syncing, let write = state.pending.first(where: { $0.id == id }),
-              !write.accepted, LocalLifeMutation.supports(write.method) else {
+              !write.accepted, LocalLifeMutation.supports(write.method) || NativeOfflinePolicy.deferrable.contains(write.method) else {
             throw Message(text: "Attendi la sincronizzazione. I movimenti finanziari non si annullano da qui.")
         }
         busy = true; defer { busy = false }
@@ -720,9 +814,7 @@ import SwiftUI
         guard case .array? = fresh["tasks"] else { throw Message(text: "Risposta server non compatibile.") }
         var next = state; next.pending.removeAll { $0.id == id }; next.life = fresh
         if let legacy = state.life["health"] { next.life["health"] = legacy }
-        for pending in next.pending where pending.method != "saveHealthEntry" && LocalLifeMutation.supports(pending.method) {
-            try LocalLifeMutation.apply(pending.method, pending.payload, to: &next.life)
-        }
+        try replayPending(next.pending, life: &next.life)
         try save(next)
         notice = "Modifica locale rimossa. Dati del server ripristinati."
     }

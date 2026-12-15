@@ -10,10 +10,14 @@ extension NativePrivateLog {
     /// Add / update / remove by id. `current` is only used by the demo and by an older Worker that lacks applyEventOps.
     static func apply(_ store: NativeStore, _ ops: [Record], current: [Record]) async throws -> (entries: [Record], modified: Double) {
         if store.isDemo { return (applyLocally(ops, to: current), 0) }
+        let args: [JSONValue] = [.array(ops.map(JSONValue.object))]
+        // OFFLINE-109: operations by id can wait on the phone: they are sent as they are when the network is back.
+        if NativeNetworkMonitor.shared.offline { try store.queueOffline("applyEventOps", [:], args: args); return (applyLocally(ops, to: current), 0) }
         do {
-            let r = try await store.read("applyEventOps", args: [.array(ops.map(JSONValue.object))]).object
+            let r = try await store.read("applyEventOps", args: args).object
             return (r.record("doc").records("entries"), r.amount("modified"))
         } catch {
+            if NativeOfflinePolicy.notSent(error) { try store.queueOffline("applyEventOps", [:], args: args); return (applyLocally(ops, to: current), 0) }
             let text = error.localizedDescription.lowercased()
             guard NativePrivateLog.isMissingOperation(text) else { throw error }
             // Older Worker: whole-document save, but now the outcome is checked.

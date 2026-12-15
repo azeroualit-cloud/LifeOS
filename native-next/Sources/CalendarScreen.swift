@@ -63,6 +63,8 @@ struct CalendarScreen: View {
     @State private var monthDays: [String: [CalendarDayPresentation]] = [:]
     @State private var calendarWeeks: [CalendarWeek] = []
     @State private var monthData: [String: Record] = [:]
+    /// OFFLINE-109: months drawn from the phone's copy, still to be read from the server.
+    @State private var copiedMonths: Set<String> = []
     @State private var eventsByDay: [String: [Record]] = [:]
     @State private var tasksByDay: [String: [Record]] = [:]
     @State private var loading = false
@@ -568,21 +570,28 @@ struct CalendarScreen: View {
     private func loadMonth(_ month: String) async {
         guard !months.isEmpty else { return }
         loading = false; loadError = nil
-        guard !store.isDemo, monthData[month] == nil else { return }
+        guard !store.isDemo, monthData[month] == nil || copiedMonths.contains(month) else { return }
         guard store.server != nil else { loadError = "Mese non disponibile offline. Collega Life OS per caricarlo."; return }
-        do {
-            try await Task.sleep(nanoseconds: NativeDesign.Motion.calendarDebounce)
-            loading = true
-            let result = try await store.read("getLifeData", args: [.string(month)])
-            try Task.checkCancellation()
+        func show(_ result: JSONValue, copy: Bool) throws {
             var data = result.object
             // A read started before a paint tap must not overwrite the local outbox.
             for pending in store.state.pending where pending.method == "paintShift" {
                 try LocalLifeMutation.apply(pending.method, pending.payload, to: &data)
             }
             guard case .array? = data["events"], case .array? = data["shifts"] else { throw Message(text: "Risposta calendario non valida.") }
-            for key in NativeCalendarWindow.coveredMonths(around: month, within: months) { monthData[key] = data }
-            rebuildMonth(changed: Set(NativeCalendarWindow.coveredMonths(around: month, within: months))); loading = false
+            let covered = Set(NativeCalendarWindow.coveredMonths(around: month, within: months))
+            for key in covered { monthData[key] = data }
+            if copy { copiedMonths.formUnion(covered) } else { copiedMonths.subtract(covered) }
+            rebuildMonth(changed: covered)
+        }
+        // PERF-109 / OFFLINE-109: the month seen last time is drawn at once, then replaced by the server copy.
+        if monthData[month] == nil, let copy = store.cachedRead("getLifeData", args: [.string(month)]) { try? show(copy, copy: true) }
+        do {
+            try await Task.sleep(nanoseconds: NativeDesign.Motion.calendarDebounce)
+            loading = true
+            let result = try await store.readDetailed("getLifeData", args: [.string(month)])
+            try Task.checkCancellation()
+            try show(result.value, copy: result.cached); loading = false
         } catch is CancellationError { }
         catch {
             guard !Task.isCancelled else { return }

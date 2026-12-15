@@ -1,0 +1,109 @@
+name: LifeOS 109 velocità e offline (misure prima/dopo + tutti i test)
+# PERF-109 + OFFLINE-109 (Nas 14/12): no IPA here (the coordinator builds it). Three jobs:
+#  probe   = size and time of the real server answers (read only, prints only bytes and ms)
+#  focused = the new tests and the timings «PERF109» before/after, in the job summary
+#  shard   = every unit and UI test over 8 runners, as for an IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-4zomhl']
+    paths: ['.github/workflows/lifeos-perf109.yml', 'native-next/**']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: lifeos-perf109
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - name: Dimensione e tempo delle risposte vere (solo lettura)
+        env:
+          LIFEOS_TEST_PASSWORD: ${{ secrets.LIFEOS_TEST_PASSWORD }}
+        run: python3 scripts/probe-app-reads-109.py | tee -a "$GITHUB_STEP_SUMMARY"
+  focused:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile app and tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/compile.log 2>&1 || { grep -E 'error:' build/compile.log | head -n 60; tail -n 60 build/compile.log; exit 1; }
+      - name: New tests and timings
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$MAIN_DEVICE" -b
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -only-testing:LifeOSProbeTests/NativeOffline109Tests -only-testing:LifeOSProbeTests/NativePerf109Tests -only-testing:LifeOSProbeTests/NativeStoreTests -only-testing:LifeOSProbeTests/NativeActivityStoreTests -only-testing:LifeOSProbeTests/NativeEfficiencyTests -only-testing:LifeOSProbeTests/NativeNutritionHealthKitTests CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused.log 2>&1 || true
+          grep -E "Test Case .*(failed|passed)|error:|Executed" build/focused.log | tail -n 80
+          { echo "### Tempi prima/dopo (simulatore iPhone 15 Pro sul Mac della CI, mediana)"; grep -E "^PERF109" build/focused.log | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
+          grep -q "TEST EXECUTE SUCCEEDED\|TEST SUCCEEDED" build/focused.log
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: perf109-focused-${{ github.sha }}
+          path: app/build/focused.log
+  shard:
+    runs-on: macos-15
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile app and tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/final-compile.log 2>&1 || { grep -E 'error:' build/final-compile.log | head -n 60; tail -n 60 build/final-compile.log; exit 1; }
+      - name: Run shard ${{ matrix.shard }} of 8
+        working-directory: app
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_COUNT: '8'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > build/shard-cases.txt
+          import importlib.util, os, pathlib
+          spec = importlib.util.spec_from_file_location('v', '../scripts/verify-candidate99.py')
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          m.TARGETED = []  # the preflight split of build 99 does not exist here: every UI test goes through the shards
+          print("\n".join(m.shard(pathlib.Path('.'), int(os.environ['SHARD_INDEX']), int(os.environ['SHARD_COUNT']))))
+          PY
+          echo "Shard $SHARD_INDEX: $(wc -l < build/shard-cases.txt) selectors"
+          only=()
+          while IFS= read -r test; do only+=("-only-testing:$test"); done < build/shard-cases.txt
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -retry-tests-on-failure -test-iterations 2 "${only[@]}" -resultBundlePath build/Shard.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/final-tests.log 2>&1 || {
+            grep -E "error: -\[" build/final-tests.log | sed -E 's#^/Users/runner/work/[^ ]*/##' | sort -u | head -n 40 | while IFS= read -r line; do
+              echo "::error title=Test fallito (shard $SHARD_INDEX)::${line:0:900}"
+            done
+            tail -n 80 build/final-tests.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: perf109-shard${{ matrix.shard }}-${{ github.sha }}
+          path: |
+            app/build/Shard.xcresult
+            app/build/final-tests.log
+            app/build/final-compile.log
+

@@ -33,7 +33,10 @@ struct NativeHealthFoodEntry: Identifiable {
     private let health = HKHealthStore()
     private var didStart = false
     private var demo = false
-    private var food: [HKQuantitySample] = []
+    /// PERF-109: energy samples by day (oldest first) and their totals, built off the main thread at each read.
+    /// The views asked for today's meals at every redraw and walked the whole history each time.
+    private var foodByDay: [Date: [HKQuantitySample]] = [:]
+    private var foodTotals: [Date: Double] = [:]
     private var weights: [HKQuantitySample] = []
     private let calendar = Calendar.current
     /// Uses the TDEE criteria chosen on the TDEE screen (defaults: build 92 calibration).
@@ -57,8 +60,7 @@ struct NativeHealthFoodEntry: Identifiable {
     var todayFoodEntries: [NativeHealthFoodEntry] { foodEntries(on: .now) }
 
     func foodEntries(on date: Date) -> [NativeHealthFoodEntry] {
-        food.reversed().compactMap { sample in
-            guard calendar.isDate(sample.startDate, inSameDayAs: date) else { return nil }
+        (foodByDay[calendar.startOfDay(for: date)] ?? []).reversed().compactMap { sample in
             let calories = sample.quantity.doubleValue(for: .kilocalorie())
             guard calories.isFinite, calories >= 0 else { return nil }
             return NativeHealthFoodEntry(id: sample.uuid, lifeOSID: NativeHealthRepair.lifeOSID(sample.metadata?[HKMetadataKeySyncIdentifier] as? String), date: sample.startDate,
@@ -104,7 +106,7 @@ struct NativeHealthFoodEntry: Identifiable {
             loading = false
             await refresh()
         } catch {
-            days = []; food = []; weights = []; nutrientsByDay = [:]; nutrientFailures = []
+            days = []; setFood([]); weights = []; nutrientsByDay = [:]; nutrientFailures = []
             rebuild()
             loading = false; message = "Accesso a Salute non completato. Verifica i permessi in Impostazioni > Salute."
         }
@@ -117,8 +119,13 @@ struct NativeHealthFoodEntry: Identifiable {
             // HEALTH-SYNC-106 (Nas 13/12): the whole history, not only the last 6 months.
             let start = Self.historyStart
             let end = Date()
-            let newWeights = try await samples(.bodyMass, start: start, end: end)
-            var newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
+            // PERF-109: the six HealthKit reads run together (they ran one after the other), and the per-day sums
+            // over twelve years of samples are made off the main thread.
+            async let weightRead = samples(.bodyMass, start: start, end: end)
+            async let foodRead = samples(.dietaryEnergyConsumed, start: start, end: end)
+            async let nutrientRead = readNutrients(start: start, end: end)
+            let newWeights = try await weightRead
+            var newFood = try await foodRead
             // HEALTH-REPAIR-104 (Nas 11/12: macro manuali spariti da Apple Salute): meals still in the LifeOS diary
             // whose energy sample is gone from Apple Health are written again (same ids, higher version).
             let present = Set(newFood.compactMap { NativeHealthRepair.lifeOSID($0.metadata?[HKMetadataKeySyncIdentifier] as? String) })
@@ -126,29 +133,56 @@ struct NativeHealthFoodEntry: Identifiable {
             if !missing.isEmpty, await NativeNutritionStore.shared.restoreInHealth(missing) > 0 {
                 newFood = try await samples(.dietaryEnergyConsumed, start: start, end: end)
             }
-            weights = newWeights; food = newFood
+            weights = newWeights
+            let dayCalendar = self.calendar, sorted = newFood
+            let index = await Task.detached(priority: .userInitiated) { Self.indexFood(sorted, calendar: dayCalendar) }.value
+            foodByDay = index.byDay; foodTotals = index.totals
             rebuild()
             // Each read has an independent outcome; one failure must not hide other nutrients.
             // Every readable HealthKit source contributes; the local journal is not added.
-            var totals: [Date: [HKQuantityTypeIdentifier: Double]] = [:]
-            var failures: Set<HKQuantityTypeIdentifier> = []
-            for type in Self.nutrientTypes {
-                do {
-                    let values = try await samples(type, start: start, end: end)
-                    for (day, rows) in Dictionary(grouping: values, by: { calendar.startOfDay(for: $0.startDate) }) {
-                        if let value = Self.nutrientTotal(rows) { totals[day, default: [:]][type] = value }
-                    }
-                } catch { failures.insert(type) }
-            }
-            nutrientsByDay = totals; nutrientFailures = failures
+            let (totals, failures) = await nutrientRead
+            if nutrientsByDay != totals { nutrientsByDay = totals }
+            if nutrientFailures != failures { nutrientFailures = failures }
             nutrientMessage = failures.isEmpty ? nil : "Alcuni nutrienti non sono stati letti. Aggiorna per riprovare."
 
         } catch {
             // Clear old samples rather than continuing to expose stale or revoked data.
-            days = []; food = []; weights = []; nutrientsByDay = [:]; nutrientFailures = []
+            days = []; setFood([]); weights = []; nutrientsByDay = [:]; nutrientFailures = []
             rebuild()
             message = "Lettura Salute non riuscita. Sblocca iPhone e riprova; verifica anche la firma HealthKit dell’app."
         }
+    }
+    private func setFood(_ samples: [HKQuantitySample]) {
+        let index = Self.indexFood(samples, calendar: calendar)
+        foodByDay = index.byDay; foodTotals = index.totals
+    }
+    /// PERF-109: same grouping and sums as before (calorieTotals, nutrientTotal), once per read.
+    nonisolated static func indexFood(_ samples: [HKQuantitySample], calendar: Calendar) -> (byDay: [Date: [HKQuantitySample]], totals: [Date: Double]) {
+        (Dictionary(grouping: samples) { calendar.startOfDay(for: $0.startDate) }, calorieTotals(samples, calendar: calendar))
+    }
+    private func readNutrients(start: Date, end: Date) async -> (totals: [Date: [HKQuantityTypeIdentifier: Double]], failures: Set<HKQuantityTypeIdentifier>) {
+        let dayCalendar = self.calendar
+        var reads: [HKQuantityTypeIdentifier: [HKQuantitySample]] = [:]
+        var failures: Set<HKQuantityTypeIdentifier> = []
+        await withTaskGroup(of: (HKQuantityTypeIdentifier, [HKQuantitySample]?).self) { group in
+            for type in Self.nutrientTypes {
+                group.addTask { [weak self] in (type, try? await self?.samples(type, start: start, end: end)) }
+            }
+            for await (type, values) in group {
+                if let values { reads[type] = values } else { failures.insert(type) }
+            }
+        }
+        let collected = reads
+        let totals = await Task.detached(priority: .userInitiated) { () -> [Date: [HKQuantityTypeIdentifier: Double]] in
+            var totals: [Date: [HKQuantityTypeIdentifier: Double]] = [:]
+            for (type, values) in collected {
+                for (day, rows) in Dictionary(grouping: values, by: { dayCalendar.startOfDay(for: $0.startDate) }) {
+                    if let value = Self.nutrientTotal(rows) { totals[day, default: [:]][type] = value }
+                }
+            }
+            return totals
+        }.value
+        return (totals, failures)
     }
     enum WeightSaveError: LocalizedError {
         case invalid, unavailable, denied, busy
@@ -212,7 +246,6 @@ struct NativeHealthFoodEntry: Identifiable {
             item.weight = value // latest sample for a day
             result[day] = item
         }
-        let foodTotals = Self.calorieTotals(food, calendar: calendar)
         for (day, calories) in foodTotals {
             var item = result[day] ?? HealthDay(date: day)
             item.calories = calories // HealthKit wins over a local fallback, never sum both.
@@ -224,7 +257,7 @@ struct NativeHealthFoodEntry: Identifiable {
         }
     }
     /// Every returned HealthKit energy sample contributes, irrespective of source app.
-    static func calorieTotals(_ samples: [HKQuantitySample], calendar: Calendar = .current) -> [Date: Double] {
+    nonisolated static func calorieTotals(_ samples: [HKQuantitySample], calendar: Calendar = .current) -> [Date: Double] {
         var totals: [Date: Double] = [:]
         for sample in samples {
             let value = sample.quantity.doubleValue(for: .kilocalorie())
@@ -234,7 +267,7 @@ struct NativeHealthFoodEntry: Identifiable {
         return totals
     }
     /// nil means no readable sample; zero is a valid recorded quantity.
-    static func nutrientTotal(_ samples: [HKQuantitySample]) -> Double? {
+    nonisolated static func nutrientTotal(_ samples: [HKQuantitySample]) -> Double? {
         let values = samples.map { $0.quantity.doubleValue(for: .gram()) }.filter { $0.isFinite && $0 >= 0 }
         return values.isEmpty ? nil : values.reduce(0, +)
     }
