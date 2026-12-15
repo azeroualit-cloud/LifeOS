@@ -1,0 +1,69 @@
+name: "LifeOS WRAPPED-109 (Il tuo anno, La tua settimana), test e screenshot"
+# Not a release: no tag, no package, no publication. Compiles, runs the WRAPPED-109 and Statistiche unit tests and photographs the stories.
+# and photographs the new tiles (iPhone 15 Pro simulator, dark). Started by a push that touches this file, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-0ocirq-app']
+    paths: ['.github/workflows/lifeos-wrapped109-check.yml']
+permissions:
+  contents: write
+concurrency:
+  group: lifeos-wrapped109-check
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile app and tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/compile.log 2>&1 || { grep -E 'error:' build/compile.log | head -n 60; tail -n 60 build/compile.log; exit 1; }
+      - name: Unit tests of Statistiche
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -only-testing:LifeOSProbeTests/NativeWrappedTests -only-testing:LifeOSProbeTests/NativeStats100Tests -resultBundlePath build/Unit.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/unit.log 2>&1 || { grep -E "error: -\[" build/unit.log | head -n 40; tail -n 60 build/unit.log; exit 1; }
+      - name: Photograph
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$MAIN_DEVICE" -b
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests -resultBundlePath build/Shots.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/shots.log 2>&1 || { grep -E "error: -\[" build/shots.log | head -n 10 || true; }
+      - name: Export screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f app/build/Shots.xcresult/Info.plist ]; then xcrun xcresulttool export attachments --path app/build/Shots.xcresult --output-path app/build/shots; fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: wrapped109-${{ github.sha }}
+          retention-days: 14
+          path: |
+            app/build/shots
+            app/build/*.log
+            app/build/Unit.xcresult
+      - name: Publish the screenshots on a throwaway branch
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -d app/build/shots ] || exit 0
+          d=$(mktemp -d)
+          find app/build/shots -name '*.png' -exec cp {} "$d"/ \;
+          [ -f app/build/shots/manifest.json ] && cp app/build/shots/manifest.json "$d"/ || true
+          cd "$d"
+          git init -q -b shots
+          git config user.name shots; git config user.email shots@example.invalid
+          git add -A; git commit -qm "screenshots wrapped109"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" shots:claude/wrapped109-shots

@@ -48,7 +48,14 @@ struct NativeLifeStatsScreen: View {
                     periodBar
                     if selected == Self.stepsID { stepsDetail() }
                     else if selected == Self.trainID { trainDetail() }
-                    else if let type = visibleTypes.first(where: { $0.id == selected }) { detail(type) } else { overview() }
+                    else if let type = visibleTypes.first(where: { $0.id == selected }) { detail(type) } else {
+                        // WRAPPED-109: la settimana e l'anno a storie.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: NativeDesign.Space.small) { NativeWrappedBanner(kind: .week); NativeWrappedBanner(kind: .year) }
+                            VStack(spacing: NativeDesign.Space.small) { NativeWrappedBanner(kind: .week); NativeWrappedBanner(kind: .year) }
+                        }
+                        overview()
+                    }
                     Text("Le statistiche mettono vicini dati degli stessi giorni: mostrano cosa va insieme, non il perché.")
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }
