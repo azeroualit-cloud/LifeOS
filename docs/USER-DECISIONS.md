@@ -1,5 +1,9 @@
 # LifeOS — registro persistente delle decisioni utente
 
+## WRAPPED-109 — ACTIVE
+
+Fonte: Nas 14/12, punto 24 del piano («sì, però deve essere stiloso, come quello di Spotify, con animazioni»); sull'anteprima: «è così bello che non voglio solo il wrapper annuale ma anche altro, tipo il riepilogo settimanale (magari più decorato e procedurale invece di 2 colori e basta)»; 22:40 «continua con tutto». Decisione: riepilogo dell'anno a storie animate a tutto colore (palette categorie del sito, turni coi colori dell'app) e riepilogo della settimana con grafiche generative nate dai numeri della settimana (ogni settimana diversa, stessi dati = stessa grafica). La settimana sostituisce la notifica del lunedì: si apre come finestra (avvio e interruttore li gestisce Avvisi, AVVISI-UNICI). Sito: banner in Dashboard dal 1/12 al 31/1, due tasti in Statistiche. App: stesse storie a schermo intero. Solo lettura dei dati esistenti.
+
 ## BACKUP-EXPORT-109 — ACTIVE
 
 Fonte: Nas 14/12 («il backup automatico non so se conviene su GitHub, io non voglio che sia pubblico, deve essere privato»; punto 25 del piano: esportazione completa dei dati). Il repo GitHub è pubblico: nessun dato del database va mai lì (né file, né artifact). Backup = D1 Time Travel di Cloudflare (privato, 30 giorni, ripristino al minuto); un controllo notturno da GitHub Actions avvisa con una mail solo se qualcosa non va (niente messaggi quando va tutto bene). Esportazione completa dal sito (Admin › Backup ed esportazione): ZIP con un CSV e un JSON per tabella e un LEGGIMI, generato nel browser. Nas non vuole l'esportazione di altro tipo (punto 2 del piano).

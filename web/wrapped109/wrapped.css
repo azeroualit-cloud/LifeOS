@@ -1,0 +1,91 @@
+/* WRAPPED-109: riepilogo dell'anno e della settimana a storie (Nas 14/12, mockup approvato). Colori = palette categorie del sito; turni = colori dell'app. */
+.w9{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:#000c;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;transition:opacity .25s ease}
+.w9.in{opacity:1}
+.w9 *{box-sizing:border-box;min-width:0;margin:0}
+.w9-ph{position:relative;width:min(100vw,calc(100svh*9/16),440px);height:min(100svh,calc(min(100vw,440px)*16/9));border-radius:28px;overflow:hidden;background:#0b0c0e;color:#fff;box-shadow:0 0 0 1px #ffffff14,0 30px 80px #000c;font-family:var(--font,Inter,-apple-system,"Segoe UI",sans-serif);font-feature-settings:"tnum";user-select:none;-webkit-tap-highlight-color:transparent;transform:scale(.96);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.w9.in .w9-ph{transform:none}
+@media(max-width:520px){.w9-ph{width:100vw;height:100svh;border-radius:0;box-shadow:none}}
+.w9-bars{position:absolute;inset:12px 12px auto;display:flex;gap:4px;z-index:6}
+.w9-bars i{flex:1;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden}
+.w9-bars b{display:block;height:100%;width:0;background:#fff}
+.w9-top{position:absolute;top:22px;left:16px;right:8px;display:flex;justify-content:space-between;align-items:center;z-index:6;font-size:13px;font-weight:600}
+.w9-top button{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:17px}
+.w9 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.w9-s{position:absolute;inset:0;padding:84px 26px 36px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .35s ease}
+.w9-s.on{opacity:1;visibility:visible}
+.w9-s.dk,.w9-s.dk *{color:#161005}
+.w9-s>*{position:relative;z-index:2}
+.w9-s>canvas{position:absolute;left:0;right:0;bottom:0;width:100%;height:60%;z-index:1}
+.w9-s.full>canvas{top:0;height:100%}
+/* le regole globali del sito (h2, p, small con !important) qui non valgono: testo sempre del colore della storia */
+html body:not(#w9a):not(#w9b):not(#w9c):not(#w9d) .w9 .w9-ph :is(h2,p,small,b,span,em,strong){color:inherit!important;text-transform:none!important}
+html body:not(#w9a):not(#w9b):not(#w9c):not(#w9d) .w9 .w9-ph h2{font-size:29px!important;line-height:1.05!important;font-weight:800!important;letter-spacing:-.03em!important;margin:0!important}
+html body:not(#w9a):not(#w9b):not(#w9c):not(#w9d) .w9 .w9-ph h2.w9-h1{font-size:48px!important;letter-spacing:-.045em!important}
+.w9 p{font-size:16px;font-weight:500}
+.w9-big{font-size:clamp(50px,17vw,80px);font-weight:900;letter-spacing:-.05em;line-height:.95}
+.w9-big small{font-size:.38em;letter-spacing:-.02em;font-weight:800;margin-left:4px}
+.w9 .w9-k{font-size:14px;font-weight:600;opacity:.82;margin-top:6px}
+.w9-sp{flex:1}
+.w9 [data-d]{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.w9 .on [data-d]{opacity:1;transform:none;transition-delay:calc(var(--d,0)*1ms)}
+.w9-blob{position:absolute!important;border-radius:50%;z-index:1!important;background:#ffffff1c}
+.w9 .on .w9-blob{animation:w9f 9s ease-in-out infinite alternate}
+@keyframes w9f{to{transform:translate(-30px,40px) scale(1.15)}}
+.w9-yr{overflow:hidden;display:flex;font-size:clamp(90px,30vw,134px);font-weight:900;letter-spacing:-.07em;line-height:.88}
+.w9-yr span{display:inline-block;transform:translateY(110%) rotate(8deg);transition:transform .8s cubic-bezier(.2,.9,.2,1) calc(var(--i)*80ms)}
+.w9 .on .w9-yr span{transform:none}
+.w9-rows{display:grid;gap:9px}
+.w9-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px;font-weight:600}
+.w9-row i{grid-column:1/-1;height:12px;border-radius:6px;background:#0000002a;overflow:hidden}
+.w9-row i b{display:block;height:100%;width:0;border-radius:6px;background:currentColor;transition:width 1s cubic-bezier(.2,.8,.2,1) .5s}
+.w9 .on .w9-row i b{width:var(--w)}
+.w9-cols{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;flex:1;max-height:220px;min-height:120px}
+.w9-cols i{height:var(--h);min-height:3px;border-radius:5px 5px 2px 2px;background:#fff;transform:scaleY(0);transform-origin:bottom;transition:transform .9s cubic-bezier(.2,.8,.2,1) calc(var(--n)*60ms + 500ms)}
+.w9 .on .w9-cols i{transform:none}
+.w9-ml{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;text-align:center;font-size:11px;font-weight:600;opacity:.7;margin-top:6px}
+.w9 svg{display:block;width:100%;overflow:visible}
+.w9-ln,.w9-rd,.w9-rd2{vector-effect:non-scaling-stroke}
+.w9-ln{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1000;stroke-dashoffset:1000}
+.w9 .on .w9-ln{transition:stroke-dashoffset 2.4s cubic-bezier(.4,.1,.2,1) .5s;stroke-dashoffset:0}
+.w9-ar{fill:#ffffff26}
+.w9-wk{display:grid;grid-template-columns:repeat(13,1fr);gap:5px}
+.w9-wk i{aspect-ratio:1;border-radius:4px;background:#ffffff26;opacity:0;transform:scale(.3)}
+.w9 .on .w9-wk i{animation:w9p .4s cubic-bezier(.3,1.4,.5,1) forwards calc(var(--n)*22ms + 400ms)}
+.w9-wk i.l1{--bg:#ffffff66}.w9-wk i.l2{--bg:#ffffffb3}.w9-wk i.l3{--bg:#fff}
+@keyframes w9p{to{transform:none;opacity:1;background:var(--bg,#ffffff26)}}
+.w9-rd{fill:none;stroke:#00000030;stroke-width:3;stroke-dasharray:2 8;stroke-linecap:round}
+.w9-rd2{fill:none;stroke:#161005;stroke-width:5;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:1000}
+.w9 .on .w9-rd2{transition:stroke-dashoffset 3s cubic-bezier(.4,.1,.2,1) .4s;stroke-dashoffset:0}
+.w9-pins{flex:1;max-height:250px;border-radius:18px;background:#00000024;overflow:hidden}
+.w9-pins i{position:absolute;width:11px;height:11px;margin:-5px;border-radius:50%;background:#fff;transform:scale(0)}
+.w9 .on .w9-pins i{animation:w9q .5s cubic-bezier(.3,1.6,.5,1) forwards calc(var(--n)*40ms + 300ms)}
+@keyframes w9q{to{transform:none}}
+.w9-chips{display:flex;flex-wrap:wrap;gap:6px}
+.w9-chips span{font-size:13px;font-weight:600;padding:6px 10px;border-radius:99px;background:#00000026}
+.w9-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;grid-auto-rows:1fr;margin:16px 0 14px}
+.w9-grid div{color:#fff;position:relative;border-radius:16px;overflow:hidden;padding:11px;display:flex;flex-direction:column;justify-content:flex-end;min-height:84px}
+.w9-grid div:last-child:nth-child(odd){grid-column:1/-1}
+.w9-grid canvas{position:absolute;inset:0;width:100%;height:100%}
+.w9-grid .dk,.w9-grid .dk *{color:#161005;text-shadow:none}
+.w9-grid small,.w9-grid b{position:relative;text-shadow:0 1px 8px #0006}
+.w9-grid small{font-size:12px;font-weight:600}
+.w9-grid b{font-size:24px;font-weight:900;letter-spacing:-.04em;line-height:1.05}
+.w9-end{display:flex;gap:8px}
+.w9-end button{all:unset;cursor:pointer;flex:1;text-align:center;padding:13px;border-radius:14px;font-weight:700;font-size:15px;background:#ffffff1a;color:#fff}
+.w9-end button.pr{background:#fff;color:#000}
+.w9-tap{position:absolute;inset:64px 0 100px;display:grid;grid-template-columns:1fr 2fr;z-index:5}
+.w9-tap b{cursor:pointer}
+.w9-msg{display:grid;place-items:center;text-align:center;height:100%;padding:40px;font-size:15px;color:#ffffffb3}
+/* ingressi: Dashboard (1 dicembre - 31 gennaio) e Statistiche */
+.w9-ban{grid-column:1/-1;display:flex;align-items:center;gap:14px;width:100%;margin:0 0 12px;padding:0 16px 0 0;min-height:64px;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid #ffffff12;background:#0f1011;color:inherit;font:inherit;text-align:left}
+.w9-ban canvas{width:120px;height:64px;flex:none;display:block}
+.w9-ban span{flex:1;display:flex;flex-direction:column}
+.w9-ban b{font-size:15px;font-weight:600}
+.w9-ban small{font-size:13px;color:var(--ink-2,#8a8f98)}
+.w9-ban em{font-style:normal;font-size:13px;font-weight:600;color:var(--ink,#f7f8f8)}
+.w9-ban:hover{background:#151618}
+.w9-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.w9-row2 .w9-ban{margin:0;grid-column:auto}
+@media(max-width:700px){.w9-row2{grid-template-columns:1fr}}
+html[data-theme=light] .w9-ban{background:#fff;border-color:#0000001a}
+@media(prefers-reduced-motion:reduce){.w9,.w9 *{animation:none!important;transition:none!important}.w9 [data-d],.w9-yr span{opacity:1;transform:none}.w9-ln,.w9-rd2{stroke-dashoffset:0}.w9-wk i{opacity:1;transform:none;background:var(--bg,#ffffff26)}.w9-pins i,.w9-cols i{transform:none}.w9-row i b{width:var(--w)}}
