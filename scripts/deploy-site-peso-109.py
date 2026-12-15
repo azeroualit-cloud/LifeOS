@@ -33,7 +33,11 @@ def transform(source):
     if 'stWeightStats' not in html: raise RuntimeError('web/app.html senza il Peso; nessuna scrittura.')
     if 'async function listHealthDays(' not in source: raise RuntimeError('Il Worker online non ha listHealthDays; nessuna scrittura.')
     base = Path(os.environ.get('BASE_APP_HTML', '/tmp/base-app.html')).read_text(encoding='utf-8')
-    if live_html(source) != base: raise RuntimeError('La pagina online non è quella del ramo base: qualcosa è stato pubblicato da altrove; nessuna scrittura.')
+    live = live_html(source)
+    if live != base:
+        i = next((k for k, (x, y) in enumerate(zip(live, base)) if x != y), min(len(live), len(base)))
+        print('::notice title=Differenza pagina online::lunghezza online %d, base %d, prima differenza a %d; online «%s» base «%s»' % (len(live), len(base), i, live[max(0, i - 30):i + 50].replace('\n', ' '), base[max(0, i - 30):i + 50].replace('\n', ' ')))
+    if live != base: raise RuntimeError('La pagina online non è quella del ramo base: qualcosa è stato pubblicato da altrove; nessuna scrittura.')
     return site93.replace_app_html(source, html)
 
 if __name__ == '__main__':
