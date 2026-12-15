@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(dir, "..", "server-alerts-api.js"), "utf8");
 const tmp = path.join(dir, ".server-alerts.tmp.mjs");
-fs.writeFileSync(tmp, src + "\nexport { SA_REF, saPlan, saMicroState, saRomeInstant, runServerAlerts };\n");
+fs.writeFileSync(tmp, src + "\nexport { SA_REF, saPlan, saMicroState, saRomeInstant, runServerAlerts, saMigrate, saSystem, saSystemItem };\n");
 const m = await import(pathToFileURL(tmp).href + "?" + Date.now());
 fs.unlinkSync(tmp);
 
@@ -96,8 +96,8 @@ test("cron: se la regola sparisce, l'inbox si svuota; senza regole non scrive", 
   const env = fakeDb({ rules: [], inbox: { generated: "x", items: [{ id: "srv-r1-1" }] } }, []);
   assert.equal((await m.runServerAlerts(env, NOW)).written, true);
   assert.deepEqual(JSON.parse(env.state.alerts.doc).inbox.items, []);
-  const none = fakeDb({ rules: [] }, []);
-  assert.equal((await m.runServerAlerts(none, NOW)).written, false);
+  // ALERTS-UNIFIED: il secondo giro senza cambi non riscrive
+  assert.equal((await m.runServerAlerts(env, NOW)).written, false);
 });
 test("cron: modifica concorrente (modified cambiato) = nessuna sovrascrittura", async () => {
   const diary = [1, 2, 3, 4, 5].flatMap((n) => lowDay(day(-n)));
@@ -106,4 +106,48 @@ test("cron: modifica concorrente (modified cambiato) = nessuna sovrascrittura", 
   env.DB.prepare = (sql) => { const q = orig(sql); if (/UPDATE/.test(sql)) { env.state.alerts.modified = 5000; } return q; };
   const r = await m.runServerAlerts(env, NOW);
   assert.equal(r.written, false); assert.equal(r.conflict, true);
+});
+
+/* ALERTS-UNIFIED-2026-12-14 */
+test("migrazione v2: Finanza e preghiere diventano regole normali, riepilogo diventa finestra", () => {
+  const v1 = { rules: [rule(), { id: "w", type: "weeklySummary", enabled: true }], finance: { rhythmOn: false, rhythmThreshold: 15, recurringOn: true, recurringPercent: 30, recurringEuro: 20, weeklyOn: false, frequency: 2 },
+    prayer: { enabled: true, before: 5, delivery: "quiet", prayers: { fajr: true, sunrise: false, dhuhr: false, asr: true, maghrib: true, isha: true } } };
+  const v2 = m.saMigrate(v1);
+  assert.equal(v2.version, 2);
+  const by = Object.fromEntries(v2.rules.map((r) => [r.id, r]));
+  assert.equal(by["fin-rhythm"].type, "paceAbove"); assert.equal(by["fin-rhythm"].enabled, false); assert.equal(by["fin-rhythm"].params.percent, 15); assert.equal(by["fin-rhythm"].params.frequency, 2);
+  assert.deepEqual(by["fin-recurring"].params, { percent: 30, euro: 20, frequency: 2 });
+  assert.deepEqual(by.prayer.params, { before: 5, prayers: ["fajr", "asr", "maghrib", "isha"] }); assert.equal(by.prayer.delivery, "quiet"); assert.equal(by.prayer.enabled, true);
+  assert.equal(by.system.type, "systemHealth");
+  assert.ok(!by.w, "il riepilogo non è più una regola");
+  assert.equal(v2.weekly.enabled, true, "una regola weeklySummary accesa tiene la finestra accesa");
+  assert.ok(by.r1, "le regole dell'utente restano");
+  assert.deepEqual(m.saMigrate(v2), v2, "idempotente");
+  assert.deepEqual(v1.finance.rhythmThreshold, 15, "non tocca l'originale");
+});
+test("migrazione v2 su documento vuoto: valori di partenza, riepilogo acceso", () => {
+  const v2 = m.saMigrate({});
+  assert.deepEqual(v2.rules.map((r) => r.id), ["fin-rhythm", "fin-recurring", "prayer", "system"]);
+  assert.equal(v2.rules[2].enabled, false); assert.equal(v2.weekly.enabled, true);
+});
+test("controlli del sistema: avvisano solo al cambio di stato, una notifica sola", () => {
+  const doc = m.saMigrate({ quiet: { from: "22:00", to: "07:00" } });
+  const t0 = NOW, old = NOW.getTime() - 5 * 864e5;
+  const s1 = m.saSystem(null, { healthReceived: NOW.getTime() - 3600e3 }, t0);
+  assert.equal(s1.bad, ""); assert.equal(m.saSystemItem(doc, s1, t0), null);
+  const s2 = m.saSystem(s1, { healthReceived: old }, new Date(t0.getTime() + 3600e3));
+  assert.equal(s2.bad, "health"); assert.notEqual(s2.changedAt, s1.changedAt);
+  const it = m.saSystemItem(doc, s2, new Date(t0.getTime() + 3600e3));
+  assert.match(it.title, /Salute dall'iPhone: 5 giorni fa/); assert.equal(it.delivery, "quiet");
+  const s3 = m.saSystem(s2, { healthReceived: old }, new Date(t0.getTime() + 4 * 3600e3));
+  assert.equal(s3.changedAt, s2.changedAt, "stesso problema: nessun nuovo cambio");
+  assert.equal(m.saSystemItem(doc, s3, new Date(t0.getTime() + 4 * 3600e3)), null, "nessuna ripetizione");
+  const off = { ...doc, rules: doc.rules.map((r) => r.type === "systemHealth" ? { ...r, enabled: false } : r) };
+  assert.equal(m.saSystemItem(off, s2, new Date(t0.getTime() + 3600e3)), null, "regola spenta = niente notifica");
+});
+test("controlli del sistema: di notte la notifica va alla fine del silenzio", () => {
+  const doc = m.saMigrate({ quiet: { from: "22:00", to: "07:00" } });
+  const night = new Date("2026-12-05T22:30:00Z"); // 23:30 a Roma
+  const s = m.saSystem({ bad: "" }, { alertsError: "boom" }, night);
+  assert.equal(m.saSystemItem(doc, s, night).at, "2026-12-06T06:00:00.000Z");
 });

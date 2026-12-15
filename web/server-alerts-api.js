@@ -88,26 +88,89 @@ function saPlan(doc, rows, goals, now) {
   const per = Math.max(1, Math.min(20, Number(doc.maxPerDay) || 6));
   return items.slice(0, per);
 }
-/** Cron: ricalcola doc.inbox e lo scrive solo se cambia (scrittura con controllo di concorrenza sul valore `modified`). */
+/* ALERTS-UNIFIED-2026-12-14 (Nas: «tutti gli avvisi devono essere modificabili sia dal sito sia dall'app»): niente avvisi fissi.
+   Il documento passa alla versione 2: gli avvisi della Finanza dell'app (doc.finance) e le preghiere (doc.prayer) diventano regole
+   normali in doc.rules; il riepilogo della settimana non è più una notifica ma una finestra (doc.weekly). Stessa migrazione nel sito
+   e nell'app (pura, testata); i campi vecchi restano nel documento per l'app 108 ma i lettori della v2 li ignorano. */
+const SA_FIN = { rhythmOn: true, rhythmThreshold: 10, recurringOn: true, recurringPercent: 25, recurringEuro: 15, weeklyOn: true, weeklyHour: 9, frequency: 1 };
+const SA_PRAYERS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+function saMigrate(input) {
+  const doc = input && typeof input === "object" ? JSON.parse(JSON.stringify(input)) : {};
+  if (Number(doc.version) >= 2) return doc;
+  const old = Array.isArray(doc.rules) ? doc.rules.filter((r) => r && typeof r === "object") : [];
+  const fin = { ...SA_FIN, ...(doc.finance || {}) }, p = doc.prayer || {};
+  const weekly = old.filter((r) => r.type === "weeklySummary");
+  const rules = old.filter((r) => r.type !== "weeklySummary");
+  const add = (r) => { if (!rules.some((x) => x.id === r.id)) rules.push(r); };
+  add({ id: "fin-rhythm", name: "Ritmo sopra la norma", type: "paceAbove", enabled: !!fin.rhythmOn, delivery: "sound", params: { percent: Number(fin.rhythmThreshold) || 10, frequency: Number(fin.frequency ?? 1) } });
+  add({ id: "fin-recurring", name: "Spese ricorrenti fuori norma", type: "recurringOver", enabled: !!fin.recurringOn, delivery: "sound", params: { percent: Number(fin.recurringPercent) || 25, euro: Number(fin.recurringEuro) || 15, frequency: Number(fin.frequency ?? 1) } });
+  const chosen = { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true, ...(p.prayers || {}) };
+  add({ id: "prayer", name: "Orari della preghiera", type: "prayerTimes", enabled: !!p.enabled, delivery: p.delivery || "sound", params: { before: Number(p.before ?? 10), prayers: SA_PRAYERS.filter((k) => chosen[k]) } });
+  add({ id: "system", name: "Problemi del sito e dei dati", type: "systemHealth", enabled: true, delivery: "quiet", params: {} });
+  doc.rules = rules;
+  doc.weekly = { enabled: doc.finance ? !!fin.weeklyOn || weekly.some((r) => r.enabled !== false) : true };
+  doc.version = 2;
+  return doc;
+}
+/* HEALTH-CHECKS-NOSPAM-2026-12-14: controlli del sistema calcolati dal Cron. Avvisano solo quando lo stato cambia (changedAt):
+   il sito mostra un solo riquadro, l'iPhone riceve al massimo una notifica per cambio, se la regola «systemHealth» è accesa. */
+const SA_HEALTH_STALE_DAYS = 3;
+function saSystem(prev, facts, now) {
+  const checks = [
+    { key: "server", label: "Sito e server", ok: true, detail: "risponde" },
+    { key: "alerts", label: "Avvisi del server", ok: !facts.alertsError, detail: facts.alertsError ? "errore: " + String(facts.alertsError).slice(0, 80) : "ok" },
+  ];
+  if (facts.healthReceived != null) {
+    const days = Math.floor((now.getTime() - facts.healthReceived) / 864e5);
+    checks.push({ key: "health", label: "Salute dall'iPhone", ok: days < SA_HEALTH_STALE_DAYS, detail: days < 1 ? "oggi" : days === 1 ? "ieri" : days + " giorni fa", since: new Date(facts.healthReceived).toISOString() });
+  }
+  const bad = checks.filter((c) => !c.ok).map((c) => c.key).sort().join(",");
+  const old = prev && typeof prev === "object" ? prev : {};
+  const changed = bad !== String(old.bad ?? "");
+  return { checked: now.toISOString(), checks, bad, changedAt: changed ? now.toISOString() : old.changedAt || now.toISOString() };
+}
+/** Notifica unica per un problema nuovo (ultime 2 ore), solo se la regola è accesa. Pura. */
+function saSystemItem(doc, system, now) {
+  const rule = (doc.rules || []).find((r) => r && r.type === "systemHealth" && r.enabled !== false);
+  if (!rule || !system.bad || now.getTime() - Date.parse(system.changedAt) > 2 * 3600e3) return null;
+  const bad = system.checks.filter((c) => !c.ok);
+  let at = new Date(now.getTime() + 2 * 60e3);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(at);
+  if (saQuiet(time, doc.quiet)) { const to = (doc.quiet && doc.quiet.to) || "07:00"; let day = saRomeDay(at); if (time >= to) day = saShift(day, 1); at = saRomeInstant(day, to); }
+  return { id: "srv-system-" + system.changedAt.replace(/[^0-9]/g, "").slice(0, 12), rule: String(rule.id || "system"), at: at.toISOString(),
+    title: bad.length > 1 ? bad.length + " problemi in LifeOS" : bad[0].label + ": " + bad[0].detail, body: bad.map((c) => c.label + ": " + c.detail).join(" · "),
+    delivery: rule.delivery || "quiet", expires: new Date(at.getTime() + 18 * 3600e3).toISOString() };
+}
+/** Cron: migra il documento alla v2, aggiorna controlli del sistema e doc.inbox; scrive con controllo di concorrenza su `modified`. */
 async function runServerAlerts(env, now = new Date()) {
   const row = await env.DB.prepare("SELECT doc, modified FROM web_settings WHERE key = 'alerts'").first();
-  if (!row) return { written: false, reason: "nessun documento avvisi" };
-  let doc; try { doc = JSON.parse(row.doc || "{}"); } catch { return { written: false, reason: "documento illeggibile" }; }
-  const has = (Array.isArray(doc.rules) ? doc.rules : []).some((r) => r && r.enabled !== false && r.type === "micronutrientBelow");
-  const old = doc.inbox && Array.isArray(doc.inbox.items) ? doc.inbox.items : [];
+  let doc; try { doc = JSON.parse((row && row.doc) || "{}"); } catch { return { written: false, reason: "documento illeggibile" }; }
+  const before = JSON.stringify(doc);
+  doc = saMigrate(doc);
+  const facts = { alertsError: null, healthReceived: null };
   let items = [];
-  if (has) {
-    const today = saRomeDay(now), from = saShift(today, -29);
-    const { results } = await env.DB.prepare("SELECT day, app FROM web_food_diary WHERE deleted = 0 AND day >= ? AND day < ? ORDER BY day LIMIT 5000").bind(from, today).all();
-    let goals = {};
-    try { const g = await env.DB.prepare("SELECT doc FROM web_settings WHERE key = 'nutrition-goals'").first(); goals = (g && JSON.parse(g.doc || "{}").micro) || {}; } catch { goals = {}; }
-    items = saPlan(doc, results || [], goals, now);
-  }
-  if (JSON.stringify(items) === JSON.stringify(old)) return { written: false, items: items.length };
-  if (!items.length && !old.length) return { written: false, items: 0 };
-  doc.inbox = { generated: now.toISOString(), items };
-  const modified = Math.max(Number(row.modified) + 1, now.getTime());
-  const r = await env.DB.prepare("UPDATE web_settings SET doc = ?, modified = ? WHERE key = 'alerts' AND modified = ?").bind(JSON.stringify(doc), modified, Number(row.modified)).run();
+  try {
+    if (doc.rules.some((r) => r && r.enabled !== false && r.type === "micronutrientBelow")) {
+      const today = saRomeDay(now), from = saShift(today, -29);
+      const { results } = await env.DB.prepare("SELECT day, app FROM web_food_diary WHERE deleted = 0 AND day >= ? AND day < ? ORDER BY day LIMIT 5000").bind(from, today).all();
+      let goals = {};
+      try { const g = await env.DB.prepare("SELECT doc FROM web_settings WHERE key = 'nutrition-goals'").first(); goals = (g && JSON.parse(g.doc || "{}").micro) || {}; } catch { goals = {}; }
+      items = saPlan(doc, results || [], goals, now);
+    }
+  } catch (error) { facts.alertsError = (error && error.message) || "errore"; }
+  try { const h = await env.DB.prepare("SELECT MAX(received) AS r FROM web_health_samples").first(); if (h && Number(h.r) > 0) facts.healthReceived = Number(h.r); } catch { /* tabella non ancora creata dall'app */ }
+  doc.system = saSystem(doc.system, facts, now);
+  const sys = saSystemItem(doc, doc.system, now);
+  if (sys) items.push(sys);
+  const old = doc.inbox && Array.isArray(doc.inbox.items) ? doc.inbox.items : [];
+  const same = (a, b) => { const x = JSON.parse(a), y = JSON.parse(b); for (const d of [x, y]) { if (d.system) delete d.system.checked; if (d.inbox) delete d.inbox.generated; } return JSON.stringify(x) === JSON.stringify(y); };
+  if (JSON.stringify(items) !== JSON.stringify(old)) doc.inbox = { generated: now.toISOString(), items };
+  const prevChecked = Date.parse((JSON.parse(before).system || {}).checked || "") || 0;
+  if (row && same(before, JSON.stringify(doc)) && now.getTime() - prevChecked < 6 * 3600e3) return { written: false, items: items.length, bad: doc.system.bad };
+  const modified = Math.max(Number(row ? row.modified : 0) + 1, now.getTime());
+  const r = row
+    ? await env.DB.prepare("UPDATE web_settings SET doc = ?, modified = ? WHERE key = 'alerts' AND modified = ?").bind(JSON.stringify(doc), modified, Number(row.modified)).run()
+    : await env.DB.prepare("INSERT OR IGNORE INTO web_settings(key, doc, modified) VALUES ('alerts', ?, ?)").bind(JSON.stringify(doc), modified).run();
   const changed = r && r.meta ? r.meta.changes : 1;
-  return { written: changed > 0, items: items.length, conflict: changed === 0 };
+  return { written: changed > 0, items: items.length, conflict: changed === 0, bad: doc.system.bad };
 }
