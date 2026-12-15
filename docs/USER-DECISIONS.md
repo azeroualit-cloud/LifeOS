@@ -10,6 +10,10 @@ Audit dell’intero progetto, prove mirate e correzioni già autorizzate, poi su
 
 Registrato il 4 novembre 2026. Ambito: solo progetto LifeOS.
 
+## FIN-FIX-2026-12-14 — ACTIVE
+
+Nas 14/12: «Voglio che tu corregga finanza» e «stanotte continua con tutto». Applicare le correzioni categorie approvate il 7/12 (lista finale a 8 aree) ai movimenti vecchi, con backup prima. Settimana Nutrizione: indietro = domenica, da verificare (verificato: già così dalla 102).
+
 ## META-01 — salva le decisioni; chiedi conferma sui conflitti
 
 Stato: ACTIVE. Approvazione: messaggio esplicito dell’utente in questa chat.
