@@ -103,7 +103,7 @@ struct NativeIcon: View {
     var body: some View {
         Image(systemName: name).symbolVariant(.none).symbolRenderingMode(.monochrome).font(NativeDesign.symbol)
             .foregroundStyle(color).frame(width: NativeDesign.Layout.iconTile, height: NativeDesign.Layout.iconTile)
-            .background(NativeDesign.inset, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous))
+            .background(color.opacity(NativeDesign.tintedTile), in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous))
             .accessibilityHidden(true)
     }
 }

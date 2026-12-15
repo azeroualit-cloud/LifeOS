@@ -18,8 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: attuale
-            ref: 1b1ce18c96647f6047df97a86b5d9cbf50d18461
+          # attuale (1b1ce18) already on claude/apple109-shots-attuale
+          - name: proposta
+            ref: claude/project-thread-lw5ubl
     steps:
       - uses: actions/checkout@v5
         with:

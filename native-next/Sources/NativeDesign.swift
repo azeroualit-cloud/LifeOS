@@ -233,6 +233,8 @@ enum NativeDesign {
         static let scrollClearance = Space.bottom + Space.large
         /// Height of the floating tab bar plus a gap: where the floating action pill sits (ICONS-100).
         static let floatingActionsLift: CGFloat = 12
+        /// APPLE-POLISH-109: square box of every glyph in the floating pill.
+        static let floatingGlyph: CGFloat = 22
     }
     enum Motion {
         static let introDuration = 0.65
@@ -277,10 +279,12 @@ enum NativeDesign {
     static let gap = Space.large
     static let cardRadius: CGFloat = 13 // GRAFITE-100: was 21 (golden scale)
     /// Soft card shadow (Fitia-like, 23/11/2026): visible on light backgrounds, a deeper hint in dark mode.
-    static let cardShadow = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0) : UIColor(white: 0, alpha: 0.08) })
+    static let cardShadow = Color.clear // APPLE-POLISH-109: iOS grouped cards are flat in light mode too
     static let cardShadowRadius: CGFloat = 13
     static let cardShadowOffset: CGFloat = 5
     static let controlRadius: CGFloat = 13
+    /// APPLE-POLISH-109: icon tiles tinted with their own colour (Settings, Wallet), not grey.
+    static let tintedTile = 0.16
     static let dayRadius: CGFloat = 13
     static let badgeRadius: CGFloat = 5 // golden scale
     static let progressRadius: CGFloat = 3

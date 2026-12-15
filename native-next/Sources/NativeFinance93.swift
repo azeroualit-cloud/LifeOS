@@ -394,7 +394,7 @@ struct NativeSalaryMapCard: View {
         let groups = NativeSalaryMap.groups(items)
         VStack(alignment: .leading, spacing: NativeDesign.Space.medium) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Dove va lo stipendio").font(.headline.bold()).accessibilityAddTraits(.isHeader)
+                Text("Dove va lo stipendio").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: NativeDesign.Space.small)
                 Text(hidden ? "••••" : salary.euro).font(.subheadline).monospacedDigit().foregroundStyle(NativeDesign.secondary)
             }

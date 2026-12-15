@@ -150,9 +150,14 @@ struct LOStepperRow: View {
 /// Section title of grouped content: "CALORIE", "MACRO", "DIARIO" (footnote, caps).
 struct LOSectionLabel: View {
     let title: String
+    /// APPLE-POLISH-109: on the main pages a section starts with a bold title (Apple Health, Fitness),
+    /// not small grey capitals; settings-like sheets keep the capitals.
+    var prominent = false
     var body: some View {
-        Text(title.uppercased()).font(.footnote).foregroundStyle(NativeDesign.secondary)
-            .padding(.horizontal, NativeDesign.Space.large)
+        Group {
+            if prominent { Text(title).font(.title3.bold()).foregroundStyle(Color.primary) }
+            else { Text(title.uppercased()).font(.footnote).foregroundStyle(NativeDesign.secondary).padding(.horizontal, NativeDesign.Space.large) }
+        }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }

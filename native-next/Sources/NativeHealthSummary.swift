@@ -35,12 +35,12 @@ enum NativeHealthMetric: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .tdee: return "flame.fill"
-        case .weight: return "figure"
+        case .weight: return "scalemass.fill" // APPLE-POLISH-109: was "figure", too narrow next to the others
         case .calories: return Self.nutritionSymbol
         case .simulation, .weeklyCalories, .weeklyProtein: return "chart.xyaxis.line"
         }
     }
-    private static let nutritionSymbol = "lifeos.nutrition.apple"
+    private static let nutritionSymbol = "fork.knife" // APPLE-POLISH-109: SF Symbol, was a hand-drawn outline apple
     var color: Color {
         NativeDesign.nutritionTitle // SALUTE-REDESIGN-2026-11-26: one green for all of Salute
     }
@@ -323,7 +323,7 @@ struct NativeHealthDetail: View {
         let rows = all.filter { !$0.isSupplement }
         let supplements = all.filter(\.isSupplement)
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSectionLabel(title: supplements.isEmpty ? "Diario" : "Diario · cibi")
+            LOSectionLabel(title: supplements.isEmpty ? "Diario" : "Diario · cibi", prominent: true)
             LOListCard {
                 if rows.isEmpty {
                     LOListRow(isLast: true) {
@@ -350,7 +350,7 @@ struct NativeHealthDetail: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("health-diary")
             if !supplements.isEmpty {
-                LOSectionLabel(title: "Diario · integratori")
+                LOSectionLabel(title: "Diario · integratori", prominent: true)
                 LOListCard {
                     ForEach(supplements) { row in diaryRow(row, isLast: row.id == supplements.last?.id) }
                 }

@@ -21,10 +21,12 @@ struct LOFloatingActions: View {
         HStack(spacing: NativeDesign.Space.xs) {
             ForEach(items) { item in
                 Button(action: item.action) {
+                    // APPLE-POLISH-109: every glyph fills the same square box, so body, cutlery and euro weigh the same.
                     Group {
-                        if item.symbol.hasPrefix("lifeos.") { NativeSymbol(symbol: item.symbol) } else { Image(systemName: item.symbol) }
+                        if item.symbol.hasPrefix("lifeos.") { NativeSymbol(symbol: item.symbol) } else { Image(systemName: item.symbol).resizable().scaledToFit() }
                     }
-                    .font(.title2.weight(.semibold))
+                    .fontWeight(NativeDesign.symbolWeight)
+                    .frame(width: NativeDesign.Layout.floatingGlyph, height: NativeDesign.Layout.floatingGlyph)
                         .foregroundStyle(item.color ?? (item.prominent ? Color.black : Color.primary))
                         .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
                         .background { if item.prominent { Capsule().fill(Color.white) } }

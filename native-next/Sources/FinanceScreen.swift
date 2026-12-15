@@ -87,7 +87,7 @@ struct FinanceScreen: View {
     }
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSectionLabel(title: "Conto principale")
+            LOSectionLabel(title: "Conto principale", prominent: true)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) { accountName; Spacer(minLength: NativeDesign.Space.small); accountBalance; accountToggle }
                 VStack(alignment: .leading, spacing: NativeDesign.Space.small) { accountName; HStack { accountBalance; accountToggle } }
@@ -156,7 +156,7 @@ struct FinanceScreen: View {
     private var recentMovements: some View {
         let rows = Array(store.transactions.prefix(3))
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            Text("Ultimi movimenti").font(.headline.bold()).accessibilityAddTraits(.isHeader)
+            Text("Ultimi movimenti").font(.title3.bold()).accessibilityAddTraits(.isHeader)
             if rows.isEmpty {
                 Text("Nessun movimento nel mese").font(.subheadline).foregroundStyle(NativeDesign.secondary)
             } else {
@@ -188,9 +188,9 @@ struct FinanceScreen: View {
     private func movementDescription(_ record: Record) -> some View {
         HStack(spacing: NativeDesign.Space.medium) {
             Image(systemName: NativeCategoryCatalog.symbol(for: record.text("displayCategory", fallback: record.text("category"))))
-                .font(.subheadline).foregroundStyle(NativeDesign.financeTitle)
+                .font(.subheadline.weight(.semibold)).foregroundStyle(NativeDesign.financeTitle)
                 .frame(width: NativeDesign.Layout.iconTile, height: NativeDesign.Layout.iconTile)
-                .loTileSurface()
+                .loTileSurface(NativeDesign.financeTitle.opacity(NativeDesign.tintedTile))
             NativeRowText(title: record.text("name"), subtitle: CivilDate.label(record.text("date")), titleLineLimit: 2)
         }
     }
