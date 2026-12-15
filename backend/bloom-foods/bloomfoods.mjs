@@ -635,7 +635,8 @@ function hsClean(input) {
   const uuid = String(v.uuid || "");
   if (!HS_UUID.test(uuid)) throw Error("Campione di Salute senza identificativo valido.");
   const type = String(v.type || "");
-  if (!/^HK[A-Za-z]{3,80}$/.test(type)) throw Error("Tipo di dato di Salute non valido.");
+  // HEALTH-B6-109: «VitaminB6» e «VitaminB12» hanno cifre; prima venivano rifiutati e la sync dell'app si fermava lì.
+  if (!/^HK[A-Za-z0-9]{3,80}$/.test(type)) throw Error("Tipo di dato di Salute non valido.");
   const start = new Date(v.start || ""), end = new Date(v.end || v.start || "");
   if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error("Data del campione di Salute non valida.");
   const value = Number(v.value);
