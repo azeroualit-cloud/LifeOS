@@ -34,7 +34,17 @@ import UserNotifications
         await NativeIslamicDays.scheduleReminders() // CALENDAR-RAMADAN-EID-2026-11-24
         let read: (String, [JSONValue]) async throws -> JSONValue = { method, args in try await store.read(method, args: args) }
         guard let probe = try? await read("getSettings", [.string("alerts")]) else { return } // Worker not updated yet
-        let doc = await syncFinanceAlerts(probe.object, read)
+        // ALERTS-UNIFIED-2026-12-14: document version 2 (one list of rules). An old document first takes this phone's Finance
+        // alert settings (newest copy wins, as before), then is migrated and written back once.
+        var doc = probe.object.record("doc"), modified = probe.object.amount("modified")
+        if !NativeAlertsDoc.isV2(doc) {
+            doc = NativeAlertsDoc.migrate(await syncFinanceAlerts(probe.object, read))
+            let stamp = max(modified + 1, Date().timeIntervalSince1970 * 1000)
+            if let saved = try? await read("saveSettings", [.string("alerts"), .object(doc), .number(stamp)]).object {
+                doc = NativeAlertsDoc.migrate(saved.record("doc")); modified = saved.amount("modified")
+            }
+        }
+        NativeAlertsStore.shared.apply(doc, modified: modified)
         await syncGoals(read)
         await NativeSupplementStackStore.shared.sync(read)
         // CATEGORY-ADMIN-2026-11-24: categories edited in Admin on the site.
@@ -248,22 +258,34 @@ enum NativeHubPlan {
                 items.append(Item(id: NativeHub95.prefix + rule.text("id") + "-" + day, rule: rule.text("id"), date: date, title: text.title, body: text.body,
                                   delivery: rule.text("delivery", fallback: "sound")))
             }
-            let prayer = doc.record("prayer")
-            if prayer.flag("enabled") {
-                let before = Double(max(0, min(60, prayer.integer("before"))))
+            for prayer in prayerSettings(doc) {
+                let before = Double(max(0, min(60, prayer.before)))
                 let times = SolarTimes.calculate(day)
-                for (index, key) in prayerKeys.enumerated() where index < times.count && prayer.record("prayers").flag(key) {
+                for (index, key) in prayerKeys.enumerated() where index < times.count && prayer.keys.contains(key) {
                     guard let base = moment(day, times[index].1) else { continue }
                     let date = base.addingTimeInterval(-before * 60)
                     guard date > now else { continue }
                     let name = prayerNames[key] ?? key
-                    items.append(Item(id: NativeHub95.prefix + "prayer-" + key + "-" + day, rule: "prayer", date: date,
+                    items.append(Item(id: NativeHub95.prefix + prayer.id + "-" + key + "-" + day, rule: prayer.id, date: date,
                                       title: name, body: before > 0 ? name + " tra " + String(Int(before)) + " minuti, alle " + times[index].1 : "È l'ora di " + name + " (" + times[index].1 + ")",
-                                      delivery: prayer.text("delivery", fallback: "sound")))
+                                      delivery: prayer.delivery))
                 }
             }
         }
         return Array(items.sorted { $0.date < $1.date }.prefix(60))
+    }
+
+    /// Prayer notifications: version 2 = rules of type «prayerTimes» (ALERTS-UNIFIED-2026-12-14); older documents = doc.prayer.
+    static func prayerSettings(_ doc: Record) -> [(id: String, before: Int, keys: Set<String>, delivery: String)] {
+        if NativeAlertsDoc.isV2(doc) {
+            return doc.records("rules").filter { $0.text("type") == "prayerTimes" && $0["enabled"]?.bool != false }.map { rule in
+                let params = rule.record("params")
+                return (rule.text("id", fallback: "prayer"), Int(params["before"]?.number ?? 10), Set((params["prayers"]?.array ?? []).map(\.string)), rule.text("delivery", fallback: "sound"))
+            }
+        }
+        let prayer = doc.record("prayer")
+        guard prayer.flag("enabled") else { return [] }
+        return [("prayer", prayer.integer("before"), Set(prayerKeys.filter { prayer.record("prayers").flag($0) }), prayer.text("delivery", fallback: "sound"))]
     }
 
     static func content(_ rule: Record, day: String, context: NativeHubContext) -> (title: String, body: String)? {

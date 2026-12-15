@@ -34,6 +34,7 @@ import UIKit
         _store = StateObject(wrappedValue: value)
     }
     @StateObject private var router = NativeRouter()
+    @StateObject private var alertCenter = NativeAlertsStore.shared // ALERTS-UNIFIED-2026-12-14: weekly window on Monday
     var body: some Scene {
         WindowGroup {
             // DESIGN-PASS-94: running text is 15 pt (subheadline) unless a view picks one of the five sizes.
@@ -198,6 +199,7 @@ struct NativeRoot: View {
         .task(id: store.finance) {
             await NativeFinanceAlerts.shared.update(finance: store.finance, transactions: store.transactions, month: store.financeMonth, enabled: !store.isDemo)
         }
+        .fullScreenCover(isPresented: $alertCenter.showWeekly) { NativeWeeklyRecapHost().environmentObject(store) }
         .task(id: NativeUrgentAlarmSource(life: store.life, editing: router.sheet != nil)) {
             guard router.sheet == nil, !store.isDemo else { return }
             do { try await NativeUrgentAlarm.reconcile(life: store.life) }
