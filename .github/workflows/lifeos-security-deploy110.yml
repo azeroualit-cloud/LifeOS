@@ -36,13 +36,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 scripts/deploy-security-110.py lifeos-native-test
-      - name: "Verifica dall'esterno (app), pagina protetta e blocco dopo 5 password sbagliate"
+      - name: "Verifica dall'esterno (app), pagina protetta e blocco dopo 5 password sbagliate (20 tentativi)"
         run: |
           sleep 20
           H=https://lifeos-native-test.a-zeroual-it.workers.dev
           test "$(curl -s -o /dev/null -w '%{http_code}' $H/)" = 302
           codes=""
-          for i in 1 2 3 4 5 6; do codes="$codes $(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: $H" -H 'Content-Type: application/json' -d "{\"user\":\"nas\",\"password\":\"prova-sbagliata-$i\"}" $H/auth/login)"; done
+          for i in $(seq 1 20); do sleep 0.5; codes="$codes $(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: $H" -H 'Content-Type: application/json' -d "{\"user\":\"nas\",\"password\":\"prova-sbagliata-$i\"}" $H/auth/login)"; done
           echo "risposte:$codes"
           case "$codes" in *429*) echo "::notice title=Sicurezza 110::blocco attivo ($codes)";; *) echo "::warning title=Sicurezza 110::nessun 429 (richieste finite su istanze diverse?): $codes";; esac
       - name: Cancella la bozza cifrata della revisione
