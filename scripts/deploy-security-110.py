@@ -9,7 +9,7 @@ Parte dai moduli ONLINE dei due Worker e cambia solo questi punti, ognuno verifi
 APP_HTML, binding, segreti, cron e Cloudflare Access restano com'erano; se l'upload non si verifica l'helper rimette i
 moduli di prima. Nei log solo esiti, mai codice o dati. Con LIFEOS_BACKEND_AUDIT_ONLY=1 controlla e non scrive."""
 from pathlib import Path
-import importlib.util, sys
+import importlib.util, re, sys
 
 spec = importlib.util.spec_from_file_location('deployment', Path(__file__).with_name('deploy-unified-activities.py'))
 deployment = importlib.util.module_from_spec(spec); spec.loader.exec_module(deployment)
@@ -50,7 +50,6 @@ BAD_LOGIN_NEW = '{ authFailed(authIp); return fail("Credenziali non valide.", 40
 SESSION_OLD = 'if (!await validSession(request, env.APP_PASSWORD) && !await checkPassword(request, env.APP_PASSWORD)) {'
 SESSION_NEW = SESSION_OLD + '\n        if (withPassword) authFailed(authIp);'
 
-ADMIN_OLD_HEAD = '  for (let i = 0; i < tables.length; i += 100) {\n    const part = tables.slice(i, i + 100);\n'
 ADMIN_NEW = (MARK_ADMIN + ': D1 accetta al massimo 5 SELECT per UNION ALL: blocchi da 5, un solo batch.\n'
              '  const parts = [];\n'
              '  for (let i = 0; i < tables.length; i += 5) parts.push(env.DB.prepare(tables.slice(i, i + 5).map((n, k) => "SELECT " + (i + k) + " AS i, COUNT(*) AS n FROM " + q(n)).join(" UNION ALL ")));\n'
@@ -74,15 +73,15 @@ def harden_auth(source):
 
 
 def fix_admin_status(source):
+    # Il modulo online ha righe con \r\n (upload precedenti): i punti si cercano senza badare al fine riga.
     if MARK_ADMIN in source: return source
-    start = source.find('async function getAdminStatus(env) {')
-    head = source.find(ADMIN_OLD_HEAD, start)
-    if start < 0 or source.count('async function getAdminStatus(env) {') != 1 or head < 0 or head - start > 1200:
-        raise RuntimeError('getAdminStatus non riconosciuto; nessuna scrittura.')
-    end = source.index('\n  }\n', head) + len('\n  }\n')
-    body = source[head:end]
-    if 'UNION ALL' not in body or 'counts[Number(r.i)]' not in body: raise RuntimeError('Ciclo di getAdminStatus diverso dal previsto; nessuna scrittura.')
-    return source[:head] + ADMIN_NEW + source[end:]
+    if source.count('async function getAdminStatus(env) {') != 1: raise RuntimeError('getAdminStatus non riconosciuto; nessuna scrittura.')
+    start = source.index('async function getAdminStatus(env) {')
+    loop = re.compile(r'  for \(let i = 0; i < tables\.length; i \+= 100\) \{\r?\n    const part = tables\.slice\(i, i \+ 100\);\r?\n'
+                      r'.*?UNION ALL.*?\r?\n.*?counts\[Number\(r\.i\)\].*?\r?\n  \}\r?\n')
+    m = loop.search(source, start, start + 1500)
+    if not m: raise RuntimeError('Ciclo di getAdminStatus diverso dal previsto; nessuna scrittura.')
+    return source[:m.start()] + ADMIN_NEW + source[m.end():]
 
 
 def transform_site(source):
