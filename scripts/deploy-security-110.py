@@ -9,7 +9,7 @@ Parte dai moduli ONLINE dei due Worker e cambia solo questi punti, ognuno verifi
 APP_HTML, binding, segreti, cron e Cloudflare Access restano com'erano; se l'upload non si verifica l'helper rimette i
 moduli di prima. Nei log solo esiti, mai codice o dati. Con LIFEOS_BACKEND_AUDIT_ONLY=1 controlla e non scrive."""
 from pathlib import Path
-import importlib.util, re, sys
+import importlib.util, json, re, sys
 
 spec = importlib.util.spec_from_file_location('deployment', Path(__file__).with_name('deploy-unified-activities.py'))
 deployment = importlib.util.module_from_spec(spec); spec.loader.exec_module(deployment)
@@ -84,12 +84,36 @@ def fix_admin_status(source):
     return source[:m.start()] + ADMIN_NEW + source[m.end():]
 
 
+GUARD_V1 = 'if (withPassword && authLocked(authIp)) return fail('
+GUARD_V2 = ('if (withPassword && (authLocked(authIp) || env.AUTH_LIMIT && !(await env.AUTH_LIMIT.limit({ key: authIp }).catch(() => ({ success: true }))).success)) return fail(')
+RATE_LIMIT = {'type': 'ratelimit', 'name': 'AUTH_LIMIT', 'namespace_id': '1110', 'simple': {'limit': 5, 'period': 60}}
+
+
+def colo_limit(source):
+    # AUTH-LIMIT-110 v2: la memoria vale per una sola istanza (dall'esterno 6 tentativi su 6 istanze diverse = sempre 401).
+    # Il limitatore di Cloudflare (binding AUTH_LIMIT) conta per tutta la sede: 5 tentativi con password al minuto per IP.
+    return source if GUARD_V2 in source else once(source, GUARD_V1, GUARD_V2, 'blocco per sede')
+
+
 def transform_site(source):
-    return fix_admin_status(harden_auth(source))
+    return colo_limit(fix_admin_status(harden_auth(source)))
 
 
 def transform_app(source):
-    return harden_auth(source)
+    return colo_limit(harden_auth(source))
+
+
+def with_rate_limit_binding():
+    # L'helper ricarica i binding dalle impostazioni online: qui si aggiunge AUTH_LIMIT se manca (resto invariato).
+    original = deployment.helpers.multipart
+    def multipart(parts):
+        name, kind, data = parts[0]
+        if name == 'metadata':
+            meta = json.loads(data)
+            if not any(b.get('name') == 'AUTH_LIMIT' for b in meta['bindings']): meta['bindings'].append(RATE_LIMIT)
+            parts = [(name, kind, json.dumps(meta).encode()), *parts[1:]]
+        return original(parts)
+    deployment.helpers.multipart = multipart
 
 
 if __name__ == '__main__':
@@ -97,6 +121,7 @@ if __name__ == '__main__':
     if worker not in ('lifeos', 'lifeos-native-test'): raise SystemExit('Uso: deploy-security-110.py lifeos|lifeos-native-test')
     deployment.helpers.WORKERS = [worker]
     deployment.transform = transform_site if worker == 'lifeos' else transform_app
+    with_rate_limit_binding()
     try:
         deployment.main(label='SECURITY_110_' + worker.upper().replace('-', '_') + '_DEPLOYED_AND_VERIFIED')
     except Exception as error:
