@@ -3375,5 +3375,20 @@
     "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216. DIARY-WEB-110 limitata alla navigazione.",
     "confirmation_source": "Conferma diretta META-01: Sì, pubblica le porzioni sul sito",
     "rule": "Solo porzioni nella pagina Nutrizione del sito dopo i test, nessuna modifica DB."
+  },
+  "d1_usage_110": {
+    "id": "D1-USAGE-110",
+    "status": "ACTIVE",
+    "scope": "Diagnosi consumi D1 sul sito, Wrapped e import Apple tramite metriche aggregate. Evitare scansioni.",
+    "recorded_on": "2026-12-16",
+    "provenance": "Segnalazione diretta utente, parafrasi"
+  },
+  "d1_cost_110": {
+    "id": "D1-COST-110",
+    "status": "PENDING_CONFIRMATION",
+    "scope": "Ottimizzazioni verificate del sito e indice su received di web_health_samples",
+    "recorded_on": "2026-12-16",
+    "provenance": "Proposta assistente dopo diagnosi D1",
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216"
   }
 }

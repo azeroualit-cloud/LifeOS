@@ -731,3 +731,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - IMPLEMENT-110-20261216 ACTIVE (16/12/2026, utente, parafrasi). Procedere in autonomia con il piano approvato dalla sincronizzazione locale. Ridurre i consumi e mostrare il mockup Dashboard prima delle modifiche. Restano IPA-GATE-01 e il divieto di deploy.
 
 - FOOD-PORTIONS-110 ACTIVE (16/12/2026, utente). Pesi medi per pezzo in base alla taglia e al cibo anche sul web. FOOD-PORTIONS-SITE-110 ACTIVE dopo conferma META-01 per pubblicazione della sola pagina, senza modifiche DB.
+
+- D1-USAGE-110 ACTIVE (16/12/2026, utente, parafrasi). Verificare consumo D1, sito, Wrapped e Apple. D1-COST-110 PENDING_CONFIRMATION per pubblicazione ottimizzazioni sito e indice received.
