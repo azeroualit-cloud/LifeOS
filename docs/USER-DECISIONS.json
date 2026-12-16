@@ -3193,7 +3193,7 @@
   },
   "windows_local_109_20261216": {
     "id": "WINDOWS-LOCAL-109-20261216",
-    "status": "ACTIVE",
+    "status": "SUPERSEDED",
     "recorded_on": "2026-12-16",
     "kind": "one_time_task",
     "scope": "Sessione locale Windows codex/lifeos-109-integration",
@@ -3208,6 +3208,18 @@
       "original_quote": "fatto",
       "provenance": "Risposta diretta dopo istruzione icacls",
       "verified": "Patch applicata correttamente nel checkout; nessuna estensione autorizzazioni remote."
-    }
+    },
+    "superseded_by": "VERIFY-TREND-109-20261216"
+  },
+  "verify_trend_109_20261216": {
+    "id": "VERIFY-TREND-109-20261216",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "scope": "Sessione 109: verifica del solo test rimasto",
+    "provenance": "Conferma diretta alla proposta di autorizzare push e Actions",
+    "original_quote": "S?, autorizzo push e GitHub Actions per verificare il test rimasto. Procedi in autonomia, senza rifare i gruppi gi? verdi e senza produrre ancora l?IPA.",
+    "rule": "Push e GitHub Actions autorizzati per il recupero mirato; non ripetere gruppi verdi. Nessuna IPA, packaging o deploy. Ripristinata sincronizzazione META-02.",
+    "supersedes": "WINDOWS-LOCAL-109-20261216 solo per limiti push/Actions; divieti IPA/deploy preservati",
+    "confirmation_source": "Messaggio utente corrente in risposta alla richiesta di autorizzazione push/Actions; nessuna nuova conferma necessaria."
   }
 }

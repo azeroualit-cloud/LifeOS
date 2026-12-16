@@ -1,5 +1,7 @@
 # LifeOS
 
+**Stato corrente 16/12/2026:** candidata 109 sul ramo `codex/lifeos-109-integration`; recupero mirato del test tendenza peso, nessuna nuova IPA. [Stato](docs/STATUS.md) e [passaggio IA](docs/AI-HANDOFF.md). Le note successive sono cronologia.
+
 **TDEE aggiornato e verificato — 12 novembre 2026.** [Run 43257504280](https://github.com/azeroualit-cloud/LifeOS/actions/runs/43257504280), sorgente `b513c95`: compilazione, **23 unitari e 2 UI passati**, zero fallimenti/saltati. Verificate due sole pesate a un giorno di distanza, storico corto, ancoraggio a ultima pesata vecchia, esclusione dati oltre la finestra/futuri, copertura calorie e resistenza a una singola pesata anomala. Catture Salute e scenario ispezionate. Finestra: 14 giorni prima dell’ultima pesata, inclusa anche se oggi; nessun minimo arbitrario di numero/durata/confronti. Due date distinte necessarie per misurare variazione; copertura calorie 90% conservata. Modifica nel codice, **non nell’IPA 89 installata**; nuova IPA non richiesta. Nessun deploy.
 
 

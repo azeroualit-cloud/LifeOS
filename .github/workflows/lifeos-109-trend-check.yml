@@ -1,0 +1,46 @@
+name: LifeOS 109 remaining trend test
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['.github/workflows/lifeos-109-trend-check.yml']
+permissions:
+  contents: read
+jobs:
+  trend:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile app and tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/trend-compile.log 2>&1 || { tail -n 80 build/trend-compile.log; exit 1; }
+      - name: Run only the remaining trend test
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeTests/NativeHealthTests/testTrendFollowsARealChangeAndCatchesUpAfterAGap -resultBundlePath build/Trend.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/trend-test.log 2>&1 || { tail -n 100 build/trend-test.log; exit 1; }
+          xcrun xcresulttool get test-results summary --path build/Trend.xcresult > build/trend-summary.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          s = json.loads(Path('build/trend-summary.json').read_text())
+          assert s['passedTests'] == 1 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
+          print('Verified exactly one passing test, no failures or skips')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: trend109-${{ github.sha }}
+          path: |
+            app/build/Trend.xcresult
+            app/build/trend-summary.json
+            app/build/trend-test.log
+            app/build/trend-compile.log

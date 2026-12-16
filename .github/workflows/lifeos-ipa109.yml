@@ -1,12 +1,9 @@
 name: LifeOS IPA 109 integration
 # Not a release: no tag, no publication, no authorization gate. Compiles the app, runs every unit and UI test split over 8 runners at once,
-# and archives an unsigned IPA as a workflow artifact (valid only if every shard is green). Started by a push that touches this file, or by hand.
+# and archives an unsigned IPA as a workflow artifact. Manual only: requires explicit IPA authorization.
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/lifeos-109-integration']
-    paths: ['.github/workflows/lifeos-ipa109.yml', 'native-next/**']
 permissions:
   contents: read
   actions: read
