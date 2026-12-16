@@ -1,0 +1,416 @@
+{
+  "base-ciqual-22000": {
+    "name": "Uova",
+    "fdc": "171287",
+    "pieces": [
+      {
+        "name": "uovo grande",
+        "grams": 50
+      },
+      {
+        "name": "uovo medio",
+        "grams": 44
+      },
+      {
+        "name": "uovo extra grande",
+        "grams": 56
+      }
+    ]
+  },
+  "base-ciqual-22010": {
+    "name": "Uova sode",
+    "fdc": "173424",
+    "pieces": [
+      {
+        "name": "uovo sodo",
+        "grams": 50
+      }
+    ]
+  },
+  "base-ciqual-4008": {
+    "name": "Patate",
+    "fdc": "170028,170026",
+    "pieces": [
+      {
+        "name": "patata media",
+        "grams": 213
+      },
+      {
+        "name": "patata bianca piccola",
+        "grams": 92
+      },
+      {
+        "name": "patata piccola",
+        "grams": 170
+      },
+      {
+        "name": "patata grande",
+        "grams": 369
+      }
+    ]
+  },
+  "base-ciqual-4003": {
+    "name": "Patate lesse",
+    "fdc": "170440",
+    "pieces": [
+      {
+        "name": "patata lessa media",
+        "grams": 167
+      },
+      {
+        "name": "patata lessa piccola",
+        "grams": 125
+      },
+      {
+        "name": "patata lessa grande",
+        "grams": 300
+      }
+    ]
+  },
+  "base-ciqual-4026": {
+    "name": "Patate al forno",
+    "fdc": "170093",
+    "pieces": [
+      {
+        "name": "patata al forno media",
+        "grams": 173
+      },
+      {
+        "name": "patata al forno piccola",
+        "grams": 138
+      },
+      {
+        "name": "patata al forno grande",
+        "grams": 299
+      }
+    ]
+  },
+  "base-ciqual-4102": {
+    "name": "Patate dolci",
+    "fdc": "168482",
+    "pieces": [
+      {
+        "name": "patata dolce",
+        "grams": 130
+      }
+    ]
+  },
+  "base-ciqual-13039": {
+    "name": "Mela",
+    "fdc": "171688",
+    "pieces": [
+      {
+        "name": "mela media",
+        "grams": 182
+      },
+      {
+        "name": "mela molto piccola",
+        "grams": 101
+      },
+      {
+        "name": "mela piccola",
+        "grams": 149
+      },
+      {
+        "name": "mela grande",
+        "grams": 223
+      }
+    ]
+  },
+  "base-ciqual-13005": {
+    "name": "Banana",
+    "fdc": "173944",
+    "pieces": [
+      {
+        "name": "banana media",
+        "grams": 118
+      },
+      {
+        "name": "banana molto piccola",
+        "grams": 81
+      },
+      {
+        "name": "banana piccola",
+        "grams": 101
+      },
+      {
+        "name": "banana grande",
+        "grams": 136
+      },
+      {
+        "name": "banana extra grande",
+        "grams": 152
+      }
+    ]
+  },
+  "base-ciqual-13037": {
+    "name": "Pera",
+    "fdc": "169118",
+    "pieces": [
+      {
+        "name": "pera media",
+        "grams": 178
+      },
+      {
+        "name": "pera piccola",
+        "grams": 148
+      },
+      {
+        "name": "pera grande",
+        "grams": 230
+      }
+    ]
+  },
+  "base-ciqual-13034": {
+    "name": "Arancia",
+    "fdc": "169097",
+    "pieces": [
+      {
+        "name": "arancia media",
+        "grams": 131
+      },
+      {
+        "name": "arancia piccola",
+        "grams": 96
+      },
+      {
+        "name": "arancia grande",
+        "grams": 184
+      }
+    ]
+  },
+  "base-ciqual-13043": {
+    "name": "Pesca",
+    "fdc": "169928",
+    "pieces": [
+      {
+        "name": "pesca media",
+        "grams": 150
+      },
+      {
+        "name": "pesca piccola",
+        "grams": 130
+      },
+      {
+        "name": "pesca grande",
+        "grams": 175
+      },
+      {
+        "name": "pesca extra grande",
+        "grams": 224
+      }
+    ]
+  },
+  "base-ciqual-13014": {
+    "name": "Fragole",
+    "fdc": "167762",
+    "pieces": [
+      {
+        "name": "fragola media",
+        "grams": 12
+      },
+      {
+        "name": "fragola piccola",
+        "grams": 7
+      },
+      {
+        "name": "fragola grande",
+        "grams": 18
+      },
+      {
+        "name": "fragola extra grande",
+        "grams": 27
+      }
+    ]
+  },
+  "base-ciqual-13021": {
+    "name": "Kiwi",
+    "fdc": "168153",
+    "pieces": [
+      {
+        "name": "kiwi",
+        "grams": 69
+      }
+    ]
+  },
+  "base-usda-mandarini": {
+    "name": "Mandarini",
+    "fdc": "169105",
+    "pieces": [
+      {
+        "name": "mandarino medio",
+        "grams": 88
+      },
+      {
+        "name": "mandarino piccolo",
+        "grams": 76
+      },
+      {
+        "name": "mandarino grande",
+        "grams": 120
+      }
+    ]
+  },
+  "base-usda-fichi": {
+    "name": "Fichi",
+    "fdc": "173021",
+    "pieces": [
+      {
+        "name": "fico medio",
+        "grams": 50
+      },
+      {
+        "name": "fico piccolo",
+        "grams": 40
+      },
+      {
+        "name": "fico grande",
+        "grams": 64
+      }
+    ]
+  },
+  "base-ciqual-13009": {
+    "name": "Limone",
+    "fdc": "167746",
+    "pieces": [
+      {
+        "name": "limone piccolo",
+        "grams": 58
+      },
+      {
+        "name": "limone grande",
+        "grams": 84
+      }
+    ]
+  },
+  "base-ciqual-20385": {
+    "name": "Pomodori",
+    "fdc": "170457",
+    "pieces": [
+      {
+        "name": "pomodoro medio",
+        "grams": 123
+      },
+      {
+        "name": "pomodoro piccolo",
+        "grams": 91
+      },
+      {
+        "name": "pomodoro grande",
+        "grams": 182
+      }
+    ]
+  },
+  "base-ciqual-20172": {
+    "name": "Pomodorini",
+    "fdc": "170457",
+    "pieces": [
+      {
+        "name": "pomodorino",
+        "grams": 17
+      }
+    ]
+  },
+  "base-ciqual-20009": {
+    "name": "Carote",
+    "fdc": "170393",
+    "pieces": [
+      {
+        "name": "carota media",
+        "grams": 61
+      },
+      {
+        "name": "carota piccola",
+        "grams": 50
+      },
+      {
+        "name": "carota grande",
+        "grams": 72
+      }
+    ]
+  },
+  "base-ciqual-20020": {
+    "name": "Zucchine",
+    "fdc": "169291",
+    "pieces": [
+      {
+        "name": "zucchina media",
+        "grams": 196
+      },
+      {
+        "name": "zucchina piccola",
+        "grams": 118
+      },
+      {
+        "name": "zucchina grande",
+        "grams": 323
+      }
+    ]
+  },
+  "base-ciqual-20034": {
+    "name": "Cipolla",
+    "fdc": "170000",
+    "pieces": [
+      {
+        "name": "cipolla media",
+        "grams": 110
+      },
+      {
+        "name": "cipolla piccola",
+        "grams": 70
+      },
+      {
+        "name": "cipolla grande",
+        "grams": 150
+      }
+    ]
+  },
+  "base-ciqual-20041": {
+    "name": "Peperoni",
+    "fdc": "170108",
+    "pieces": [
+      {
+        "name": "peperone medio",
+        "grams": 119
+      },
+      {
+        "name": "peperone piccolo",
+        "grams": 74
+      },
+      {
+        "name": "peperone grande",
+        "grams": 164
+      }
+    ]
+  },
+  "base-usda-ciliegie": {
+    "name": "Ciliegie",
+    "fdc": "171719",
+    "pieces": [
+      {
+        "name": "ciliegia",
+        "grams": 8.2
+      }
+    ]
+  },
+  "base-usda-lamponi": {
+    "name": "Lamponi",
+    "fdc": "167755",
+    "pieces": [
+      {
+        "name": "lampone",
+        "grams": 1.9
+      }
+    ]
+  },
+  "base-ciqual-13395": {
+    "name": "Uva",
+    "fdc": "174683",
+    "pieces": [
+      {
+        "name": "acino",
+        "grams": 4.9
+      }
+    ]
+  }
+}

@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+16 dicembre 2026 - 110. Porzioni per 25 alimenti, 66 misure di parte edibile (USDA SR Legacy aprile 2018, codici fdc in Resources/portions110.json). Web pubblicato con eccezione confermata, lifeos ff3984c8-a80d-420a-99d0-c29adf0972f9 al 100%. Test Node sul codice riletto e regressione navigazione diario OK, nessuna modifica DB o Worker app. Stessa tabella per iOS, da collaudare.
+
 16 dicembre 2026 - 110. Avvio Salute e sync indipendenti. Copia locale Finanza durante il cambio mese, cache Piani e Analisi, conferme durevoli e sospensione invii non idempotenti con esito incerto. Test sorgente aggiunti, restano Xcode e misure iPhone. Nessuna IPA.
 
 16 dicembre 2026 - [Piano 110](PLAN-110.md) aggiornato. Sincronizzazione locale approvata, da implementare. Backup automatico escluso. Esportazione manuale invariata. LOCAL-SYNC-110-20261216.

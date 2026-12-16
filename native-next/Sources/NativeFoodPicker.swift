@@ -84,6 +84,18 @@ struct NativeGenericFood: Codable, Identifiable {
     /// Natural units for foods eaten by the piece (FOOD-CATALOG-92), e.g. an egg
     /// is about 50 g edible. Values stay per 100 g; a piece is just a gram preset.
     var pieces: [Piece]? = nil
+    private struct ServingRow: Decodable { let name: String; let pieces: [Piece] }
+    private static let servings: [String: ServingRow] = {
+        guard let url = Bundle.main.url(forResource: "portions110", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: ServingRow].self, from: data)) ?? [:]
+    }()
+    // The server catalog and bundled fallback share IDs. Never rewrite a personal recipe.
+    var servingChoices: [Piece]? {
+        guard family != .supplement, measurementBasis != "ml", (brand ?? "").isEmpty,
+              let row = Self.servings[id], row.name == name else { return pieces }
+        return row.pieces
+    }
     /// Branded products rarely declare micronutrients: the catalog points them
     /// at the closest generic food and the values are shown as estimates.
     var nutrientEstimateFrom: String? = nil

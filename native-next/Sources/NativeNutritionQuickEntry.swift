@@ -75,7 +75,7 @@ struct NativeNutritionQuickSheet: View {
         self.onSaved = onSaved
         if let food = initialFood {
             // Same defaults as choosing the food from the catalog.
-            let piece = food.family == .supplement ? nil : food.pieces?.first?.name
+            let piece = food.family == .supplement ? nil : food.servingChoices?.first?.name
             self._selectedFood = State(initialValue: food)
             self._pieceName = State(initialValue: piece)
             self._portionGrams = State(initialValue: piece != nil ? "1" : food.defaultQuantity.map { NSDecimalNumber(decimal: $0).stringValue } ?? (food.cocktail == nil && food.family != .supplement ? "100" : "1"))
@@ -85,7 +85,7 @@ struct NativeNutritionQuickSheet: View {
     private enum Field: Hashable { case protein, carbohydrate, fat, fibre, portion }
     private var selectedPiece: NativeGenericFood.Piece? {
         guard let pieceName else { return nil }
-        return selectedFood?.pieces?.first { $0.name == pieceName }
+        return selectedFood?.servingChoices?.first { $0.name == pieceName }
     }
     private var pending: NativeNutritionEntry? { nutrition.entries.first { $0.id == id && !$0.confirmed } }
     private var blocked: Bool { nutrition.entries.contains { ($0.id != id && !$0.confirmed) || $0.deletionPending == true } }
@@ -162,10 +162,14 @@ struct NativeNutritionQuickSheet: View {
                             .accessibilityIdentifier("quick-nutrition-weighing")
                             .disabled(nutrition.busy || pending != nil)
                         }
-                        if let pieces = selectedFood.pieces, !pieces.isEmpty, selectedFood.family != .supplement {
+                        if let pieces = selectedFood.servingChoices, !pieces.isEmpty, selectedFood.family != .supplement {
                             Picker("Unità", selection: Binding(get: { pieceName }, set: { name in
+                                if name == nil, let piece = selectedPiece, let count = NativeNutritionEntry.grams(portionGrams) {
+                                    portionGrams = NSDecimalNumber(decimal: count * piece.grams).stringValue
+                                } else if pieceName == nil {
+                                    portionGrams = "1"
+                                }
                                 pieceName = name
-                                portionGrams = name == nil ? "100" : "1"
                                 weighedWithBone = false
                             })) {
                                 Text(selectedFood.quantityUnit == .millilitre ? "Millilitri" : "Grammi").tag(String?.none)
@@ -178,6 +182,10 @@ struct NativeNutritionQuickSheet: View {
                             .disabled(nutrition.busy || pending != nil)
                         }
                         if let piece = selectedPiece {
+                            if let total = draft?.portionGrams {
+                                Text("Parte commestibile stimata: \(NSDecimalNumber(decimal: total).stringValue) g")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                             grams("Pezzi", text: $portionGrams, field: .portion, unit: piece.name)
                                 .disabled(nutrition.busy || pending != nil)
                         } else {
@@ -312,7 +320,7 @@ struct NativeNutritionQuickSheet: View {
                 NativeFoodPicker { food in
                     selectedFood = food
                     // Foods eaten by the piece open on their first natural unit.
-                    pieceName = food.family == .supplement ? nil : food.pieces?.first?.name
+                    pieceName = food.family == .supplement ? nil : food.servingChoices?.first?.name
                     portionGrams = pieceName != nil ? "1" : food.defaultQuantity.map { NSDecimalNumber(decimal: $0).stringValue } ?? (food.cocktail == nil && food.family != .supplement ? "100" : "1")
                     weighedWithBone = false
                 }

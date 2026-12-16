@@ -7,6 +7,16 @@ final class NativeFoodCatalog92Tests: XCTestCase {
                             "vitaminB3", "vitaminB5", "vitaminB6", "vitaminB12", "calcium", "chloride", "copper", "iron", "iodine",
                             "magnesium", "manganese", "phosphorus", "potassium", "selenium", "sodium", "ala", "epa", "dha"]
 
+    func testServingSizesUseEdibleGramsForBaseFoods() throws {
+        let eggs = try XCTUnwrap(NativeGenericFood.baseFoods.first { $0.id == "base-ciqual-22000" })
+        XCTAssertEqual(eggs.servingChoices?.first?.grams, 50)
+        let potato = try XCTUnwrap(NativeGenericFood.baseFoods.first { $0.id == "base-ciqual-4008" })
+        let portions = try XCTUnwrap(potato.servingChoices)
+        XCTAssertEqual(portions.count, 4)
+        XCTAssertEqual(potato.portion(id: UUID(), date: .now, grams: 2 * portions[0].grams)?.portionGrams, 426)
+        let banana = try XCTUnwrap(NativeGenericFood.baseFoods.first { $0.id == "base-ciqual-13005" })
+        XCTAssertEqual(banana.servingChoices?.count, 5)
+    }
     func testEveryGenericFoodHasCompleteMicronutrients() {
         XCTAssertGreaterThanOrEqual(NativeGenericFood.foods.count, 380)
         for food in NativeGenericFood.foods {

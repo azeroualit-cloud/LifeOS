@@ -3368,10 +3368,12 @@
   },
   "food_portions_site_110": {
     "id": "FOOD-PORTIONS-SITE-110",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
     "scope": "Pubblicazione pagina porzioni sul solo sito lifeos",
     "recorded_on": "2026-12-16",
     "provenance": "Estensione richiesta al sito",
-    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216. DIARY-WEB-110 limitata alla navigazione."
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216. DIARY-WEB-110 limitata alla navigazione.",
+    "confirmation_source": "Conferma diretta META-01: Sì, pubblica le porzioni sul sito",
+    "rule": "Solo porzioni nella pagina Nutrizione del sito dopo i test, nessuna modifica DB."
   }
 }
