@@ -3213,14 +3213,15 @@
   },
   "verify_trend_109_20261216": {
     "id": "VERIFY-TREND-109-20261216",
-    "status": "ACTIVE",
+    "status": "SUPERSEDED",
     "recorded_on": "2026-12-16",
     "scope": "Sessione 109: verifica del solo test rimasto",
     "provenance": "Conferma diretta alla proposta di autorizzare push e Actions",
     "original_quote": "S?, autorizzo push e GitHub Actions per verificare il test rimasto. Procedi in autonomia, senza rifare i gruppi gi? verdi e senza produrre ancora l?IPA.",
     "rule": "Push e GitHub Actions autorizzati per il recupero mirato; non ripetere gruppi verdi. Nessuna IPA, packaging o deploy. Ripristinata sincronizzazione META-02.",
     "supersedes": "WINDOWS-LOCAL-109-20261216 solo per limiti push/Actions; divieti IPA/deploy preservati",
-    "confirmation_source": "Messaggio utente corrente in risposta alla richiesta di autorizzazione push/Actions; nessuna nuova conferma necessaria."
+    "confirmation_source": "Messaggio utente corrente in risposta alla richiesta di autorizzazione push/Actions; nessuna nuova conferma necessaria.",
+    "superseded_by": "DELIVERY-109-20261216"
   },
   "expense_installments_20261216": {
     "id": "EXPENSE-INSTALLMENTS-20261216",
@@ -3273,11 +3274,13 @@
   },
   "delivery_109_20261216": {
     "id": "DELIVERY-109-20261216",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
     "scope": "Verifiche residue e consegna IPA 109 dopo esito positivo, senza ripetere gruppi verdi",
     "provenance": "Richiesta diretta utente",
     "recorded_on": "2026-12-16",
     "original_quote": "Procedi in autonomia con le verifiche mancanti, senza rifare i gruppi già verdi. Quando è tutto a posto, produci l’IPA e mandami il link. fallo in modo da non sprecare utilizzo",
-    "conflict": "VERIFY-TREND-109-20261216"
+    "conflict": "VERIFY-TREND-109-20261216",
+    "confirmation_source": "Risposta diretta META-01: Sì, procedi fino al link",
+    "rule": "Solo IPA 109 dopo verifiche residue positive. Nessun deploy. Non ripetere gruppi verdi."
   }
 }

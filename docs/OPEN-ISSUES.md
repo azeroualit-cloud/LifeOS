@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+16 dicembre 2026 - DELIVERY-109-20261216 confermata fino al link dopo verifiche. Tendenza Intel 49849658906. Anteprima successiva 49821386910: 5/6, manca health-summary-magnesium a riga 166. Recupero solo del caso fallito e verifica contratto in lettura. Nessuna modifica prodotto.
+
 16 dicembre 2026 - 109. Job 153585541396 annullato senza runner per capacita ARM, zero passi. Solo test tendenza spostato su macos-15-intel. Archivio 16984647181 disponibile. DELIVERY-109-20261216 in attesa di conferma.
 
 16 dicembre 2026 - Ripresa verifica candidata 109 (RESUME-IPA109-20261216). Rilanciato esclusivamente il job annullato del test tendenza: run 49821387414, tentativo 2, job 153585541396, sorgente 091875a; in coda macOS. Albero native-next corrente f1af661d6aca528e8501d5e76b4e8da5ba302183 identico al sorgente del test: nessun gruppo gia verde ripetuto. Restano da chiudere test mirato, contratto app-server e anteprima schermate; poi eventuale confezionamento autorizzato e prova su iPhone. Nessuna IPA prodotta, nessun deploy. Le correzioni sito/DB gia concluse non cambiano il prodotto iOS.

@@ -29,11 +29,16 @@ def handled(text, m):
     q = '"' + m + '"'
     return q in text or "'" + m + "'" in text or re.search(r'\b' + re.escape(m) + r'\s*[:(]', text) is not None
 
+strict = os.environ.get('LIFEOS_READ_ONLY_109') == '1'
 report = {}
 for worker in ['lifeos-native-test', 'lifeos']:
     try:
         deps = api('/workers/scripts/' + worker + '/deployments')['deployments']
         live = [(v['version_id'][:8], v['percentage']) for v in deps[0]['versions']]
+        if strict and worker == 'lifeos-native-test':
+            latest = api('/workers/scripts/' + worker + '/versions')['items'][0]['id']
+            if [v['version_id'] for v in deps[0]['versions']] != [latest]:
+                raise RuntimeError('Active version differs')
         entry, mods = source(worker)
         text = '\n'.join(mods.values())
         print('WORKER', worker, 'deployed', live, 'deployed_at', deps[0].get('created_on'), 'content_v2_sha', hashlib.sha256(text.encode()).hexdigest()[:12], 'modules', len(mods), 'bytes', len(text))
@@ -58,16 +63,20 @@ def call(path, payload):
     except urllib.error.HTTPError as e: return e.code, e.read()
 code, _ = call('/auth/login', {'user': 'nas', 'password': os.environ['LIFEOS_TEST_PASSWORD']})
 print('\nLOGIN', code)
+if strict and (code != 200 or not list(jar) or not report.get('lifeos-native-test')):
+    raise SystemExit('Missing authenticated session or active source')
 probe = [m for m in METHODS if m.startswith(('get', 'list')) or m == 'healthSyncSummary'] + ['healthSyncSummary', 'listHealthDays', 'listHealthWorkouts']
-absent = []
+absent = [m for m, ok in report.get('lifeos-native-test', {}).items() if not ok] if strict else []
 for m in sorted(set(probe)):
     args = {'getSettings': ['event-types'], 'getLifeData': ['2026-12'], 'getFinanceOverview': [2026, 12], 'getFinanceData': [2026, 12], 'getFinancePlans': ['2026-12'], 'listFoodDiary': [1e15], 'listHealthDays': ['2026-01-01', '2026-01-02'], 'listHealthWorkouts': ['2026-01-01', '2026-01-02']}.get(m, [])
     code, body = call('/api/' + m, args)
     missing = body.strip() == 'Operazione non disponibile.'.encode()
     print('PROBE %-28s HTTP %s %s' % (m, code, 'NON DISPONIBILE' if missing else ('ok' if code == 200 else 'esiste (rifiuta argomenti vuoti)')))
-    if missing: absent.append(m)
+    if missing or (strict and code not in (200, 400, 422)): absent.append(m)
+    if strict and code == 200:
+        json.loads(body)
 # Empty lists: the server checks them before writing anything (applyEventOps/applyTypeOps refuse them, the Health ones return 0).
-for m in ['applyEventOps', 'applyTypeOps', 'importHealthSamples', 'deleteHealthSamples']:
+for m in [] if strict else ['applyEventOps', 'applyTypeOps', 'importHealthSamples', 'deleteHealthSamples']:
     code, body = call('/api/' + m, [[]])
     missing = body.strip() == 'Operazione non disponibile.'.encode()
     if missing: absent.append(m)

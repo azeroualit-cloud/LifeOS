@@ -1,0 +1,46 @@
+name: LifeOS 109 magnesium preview
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['.github/workflows/lifeos-109-magnesium.yml']
+permissions:
+  contents: read
+jobs:
+  magnesium:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile app and tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/magnesium-compile.log 2>&1 || { tail -n 80 build/magnesium-compile.log; exit 1; }
+      - name: Run only the magnesium preview
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeUITests/NativeRevision78UITests/testMicronutrientPrioritiesOpenWithOtherNutrientsInDetail -resultBundlePath build/Magnesium.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/magnesium-test.log 2>&1 || { tail -n 100 build/magnesium-test.log; exit 1; }
+          xcrun xcresulttool get test-results summary --path build/Magnesium.xcresult > build/magnesium-summary.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          s = json.loads(Path('build/magnesium-summary.json').read_text())
+          assert s['passedTests'] == 1 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
+          print('Verified exactly one passing test, no failures or skips')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: magnesium109-${{ github.sha }}
+          path: |
+            app/build/Magnesium.xcresult
+            app/build/magnesium-summary.json
+            app/build/magnesium-test.log
+            app/build/magnesium-compile.log
