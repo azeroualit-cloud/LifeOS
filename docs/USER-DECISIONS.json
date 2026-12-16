@@ -3297,5 +3297,27 @@
     "recorded_on": "2026-12-16",
     "provenance": "Feedback diretto su iPhone, parafrasi senza dati sanitari",
     "scope": "Pasto Siri in errore, decimali peso persi, ridurre i tempi di dettatura e verificare da bloccato. Nessun consenso a rimuovere autenticazione o pubblicare una nuova IPA."
+  },
+  "scope_110_20261216": {
+    "id": "SCOPE-110-20261216",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "provenance": "Messaggio diretto dopo la proposta numerata per la 110",
+    "scope": "Pianificazione della 110, dettagli in docs/PLAN-110.md",
+    "original_quote": "2.2 approvata. 2.1 richiede ulteriore valutazione. 2.3 approvata. 2.4 approvata (richiede valutazione quella delle abitudini). cmq per le abitudini visto che molte volte resto sveglio dopo le 00:00 propongo un orario di cambio abitudine tipo alle 5 di mattina, prolungato alle 7 di mattina se come turno ho notte. E inoltre in tutta l'app implementerei un sistema più solido di gestione degli errori e delle eccezzioni. 2.5 carina ma non vedo l'utilità, più che altro mi fanno schifo quanto sono grosse e quanto spazio occupano le 3 icone peso finanza e cibo nella dashboard. Va ripensato. Cosa mi piace è il design procedurale che c'è nel wrapped, dovremmo applicarlo di più. 2.6 no. che differenza fa se applichi o meno la 2.7.",
+    "approved": [
+      "2.2",
+      "2.3",
+      "2.4 escluso confronto abitudini"
+    ],
+    "evaluate": [
+      "2.1",
+      "abitudini per turno",
+      "2.7"
+    ],
+    "excluded": [
+      "2.5",
+      "2.6"
+    ]
   }
 }

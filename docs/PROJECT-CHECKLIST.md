@@ -1,5 +1,7 @@
 # LifeOS — checklist operativa unificata
 
+16 dicembre 2026 - [Piano 110](PLAN-110.md), SCOPE-110-20261216. Decisioni di prodotto e proposte distinte. Solo pianificazione, nessuna nuova IPA o modifica ai dati.
+
 **PipelineIPA90 avviata13novembre2026:** [run43499809697](https://github.com/azeroualit-cloud/LifeOS/actions/runs/43499809697),sorgente`1a71b95`,versione0.10.28build90. Prima3UI mirati compatti,suite restante sulprincipale,4avviiRelease,poi confezionamento/verifica/pubblicazioneautomatici solo se tuttiigatespassano. Correzione catalogo approvata e implementata,non ancora verificata alruntime. Utente monitora:nessunpollingattivo,nessunaltraesecuzione da avviare prima di analizzare questa. Nessuna nuovaIPA ancora verificata/distribuita;ultima89confermata. Nessun deploybackend.
 
 **Implementato13novembre2026,da verificare in CI:** barra Liquid Glass con tutte sei le voci sempre visibili nell’ordine Dashboard/Attività/Salute/Bloom/Finanza/Calendario,senzaAltro. Stack creati su richiesta e conservati tramiteUIHostingController,ambiente SwiftUI e lifecycle inoltrati;barra nascosta con tastiera e ripristinata alla chiusura;target44pt e selezione accessibile. Filtrati128prodotti Coop alcolici/liqueur espliciti dal solo catalogo pubblico,30cocktail conservati,storico/personali invariati. Test mirati preparati:3unitari policy+2UI navigazione compatta/testo grande+tastiera+1UI catalogo come regressione della nuova gerarchia. Nessuna nuova IPA/deploy.
