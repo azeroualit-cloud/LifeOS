@@ -3270,5 +3270,14 @@
     "original_quote": "cmq riprendi l'ipa, cosa manca?",
     "interpretation": "Riprendere il percorso di verifica e chiarire i controlli pendenti. Il messaggio chiede lo stato e la ripresa; non viene usato come autorizzazione a confezionare o distribuire una IPA in contrasto con il precedente divieto esplicito.",
     "execution": "Rilanciato solo il job del test tendenza annullato; nessun gruppo verde ripetuto. Stesso native-next rispetto al sorgente del test 091875a. Nessuna IPA o deploy."
+  },
+  "delivery_109_20261216": {
+    "id": "DELIVERY-109-20261216",
+    "status": "PENDING_CONFIRMATION",
+    "scope": "Verifiche residue e consegna IPA 109 dopo esito positivo, senza ripetere gruppi verdi",
+    "provenance": "Richiesta diretta utente",
+    "recorded_on": "2026-12-16",
+    "original_quote": "Procedi in autonomia con le verifiche mancanti, senza rifare i gruppi già verdi. Quando è tutto a posto, produci l’IPA e mandami il link. fallo in modo da non sprecare utilizzo",
+    "conflict": "VERIFY-TREND-109-20261216"
   }
 }

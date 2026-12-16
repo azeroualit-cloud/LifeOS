@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+16 dicembre 2026 - 109. Job 153585541396 annullato senza runner per capacita ARM, zero passi. Solo test tendenza spostato su macos-15-intel. Archivio 16984647181 disponibile. DELIVERY-109-20261216 in attesa di conferma.
+
 16 dicembre 2026 - Ripresa verifica candidata 109 (RESUME-IPA109-20261216). Rilanciato esclusivamente il job annullato del test tendenza: run 49821387414, tentativo 2, job 153585541396, sorgente 091875a; in coda macOS. Albero native-next corrente f1af661d6aca528e8501d5e76b4e8da5ba302183 identico al sorgente del test: nessun gruppo gia verde ripetuto. Restano da chiudere test mirato, contratto app-server e anteprima schermate; poi eventuale confezionamento autorizzato e prova su iPhone. Nessuna IPA prodotta, nessun deploy. Le correzioni sito/DB gia concluse non cambiano il prodotto iOS.
 
 16 dicembre 2026 - RELEASE-SAVINGS-BUDGET-20261216 eseguito: su richiesta esplicita, liberata nel budget corrente la quota di un fondo gia interrotto. L interruzione ordinaria conservava il mese corrente; aggiornata soltanto la data limite di quel fondo, con backup privato del documento e compare-and-set. Rilettura DB e calcolo con funzioni del Worker confermano la restituzione richiesta, mesi precedenti e futuri invariati, fondo ancora interrotto e pagamenti identici. Nessun movimento, saldo, deploy o IPA modificato. Importo e identificativi conservati solo nelle evidenze private, non nel repository pubblico.

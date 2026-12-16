@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+16 dicembre 2026 - 109. Job 153585541396 annullato senza runner per capacita ARM, zero passi. Solo test tendenza spostato su macos-15-intel. Archivio 16984647181 disponibile. DELIVERY-109-20261216 in attesa di conferma.
+
 16 dicembre 2026 - Ripresa verifica candidata 109 (RESUME-IPA109-20261216). Rilanciato esclusivamente il job annullato del test tendenza: run 49821387414, tentativo 2, job 153585541396, sorgente 091875a; in coda macOS. Albero native-next corrente f1af661d6aca528e8501d5e76b4e8da5ba302183 identico al sorgente del test: nessun gruppo gia verde ripetuto. Restano da chiudere test mirato, contratto app-server e anteprima schermate; poi eventuale confezionamento autorizzato e prova su iPhone. Nessuna IPA prodotta, nessun deploy. Le correzioni sito/DB gia concluse non cambiano il prodotto iOS.
 
 16 dicembre 2026 - Rate spesa CORRETTE dopo conferma utente: patch online sul solo sito lifeos (versione 2b2ba64b-27e0-48fd-a4ed-26a314b09b26), politica rate della sola spesa ripristinata e riletta; movimento e saldo invariati, backup privato. Audit esteso: 9 recuperi, 25 piani (6 vecchie rate), 60 richieste e 32 pagamenti controllati; nessun altro caso attivo dello stesso difetto rilevato. Differenza storica verificata come attribuzione parziale valida. Test: 6 Node + 7 Python verdi anche su GitHub (run 49833287143, sorgente dba00a3); regressioni CI senza deploy/IPA. Controllo visivo post-deploy fermato da Esc; codice live e DB verificati via API. Dettagli e limiti in docs/EXPENSE-SPLIT-109.md.

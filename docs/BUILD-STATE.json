@@ -760,7 +760,7 @@
   "candidate_109_windows_diagnosis": {
     "source_commit": "79bfac835ba6eda5be2a957c9acaa15f53f119e6",
     "local_setup_commit": "a0696818d43c4d9a0c2013ae4d7b3e63bfeab142",
-    "status": "targeted_macos_check_requeued",
+    "status": "intel_targeted_check",
     "evidence": "16 dicembre 2026 - Diagnosi locale Windows su a069681, ramo codex/lifeos-109-integration. Log job 153298766962 conferma sorgente 79bfac835ba6eda5be2a957c9acaa15f53f119e6 e fallimento NativeHealthTests.swift:200: 78.4117822641893 non inferiore a 78.4. La formula 78 + 2 * 0.9^15 e corretta; soglia raggiunta al giorno 16 (78.37060403777036). Correzione applicata dopo lo sblocco dei permessi Windows confermato dall utente: attese numeriche rigorose a 15/16 giorni, soglia invariata al giorno 16, algoritmo invariato. Salvataggio in commit locale; nessun push o workflow nuovo. Gruppi 1,2,6 verdi in 49761457538; 4,5,7 in 49770113886; 3 in 49771511990. Archivio storico 49768426598 riuscito, non prova del test corretto. Prossimo controllo: compilare test e rieseguire caso mirato e gruppo 0 su macOS sul nuovo SHA; non dichiarare suite completa verde sul nuovo SHA usando esiti vecchi. Nessuna modifica prodotto prevista; se cambia Sources rivalutare tutti i gruppi interessati. brief/check e verifica numerica Python passati; Swift/Xcode assenti. Eccezione META-02 solo locale confermata dall utente con risposta si; regola generale conservata.",
     "product_acceptance": "not_established",
     "remote_sync": "091875a1207e0178803b8bd39e774cd250f2f3d1 verified with git ls-remote",
@@ -773,7 +773,7 @@
     "targeted_check": {
       "workflow": ".github/workflows/lifeos-109-trend-check.yml",
       "test": "NativeHealthTests/testTrendFollowsARealChangeAndCatchesUpAfterAGap",
-      "status": "queued",
+      "status": "cancelled_no_runner",
       "product_sources_tree": "3f5873f0630b07af46f4f5b947835654d0bbec72",
       "product_resources_tree": "ee5476cfc43a46acc684af5c4ed65223ec7181f9",
       "product_trees_match_original_79bfac8": true,
@@ -784,7 +784,7 @@
       "syntax_check_run": 49821386933,
       "syntax_check_result": "success",
       "product_comparison": "All native-next top-level Git entries match original 79bfac8 except Tests, including Sources, Resources, Shared, Share, Widget, UITests, entitlements and project.yml.",
-      "queue_observation": "Rerun of only cancelled trend job authorized by resumed verification; no other test groups restarted.",
+      "queue_observation": "Attempt 2: macOS ARM capacity, zero steps.",
       "run_attempt": 2,
       "job_id": 153585541396,
       "current_native_tree": "f1af661d6aca528e8501d5e76b4e8da5ba302183",
@@ -796,7 +796,8 @@
       "visual preview inspection",
       "packaging/publication only after explicit authorization",
       "physical iPhone validation"
-    ]
+    ],
+    "latest": "16 dicembre 2026 - 109. Job 153585541396 annullato senza runner per capacita ARM, zero passi. Solo test tendenza spostato su macos-15-intel. Archivio 16984647181 disponibile. DELIVERY-109-20261216 in attesa di conferma."
   },
   "expense_split_109": {
     "status": "deployed_db_repaired_verified_api",

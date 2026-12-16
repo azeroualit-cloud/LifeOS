@@ -713,3 +713,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 
 - **RESUME-IPA109-20261216 ? ACTIVE, task una tantum.** Richiesta: ?cmq riprendi l?ipa, cosa manca??. Riprese verifiche e riepilogo controlli pendenti; solo job annullato, nessun gruppo verde ripetuto. Interpretazione prudente: nessun packaging o pubblicazione autorizzato dal solo riepilogo di stato.
+
+- DELIVERY-109-20261216 PENDING_CONFIRMATION (16/12/2026). Richiesta diretta di completare le verifiche residue e consegnare una IPA 109 dopo esito positivo, evitando duplicati. Conflitto con VERIFY-TREND-109-20261216.
