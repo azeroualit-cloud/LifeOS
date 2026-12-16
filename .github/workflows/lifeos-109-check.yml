@@ -1,0 +1,14 @@
+name: LifeOS 109 integration checks
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['native-next/**', 'scripts/app-contract-known-gaps.txt']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git diff --check HEAD~1 HEAD
+      - run: find native-next -name '*.swift' -print0 | xargs -0 -n1 swiftc -frontend -parse
