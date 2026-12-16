@@ -702,4 +702,6 @@ Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas rigu
 
 
 - **EXPENSE-INSTALLMENTS-20261216 ? ACTIVE, task una tantum.** Richiesta diretta: controllare DB e sito e correggere la spesa odierna divisa su gennaio/febbraio. Diagnosi e patch minima autorizzate; dati personali fuori dal repo.
-- **EXPENSE-INSTALLMENTS-DEPLOY-20261216 ? PENDING_CONFIRMATION.** Patch sito e ripristino politica rate della sola spesa: eccezione specifica da confermare al divieto deploy VERIFY-TREND-109-20261216 e ai limiti sulle scritture reali. Nessuna IPA o nuovo backend.
+- **EXPENSE-INSTALLMENTS-DEPLOY-20261216 ? ACTIVE, confermata.** Patch sito e ripristino politica rate della sola spesa: eccezione specifica da confermare al divieto deploy VERIFY-TREND-109-20261216 e ai limiti sulle scritture reali. Nessuna IPA o nuovo backend.
+
+Conferma diretta: ?si correggi sito e db?, con estensione al controllo degli altri movimenti e delle destinazioni piani/risparmi/budget per prevenire recidive. Eccezione circoscritta al sito e alla riparazione delle quote; backup privato e verifiche. IPA resta esclusa.

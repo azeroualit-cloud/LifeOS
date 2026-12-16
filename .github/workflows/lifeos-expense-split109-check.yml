@@ -1,0 +1,27 @@
+name: LifeOS expense split regressions
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths:
+      - '.github/workflows/lifeos-expense-split109-check.yml'
+      - 'scripts/fix-expense-split109.py'
+      - 'scripts/deploy-expense-split109.py'
+      - 'scripts/test_expense_split109.py'
+      - 'scripts/audit-expense-split109.py'
+      - 'web/tests/expense-split109.mjs'
+      - 'web/tests/fixtures/expense-split-destination109.js'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python3 scripts/test_expense_split109.py
+      - run: node --test web/tests/expense-split109.mjs

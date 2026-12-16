@@ -1,5 +1,7 @@
 # LifeOS
 
+**16/12/2026, codex/lifeos-109-integration:** sito e quote della spesa segnalata corretti; audit esteso e 13 test locali passati, nessuna nuova IPA. [Prove e limiti](docs/EXPENSE-SPLIT-109.md).
+
 **16/12/2026, codex/lifeos-109-integration:** correzione rate spesa verificata localmente; sito e dati ancora da aggiornare dopo conferma. [Diagnosi e limiti](docs/EXPENSE-SPLIT-109.md). Nessuna IPA nuova.
 
 **Stato corrente 16/12/2026:** candidata 109 sul ramo `codex/lifeos-109-integration`; recupero mirato del test tendenza peso, nessuna nuova IPA. [Stato](docs/STATUS.md) e [passaggio IA](docs/AI-HANDOFF.md). Le note successive sono cronologia.

@@ -1,25 +1,35 @@
-# Rate spesa: diagnosi del 16 dicembre 2026
+# Rate spesa: correzione del 16 dicembre 2026
 
-Ramo di lavoro: codex/lifeos-109-integration. Il sito ha una storia distinta; questa correzione parte dal modulo realmente online, non dal vecchio web/app.html locale.
+Ramo codex/lifeos-109-integration. Sito e database corretti dopo conferma esplicita EXPENSE-INSTALLMENTS-DEPLOY-20261216. Nessuna IPA, nessun altro Worker modificato.
 
-## Causa verificata
+## Difetto e correzione online
 
-La scelta vuota della destinazione era trattata come un piano. showSplit inizializzava automaticamente la quota risparmi all intera spesa; scegliendo poi Budget, quel valore restava. splitPlan limita i risparmi a importo meno un centesimo: restava un centesimo complessivo per le rate. Riprodotto con funzioni della pagina online; il DB della sola spesa segnalata conferma la stessa struttura errata. Nessun dato identificativo o backup nel repository.
+La destinazione vuota era trattata come un piano. showSplit inizializzava automaticamente i risparmi all intera spesa; scegliendo poi Budget, il valore restava. Il limite di splitPlan lasciava un centesimo complessivo per le rate. Riprodotto sulle funzioni della pagina online e confermato nel DB della spesa segnalata.
 
-## Correzione preparata
+La patch richiede una destinazione non vuota per trattarla come piano e reimposta solo il valore predefinito risparmi quando cambia destinazione. Scelte manuali preservate sulla stessa destinazione. Due sostituzioni esatte, idempotenti; drift rifiutato. Parte dalla pagina realmente online: non usa il vecchio web/app.html locale.
 
-scripts/fix-expense-split109.py richiede una destinazione non vuota per trattarla come piano e reimposta solo il valore predefinito risparmi quando cambia destinazione. Scelte manuali preservate sulla stessa destinazione. Due sostituzioni esatte, idempotenti; contesti inattesi rifiutati. Non si indeboliscono controlli backend e non si cambia il saldo.
+- Worker sito lifeos: nuova versione attiva al 100% **2b2ba64b-27e0-48fd-a4ed-26a314b09b26**.
+- Versione precedente per rollback: 30b5bcc7-cd0d-4707-a49a-219754fb1e3d.
+- Codice online confrontato con la patch revisionata: identico normalizzando solo CRLF/LF. Upload verificato dal helper con rollback automatico in caso di errore.
+- lifeos-native-test, autenticazione, binding e moduli estranei preservati.
 
-scripts/deploy-expense-split109.py applica la patch alla sola pagina nel Worker lifeos con guardia versione online/ultima caricata, verifica upload e rollback. lifeos-native-test escluso. Nessun workflow di deploy automatico aggiunto. Pubblicazione e correzione dati pendenti META-01.
+## Riparazione DB e audit
 
-## Prove
+Backup SQL completo privato fuori dal repository, poi confronto con la riga letta durante la diagnosi. Aggiornata condizionalmente una sola recovery_json; quote uguali sui due mesi richiesti, somma uguale alla spesa. Rilettura successiva conferma l aggiornamento e l intero record del movimento identico a prima: nessun nuovo addebito e nessuna modifica al saldo. Nessun identificativo personale o backup pubblicato.
 
-- Fonte live verificata: versione 30b5bcc7-cd0d-4707-a49a-219754fb1e3d, attiva al 100%, coincidente con ultima caricata.
-- web/tests/expense-split109.mjs: vecchia pagina 3 regressioni fallite e 1 passata; patch 4/4 passate. Fixture con soli frammenti di codice e dati fittizi.
-- Coperti: scelta vuota, budget dopo scelta vuota, piano verso budget, scelta manuale risparmi sulla stessa destinazione, bolletta e conservazione centesimi dispari.
-- Patch applicabile al modulo online, due sole sostituzioni pagina; ripetizione idempotente e drift rifiutato. node --check sul Worker trasformato passato.
-- Audit Cloudflare della patch in sola lettura passato. Nessun upload, nessuna modifica DB o IPA.
+Audit esteso in sola lettura con scripts/audit-expense-split109.py:
 
-## Passo successivo
+- 9 politiche di recupero: nessun altro residuo da un centesimo, importo oltre la spesa o mese duplicato rilevato dopo la riparazione.
+- 25 piani, inclusi 6 vecchi piani a rate con importi validi.
+- 60 richieste storiche di instradamento: un solo caso storico del difetto, quello corretto. La firma storica resta immutata per idempotenza.
+- 32 pagamenti di piano registrati controllati contro il registro movimenti. Una differenza apparente e una quota parziale storica: verificata contro attributed_cents del collegamento esplicito, non alterata. Nessuna altra anomalia rilevata da questi controlli.
 
-Conferma specifica per sito e ripristino della sola politica rate. Prima di scrivere: backup privato, rilettura della riga, aggiornamento condizionale della sola recovery_json; quote sui due mesi richiesti, nessun movimento nuovo. Dopo: rilettura DB e controllo sito. Credenziali e prove private restano fuori dal repository.
+Questi controlli verificano questo difetto e gli invarianti descritti; non certificano ogni possibile calcolo finanziario.
+
+## Verifiche e prevenzione
+
+- Vecchia pagina: 3 regressioni fallite e 1 passata nel caso iniziale. Patch: 6/6 test Node passati, compresi budget dopo scelta vuota, piani parzialmente coperti, piano verso budget/risparmi, scelta manuale preservata, bollette e centesimi dispari.
+- 7/7 test Python passati: trasformazione protetta/idempotente, drift rifiutato, audit del residuo da un centesimo, quota storica parziale valida e difformita non spiegata rilevata.
+- node --check sul Worker trasformato e lifeos check passati; audit live senza scritture prima del deploy, poi verifica versione attiva e sorgente dopo upload.
+- Workflow lifeos-expense-split109-check.yml: regressioni automatiche su modifiche pertinenti, senza segreti, deploy, dati reali o IPA. Stato remoto da acquisire dopo push.
+- Controllo visivo post-deploy interrotto dal tasto Esc dell utente: nessuna ulteriore automazione browser eseguita. Verifiche DB e codice live effettuate tramite API; non dichiarata una prova UI finale.

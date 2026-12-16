@@ -788,11 +788,23 @@
     }
   },
   "expense_split_109": {
-    "status": "local_fix_verified_pending_deploy_confirmation",
+    "status": "deployed_db_repaired_verified_api",
     "report": "docs/EXPENSE-SPLIT-109.md",
-    "tests": "4 passed, 0 failed on patch; original 3 failed, 1 passed",
-    "db_status": "read_only_diagnosis_complete_no_data_changes",
-    "site_status": "read_only_live_audit_passed_no_upload",
-    "ipa": false
+    "tests": "6 Node + 7 Python passed locally; new regression CI pending",
+    "db_status": "one recovery policy updated with private backup and compare-and-set; entire movement unchanged after readback",
+    "site_status": "active version 2b2ba64b-27e0-48fd-a4ed-26a314b09b26 verified at 100%; reviewed source matches live after newline normalization",
+    "ipa": false,
+    "previous_site_version": "30b5bcc7-cd0d-4707-a49a-219754fb1e3d",
+    "extended_audit": {
+      "recovery_policies": 9,
+      "plans": 25,
+      "legacy_recovery_plans": 6,
+      "routing_requests": 60,
+      "posted_plan_payments": 32,
+      "verified_legacy_partial_payments": 1,
+      "active_anomalies_detected": 0
+    },
+    "visual_check": "stopped by user Esc; no post-deploy UI acceptance claimed",
+    "regression_workflow": ".github/workflows/lifeos-expense-split109-check.yml"
   }
 }

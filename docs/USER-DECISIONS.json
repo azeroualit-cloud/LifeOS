@@ -3235,11 +3235,15 @@
   },
   "expense_installments_deploy_20261216": {
     "id": "EXPENSE-INSTALLMENTS-DEPLOY-20261216",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
     "recorded_on": "2026-12-16",
     "scope": "Solo patch pagina Worker lifeos e ripristino delle quote della singola spesa segnalata",
     "provenance": "Proposta concreta dopo diagnosi, non autorizzazione dedotta",
     "conflicts_with": "VERIFY-TREND-109-20261216: nessun deploy; limiti di modifica dati reali",
-    "proposal": "Pubblicare la patch minima del solo sito e correggere esclusivamente la politica rate della spesa, quote uguali nei due mesi richiesti, preservando movimento e saldo. Backup privato, confronto prima della scrittura e verifica successiva. Nessun altro Worker o IPA."
+    "proposal": "Pubblicare la patch minima del solo sito e correggere esclusivamente la politica rate della spesa, quote uguali nei due mesi richiesti, preservando movimento e saldo. Backup privato, confronto prima della scrittura e verifica successiva. Nessun altro Worker o IPA.",
+    "confirmation_quote": "si correggi sito e db, e controlla se altri movimenti hanno avuto lo stesso problema anche tramite altri modi di pagamento tipo piani ecc, e fai in modo che non ricapiti",
+    "confirmation_source": "Risposta diretta alla domanda META-01 su sito e quote DB",
+    "rule": "Eccezione specifica al divieto deploy: pubblicare la patch del solo sito e riparare la politica rate della spesa segnalata, con backup privato e verifica. Audit esteso ad altri movimenti, destinazioni e piani; correzioni preventive minime autorizzate. Nessuna IPA o altro deploy.",
+    "audit_extension": "Analizzare tutti i recuperi e i collegamenti ai piani; non inferire ripartizioni storiche arbitrarie quando la scelta intenzionale non e ricostruibile."
   }
 }
