@@ -1,0 +1,48 @@
+name: LifeOS 110 focused simulator checks
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['.github/workflows/lifeos-110-focused.yml']
+permissions:
+  contents: read
+jobs:
+  focused:
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    runs-on: macos-15-intel
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Compile app and tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-compile.log 2>&1 || { grep -m 18 "error:" build/focused-compile.log || tail -n 15 build/focused-compile.log; exit 1; }
+      - name: Run only targeted 110 tests
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeTests/Native110Tests -only-testing:LifeOSProbeTests/NativeStoreTests/testLocalMonthPreviewIsScopedAndRefreshesAfterReturn -only-testing:LifeOSProbeTests/NativeStoreTests/testUncertainQueuedWriteIsNotResentAfterRestart -only-testing:LifeOSProbeTests/NativeStoreTests/testUnchangedServerAnswersNotModifiedAndNothingIsRewritten -only-testing:LifeOSProbeTests/NativeFoodCatalog92Tests/testServingSizesUseEdibleGramsForBaseFoods -only-testing:LifeOSProbeTests/NativeSiriIntentsTests/testDictatedWeightKeepsDecimalDigits -only-testing:LifeOSProbeTests/NativeSiriIntentsTests/testDictatedMealHasOneQuantityAndFood -only-testing:LifeOSProbeTests/NativeHealthTests/testDiaryWeekStartsMondayAndAllowsFutureWeeks -only-testing:LifeOSProbeUITests/NativeRevision78UITests/testDiaryCanSelectFutureDaysAndReturnToToday -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { tail -n 100 build/focused-test.log; exit 1; }
+          xcrun xcresulttool get test-results summary --path build/Focused.xcresult > build/focused-summary.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          s = json.loads(Path('build/focused-summary.json').read_text())
+          assert s['passedTests'] == 13 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
+          print('Verified 13 targeted tests, no failures or skips')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: focused110-${{ github.sha }}
+          path: |
+            app/build/Focused.xcresult
+            app/build/focused-summary.json
+            app/build/focused-test.log
+            app/build/focused-compile.log
