@@ -667,3 +667,28 @@ Registrate sul ramo `codex/perf-efficiency-01`, non ancora su `codex/revision77`
 
 - **STATS-HEALTH-108 — ACTIVE.** Nas 13/12: allenamenti e passi (da Apple Salute) nella pagina Statistiche, su sito e app, nella IPA 108; la grafica prima passa dalla sua approvazione. Dopo il primo mockup: «di allenamenti voglio solo che l'ho fatto e quanto tempo. Il tipo di allenamento non mi interessa» → Allenamenti = giorni allenati e tempo (totale, per allenamento, minuti per settimana, % di giorni allenati per turno), niente tipo né «Per tipo». Passi = media al giorno, giorni sopra 10.000, giorno migliore, totale, per settimana e per turno. Nas: «procedi» sui mockup rifatti.
 
+
+## 14/12/2026 sera · Ultimo giro prima della fine dell'abbonamento
+
+Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas riguardano un elenco numerato di proposte del coordinatore, non riportato qui: sono registrate solo le decisioni che Nas ha spiegato a parole; per le altre vale ciò che è scritto sotto.
+
+- **EXPORT-SHIFTS-NO-14 — ACTIVE.** «Per il punto 2 non voglio l'esportazione.» Esporta turni (getShiftCalendar, Impostazioni) non si implementa: va tolto dall'app. Chiude il difetto noto in `scripts/app-contract-known-gaps.txt`.
+- **HEALTH-MIRROR-14 — ACTIVE (precisa HEALTH-SYNC-106).** «Voglio vedere sull'app quello che vedo su Apple Salute, che è sincronizzato 1 a 1, anche se è da altre app, e sono io a eliminare o meno.» Apple Salute e database devono combaciare senza andare in conflitto con eventuali altre app di calorie tracking. L'app non dice «su Salute non c'è, lo elimino» e non cancella dati altrui: i dati presenti in Salute (anche da altre app) compaiono nell'app, e solo Nas decide cosa cancellare. Sostituisce HEALTH-REPAIR-104 (riscrittura automatica dei pasti su Salute): da togliere dal codice.
+- **FULL-REVIEW-14 — ACTIVE (task).** Revisione di sicurezza e bug di sito e Worker, con correzioni e test.
+- **LAST-IPA-14 — ACTIVE (task).** Un'ultima IPA con tutto dentro, sul link solito (build-<N>/LifeOS-<N>.ipa). È la richiesta esplicita IPA-GATE-01 per questo giro.
+- **NUTR-WEEK-14 — verifica.** La settimana di Nutrizione tornando indietro deve andare a domenica: la verifica spetta a chi implementa (già in codice dalla 102). Lo spazio vuoto sopra Turni/Personali «è già corretto» (104).
+- **PERF-14 — ACTIVE.** L'app deve essere completamente ottimizzata, «super veloce».
+- **FINANCE-FIX-14 — ACTIVE (task).** «Voglio che tu corregga Finanza» (dettagli non specificati: chiedere a Nas quali schermate).
+- **NO-SITE-RESTYLE-14 — ACTIVE.** «Non voglio il restyle del sito.» Sul sito solo rifinitura leggera.
+- **CODE-CLEAN-14 — ACTIVE (task).** Pulizia completa del codice, il più efficiente possibile, leggibile come scritto a mano da un ingegnere.
+- **ALERT-TESTS-14 — ACTIVE.** Test automatici ok, ma gli avvisi arrivano sul sito o sull'app senza diventare spam (raggruppare, soglie).
+- **BACKUP-PRIVATE-14 — ACTIVE.** Backup automatico mai pubblico: il repo GitHub è PUBBLICO, quindi non va lì; destinazione privata (da scegliere con Nas).
+- **WEEKLY-POPUP-14 — ACTIVE.** Riepilogo settimanale sì, come pop-up nell'app, non come notifica.
+- **ALERTS-UNIFIED-14 — ACTIVE.** Tutti gli avvisi seguono la stessa logica e sono modificabili sia dal sito sia dall'app; niente 3 avvisi fissi + custom. Nas decide quali avere; per le notifiche decide lui.
+- **YEAR-ANALYSIS-14 — ACTIVE.** Va bene l'analisi dei dati di un anno (calorie, peso, spese ecc.) per ciò che emerge.
+- **POINTS-14 — registro delle risposte numeriche (elenco del coordinatore 14/12, punti 1-35).** SÌ: 14 Siri/Shortcuts (Nas: «non so come vuoi implementarlo», proporre), 18 modalità offline completa («assolutamente sì»), 20 revisione sicurezza (login, permessi, dati esposti), 24 report annuale 2026 stile Wrapped (stiloso come Spotify, con animazioni), 25 esportazione completa dei dati in formato aperto, 30 peso con tendenza depurata dall'acqua, 32 Bloom: ricerca nel testo di foto e link, 35 tema chiaro completo per sito e app; più i punti 1-4, 8, 10 (solo privato), 11 (come pop-up), 12 (analisi di un anno) e 9 (pulizia codice) come scritti sopra. NO: 13 widget/Live Activity, 15 lettura scontrini, 16 import banca, 17 previsione fine mese, 19 PWA, 21 Obsidian, 22 assistente (magari in futuro), 23 scheda palestra, 27 spesa intelligente, 28 abbonamenti, 29 turni/straordinari, 31 allenamento suggerito dai turni, 33 mappa spese, 34 obiettivi di risparmio. 26 (notifica serale proteine): no, decide Nas quali notifiche. Punto 2 (Esporta turni): no. Punto 7 (restyle Pebble): no.
+- **HEALTH-REPAIR-104 — SUPERSEDED il 14/12** da HEALTH-MIRROR-14 (messaggio di Nas, confermato dal coordinatore): l'app non riscrive né cancella da sola nulla su Apple Salute.
+- **APPLE-POLISH-14 — ACTIVE (era PENDING).** Rifinitura del grigio e del contrasto delle schede approvata da Nas; prima un mockup. Colori dei turni e palette sezioni invariati. Sostituisce nel DESIGN-SYSTEM solo il dettaglio «card #1C1C1E senza bordo», se il mockup lo richiede.
+
+
+- **CONTINUE-109-20261216 - ACTIVE, una tantum.** Richiesta diretta del 16 dicembre 2026, parafrasi: riprendere il lavoro interrotto su app e sito. Restano valide le scelte del 14 dicembre.

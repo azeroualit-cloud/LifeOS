@@ -222,7 +222,7 @@ final class NativeRevision71UITests: XCTestCase {
         let hero = app.staticTexts["finance-budget-value"]
         XCTAssertTrue(hero.waitForExistence(timeout: 10))
         XCTAssertLessThan(hero.frame.minX, app.frame.width * 0.15)
-        XCTAssertTrue(app.staticTexts["CONTO PRINCIPALE"].exists)
+        XCTAssertTrue(app.staticTexts["Conto principale"].exists)
         let budget = app.buttons["finance-budget"], analysis = app.buttons["finance-analysis"]
         reveal(budget, in: surface, app: app); XCTAssertTrue(analysis.exists)
         XCTAssertGreaterThanOrEqual(budget.frame.height.rounded(), 44)
