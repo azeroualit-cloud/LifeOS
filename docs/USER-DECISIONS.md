@@ -715,3 +715,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - **RESUME-IPA109-20261216 ? ACTIVE, task una tantum.** Richiesta: ?cmq riprendi l?ipa, cosa manca??. Riprese verifiche e riepilogo controlli pendenti; solo job annullato, nessun gruppo verde ripetuto. Interpretazione prudente: nessun packaging o pubblicazione autorizzato dal solo riepilogo di stato.
 
 - DELIVERY-109-20261216 ACTIVE (16/12/2026). Richiesta diretta di completare le verifiche residue e consegnare una IPA 109 dopo esito positivo, evitando duplicati. Conferma diretta META-01: procedere fino al link. Sostituisce VERIFY-TREND-109-20261216. Nessun deploy.
+
+- FEEDBACK-109-20261216 ACTIVE (16/12/2026, feedback diretto, parafrasi). Verifica soglie avvisi Finanza, Siri in errore, ricerca Bloom apprezzata. Nessuna nuova IPA richiesta.

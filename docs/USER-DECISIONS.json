@@ -3282,5 +3282,13 @@
     "conflict": "VERIFY-TREND-109-20261216",
     "confirmation_source": "Risposta diretta META-01: Sì, procedi fino al link",
     "rule": "Solo IPA 109 dopo verifiche residue positive. Nessun deploy. Non ripetere gruppi verdi."
+  },
+  "feedback_109_20261216": {
+    "id": "FEEDBACK-109-20261216",
+    "status": "ACTIVE",
+    "kind": "one_time_task",
+    "recorded_on": "2026-12-16",
+    "provenance": "Feedback diretto su iPhone, parafrasi",
+    "scope": "Verificare soglie avvisi Finanza. Errore Siri segnalato. Ricerca Bloom apprezzata. Nessuna richiesta di nuova IPA."
   }
 }
