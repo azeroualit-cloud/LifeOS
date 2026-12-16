@@ -799,7 +799,8 @@
     "ipa_sha256": "54f5305e1e67edc47893fe1eaa903ae080062df0ff4e4fcf2d5cf48f184fdfd9",
     "intel_trend_result": "success",
     "magnesium_result": "success",
-    "iphone_feedback": "16 dicembre 2026 - Feedback iPhone 109. Ricerca Bloom apprezzata, avvisi in generale OK. Siri fallisce con errore generico. Archivio distribuito con 7 azioni e 7 scorciatoie nei metadati, esecuzione su dispositivo da isolare con Aggiungi spesa da Comandi Rapidi senza salvare. Controllo soglie in sola lettura: le regole finanziarie attive rientrano nei limiti del motore. NativeAlerts109 mostra esempi sintetici (ritmo +2 punti, ricorrenti +8), non dati reali. NativeFinanceAlerts93 limita valori personalizzati e gestisce solo paceAbove e recurringOver. Nessuna modifica dati, IPA o deploy."
+    "iphone_feedback": "16 dicembre 2026 - Feedback iPhone 109. Ricerca Bloom apprezzata, avvisi in generale OK. Siri fallisce con errore generico. Archivio distribuito con 7 azioni e 7 scorciatoie nei metadati, esecuzione su dispositivo da isolare con Aggiungi spesa da Comandi Rapidi senza salvare. Controllo soglie in sola lettura: le regole finanziarie attive rientrano nei limiti del motore. NativeAlerts109 mostra esempi sintetici (ritmo +2 punti, ricorrenti +8), non dati reali. NativeFinanceAlerts93 limita valori personalizzati e gestisce solo paceAbove e recurringOver. Nessuna modifica dati, IPA o deploy.",
+    "manual_expense_shortcut": "16 dicembre 2026 - IPA 109. Conferma diretta utente: \"funziona\" per Aggiungi spesa da Comandi Rapidi. Invocazione vocale Siri ancora in errore, fase da isolare prima o dopo la richiesta dei parametri. Altre azioni non verificate manualmente."
   },
   "expense_split_109": {
     "status": "deployed_db_repaired_verified_api",

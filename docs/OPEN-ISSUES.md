@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+16 dicembre 2026 - IPA 109. Conferma diretta utente: "funziona" per Aggiungi spesa da Comandi Rapidi. Invocazione vocale Siri ancora in errore, fase da isolare prima o dopo la richiesta dei parametri. Altre azioni non verificate manualmente.
+
 16 dicembre 2026 - Feedback iPhone 109. Ricerca Bloom apprezzata, avvisi in generale OK. Siri fallisce con errore generico. Archivio distribuito con 7 azioni e 7 scorciatoie nei metadati, esecuzione su dispositivo da isolare con Aggiungi spesa da Comandi Rapidi senza salvare. Controllo soglie in sola lettura: le regole finanziarie attive rientrano nei limiti del motore. NativeAlerts109 mostra esempi sintetici (ritmo +2 punti, ricorrenti +8), non dati reali. NativeFinanceAlerts93 limita valori personalizzati e gestisce solo paceAbove e recurringOver. Nessuna modifica dati, IPA o deploy.
 
 16 dicembre 2026 - [IPA 109 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-109/LifeOS-109.ipa) 0.10.46 pubblicata e riscaricata, SHA256 identico. Tag build-109 su 79bfac8, archivio 49768426598. Gruppi 1-7 invariati, recuperato solo il test tendenza del gruppo 0 (49849658906) e il caso magnesio (49850147537, schermata verificata). Entrambi 1/1 senza salti. Contratto 49850614510 verde. Esiti su piu commit a prodotto invariato, non suite unica. Rimangono prova iPhone e accettazione, abbreviazioni a testo molto grande e possibile intermittenza del test magnesio.
