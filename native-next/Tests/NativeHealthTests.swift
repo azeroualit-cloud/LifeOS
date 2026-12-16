@@ -197,7 +197,13 @@ final class NativeHealthTests: XCTestCase {
         let afterGap = HealthDay(date: calendar.date(byAdding: .day, value: 15, to: now)!, weight: 78, calories: nil)
         XCTAssertEqual(NativeHealthMath.trend([first, nextDay], calendar: calendar)[1].value, 79.8, accuracy: 1e-9)
         let long = NativeHealthMath.trend([first, afterGap], calendar: calendar)[1].value
-        XCTAssertLessThan(long, 78.4) // 1 - 0.9^15 = 79 % of the way
+        // After 15 days the remaining distance is 2 * 0.9^15, just over 0.4 kg.
+        XCTAssertEqual(long, 78.4117822641893, accuracy: 1e-9)
+        XCTAssertGreaterThan(long, 78.4)
+        let caughtUp = HealthDay(date: calendar.date(byAdding: .day, value: 16, to: now)!, weight: 78, calories: nil)
+        let settled = NativeHealthMath.trend([first, caughtUp], calendar: calendar)[1].value
+        XCTAssertEqual(settled, 78.37060403777036, accuracy: 1e-9)
+        XCTAssertLessThan(settled, 78.4)
     }
     func testScenarioAtMaintenanceIsFlatAndDeficitIsMonotonic() {
         let e = HealthEstimate(tdee: 2500, averageIntake: 2300, startWeight: 80, lastDate: now, days: 28)

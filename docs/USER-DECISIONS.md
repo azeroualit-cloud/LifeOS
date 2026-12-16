@@ -694,3 +694,6 @@ Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas rigu
 - **CONTINUE-109-20261216 - ACTIVE, una tantum.** Richiesta diretta del 16 dicembre 2026, parafrasi: riprendere il lavoro interrotto su app e sito. Restano valide le scelte del 14 dicembre.
 
 - **CLOUD-LEAN-109 - ACTIVE, 16/12/2026, Ambiente LifeOS, richiesta diretta (parafrasi).** Usare il cloud, letture selettive e riepiloghi automatici per contenere il contesto senza ridurre verifiche e qualità.
+
+
+- **WINDOWS-LOCAL-109-20261216 ? ACTIVE, task una tantum, 16/12/2026.** Richiesta diretta: diagnosi minima 109 sul ramo attuale, setup a069681 preservato, controlli Windows e commit locale. Citazione: ?Per ora niente push, workflow remoti, deploy, packaging o pubblicazione IPA?. Eccezione META-02 solo per questa sessione confermata alla domanda esplicita con ?si?; regola generale conservata. Registrazione applicata dopo lo sblocco ACL Windows confermato dall utente con ?fatto?.

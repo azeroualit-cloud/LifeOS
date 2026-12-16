@@ -3190,5 +3190,24 @@
     "source": "Richiesta diretta utente",
     "original_quote": "fallito,impegnati meglio e controlla tutto usa i sottoagenti",
     "scope": "Revisione indipendente di codice, prove e pipeline prima di nuovo tentativo IPA; autorizzazioni precedenti e accettazione fisica separate."
+  },
+  "windows_local_109_20261216": {
+    "id": "WINDOWS-LOCAL-109-20261216",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "kind": "one_time_task",
+    "scope": "Sessione locale Windows codex/lifeos-109-integration",
+    "provenance": "Richiesta diretta utente, conferma META-01 nella stessa sessione",
+    "original_quote": "Per ora niente push, workflow remoti, deploy, packaging o pubblicazione IPA.",
+    "rule": "Diagnosi e correzione minima test 109, controlli locali, documenti e commit locale; riutilizzare setup a069681 e preservare lavoro esistente. Nessun push o workflow remoto, deploy, packaging o IPA.",
+    "exception_to": "META-02, solo push e sincronizzazione remota per questa sessione; regola generale conservata",
+    "historical_status": "PENDING_CONFIRMATION, poi confermato nella stessa sessione",
+    "confirmation_quote": "si",
+    "confirmation_source": "Risposta alla domanda esplicita sul conflitto META-02 tramite request_user_input_async",
+    "local_permission_followup": {
+      "original_quote": "fatto",
+      "provenance": "Risposta diretta dopo istruzione icacls",
+      "verified": "Patch applicata correttamente nel checkout; nessuna estensione autorizzazioni remote."
+    }
   }
 }
