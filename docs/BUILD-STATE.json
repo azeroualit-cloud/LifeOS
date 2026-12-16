@@ -782,7 +782,9 @@
       "run_id": 49821387414,
       "url": "https://github.com/azeroualit-cloud/LifeOS/actions/runs/49821387414",
       "syntax_check_run": 49821386933,
-      "syntax_check_result": "success"
+      "syntax_check_result": "success",
+      "product_comparison": "All native-next top-level Git entries match original 79bfac8 except Tests, including Sources, Resources, Shared, Share, Widget, UITests, entitlements and project.yml.",
+      "queue_observation": "Run still queued after repeated checks; no macOS test step started. Do not mark the test passed or candidate complete."
     }
   }
 }
