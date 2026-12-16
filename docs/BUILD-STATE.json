@@ -790,7 +790,7 @@
   "expense_split_109": {
     "status": "deployed_db_repaired_verified_api",
     "report": "docs/EXPENSE-SPLIT-109.md",
-    "tests": "6 Node + 7 Python passed locally; new regression CI pending",
+    "tests": "6 Node + 7 Python passed locally and in GitHub Actions",
     "db_status": "one recovery policy updated with private backup and compare-and-set; entire movement unchanged after readback",
     "site_status": "active version 2b2ba64b-27e0-48fd-a4ed-26a314b09b26 verified at 100%; reviewed source matches live after newline normalization",
     "ipa": false,
@@ -805,6 +805,12 @@
       "active_anomalies_detected": 0
     },
     "visual_check": "stopped by user Esc; no post-deploy UI acceptance claimed",
-    "regression_workflow": ".github/workflows/lifeos-expense-split109-check.yml"
+    "regression_workflow": ".github/workflows/lifeos-expense-split109-check.yml",
+    "regression_ci": {
+      "run_id": 49833287143,
+      "url": "https://github.com/azeroualit-cloud/LifeOS/actions/runs/49833287143",
+      "source_commit": "dba00a305383281efe7881e0b42f0a29738a8d29",
+      "conclusion": "success"
+    }
   }
 }
