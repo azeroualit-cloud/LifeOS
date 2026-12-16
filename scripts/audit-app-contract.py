@@ -17,7 +17,7 @@ def remote_literals(path, source):
     if path in {"Sources/DemoData.swift", "Sources/LocalLifeMutation.swift", "Sources/PendingWritesSection.swift",
                 "Sources/NativeSyncPolicy.swift", "Sources/NativeStore.swift"}:
         # Legacy local mutations and migration filters, not requests. Leave calls intact.
-        source = re.sub(r'(case |(?:write|\$0)\.method [!=]= |\["saveActivity", |"setRoutineCheck", "paintShift", )"saveHealthEntry"', r'\1""', source)
+        source = re.sub(r'(case |case "paintShift", |(?:write|\$0)\.method [!=]= |\["saveActivity", |"setRoutineCheck", "paintShift", )"saveHealthEntry"', r'\1""', source)
     return source
 
 # The app sources of this checkout add any method named after build 107 (same rule that made the list).
