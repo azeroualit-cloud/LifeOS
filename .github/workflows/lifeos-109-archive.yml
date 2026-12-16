@@ -1,0 +1,37 @@
+name: LifeOS 109 unsigned archive retry
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['.github/workflows/lifeos-109-archive.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 79bfac835ba6eda5be2a957c9acaa15f53f119e6
+          fetch-depth: 0
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: package
+      - name: Archive and verify the unsigned iPhone IPA
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild archive -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -configuration Release -destination 'generic/platform=iOS' -archivePath build/LifeOS.xcarchive CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=0.10.46 CURRENT_PROJECT_VERSION=109 > build/archive109.log 2>&1 || { grep -E 'error:' build/archive109.log | head -n 60; tail -n 60 build/archive109.log; exit 1; }
+          mkdir -p build/Payload download
+          cp -R build/LifeOS.xcarchive/Products/Applications/LifeOSProbe.app build/Payload/
+          (cd build && zip -qr ../download/LifeOS-109.ipa Payload)
+          python3 ../scripts/verify-native-package.py download/LifeOS-109.ipa --version 0.10.46 --build 109
+          python3 ../scripts/verify-startup-imports.py download/LifeOS-109.ipa
+          (cd .. && python3 scripts/verify-ipa101-absent.py app/download/LifeOS-109.ipa)
+          (cd .. && python3 scripts/verify-candidate99.py ipa --ipa app/download/LifeOS-109.ipa)
+          (cd download && shasum -a 256 LifeOS-109.ipa > SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-109-79bfac835ba6eda5be2a957c9acaa15f53f119e6
+          if-no-files-found: error
+          path: app/download/
