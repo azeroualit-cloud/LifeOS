@@ -300,7 +300,7 @@ struct TasksScreen: View {
             // circle column, text aligned with the habit names), not a full-width button with its own background.
             Button { router.sheet = .routines } label: {
                 HStack(spacing: NativeDesign.Space.small) {
-                    Image(systemName: "plus").font(.body.weight(.medium)).foregroundStyle(NativeDesign.secondary)
+                    Image(systemName: "plus").font(LOReadingStyle.control.weight(.medium)).foregroundStyle(NativeDesign.secondary)
                         .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
                     Text("Nuova abitudine").foregroundStyle(NativeDesign.secondary)
                     Spacer(minLength: 0)

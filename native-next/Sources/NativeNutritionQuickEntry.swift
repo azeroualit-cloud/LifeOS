@@ -189,7 +189,7 @@ struct NativeNutritionQuickSheet: View {
                                     ForEach(["50", "100", "150", "200"], id: \.self) { value in
                                         Button { portionGrams = value } label: {
                                             Text(value).font(.subheadline).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-                                                .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+                                                .loNutritionField()
                                                 .overlay(RoundedRectangle(cornerRadius: NativeDesign.controlRadius).stroke(portionGrams == value ? NativeDesign.nutritionFill : .clear, lineWidth: 1.5))
                                         }.buttonStyle(.plain).disabled(nutrition.busy || pending != nil)
                                             .accessibilityLabel(value + (selectedFood.quantityUnit == .millilitre ? " millilitri" : " grammi"))
@@ -258,7 +258,7 @@ struct NativeNutritionQuickSheet: View {
                         } label: {
                             Label(Calendar.current.isDateInToday(date) ? "Oggi" : date.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
                                 .padding(.horizontal, NativeDesign.Space.medium).frame(minHeight: NativeDesign.Layout.touchTarget)
-                                .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+                                .loNutritionField()
                         }.buttonStyle(.plain).disabled(nutrition.busy || pending != nil)
                             .accessibilityLabel("Data").accessibilityValue(date.formatted(date: .abbreviated, time: .omitted))
                             .accessibilityIdentifier("quick-nutrition-date")
@@ -333,7 +333,7 @@ struct NativeNutritionQuickSheet: View {
                 .foregroundStyle(Color.primary)
                 .padding(.horizontal, NativeDesign.Space.medium)
                 .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading)
-                .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+                .loNutritionField()
         }
         .buttonStyle(.plain)
         .disabled(nutrition.busy || pending != nil)
@@ -386,11 +386,11 @@ struct NativeNutritionQuickSheet: View {
 
     private func macroTile(_ title: String, _ value: Double?) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(LOReadingStyle.detail).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             Text(value.map { $0.formatted(.number.precision(.fractionLength(0...1))) + " g" } ?? "—").font(.headline).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(NativeDesign.Space.xs)
-        .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+        .loNutritionField()
         .accessibilityElement(children: .combine)
     }
     private func grams(_ title: String, text: Binding<String>, field: Field, unit: String? = "g") -> some View {
@@ -408,7 +408,7 @@ struct NativeNutritionQuickSheet: View {
                 if let unit { Text(unit).foregroundStyle(.secondary) }
             }
         }.padding(NativeDesign.Space.small).frame(minHeight: NativeDesign.Layout.nutritionFieldHeight)
-            .background(NativeDesign.nutritionInput, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius))
+            .loNutritionField()
             .contentShape(Rectangle()).onTapGesture { focus = field }
     }
     private func save() {

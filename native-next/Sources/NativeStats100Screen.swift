@@ -89,7 +89,7 @@ struct NativeLifeStatsScreen: View {
                             Text(item.title).font(.footnote.weight(.semibold)).padding(.horizontal, NativeDesign.Space.medium)
                                 .frame(minHeight: NativeDesign.Layout.compactControl)
                                 .foregroundStyle(preset == item.id ? Color(uiColor: .systemBackground) : Color.primary)
-                                .background(preset == item.id ? Color.primary : Color.clear, in: Capsule())
+                                .loPeriodSelection(preset == item.id)
                                 .overlay(Capsule().strokeBorder(line, lineWidth: NativeDesign.Space.hairline))
                         }
                         .buttonStyle(NativePressStyle()).accessibilityAddTraits(preset == item.id ? .isSelected : [])
@@ -116,7 +116,7 @@ struct NativeLifeStatsScreen: View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.medium) {
             HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.small) {
                 Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-                if !kind.isEmpty { Text(kind).font(.caption).foregroundStyle(NativeDesign.secondary) }
+                if !kind.isEmpty { Text(kind).font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary) }
                 Spacer(minLength: NativeDesign.Space.none)
                 if !info.isEmpty { InfoButton(text: info) }
             }
@@ -142,7 +142,7 @@ struct NativeLifeStatsScreen: View {
 
     private func big(_ value: String, _ unit: String = "") -> some View {
         HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
-            Text(value).font(.largeTitle.bold()).monospacedDigit()
+            Text(value).font(LOReadingStyle.total.bold()).monospacedDigit()
             if !unit.isEmpty { Text(unit).font(.subheadline).foregroundStyle(NativeDesign.secondary) }
         }
     }
@@ -209,8 +209,8 @@ struct NativeLifeStatsScreen: View {
                     NativeEventTypeIcon(icon: t.icon, color: t.color)
                     Text(t.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                 }
-                Text(String(list.count)).font(.largeTitle.bold()).monospacedDigit()
-                Text(delta.isEmpty ? " " : delta).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                Text(String(list.count)).font(LOReadingStyle.total.bold()).monospacedDigit()
+                Text(delta.isEmpty ? " " : delta).font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                 spark(NativeStats100.eventSeries(list, b), color: NativeDesign.eventColor(t.color))
             }
             .padding(NativeDesign.Space.medium).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -261,8 +261,8 @@ struct NativeLifeStatsScreen: View {
     }
     private func dayFigure(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-            Text(value).font(.title3.weight(.bold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
-            Text(title).font(.caption).foregroundStyle(NativeDesign.secondary)
+            Text(value).font(LOReadingStyle.section.weight(.bold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
+            Text(title).font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -502,7 +502,7 @@ struct NativeLifeStatsScreen: View {
             if rows.isEmpty { Text("Nessun dato per questo confronto nel periodo.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
             else {
                 hbars(rows.map { ($0.label, $0.value, $0.text, $0.dim) })
-                Text("Giorni o eventi per gruppo: " + rows.map { String($0.n) }.joined(separator: ", ") + ". Le barre spente hanno pochi dati.").font(.caption).foregroundStyle(NativeDesign.secondary)
+                Text("Giorni o eventi per gruppo: " + rows.map { String($0.n) }.joined(separator: ", ") + ". Le barre spente hanno pochi dati.").font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary)
             }
         }
     }

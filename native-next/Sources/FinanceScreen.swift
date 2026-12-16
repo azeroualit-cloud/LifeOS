@@ -156,7 +156,7 @@ struct FinanceScreen: View {
     private var recentMovements: some View {
         let rows = Array(store.transactions.prefix(3))
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            Text("Ultimi movimenti").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            Text("Ultimi movimenti").font(LOReadingStyle.section.bold()).accessibilityAddTraits(.isHeader)
             if rows.isEmpty {
                 Text("Nessun movimento nel mese").font(.subheadline).foregroundStyle(NativeDesign.secondary)
             } else {

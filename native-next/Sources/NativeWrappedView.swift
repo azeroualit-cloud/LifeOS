@@ -3,30 +3,6 @@ import SwiftUI
 // WRAPPED-109: le storie a tutto schermo («Il tuo anno», «La tua settimana») e i due ingressi (Dashboard, Statistiche).
 // Stesso disegno del sito: storie a tutto colore, numeri che contano, grafiche della settimana generate dai numeri.
 
-enum NativeWrappedStyle {
-    static let hero = Font.system(size: 64, weight: .black)
-    static let year = Font.system(size: 120, weight: .black)
-    static let title = Font.system(size: 30, weight: .heavy)
-    static let cover = Font.system(size: 46, weight: .heavy)
-    static let tile = Font.system(size: 24, weight: .black)
-    static let duration: TimeInterval = 6.5
-    static let topInset: CGFloat = 72
-    static let barHeight: CGFloat = 3
-    static let rowBar: CGFloat = 12
-    static let chartHeight: CGFloat = 200
-    static let bannerArt: CGFloat = 104
-    static let bannerHeight: CGFloat = 60
-    static let storyRadius: CGFloat = 16
-
-    static func color(_ index: Int) -> Color {
-        index < 0 ? Color(red: 0.043, green: 0.047, blue: 0.055) : hex(NativeWrapped.paletteHex[index % NativeWrapped.paletteHex.count])
-    }
-    static func hex(_ value: UInt32) -> Color {
-        Color(red: Double((value >> 16) & 0xff) / 255, green: Double((value >> 8) & 0xff) / 255, blue: Double(value & 0xff) / 255)
-    }
-    static func ease(_ x: Double) -> Double { let c = min(1, max(0, x)); return 1 - pow(1 - c, 3) }
-}
-
 // MARK: - Lettore a storie
 
 struct NativeWrappedStories: View {
@@ -42,7 +18,7 @@ struct NativeWrappedStories: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let slide = slides[min(index, slides.count - 1)]
             let t = reduceMotion ? 30 : context.date.timeIntervalSince(start)
-            let ink: Color = slide.darkText ? Color(red: 0.09, green: 0.06, blue: 0.02) : .white
+            let ink: Color = slide.darkText ? NativeWrappedStyle.darkInk : .white
             ZStack(alignment: .top) {
                 NativeWrappedStyle.color(slide.background).ignoresSafeArea()
                 if case .art(let art) = slide.visual, let week {
@@ -88,7 +64,7 @@ struct NativeWrappedStories: View {
             HStack {
                 Text(title).font(.footnote.weight(.semibold))
                 Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget) }
+                Button { dismiss() } label: { Image(systemName: "xmark").font(LOReadingStyle.control.weight(.semibold)).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget) }
                     .accessibilityLabel("Chiudi").accessibilityIdentifier("wrapped-close")
             }
         }
@@ -142,7 +118,7 @@ struct NativeWrappedSlideView: View {
         return HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
             Text(slide.prefix + NativeWrapped.number(slide.decimals > 0 ? (shownValue * 10).rounded() / 10 : shownValue.rounded(), slide.decimals))
                 .font(NativeWrappedStyle.hero).monospacedDigit()
-            if !slide.unit.isEmpty { Text(slide.unit).font(.title2.weight(.heavy)) }
+            if !slide.unit.isEmpty { Text(slide.unit).font(LOReadingStyle.metric.weight(.heavy)) }
         }
         .lineLimit(1).minimumScaleFactor(0.5)
         .modifier(appear(0.25))
@@ -153,7 +129,7 @@ struct NativeWrappedSlideView: View {
     private func intro(_ year: Int) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
             Spacer()
-            Text(slide.title).font(.title3.weight(.semibold)).modifier(appear(0.2))
+            Text(slide.title).font(LOReadingStyle.section.weight(.semibold)).modifier(appear(0.2))
             HStack(spacing: NativeDesign.Space.none) {
                 ForEach(Array(String(year).enumerated()), id: \.offset) { item in
                     let p = shown(0.1 + Double(item.offset) * 0.08)
@@ -270,15 +246,15 @@ struct NativeWrappedSlideView: View {
     private func tile(_ tile: (label: String, value: String, color: Int, art: String?)) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
             Spacer(minLength: NativeDesign.Space.none)
-            Text(tile.label).font(.caption.weight(.semibold))
+            Text(tile.label).font(LOReadingStyle.detail.weight(.semibold))
             Text(tile.value).font(NativeWrappedStyle.tile).lineLimit(1).minimumScaleFactor(0.6)
         }
-        .foregroundStyle(tile.color == NativeWrapped.yellow && tile.art == nil ? Color(red: 0.09, green: 0.06, blue: 0.02) : .white)
+        .foregroundStyle(tile.color == NativeWrapped.yellow && tile.art == nil ? NativeWrappedStyle.darkInk : .white)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(NativeDesign.Space.medium)
         .background {
             ZStack {
-                (tile.art == nil ? NativeWrappedStyle.color(tile.color) : Color(white: 0.085))
+                (tile.art == nil ? NativeWrappedStyle.color(tile.color) : NativeWrappedStyle.artBackground)
                 if let art = tile.art, let week { NativeWrappedArt(art: art, week: week, background: -1, mini: true, t: 3, clock: 0) }
             }
         }
@@ -294,7 +270,7 @@ struct NativeWrappedAppear: ViewModifier {
 struct NativeWrappedButton: ButtonStyle {
     let primary: Bool
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.bold)).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+        configuration.label.font(LOReadingStyle.control.weight(.bold)).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
             .foregroundStyle(primary ? Color.black : Color.white)
             .background(primary ? Color.white : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: NativeDesign.Space.medium))
             .opacity(configuration.isPressed ? 0.7 : 1)
@@ -338,7 +314,7 @@ struct NativeWrappedArt: View {
     struct Seeded { var s: UInt64; mutating func next() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 11) / Double(UInt64(1) << 53) } }
     private var others: [Color] { NativeWrapped.paletteHex.indices.filter { $0 != background }.map { NativeWrappedStyle.color($0) } }
     private func e(_ x: Double) -> Double { NativeWrappedStyle.ease(x) }
-    private var ink: Color { background == NativeWrapped.yellow ? Color(red: 0.09, green: 0.06, blue: 0.02) : .white }
+    private var ink: Color { background == NativeWrapped.yellow ? NativeWrappedStyle.darkInk : .white }
 
     var body: some View {
         Canvas { c, size in
@@ -489,7 +465,7 @@ struct NativeWrappedArt: View {
             }
             if !mini {
                 c.opacity = p
-                c.draw(Text(NativeWrapped.weekdayShort[d]).font(.caption.weight(.bold)).foregroundColor(.black), at: CGPoint(x: rect.midX, y: top + 18))
+                c.draw(Text(NativeWrapped.weekdayShort[d]).font(LOReadingStyle.detail.weight(.bold)).foregroundColor(.black), at: CGPoint(x: rect.midX, y: top + 18))
                 c.opacity = 1
             }
         }
@@ -568,7 +544,7 @@ struct NativeWrappedWaiting: View {
             NativeWrappedStyle.color(NativeWrapped.black).ignoresSafeArea()
             VStack(spacing: NativeDesign.Space.medium) { ProgressView().tint(.white); Text(text).font(.subheadline) }
                 .foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity, maxHeight: .infinity)
-            Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget) }
+            Button { dismiss() } label: { Image(systemName: "xmark").font(LOReadingStyle.control.weight(.semibold)).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget) }
                 .foregroundStyle(.white).accessibilityLabel("Chiudi").padding(.horizontal, NativeDesign.Space.medium)
         }
     }

@@ -274,7 +274,7 @@ struct NativeNutritionStatsScreen: View {
                     Label("Aggiungi un valore", systemImage: "plus")
                         .font(.subheadline).foregroundStyle(NativeDesign.secondary)
                         .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-                        .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+                        .loMetricCard()
                 }
                 .buttonStyle(NativePressStyle())
                 .accessibilityIdentifier("stats-add-metric")
@@ -323,13 +323,13 @@ struct NativeStatsRow: View {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
                     Text(metric.title).font(.footnote.weight(.semibold)).foregroundStyle(metric.titleColor)
                     HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
-                        Text(metric.format(shown)).font(.title2.weight(.bold)).monospacedDigit()
+                        Text(metric.format(shown)).font(LOReadingStyle.metric.weight(.bold)).monospacedDigit()
                             .foregroundStyle(metric.isOver(shown, goal: goal) ? NativeDesign.overGoal : Color.primary)
                         Text(metric.unit).font(.footnote).foregroundStyle(NativeDesign.secondary)
                     }
                     .lineLimit(1).minimumScaleFactor(0.7)
                     if let goal, !metric.isWeight {
-                        Text("obiettivo " + metric.format(goal)).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                        Text("obiettivo " + metric.format(goal)).font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                     }
                 }
                 .frame(width: NativeDesign.Layout.statsValueColumn, alignment: .leading)
@@ -341,7 +341,7 @@ struct NativeStatsRow: View {
             .padding(.horizontal, NativeDesign.Space.large)
             .padding(.vertical, NativeDesign.Space.medium)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+            .loMetricCard()
             .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())
@@ -648,7 +648,7 @@ struct NativeStatsDetailScreen: View {
             Text(scrubbed.map(scrubTitle) ?? (metric.isWeight ? "Media" : "Media al giorno")).font(.footnote).foregroundStyle(NativeDesign.secondary)
                 .accessibilityIdentifier(scrubbed == nil ? "stats-detail-average-title" : "stats-scrub-day")
             HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
-                Text(metric.format(scrubbed.map { $0.value } ?? summary.average)).font(.largeTitle.weight(.bold)).monospacedDigit()
+                Text(metric.format(scrubbed.map { $0.value } ?? summary.average)).font(LOReadingStyle.total.weight(.bold)).monospacedDigit()
                     .accessibilityIdentifier("stats-detail-average")
                 Text(metric.unit).font(.subheadline).foregroundStyle(NativeDesign.secondary)
                 if let goal, !metric.isWeight {
@@ -706,7 +706,7 @@ struct NativeStatsDetailScreen: View {
                             HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
                                 Text(row.entry.foodName ?? "Alimento").font(.subheadline).lineLimit(1)
                                 if let quantity = row.entry.quantityDescription {
-                                    Text(quantity).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                                    Text(quantity).font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                                 }
                             }
                             GeometryReader { proxy in
@@ -762,12 +762,12 @@ struct NativeStatsMonth: View {
                 let spoken: String = point.id.formatted(date: .complete, time: .omitted) + ", " + metric.format(point.value) + " " + metric.unit
                 Button { onSelect(point.id) } label: {
                     VStack(spacing: NativeDesign.Space.none) {
-                        Text(point.id.formatted(.dateTime.day())).font(.caption.weight(.semibold))
+                        Text(point.id.formatted(.dateTime.day())).font(LOReadingStyle.detail.weight(.semibold))
                         Text(point.value.map { metric.format($0) } ?? " ").font(.caption2).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .foregroundStyle(point.value == nil ? NativeDesign.secondary : Color.primary)
                     .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.statsDayCell)
-                    .background(fill, in: RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous))
+                    .loChartCell(fill)
                     .overlay {
                         if isSelected { RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous).stroke(Color.primary, lineWidth: 2) }
                     }

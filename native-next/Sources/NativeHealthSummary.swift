@@ -542,14 +542,14 @@ struct NativePinnedNutrientPill: View {
         let tint: Color = fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder
         return Button(action: action) {
             VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
-                Text(nutrient.title).font(.caption).foregroundStyle(NativeDesign.secondary).lineLimit(1)
+                Text(nutrient.title).font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                 Text(label).font(.subheadline.weight(.semibold)).monospacedDigit()
                 ProgressView(value: fraction).tint(tint)
             }
             .padding(.horizontal, NativeDesign.Space.medium)
             .padding(.vertical, NativeDesign.Space.small)
             .frame(width: NativeDesign.Layout.statsPillWidth, alignment: .leading)
-            .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous))
+            .loMetricCard()
         }
         .buttonStyle(NativePressStyle())
         .accessibilityElement(children: .ignore)

@@ -8,6 +8,8 @@ struct NativeHealthFoodEntry: Identifiable {
     let date: Date
     let name: String?
     let calories: Double
+    /// The app that wrote the sample, as Salute shows it.
+    let source: String
 }
 
 @MainActor final class NativeHealthStore: ObservableObject {
@@ -64,7 +66,7 @@ struct NativeHealthFoodEntry: Identifiable {
             let calories = sample.quantity.doubleValue(for: .kilocalorie())
             guard calories.isFinite, calories >= 0 else { return nil }
             return NativeHealthFoodEntry(id: sample.uuid, lifeOSID: NativeHealthMirror.lifeOSID(sample.metadata?[HKMetadataKeySyncIdentifier] as? String), date: sample.startDate,
-                name: sample.metadata?[HKMetadataKeyFoodType] as? String, calories: calories)
+                name: sample.metadata?[HKMetadataKeyFoodType] as? String, calories: calories, source: sample.sourceRevision.source.name)
         }
     }
 
