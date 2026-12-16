@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+16 dicembre 2026 - IPA 109, Siri. Riscontro utente dopo la prova vocale Nuova spesa: "con spesa no problem per ora". Esito positivo provvisorio per la spesa, anche manualmente. Causa iniziale e altri comandi ancora da verificare.
+
 16 dicembre 2026 - IPA 109. Conferma diretta utente: "funziona" per Aggiungi spesa da Comandi Rapidi. Invocazione vocale Siri ancora in errore, fase da isolare prima o dopo la richiesta dei parametri. Altre azioni non verificate manualmente.
 
 16 dicembre 2026 - Feedback iPhone 109. Ricerca Bloom apprezzata, avvisi in generale OK. Siri fallisce con errore generico. Archivio distribuito con 7 azioni e 7 scorciatoie nei metadati, esecuzione su dispositivo da isolare con Aggiungi spesa da Comandi Rapidi senza salvare. Controllo soglie in sola lettura: le regole finanziarie attive rientrano nei limiti del motore. NativeAlerts109 mostra esempi sintetici (ritmo +2 punti, ricorrenti +8), non dati reali. NativeFinanceAlerts93 limita valori personalizzati e gestisce solo paceAbove e recurringOver. Nessuna modifica dati, IPA o deploy.
