@@ -3327,5 +3327,16 @@
     "provenance": "Feedback diretto utente, estratto testuale",
     "original_excerpt": "chi ti ha detto che voglio il blocco del giorno seguente al corrente nel diario alimentare",
     "scope": "Diario alimentare iOS. Consentire selezione di domani e navigazione futura anche tra settimane."
+  },
+  "diary_web_110": {
+    "id": "DIARY-WEB-110",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "provenance": "Richiesta diretta utente",
+    "scope": "Riattivare la navigazione futura del diario sul sito. Solo pagina incorporata nel Worker lifeos.",
+    "original_quote": "ok ma almeno nel sito rimettimi la possibilità di andare avanti",
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216: eccezione deploy del solo sito",
+    "confirmation_source": "Risposta diretta META-01: Sì, pubblica la correzione sul sito",
+    "rule": "Eccezione per la sola pagina del diario web. Nessuna modifica DB, API o IPA."
   }
 }
