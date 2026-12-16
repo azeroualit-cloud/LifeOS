@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "LifeOS",
-  "updated_on": "2026-12-13",
+  "updated_on": "2026-12-16",
   "policy": {
     "id": "META-01",
     "status": "ACTIVE",
@@ -2718,6 +2718,14 @@
       "provenance": "Progetto LifeOS, 13/12/2026, messaggio di Nas con screenshot del grafico Fibre",
       "original_quote": "come su Apple Health che tipo se io clicco c’è tipo una barra che se trascino mi mostra i dati del giorno sopra dove c’è la barra, giusto per capire un attimo i giorni precisi, quanto hanno di quel valore",
       "rule": "Nei grafici a barre di dettaglio (S, 6M, A): tieni premuto e trascina; sopra compaiono il giorno (o la settimana) e il valore della barra sotto il dito; le altre barre si attenuano. Tocco breve: scelta del giorno come prima."
+    },
+    {
+      "id": "CLOUD-LEAN-109",
+      "status": "ACTIVE",
+      "scope": "Ambiente LifeOS",
+      "recorded_on": "2026-12-16",
+      "provenance": "Richiesta diretta, parafrasi",
+      "rule": "Usare il cloud, letture selettive e riepiloghi automatici per contenere il contesto senza ridurre verifiche e qualità."
     }
   ],
   "pending_confirmations": [

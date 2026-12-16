@@ -692,3 +692,5 @@ Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas rigu
 
 
 - **CONTINUE-109-20261216 - ACTIVE, una tantum.** Richiesta diretta del 16 dicembre 2026, parafrasi: riprendere il lavoro interrotto su app e sito. Restano valide le scelte del 14 dicembre.
+
+- **CLOUD-LEAN-109 - ACTIVE, 16/12/2026, Ambiente LifeOS, richiesta diretta (parafrasi).** Usare il cloud, letture selettive e riepiloghi automatici per contenere il contesto senza ridurre verifiche e qualità.

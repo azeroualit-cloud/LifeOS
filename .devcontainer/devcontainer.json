@@ -1,0 +1,6 @@
+{
+  "name": "LifeOS",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "postCreateCommand": "python3 scripts/lifeos.py brief",
+  "remoteUser": "codespace"
+}

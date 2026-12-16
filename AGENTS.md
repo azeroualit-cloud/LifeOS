@@ -4,7 +4,7 @@ Queste istruzioni valgono esclusivamente per LifeOS, non per altri progetti.
 
 ## Decisioni dell’utente e conflitti
 
-Prima di iniziare una nuova sessione o modificare il prodotto, leggere `docs/AI-HANDOFF.md`, lo stato attuale e il registro indicato sotto.
+All'avvio eseguire `python3 scripts/lifeos.py brief` o leggere docs/CLOUD.md e la voce più recente di STATUS.md. Consultare le sezioni pertinenti di AI-HANDOFF e del registro con `python3 scripts/lifeos.py find "termine" --area docs`. Leggere le regole applicabili per intero, ampliando la ricerca in caso di dubbio. Non caricare tutta la cronologia per impostazione predefinita. Con il connettore usare fetch_file per intervalli e filtrare gli esiti prima di mostrarli.
 Ad ogni nuovo input decisionale dell’utente, confrontarlo con le regole ACTIVE del registro.
 
 - Salvare le decisioni esplicite con ID, ambito, provenienza, data di registrazione e stato. Conservare il testo originale quando disponibile; indicare chiaramente le parafrasi.
@@ -29,7 +29,7 @@ I sorgenti canonici dell’app sono `native-next/`. Il salvataggio delle decisio
 
 ## META-02 — sincronizzazione e report per altre IA
 
-Leggere `docs/AI-HANDOFF.md` e `docs/STATUS.md` all’avvio. Mantenere aggiornati GitHub e i documenti di stato dopo incrementi significativi, decisioni e verifiche, e prima della consegna: commit e push del solo progetto LifeOS, poi confronto SHA locale/remoto. Fare fetch e preservare il lavoro concorrente; non forzare il push.
+Seguire la procedura di avvio sopra. Mantenere aggiornati GitHub e i documenti di stato dopo incrementi significativi, decisioni e verifiche, e prima della consegna: commit e push del solo progetto LifeOS, poi confronto SHA locale/remoto. Fare fetch e preservare il lavoro concorrente; non forzare il push.
 
 Aggiornare `docs/BUILD-STATE.json` quando cambia lo stato della build e `docs/OPEN-ISSUES.md` quando cambia un difetto o la sua prova. Il README del ramo predefinito deve indicare lo stato e l’eventuale ramo corrente. Regole, elenchi, flussi, tecnologie e limiti devono essere leggibili anche da una IA diversa da Codex.
 

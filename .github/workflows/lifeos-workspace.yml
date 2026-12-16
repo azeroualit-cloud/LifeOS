@@ -1,0 +1,34 @@
+name: LifeOS workspace checks
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['scripts/lifeos.py', '.devcontainer/devcontainer.json', '.github/workflows/lifeos-workspace.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m json.tool .devcontainer/devcontainer.json >/dev/null
+          set -o pipefail
+          python3 scripts/lifeos.py brief | wc -c
+          python3 scripts/lifeos.py find NativeHealth --area ios | grep -E '^[1-9][0-9]* matches'
+          python3 scripts/lifeos.py check
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          from lifeos import report
+          assert not report([dict(name="ok",id=1,status="completed",conclusion="success")])
+          assert report([dict(name="test",id=2,status="completed",conclusion="failure",steps=None)])
+          assert report([])
+          PY
+      - run: |
+          python3 scripts/lifeos.py ci "$GITHUB_RUN_ID" > /tmp/ci-summary || grep -q in_progress /tmp/ci-summary
+        env:
+          GH_TOKEN: ${{ github.token }}
