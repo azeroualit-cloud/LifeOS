@@ -3290,5 +3290,12 @@
     "recorded_on": "2026-12-16",
     "provenance": "Feedback diretto su iPhone, parafrasi",
     "scope": "Verificare soglie avvisi Finanza. Errore Siri segnalato. Ricerca Bloom apprezzata. Nessuna richiesta di nuova IPA."
+  },
+  "siri_voice_109_20261216": {
+    "id": "SIRI-VOICE-109-20261216",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "provenance": "Feedback diretto su iPhone, parafrasi senza dati sanitari",
+    "scope": "Pasto Siri in errore, decimali peso persi, ridurre i tempi di dettatura e verificare da bloccato. Nessun consenso a rimuovere autenticazione o pubblicare una nuova IPA."
   }
 }

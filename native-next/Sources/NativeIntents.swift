@@ -79,15 +79,92 @@ struct LogMealIntent: AppIntent {
         let personal = data.isEmpty ? [] : (try? JSONDecoder().decode([NativeGenericFood].self, from: data)) ?? []
         guard let food = Self.match(query, personal: personal) else { throw Message(text: "Non trovo «\(query)». Aprilo in Life OS e cercalo a mano.") }
         guard let entry = food.portion(id: UUID(), date: .now, grams: Decimal(grams.rounded())) else { throw Message(text: "Quantità non valida per questo alimento.") }
-        guard await NativeNutritionUIFixture.current.save(entry) else { throw Message(text: "Non riuscito. Apri Life OS e riprova.") }
+        let diary = NativeNutritionUIFixture.current
+        guard !diary.busy else { throw Message(text: "Diario occupato. Attendi la fine del salvataggio.") }
+        guard await diary.save(entry) else {
+            if diary.entries.contains(where: { $0.id == entry.id }) {
+                throw Message(text: "Pasto in sospeso. Usa Riprova nel diario senza dettarlo di nuovo.")
+            }
+            throw Message(text: diary.error ?? "Diario non disponibile. Apri Life OS e controlla i permessi di Salute.")
+        }
         return .result(dialog: "\(food.name), \(Int(grams.rounded())) g: registrato.")
     }
 }
+// Preserve the typed actions for existing automations. Siri collects a single
+// text response so that numeric parameter resolution cannot drop a fraction.
+enum NativeVoiceInput {
+    static func weight(_ input: String) -> Double? {
+        let digits = ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"]
+        var text = input.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        text = text.replacingOccurrences(of: #"\s*(kg|chili|chilogrammi)$"#, with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: #"\s*(?:[.,]|\bvirgola\b|\bpunto\b)\s*"#, with: ".", options: .regularExpression)
+        let parts = text.components(separatedBy: ".")
+        if parts.count == 2, let digit = digits.firstIndex(of: parts[1]) { text = parts[0] + "." + String(digit) }
+        guard text.range(of: #"^[0-9]{1,3}(?:\.[0-9]{1,2})?$"#, options: .regularExpression) != nil,
+              let value = Double(text), value > 0, value <= 500 else { return nil }
+        return value
+    }
+
+    static func meal(_ input: String) -> (name: String, grams: Double)? {
+        let text = input.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let patterns = [#"^([1-9][0-9]{0,3})\s*(?:grammi|gr|g)?\s+(?:di\s+)?(.+)$"#,
+                        #"^(.+?)\s+([1-9][0-9]{0,3})\s*(?:grammi|gr|g)?$"#]
+        for (index, pattern) in patterns.enumerated() {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+                  let nameRange = Range(match.range(at: 2 - index), in: text),
+                  let gramRange = Range(match.range(at: 1 + index), in: text),
+                  let grams = Double(text[gramRange]) else { continue }
+            let name = String(text[nameRange]).trimmingCharacters(in: .whitespaces)
+            guard name.contains(where: { $0.isLetter }), !name.contains(where: { $0.isNumber }),
+                  !["kg", "ml", "litri", "chili", "grammi", "g", "gr"].contains(name.components(separatedBy: " ").first ?? "") else { return nil }
+            return (name, grams)
+        }
+        return nil
+    }
+}
+
+struct DictateWeightIntent: AppIntent {
+    static var title: LocalizedStringResource = "Detta peso"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    @Parameter(title: "Peso", requestValueDialog: "Quanto pesi?") var spoken: String
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let value = NativeVoiceInput.weight(spoken) else {
+            throw $spoken.needsValueError("Di’ il peso in chili, con la virgola per i decimali.")
+        }
+        if value == value.rounded() {
+            try await requestConfirmation(result: .result(dialog: "Confermi \(Int(value)) chili esatti?"))
+        }
+        // saveWeight checks write access itself. A cold voice invocation shouldn't
+        // start a full history refresh just to insert one measurement.
+        let health = NativeServices.health
+        try await health.waitUntilIdle()
+        try await health.saveWeight(value, at: Date(), requestID: UUID())
+        let label = value.formatted(.number.locale(Locale(identifier: "it_IT")))
+        return .result(dialog: "Salvati \(label) kg.")
+    }
+}
+
+struct DictateMealIntent: AppIntent {
+    static var title: LocalizedStringResource = "Detta pasto"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    @Parameter(title: "Pasto", requestValueDialog: "Quanti grammi e di cosa?") var spoken: String
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let meal = NativeVoiceInput.meal(spoken) else {
+            throw $spoken.needsValueError("Di’ per esempio 150 grammi di pollo.")
+        }
+        var action = LogMealIntent()
+        action.foodName = meal.name
+        action.grams = meal.grams
+        return try await action.perform()
+    }
+}
+
 struct LifeOSShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: AddExpenseIntent(), phrases: ["Aggiungi una spesa in \(.applicationName)", "Nuova spesa in \(.applicationName)"], shortTitle: "Aggiungi spesa", systemImageName: "eurosign")
-        AppShortcut(intent: LogMealIntent(), phrases: ["Segna un pasto in \(.applicationName)", "Aggiungi un alimento in \(.applicationName)"], shortTitle: "Segna pasto", systemImageName: "fork.knife")
-        AppShortcut(intent: RecordWeightIntent(), phrases: ["Registra il peso in \(.applicationName)", "Aggiungi il peso in \(.applicationName)"], shortTitle: "Registra peso", systemImageName: "scalemass")
+        AppShortcut(intent: DictateMealIntent(), phrases: ["Segna un pasto in \(.applicationName)", "Pasto in \(.applicationName)", "Aggiungi un alimento in \(.applicationName)"], shortTitle: "Segna pasto", systemImageName: "fork.knife")
+        AppShortcut(intent: DictateWeightIntent(), phrases: ["Registra il peso in \(.applicationName)", "Peso in \(.applicationName)", "Aggiungi il peso in \(.applicationName)"], shortTitle: "Registra peso", systemImageName: "scalemass")
         AppShortcut(intent: SaveBloomLinkIntent(), phrases: ["Salva un link in \(.applicationName)"], shortTitle: "Salva link", systemImageName: "books.vertical")
         AppShortcut(intent: PrepareTaskIntent(), phrases: ["Prepara un’attività in \(.applicationName)"], shortTitle: "Prepara attività", systemImageName: "checklist")
         AppShortcut(intent: RecordSupplementStackIntent(), phrases: ["Registra la stack in \(.applicationName)", "Registra \(\.$stack) in \(.applicationName)"], shortTitle: "Registra stack", systemImageName: "pills.fill")

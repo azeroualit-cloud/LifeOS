@@ -717,3 +717,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - DELIVERY-109-20261216 ACTIVE (16/12/2026). Richiesta diretta di completare le verifiche residue e consegnare una IPA 109 dopo esito positivo, evitando duplicati. Conferma diretta META-01: procedere fino al link. Sostituisce VERIFY-TREND-109-20261216. Nessun deploy.
 
 - FEEDBACK-109-20261216 ACTIVE (16/12/2026, feedback diretto, parafrasi). Verifica soglie avvisi Finanza, Siri in errore, ricerca Bloom apprezzata. Nessuna nuova IPA richiesta.
+
+- SIRI-VOICE-109-20261216 ACTIVE (16/12/2026, feedback diretto, parafrasi). Pasto Siri in errore, decimali peso persi, dettatura lenta, uso da bloccato da verificare. Protezioni invariate.

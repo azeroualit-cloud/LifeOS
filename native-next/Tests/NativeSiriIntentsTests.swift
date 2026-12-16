@@ -3,6 +3,27 @@ import XCTest
 
 /// SIRI-109: «Segna pasto» finds the same food the app search finds, never a cocktail or a supplement.
 @MainActor final class NativeSiriIntentsTests: XCTestCase {
+    func testDictatedWeightKeepsDecimalDigits() {
+        for text in ["82,5", "82.5", "82 virgola cinque", "82 punto 5 kg", "82, 50 chili"] {
+            XCTAssertEqual(NativeVoiceInput.weight(text), 82.5, text)
+        }
+        XCTAssertEqual(NativeVoiceInput.weight("80 virgola 05"), 80.05)
+        XCTAssertEqual(NativeVoiceInput.weight("80"), 80)
+        for bad in ["80,", "80 5", "80.5.2", "0", "-1", "501", "80 libbre"] {
+            XCTAssertNil(NativeVoiceInput.weight(bad), bad)
+        }
+    }
+
+    func testDictatedMealHasOneQuantityAndFood() {
+        for text in ["150 grammi di pollo", "150g pollo", "pollo 150 g", "pollo 150", "150 pollo"] {
+            XCTAssertEqual(NativeVoiceInput.meal(text)?.name, "pollo", text)
+            XCTAssertEqual(NativeVoiceInput.meal(text)?.grams, 150, text)
+        }
+        for bad in ["pollo", "0 pollo", "2 kg di pollo", "150 g", "100 pollo 200 riso", "1,5 pollo", "10000 pollo"] {
+            XCTAssertNil(NativeVoiceInput.meal(bad), bad)
+        }
+    }
+
     func testSpokenNameFindsACatalogFood() {
         let food = LogMealIntent.match("pollo", personal: [])
         XCTAssertNotNil(food)
