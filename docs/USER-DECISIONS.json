@@ -3259,5 +3259,16 @@
     "quote_note": "Citazione oscurata per il repository pubblico; testo originale e importo conservati nelle evidenze private locali.",
     "execution_status": "completed_verified_readback",
     "verification": "Backup privato del documento piani; compare-and-set su revisione; una sola data limite modificata. Stato riletto e ricalcolato con funzioni del Worker: quota corrente liberata per l importo richiesto, mesi precedenti e futuri invariati, fondo ancora interrotto, pagamenti invariati. Nessun movimento o saldo modificato."
+  },
+  "resume_ipa109_20261216": {
+    "id": "RESUME-IPA109-20261216",
+    "status": "ACTIVE",
+    "kind": "one_time_task",
+    "recorded_on": "2026-12-16",
+    "scope": "Ripresa verifiche e riepilogo mancanze candidata 109",
+    "provenance": "Richiesta diretta utente",
+    "original_quote": "cmq riprendi l'ipa, cosa manca?",
+    "interpretation": "Riprendere il percorso di verifica e chiarire i controlli pendenti. Il messaggio chiede lo stato e la ripresa; non viene usato come autorizzazione a confezionare o distribuire una IPA in contrasto con il precedente divieto esplicito.",
+    "execution": "Rilanciato solo il job del test tendenza annullato; nessun gruppo verde ripetuto. Stesso native-next rispetto al sorgente del test 091875a. Nessuna IPA o deploy."
   }
 }

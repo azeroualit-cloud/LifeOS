@@ -1,5 +1,7 @@
 # LifeOS
 
+**16/12/2026, candidata 109:** ripresa verifica sul ramo `codex/lifeos-109-integration`, solo test tendenza rimasto; contratto e anteprima da chiudere. Nessuna nuova IPA. [Stato corrente](docs/STATUS.md).
+
 **16/12/2026, codex/lifeos-109-integration:** sito e quote della spesa segnalata corretti; audit esteso e 13 test locali passati, nessuna nuova IPA. [Prove e limiti](docs/EXPENSE-SPLIT-109.md).
 
 **16/12/2026, codex/lifeos-109-integration:** correzione rate spesa verificata localmente; sito e dati ancora da aggiornare dopo conferma. [Diagnosi e limiti](docs/EXPENSE-SPLIT-109.md). Nessuna IPA nuova.
