@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['codex/lifeos-109-integration']
-    paths: ['.github/workflows/lifeos-ipa109.yml', '.github/ipa109-publish']
+    paths: ['.github/workflows/lifeos-ipa109.yml', 'native-next/**']
 permissions:
   contents: read
   actions: read

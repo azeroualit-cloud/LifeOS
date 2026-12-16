@@ -34,7 +34,6 @@ import UIKit
         _store = StateObject(wrappedValue: value)
     }
     @StateObject private var router = NativeRouter()
-    @StateObject private var alertCenter = NativeAlertsStore.shared // ALERTS-UNIFIED-2026-12-14: weekly window on Monday
     var body: some Scene {
         WindowGroup {
             // DESIGN-PASS-94: running text is 15 pt (subheadline) unless a view picks one of the five sizes.
@@ -134,6 +133,7 @@ enum NativeSheet: Identifiable {
     }
 }
 struct NativeRoot: View {
+    @ObservedObject private var alertCenter = NativeAlertsStore.shared
     @EnvironmentObject var store: NativeStore
     @EnvironmentObject var router: NativeRouter
     @Environment(\.scenePhase) private var scenePhase

@@ -87,12 +87,15 @@ private final class OfflineAPI: URLProtocol {
             XCTAssertEqual(a.pending.map(\.id), b.pending.map(\.id)); XCTAssertEqual(a.pending.map(\.args), b.pending.map(\.args))
             XCTAssertEqual(a.pending.map(\.accepted), b.pending.map(\.accepted)); XCTAssertEqual(a.endpoint, b.endpoint)
             XCTAssertEqual(a.refreshedAt, b.refreshedAt); XCTAssertEqual(a.lifeRefreshedAt, b.lifeRefreshedAt)
-            XCTAssertEqual(a.financeRefreshedAt, b.financeRefreshedAt); XCTAssertEqual(a.routineDay, b.routineDay)
+            XCTAssertEqual(a.financeRefreshedAt, b.financeRefreshedAt ?? b.refreshedAt); XCTAssertEqual(a.routineDay, b.routineDay)
             XCTAssertEqual(a.demo, b.demo); XCTAssertEqual(a.calendarMonth, b.calendarMonth)
         }
         same(try JSONDecoder().decode(NativeArchive.self, from: archive.fastData()), archive)
         same(try NativeArchive.fast(JSONEncoder().encode(archive)), archive)
         same(try NativeArchive.fast(archive.fastData()), archive)
+        archive.financeRefreshedAt = Date(timeIntervalSinceReferenceDate: 345678)
+        same(try NativeArchive.fast(archive.fastData()), archive)
+        same(try JSONDecoder().decode(NativeArchive.self, from: archive.fastData()), archive)
     }
 
     func testRelaunchReadsTheLastSaveWrittenInBackground() {
