@@ -1,8 +1,8 @@
 import SwiftUI
 import UserNotifications
 
-/// Avvisi di Finanza (FINANCE-ALERTS-2026-11-21): three alerts with switches and parameters,
-/// frequency limits and quiet hours 22-8. Evaluated on the phone from the finance snapshot.
+/// Avvisi di Finanza (FINANCE-ALERTS-2026-11-21), evaluated on the phone from the finance snapshot. Since ALERTS-UNIFIED-2026-12-14
+/// they are ordinary rules of the shared alerts document (NativeAlerts109.swift); these settings only carry an old document's values.
 struct NativeFinanceAlertSettings: Codable, Equatable {
     var rhythmOn = true
     var rhythmThreshold = 10        // 5...30 %
@@ -92,6 +92,26 @@ enum NativeFinanceAlertRules {
         }
     }
 
+    /// A rule of the shared document as the settings the candidates were written for.
+    static func settings(_ rule: Record) -> NativeFinanceAlertSettings {
+        let params = rule.record("params")
+        var settings = NativeFinanceAlertSettings()
+        settings.rhythmOn = rule.text("type") == "paceAbove"; settings.recurringOn = rule.text("type") == "recurringOver"; settings.weeklyOn = false
+        if params["percent"] != nil {
+            if settings.rhythmOn { settings.rhythmThreshold = Int(params.amount("percent")) } else { settings.recurringPercent = Int(params.amount("percent")) }
+        }
+        if params["euro"] != nil { settings.recurringEuro = Int(params.amount("euro")) }
+        settings.frequency = Int(params["frequency"]?.number ?? 1)
+        return settings.clamped
+    }
+    /// Delivery outside the quiet hours chosen in Avvisi: a time inside them moves to their end.
+    static func delivery(after now: Date, from: String, to: String) -> Date {
+        let clock = NativeAlertsDoc.clock(now)
+        guard NativeHubPlan.inQuiet(clock, from: from, to: to) else { return now.addingTimeInterval(5) }
+        let day = clock >= to ? CivilDate.adding(1, to: CivilDate.day(now)) : CivilDate.day(now)
+        return NativeHubPlan.moment(day, to) ?? now.addingTimeInterval(5)
+    }
+
     /// Delivery time outside the quiet hours (22-8): quiet times move to 8:00.
     static func delivery(after now: Date) -> Date {
         let calendar = CivilDate.calendar
@@ -135,170 +155,42 @@ enum NativeFinanceAlertRules {
     }
 
     /// Re-evaluates after every finance refresh. Demo data never notifies.
+    /// ALERTS-UNIFIED-2026-12-14: the rules come from the shared alerts document (types «paceAbove» and «recurringOver»),
+    /// each with its own threshold, frequency and delivery; the Monday summary is no longer a notification (weekly window).
     func update(finance: Record, transactions: [Record], month: String, enabled: Bool) async {
         let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["financealert-weekly"])
         let status = await center.notificationSettings().authorizationStatus
-        guard enabled, status == .authorized || status == .provisional else {
-            center.removePendingNotificationRequests(withIdentifiers: ["financealert-weekly"]); return
-        }
-        let settings = self.settings, now = Date()
-        // Weekly summary: repeating Monday trigger, text refreshed at every update.
-        if settings.weeklyOn {
-            let content = UNMutableNotificationContent()
-            content.title = "La tua settimana"
-            content.body = NativeFinanceAlertRules.weekly(transactions: transactions, today: CivilDate.day())
-            content.sound = .default
-            content.userInfo = ["route": "dashboard"]
-            var components = DateComponents(); components.weekday = 2; components.hour = settings.weeklyHour; components.minute = 0
-            try? await center.add(UNNotificationRequest(identifier: "financealert-weekly", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)))
-        } else {
-            center.removePendingNotificationRequests(withIdentifiers: ["financealert-weekly"])
-        }
-        guard month == CivilDate.month() else { return }
+        guard enabled, status == .authorized || status == .provisional, month == CivilDate.month() else { return }
+        let doc = NativeAlertsStore.shared.doc, now = Date()
+        guard NativeAlertsDoc.isV2(doc) else { return }
+        let quiet = doc.record("quiet")
         var log = self.log
-        for candidate in NativeFinanceAlertRules.candidates(finance: finance, transactions: transactions, settings: settings, month: month)
-        where NativeFinanceAlertRules.allowed(candidate.key, now: now, log: log, frequency: settings.frequency) {
-            let content = UNMutableNotificationContent()
-            content.title = candidate.title; content.body = candidate.body; content.sound = .default
-            content.userInfo = ["route": "dashboard"]
-            let at = NativeFinanceAlertRules.delivery(after: now)
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(5, at.timeIntervalSince(now)), repeats: false)
-            do {
-                try await center.add(UNNotificationRequest(identifier: "financealert-" + candidate.key, content: content, trigger: trigger))
-                log[candidate.key] = now
-                recent.insert(candidate, at: 0); recent = Array(recent.prefix(3))
-            } catch {}
+        for rule in doc.records("rules") where rule["enabled"]?.bool != false && ["paceAbove", "recurringOver"].contains(rule.text("type")) {
+            let settings = NativeFinanceAlertRules.settings(rule)
+            let prefix = rule.text("id") + "|"
+            let ruleLog = log.filter { $0.key.hasPrefix(prefix) }
+            for candidate in NativeFinanceAlertRules.candidates(finance: finance, transactions: transactions, settings: settings, month: month)
+            where NativeFinanceAlertRules.allowed(prefix + candidate.key, now: now, log: ruleLog, frequency: settings.frequency) {
+                let content = UNMutableNotificationContent()
+                content.title = rule.text("type") == "paceAbove" ? rule.text("name", fallback: candidate.title) : candidate.title
+                content.body = candidate.body
+                switch rule.text("delivery", fallback: "sound") {
+                case "silent": content.sound = nil
+                case "quiet": content.sound = nil; content.interruptionLevel = .passive
+                default: content.sound = .default
+                }
+                content.userInfo = ["route": "dashboard"]
+                content.threadIdentifier = rule.text("id")
+                let at = NativeFinanceAlertRules.delivery(after: now, from: quiet.text("from", fallback: "22:00"), to: quiet.text("to", fallback: "07:00"))
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(5, at.timeIntervalSince(now)), repeats: false)
+                do {
+                    try await center.add(UNNotificationRequest(identifier: "financealert-" + rule.text("id") + "-" + candidate.key, content: content, trigger: trigger))
+                    log[prefix + candidate.key] = now
+                    recent.insert(candidate, at: 0); recent = Array(recent.prefix(3))
+                } catch {}
+            }
         }
         self.log = log
-    }
-}
-
-/// Avvisi screen (preview "Avvisi di Finanza"): rules with switch and parameters, limits.
-struct NativeFinanceAlertsScreen: View {
-    @ObservedObject private var alerts = NativeFinanceAlerts.shared
-    @State private var open: Int?
-    /// A sample notification (example text, not the user's data).
-    private func example(_ title: String, when: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: NativeDesign.Space.medium) {
-            Image(systemName: "chart.bar.fill").font(.subheadline).foregroundStyle(NativeDesign.financeTitle)
-                .frame(width: NativeDesign.Layout.iconTile, height: NativeDesign.Layout.iconTile)
-                .loTileSurface()
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                HStack {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    Spacer(minLength: NativeDesign.Space.small)
-                    Text(when).font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }
-                Text(body).font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }
-        }
-        .padding(.horizontal, NativeDesign.Layout.cardInset).padding(.vertical, NativeDesign.Layout.cardInsetVertical)
-        .loCardSurface()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Esempio di avviso: " + title + ", " + body)
-    }
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: NativeDesign.Space.large) {
-                if !alerts.recent.isEmpty {
-                    VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                        LOSectionLabel(title: "Ultimi avvisi")
-                        LOListCard {
-                            ForEach(Array(alerts.recent.enumerated()), id: \.offset) { index, item in
-                                LOListRow(isLast: index == alerts.recent.count - 1) {
-                                    VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                                        Text(item.title).font(.subheadline.weight(.semibold))
-                                        Text(item.body).font(.footnote).foregroundStyle(NativeDesign.secondary)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                            }
-                        }
-                    }
-                }
-                // Preview 93: how an alert looks on the lock screen before choosing the rules.
-                VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                    LOSectionLabel(title: "Come arrivano")
-                    example("Ritmo sopra la norma", when: "adesso", body: "Negli ultimi 3 mesi spendi il 12% sopra la tua norma.")
-                    example("La tua settimana", when: "lunedì " + String(alerts.settings.weeklyHour) + ":00", body: "Spesi 186 € negli ultimi 7 giorni. Spesa la voce più alta.")
-                }
-                VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                    LOSectionLabel(title: "Quando scattano")
-                    LOListCard {
-                        rule(0, "Ritmo sopra la norma", "media 3 mesi oltre il " + String(alerts.settings.rhythmThreshold) + "% della norma", isOn: $alerts.settings.rhythmOn) {
-                            stepper("Soglia", String(alerts.settings.rhythmThreshold) + "%", value: $alerts.settings.rhythmThreshold, range: 5...30, step: 5, id: "alerts-rhythm")
-                        }
-                        rule(1, "Spese ricorrenti fuori norma", "bollette e abbonamenti oltre +" + String(alerts.settings.recurringPercent) + "% e +" + String(alerts.settings.recurringEuro) + "\u{00A0}€", isOn: $alerts.settings.recurringOn) {
-                            stepper("Oltre la norma", "+" + String(alerts.settings.recurringPercent) + "%", value: $alerts.settings.recurringPercent, range: 10...60, step: 5, id: "alerts-recurring-percent")
-                            stepper("E almeno", String(alerts.settings.recurringEuro) + " €", value: $alerts.settings.recurringEuro, range: 5...50, step: 5, id: "alerts-recurring-euro")
-                        }
-                        rule(2, "Riepilogo del lunedì", "una notifica alle " + String(alerts.settings.weeklyHour) + ":00", isOn: $alerts.settings.weeklyOn, last: true) {
-                            stepper("Ora", String(alerts.settings.weeklyHour) + ":00", value: $alerts.settings.weeklyHour, range: 6...21, step: 1, id: "alerts-weekly-hour")
-                        }
-                    }
-                }
-                VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                    LOSectionLabel(title: "Quanti avvisi")
-                    LOListCard {
-                        LOListRow {
-                            LOStepperRow(title: "Frequenza", value: NativeFinanceAlertSettings.frequencies[alerts.settings.frequency],
-                                         decrement: alerts.settings.frequency > 0 ? { alerts.settings.frequency -= 1 } : nil,
-                                         increment: alerts.settings.frequency < 2 ? { alerts.settings.frequency += 1 } : nil,
-                                         identifier: "alerts-frequency")
-                        }
-                        LOListRow {
-                            Text(NativeFinanceAlertSettings.frequencyHelp[alerts.settings.frequency])
-                                .font(.footnote).foregroundStyle(NativeDesign.secondary).fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("alerts-frequency-help")
-                        }
-                        LOListRow(isLast: true) {
-                            Text("Silenzio")
-                            Spacer()
-                            Text("22:00 - 8:00").foregroundStyle(NativeDesign.secondary).monospacedDigit()
-                        }
-                    }
-                }
-                // ALERTS-CLARITY-2026-11-24: say plainly how they arrive and where else they are managed.
-                Text("Notifiche su questo iPhone, con suono; nessuna sveglia. Le vedi e modifichi anche dal sito, in Avvisi, insieme agli avvisi personali e agli orari.")
-                    .font(.footnote).foregroundStyle(NativeDesign.secondary).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("alerts-delivery-note")
-            }
-            .padding(.horizontal, NativeDesign.Layout.screenInset)
-            .padding(.vertical, NativeDesign.Space.medium)
-        }
-        .background(NativeDesign.canvas)
-        .navigationTitle("Avvisi").navigationBarTitleDisplayMode(.large)
-        .task { if alerts.settings.activeCount > 0 { await alerts.requestPermission() } }
-    }
-    private func rule<Params: View>(_ index: Int, _ title: String, _ subtitle: String, isOn: Binding<Bool>, last: Bool = false, @ViewBuilder params: () -> Params) -> some View {
-        let expanded = open == index
-        return VStack(alignment: .leading, spacing: NativeDesign.Space.none) {
-            LOListRow(isLast: last && !expanded) {
-                Button { open = expanded ? nil : index } label: {
-                    VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                        Text(title).font(.subheadline).foregroundStyle(Color.primary)
-                        Text(subtitle).font(.footnote).foregroundStyle(NativeDesign.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityValue(expanded ? "Aperto" : "Chiuso")
-                .accessibilityIdentifier("alerts-rule-" + String(index))
-                Toggle(title, isOn: isOn).labelsHidden().accessibilityIdentifier("alerts-switch-" + String(index))
-            }
-            if expanded {
-                VStack(spacing: NativeDesign.Space.xs) { params() }
-                    .padding(.horizontal, NativeDesign.Space.large)
-                    .padding(.bottom, NativeDesign.Space.medium)
-            }
-        }
-    }
-    private func stepper(_ title: String, _ value: String, value binding: Binding<Int>, range: ClosedRange<Int>, step: Int, id: String) -> some View {
-        LOStepperRow(title: title, value: value,
-                     decrement: binding.wrappedValue > range.lowerBound ? { binding.wrappedValue = max(range.lowerBound, binding.wrappedValue - step) } : nil,
-                     increment: binding.wrappedValue < range.upperBound ? { binding.wrappedValue = min(range.upperBound, binding.wrappedValue + step) } : nil,
-                     identifier: id)
     }
 }

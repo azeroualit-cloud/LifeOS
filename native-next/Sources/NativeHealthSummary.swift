@@ -35,12 +35,12 @@ enum NativeHealthMetric: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .tdee: return "flame.fill"
-        case .weight: return "figure"
+        case .weight: return "scalemass.fill" // APPLE-POLISH-109: was "figure", too narrow next to the others
         case .calories: return Self.nutritionSymbol
         case .simulation, .weeklyCalories, .weeklyProtein: return "chart.xyaxis.line"
         }
     }
-    private static let nutritionSymbol = "lifeos.nutrition.apple"
+    private static let nutritionSymbol = "fork.knife" // APPLE-POLISH-109: SF Symbol, was a hand-drawn outline apple
     var color: Color {
         NativeDesign.nutritionTitle // SALUTE-REDESIGN-2026-11-26: one green for all of Salute
     }
@@ -323,7 +323,7 @@ struct NativeHealthDetail: View {
         let rows = all.filter { !$0.isSupplement }
         let supplements = all.filter(\.isSupplement)
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSectionLabel(title: supplements.isEmpty ? "Diario" : "Diario · cibi")
+            LOSectionLabel(title: supplements.isEmpty ? "Diario" : "Diario · cibi", prominent: true)
             LOListCard {
                 if rows.isEmpty {
                     LOListRow(isLast: true) {
@@ -350,7 +350,7 @@ struct NativeHealthDetail: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("health-diary")
             if !supplements.isEmpty {
-                LOSectionLabel(title: "Diario · integratori")
+                LOSectionLabel(title: "Diario · integratori", prominent: true)
                 LOListCard {
                     ForEach(supplements) { row in diaryRow(row, isLast: row.id == supplements.last?.id) }
                 }
@@ -438,11 +438,12 @@ struct NativeHealthDetail: View {
     private var diaryRows: [DiaryRow] {
         let local = NativeNutritionHistory.foods(on: selectedDate, entries: nutrition.entries)
         let localIDs = Set(local.map(\.id))
+        // HEALTH-MIRROR-109: every energy sample in Salute is a row, from any app, named or not (Nas deletes them in Salute).
         let imported = health.foodEntries(on: selectedDate).compactMap { sample -> DiaryRow? in
             if let id = sample.lifeOSID, localIDs.contains(id) { return nil }
-            guard let name = sample.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
-            return DiaryRow(id: sample.id, name: name, date: sample.date,
-                source: sample.lifeOSID == nil ? "Apple Salute" : "LifeOS", calories: sample.calories)
+            let name = sample.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return DiaryRow(id: sample.id, name: name.isEmpty ? "Energia alimentare" : name, date: sample.date,
+                source: sample.lifeOSID == nil ? sample.source : "LifeOS", calories: sample.calories)
         }
         return (imported + local.map {
             DiaryRow(id: $0.id, name: $0.foodName ?? "Energia alimentare", date: $0.date,

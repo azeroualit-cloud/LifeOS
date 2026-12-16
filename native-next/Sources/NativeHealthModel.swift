@@ -79,15 +79,26 @@ enum NativeHealthMath {
         let valid = values.filter { $0.isFinite && $0 >= 0 }
         return valid.isEmpty ? nil : valid.reduce(0, +) / Double(valid.count)
     }
+    /// TREND-109: weight without the day-to-day swings (water, salt, meals). Exponential smoothing of the weigh-ins,
+    /// 10 % of the distance to each new weight per day (the Hacker's Diet trend): one heavy morning moves the line by
+    /// a tenth of the jump, a real change shows up within a couple of weeks. After a gap of g days the new weight
+    /// counts 1 - 0.9^g, so a long break does not freeze the line. Same site formula: web/health-api.js trendWeight.
+    static let trendSmoothing = 0.1
     static func trend(_ days: [HealthDay], calendar: Calendar = .current) -> [HealthPoint] {
         let weights = days.filter { ($0.weight ?? 0) > 0 && ($0.weight?.isFinite ?? false) }.sorted { $0.date < $1.date }
-        return weights.map { day in
-            let start = calendar.date(byAdding: .day, value: -6, to: day.date)!
-            let window = weights.filter { $0.date >= start && $0.date <= day.date }.compactMap(\.weight).sorted()
-            let middle = window.count / 2
-            let median = window.count % 2 == 0 ? (window[middle - 1] + window[middle]) / 2 : window[middle]
-            return HealthPoint(date: day.date, value: median)
+        var points: [HealthPoint] = []
+        var value = 0.0
+        var previous: Date?
+        for day in weights {
+            guard let weight = day.weight else { continue }
+            if let previous {
+                let gap = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: previous), to: calendar.startOfDay(for: day.date)).day ?? 1)
+                value += (weight - value) * (1 - pow(1 - trendSmoothing, Double(gap)))
+            } else { value = weight }
+            previous = day.date
+            points.append(HealthPoint(date: day.date, value: value))
         }
+        return points
     }
     static func estimate(_ days: [HealthDay], now: Date = Date(), calendar: Calendar = .current, criteria: NativeTDEECriteria = .standard) -> HealthEstimate? {
         let criteria = criteria.clamped

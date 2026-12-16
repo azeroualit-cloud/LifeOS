@@ -34,6 +34,7 @@ import UIKit
         _store = StateObject(wrappedValue: value)
     }
     @StateObject private var router = NativeRouter()
+    @StateObject private var alertCenter = NativeAlertsStore.shared // ALERTS-UNIFIED-2026-12-14: weekly window on Monday
     var body: some Scene {
         WindowGroup {
             // DESIGN-PASS-94: running text is 15 pt (subheadline) unless a view picks one of the five sizes.
@@ -181,6 +182,7 @@ struct NativeRoot: View {
         .task {
             if let url = NativeIntentDraft.pendingURL { route(url) }
             if NativeIntentDraft.taskTitle != nil { route(URL(string: "lifeos://task")!) }
+            if NativeIntentDraft.expense != nil { route(URL(string: "lifeos://expense")!) }
             await health.start(demo: NativeHealthLaunchPolicy.simulated)
             await store.sync(automatic: true)
         }
@@ -198,6 +200,7 @@ struct NativeRoot: View {
         .task(id: store.finance) {
             await NativeFinanceAlerts.shared.update(finance: store.finance, transactions: store.transactions, month: store.financeMonth, enabled: !store.isDemo)
         }
+        .fullScreenCover(isPresented: $alertCenter.showWeekly) { NativeWeeklyRecapHost().environmentObject(store) }
         .task(id: NativeUrgentAlarmSource(life: store.life, editing: router.sheet != nil)) {
             guard router.sheet == nil, !store.isDemo else { return }
             do { try await NativeUrgentAlarm.reconcile(life: store.life) }
@@ -206,7 +209,7 @@ struct NativeRoot: View {
         .onChange(of: remindersEnabled) { _, _ in updateReminders() }
         .onChange(of: store.isDemo) { _, _ in updateReminders() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { returnedFromBackground = true }
+            if phase == .background { returnedFromBackground = true; NativeArchiveWriter.shared.flush() } // PERF-109: the last copy is on disk before suspension
             if phase == .active {
                 if returnedFromBackground {
                     returnedFromBackground = false; router.activationDate = Date()
@@ -247,6 +250,13 @@ struct NativeRoot: View {
                 router.bloomCaptureURL = raw
             }
             NativeIntentDraft.pendingURL = nil; router.open(.bloom)
+            return
+        }
+        if url.scheme == "lifeos", url.host == "expense" { // SIRI-109
+            guard let draft = NativeIntentDraft.expense else { return }
+            guard router.sheet == nil else { store.notice = "Chiudi la schermata aperta per aggiungere una spesa."; return }
+            NativeIntentDraft.expense = nil
+            router.sheet = .movement(["type": .string("Spesa"), "description": .string(draft.name), "amount": .number(draft.amount)])
             return
         }
         if url.scheme == "lifeos", url.host == "weight", url.query != nil {

@@ -151,6 +151,28 @@ import XCTest
         XCTAssertEqual(oldSync.pending.count, 1, "kept until a Worker with the diary answers")
     }
 
+    /// HEALTH-MIRROR-109: once, a meal of this phone that the server never saw is sent; a meal deleted on the server stays deleted.
+    func testMealsTheServerNeverSawAreSentOnceAndDeletedOnesStayDeleted() async throws {
+        let defaults = UserDefaults(suiteName: "diary-" + UUID().uuidString)!
+        defaults.set(true, forKey: NativeFoodDiarySync.transferredKey)
+        let store = NativeNutritionStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), writer: DiaryWriter())
+        let sync = NativeFoodDiarySync(defaults: defaults, store: store)
+        let server = Server()
+        let read: NativeFoodDiarySync.Reader = { method, args in try server.handle(method, args) }
+        let lost = meal(), gone = meal("Mela")
+        _ = await store.save(lost); _ = await store.save(gone)
+        var tombstone = try NativeFoodDiarySync.row(try XCTUnwrap(store.entries.first { $0.id == gone.id }))
+        tombstone["deleted"] = .bool(true); tombstone["modified"] = .number(tombstone.amount("modified") + 60_000)
+        server.rows[gone.id.uuidString] = tombstone
+        try await sync.sync(read)
+        XCTAssertEqual(server.rows[lost.id.uuidString]?.flag("deleted"), false, "the missing meal reached the server")
+        XCTAssertEqual(server.rows[gone.id.uuidString]?.flag("deleted"), true, "a deletion on the server is not undone")
+        XCTAssertEqual(store.entries.map(\.id), [lost.id])
+        server.calls = []
+        try await sync.sync(read)
+        XCTAssertFalse(server.calls.contains("importFoodDiary"), "only once")
+    }
+
     /// DIARY-MICRO-2026-11-27: a meal logged on the site from a food carries the food's micronutrients in `app`,
     /// written exactly like this by the site page (dates in seconds from 2001, decimal numbers).
     func testSiteMealFromFoodKeepsEpaDhaAndMicronutrients() throws {

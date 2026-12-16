@@ -57,6 +57,8 @@ struct PendingWrite: Codable, Identifiable {
     let method: String
     let payload: Record
     var accepted = false
+    /// OFFLINE-109: positional arguments of a call queued while offline (nil: the payload is the only argument).
+    var args: [JSONValue]? = nil
 }
 struct NativeArchive: Codable {
     var life: Record = [:]

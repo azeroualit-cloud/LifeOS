@@ -182,10 +182,22 @@ final class NativeHealthTests: XCTestCase {
     func testPartialShortHistoryIsAllowed() throws {
         XCTAssertNotNil(NativeHealthMath.estimate(Array(history().suffix(4)), now: now, calendar: calendar))
     }
-    func testMedianSuppressesSingleWaterSpike() {
+    func testTrendBarelyMovesOnASingleWaterSpike() {
         var rows = history(); rows[20].weight = 85
         let trend = NativeHealthMath.trend(rows, calendar: calendar)
-        XCTAssertEqual(trend[20].value, 80)
+        XCTAssertEqual(trend[20].value - trend[19].value, 0.5, accuracy: 0.05) // a tenth of the 5 kg jump
+    }
+    func testTrendOfConstantWeightIsConstant() {
+        let rows = (0..<10).map { HealthDay(date: calendar.date(byAdding: .day, value: $0, to: now)!, weight: 80, calories: 2200) }
+        XCTAssertTrue(NativeHealthMath.trend(rows, calendar: calendar).allSatisfy { abs($0.value - 80) < 1e-9 })
+    }
+    func testTrendFollowsARealChangeAndCatchesUpAfterAGap() {
+        let first = HealthDay(date: now, weight: 80, calories: nil)
+        let nextDay = HealthDay(date: calendar.date(byAdding: .day, value: 1, to: now)!, weight: 78, calories: nil)
+        let afterGap = HealthDay(date: calendar.date(byAdding: .day, value: 15, to: now)!, weight: 78, calories: nil)
+        XCTAssertEqual(NativeHealthMath.trend([first, nextDay], calendar: calendar)[1].value, 79.8, accuracy: 1e-9)
+        let long = NativeHealthMath.trend([first, afterGap], calendar: calendar)[1].value
+        XCTAssertLessThan(long, 78.4) // 1 - 0.9^15 = 79 % of the way
     }
     func testScenarioAtMaintenanceIsFlatAndDeficitIsMonotonic() {
         let e = HealthEstimate(tdee: 2500, averageIntake: 2300, startWeight: 80, lastDate: now, days: 28)

@@ -11,7 +11,7 @@ struct PendingWritesSection: View {
         case "setRoutineCheck": return "Abitudine del " + write.payload.text("day")
         case "paintShift": return "Turno del " + write.payload.text("day")
         case "saveHealthEntry": return "Misurazione del " + write.payload.text("day")
-        default: return "Movimento finanziario"
+        default: return NativeOfflinePolicy.title(write) ?? "Movimento finanziario"
         }
     }
     var body: some View {
@@ -24,7 +24,7 @@ struct PendingWritesSection: View {
                     if !write.accepted && write.payload.integer("expenseRoutingVersion") == 1 {
                         Button("Annulla invio non ancora iniziato", role: .destructive) { Task { do { try await store.cancelPendingExpense(write.id) } catch { store.error = error.localizedDescription } } }.disabled(store.busy || store.syncing)
                     }
-                    if !write.accepted && LocalLifeMutation.supports(write.method) {
+                    if !write.accepted && (LocalLifeMutation.supports(write.method) || NativeOfflinePolicy.deferrable.contains(write.method)) {
                         Button("Annulla modifica locale", role: .destructive) { discarding = write }.disabled(store.busy || store.syncing)
                     }
                 }

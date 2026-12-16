@@ -52,7 +52,7 @@ struct NativePressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
             .opacity(configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -103,7 +103,7 @@ struct NativeIcon: View {
     var body: some View {
         Image(systemName: name).symbolVariant(.none).symbolRenderingMode(.monochrome).font(NativeDesign.symbol)
             .foregroundStyle(color).frame(width: NativeDesign.Layout.iconTile, height: NativeDesign.Layout.iconTile)
-            .background(NativeDesign.inset, in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous))
+            .background(color.opacity(NativeDesign.tintedTile), in: RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -138,7 +138,7 @@ struct NativeGlassButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
             .opacity(configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: configuration.isPressed)
     }
 }
 struct NativeConnectionBadge: View {
@@ -229,7 +229,7 @@ struct NativeCompactPrimaryButtonStyle: ButtonStyle {
             .contentShape(Capsule())
             .modifier(NativeGlass())
             .opacity(enabled ? (configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1) : (readableDisabled ? 1 : 0.45))
-            .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: configuration.isPressed)
     }
 }
 

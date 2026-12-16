@@ -40,9 +40,10 @@ struct NativeBloomScreen: View {
     @ObservedObject private var sync = NativeOnlineSync.shared
     @AppStorage("lifeos.bloom.rediscovery.round") private var rediscoveryRound = 0
     @AppStorage("lifeos.bloom.filter.category") private var savedCategory = ""
+    @ObservedObject private var searchIndex = NativeBloomSearchIndex.shared
     private var notes: [Record] {
         store.archive.items.filter { item in
-            item.flag("archived") == showTrash && (category.isEmpty || NativeBloomRow.categories(of: item).contains(category)) && (search.isEmpty || [item.text("title"), item.text("text"), item.text("notes"), item.text("urlString")].joined(separator: " ").localizedCaseInsensitiveContains(search))
+            item.flag("archived") == showTrash && (category.isEmpty || NativeBloomRow.categories(of: item).contains(category)) && (search.isEmpty || NativeBloomSearch.matches(item, indexed: searchIndex.text(for: item), query: search))
         }.sorted {
             if !category.isEmpty {
                 let left = $0["pinnedCategoryIDs"]?.array.map(\.string).contains(category) ?? false
@@ -89,6 +90,7 @@ struct NativeBloomScreen: View {
             }
             .onChange(of: category) { _, value in savedCategory = value }
             .task(id: store.archive.items.count) { await completeCapturedTitles() }
+            .task(id: store.archive.items.count) { await searchIndex.refresh(store: store) } // BLOOM-SEARCH-109
             .onChange(of: section) { _, value in
                 if value == "Riscopri" { showTrash = false; hasOpenedRediscovery = true }
             }

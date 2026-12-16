@@ -204,7 +204,7 @@ struct TasksScreen: View {
     }
     private func foldHeading(_ title: String, count: Int, expanded: Binding<Bool>, identifier: String) -> some View {
         Button {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { expanded.wrappedValue.toggle() }
+            withAnimation(reduceMotion ? nil : NativeDesign.Motion.layout) { expanded.wrappedValue.toggle() }
         } label: {
             HStack(spacing: NativeDesign.Space.small) {
                 LOSectionLabel(title: title).padding(.horizontal, -NativeDesign.Space.large)
@@ -323,7 +323,7 @@ struct TasksScreen: View {
         .modifier(NativeChecklistListAppearance())
         .listSectionSpacing(NativeDesign.Space.small)
         .scrollDismissesKeyboard(.interactively)
-        .animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: store.tasks)
+        .animation(reduceMotion ? nil : NativeDesign.Motion.layout, value: store.tasks)
         .onChange(of: category) { _, _ in completedExpanded = false; newTitle = "" }
         .onAppear {
             let keys = categoryKeys

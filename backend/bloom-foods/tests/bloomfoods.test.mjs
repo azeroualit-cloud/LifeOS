@@ -186,6 +186,10 @@ test('HEALTH-SYNC-106: Apple Health samples are stored 1:1, updated without dupl
   await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, type: 'DROP TABLE' }]]));
   await assert.rejects(bloomFoodsAction(e, 'importHealthSamples', [Array(1001).fill(a)]));
   assert.deepEqual(await bloomFoodsAction(e, 'importHealthSamples', [[]]), { saved: 0 });
+  // HEALTH-B6-109: type names with digits (B6, B12) are valid.
+  for (const type of ['HKQuantityTypeIdentifierDietaryVitaminB6', 'HKQuantityTypeIdentifierDietaryVitaminB12']) {
+    assert.deepEqual(await bloomFoodsAction(e, 'importHealthSamples', [[{ ...a, uuid: '0a1b2c3d-0000-4000-8000-00000000000' + type.length % 10, type, unit: 'mg', value: 1.2 }]]), { saved: 1 });
+  }
 });
 
 test('EVENT-OPS-107: personal events and types change by id, like the site', async () => {

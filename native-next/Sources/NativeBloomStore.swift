@@ -196,6 +196,11 @@ struct NativeBloomArchive: Codable {
         next.items[index]["modifiedAt"] = .number(Date().timeIntervalSinceReferenceDate)
         try commit(next); return true
     }
+    /// Stored attachment by content hash; nil for a malformed hash.
+    func fileURL(hash: String) -> URL? {
+        guard NativeBloomSearch.isHash(hash) else { return nil }
+        return root.appendingPathComponent("files").appendingPathComponent(hash)
+    }
     func primaryFileURL(_ row: Record) -> URL? {
         let source: Record
         if row.text("kind") == "image" { source = row }

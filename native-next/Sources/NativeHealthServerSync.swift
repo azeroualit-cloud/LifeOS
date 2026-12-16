@@ -126,14 +126,22 @@ import UIKit
         }
         defer { running = false; lastRun = Date(); endBackground() }
         do {
+            // HEALTH-B6-109: one type the server refuses (VitaminB6 did, for its digit) must not stop the others:
+            // until 14/12 B6, B12, water, alcohol, workouts and steps never reached the database.
+            var refused = 0
+            func each(_ step: () async throws -> Void) async throws {
+                do { try await step() }
+                catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") { refused += 1 }
+            }
             for kind in Self.kinds {
                 guard let type = HKObjectType.quantityType(forIdentifier: kind.id) else { continue }
-                try await syncType(type, kind, read)
+                try await each { try await syncType(type, kind, read) }
             }
-            try await syncWorkouts(read)
-            try await syncSteps(read)
+            try await each { try await syncWorkouts(read) }
+            try await each { try await syncSteps(read) }
             serverMissing = false
-            complete = true; defaults.set(true, forKey: Self.doneKey)
+            if refused > 0 { problem = "Alcuni dati di Salute non sono stati accettati dal server: riprovo al prossimo aggiornamento." }
+            else { complete = true; defaults.set(true, forKey: Self.doneKey) }
         } catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") {
             serverMissing = true // Worker not updated yet: nothing is lost, the anchors did not move.
         } catch is CancellationError {

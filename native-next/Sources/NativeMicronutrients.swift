@@ -410,7 +410,7 @@ struct NativeMicronutrientScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(editMode.isEditing ? "Fine" : "Riordina") {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration)) { editMode = editMode.isEditing ? .inactive : .active }
+                    withAnimation(reduceMotion ? nil : NativeDesign.Motion.layout) { editMode = editMode.isEditing ? .inactive : .active }
                 }.accessibilityIdentifier("micronutrient-reorder")
             }
         }

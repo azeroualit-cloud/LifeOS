@@ -272,6 +272,9 @@ private final class NativeFoodListCache {
     var entries: [NativeNutritionEntry] = []
     var day = Date.distantPast
     var foods: [NativeGenericFood] = []
+    /// PERF-109: the personal list (with the server base, hundreds of foods) decoded once per change, not at every letter typed.
+    var decodedData: Data?
+    var decoded: [NativeGenericFood]?
 }
 
 struct NativeFoodPicker: View {
@@ -292,7 +295,11 @@ struct NativeFoodPicker: View {
     }
 
     private var personalFoods: [NativeGenericFood]? {
-        personalData.isEmpty ? [] : try? JSONDecoder().decode([NativeGenericFood].self, from: personalData)
+        if personalData.isEmpty { return [] }
+        if listCache.decodedData == personalData { return listCache.decoded }
+        let foods = try? JSONDecoder().decode([NativeGenericFood].self, from: personalData)
+        listCache.decodedData = personalData; listCache.decoded = foods
+        return foods
     }
 
     private func visibleFoods(_ personal: [NativeGenericFood]) -> [NativeGenericFood] {

@@ -134,9 +134,7 @@ import XCTest
         XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("entries.json")), bytes)
     }
 
-    /// HEALTH-REPAIR-104 (Nas 11/12): a meal still in the diary but gone from Apple Health is written again,
-    /// with a higher version; nothing is rewritten when Apple Health shows no LifeOS meal at all.
-    func testMealsMissingFromAppleHealthAreWrittenAgain() async throws {
+    func testMissingSamplePreservesDiaryAndHealth() async throws {
         let root = directory(); defer { try? FileManager.default.removeItem(at: root) }
         let writer = NutritionWriterProbe()
         let store = NativeNutritionStore(directory: root, writer: writer)
@@ -144,30 +142,28 @@ import XCTest
         let lost = try XCTUnwrap(NativeNutritionEntry.direct(id: UUID(), date: Date(), protein: 20, carbohydrate: 10, fat: 5, fibre: 0))
         let a = await store.save(kept); XCTAssertTrue(a)
         let b = await store.save(lost); XCTAssertTrue(b)
-        XCTAssertTrue(NativeHealthRepair.missing(store.entries, inHealth: [], now: Date()).isEmpty)
-        let missing = NativeHealthRepair.missing(store.entries, inHealth: [kept.id], now: Date())
-        XCTAssertEqual(missing, [lost.id])
+        let later = Date().addingTimeInterval(NativeHealthMirror.settle + 1)
+        XCTAssertTrue(NativeHealthMirror.deletedInHealth(store.entries, energyRead: false, inHealth: [], readAt: later).isEmpty)
+        XCTAssertTrue(NativeHealthMirror.deletedInHealth(store.entries, energyRead: true, inHealth: [kept.id], readAt: Date()).isEmpty, "just saved")
+        let gone = NativeHealthMirror.deletedInHealth(store.entries, energyRead: true, inHealth: [kept.id], readAt: later)
+        XCTAssertEqual(gone, [lost.id])
         writer.writes = []
-        let restored = await store.restoreInHealth(missing)
-        XCTAssertEqual(restored, 1)
-        XCTAssertEqual(writer.writes.map(\.id), [lost.id])
-        XCTAssertEqual(writer.writes.first?.revision, 2)
-        XCTAssertEqual(store.entries.first { $0.id == lost.id }?.revision, 2)
-        XCTAssertEqual(NativeHealthRepair.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-3"), lost.id)
-        XCTAssertNil(NativeHealthRepair.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-0"))
+        var told: [UUID] = []
+        store.onLocalChange = { told.append($0) }
+        XCTAssertTrue(writer.writes.isEmpty && writer.deletions.isEmpty)
+        XCTAssertEqual(Set(store.entries.map(\.id)), [kept.id, lost.id])
+        XCTAssertTrue(told.isEmpty)
+        let reopened = NativeNutritionStore(directory: root, writer: writer)
+        XCTAssertEqual(Set(reopened.entries.map(\.id)), [kept.id, lost.id])
+        XCTAssertEqual(NativeHealthMirror.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-3"), lost.id)
+        XCTAssertNil(NativeHealthMirror.lifeOSID("lifeos-nutrition-" + lost.id.uuidString + "-0"))
     }
 
-    /// HEALTH-SYNC-106: the repair covers the whole history, newest first, at most `perRead` meals per read.
-    func testRepairCoversOldMealsNewestFirstWithACap() {
-        let now = Date()
-        let kept = NativeNutritionEntry(id: UUID(), revision: 1, date: now, protein: 1, carbohydrate: 1, fat: 1, confirmed: true)
-        let old = NativeNutritionEntry(id: UUID(), revision: 1, date: now.addingTimeInterval(-200 * 86_400), protein: 1, carbohydrate: 1, fat: 1, confirmed: true)
-        XCTAssertEqual(NativeHealthRepair.missing([kept, old], inHealth: [kept.id], now: now), [old.id], "a meal 200 days old is rewritten too")
-        let many = (0..<(NativeHealthRepair.perRead + 10)).map { day in
-            NativeNutritionEntry(id: UUID(), revision: 1, date: now.addingTimeInterval(-Double(day + 1) * 86_400), protein: 1, carbohydrate: 1, fat: 1, confirmed: true)
-        }
-        let picked = NativeHealthRepair.missing([kept] + many, inHealth: [kept.id], now: now)
-        XCTAssertEqual(picked.count, NativeHealthRepair.perRead)
-        XCTAssertEqual(picked, Set(many.prefix(NativeHealthRepair.perRead).map(\.id)), "the newest meals first")
+    /// Supplements without declared nutrition write no energy sample: they are never taken as deleted.
+    func testMealsWithoutEnergyAreNeverTakenAsDeleted() {
+        let old = Date().addingTimeInterval(-86_400)
+        let supplement = NativeNutritionEntry(id: UUID(), revision: 1, date: old, protein: 0, carbohydrate: 0, fat: 0, confirmed: true, nutritionNotDeclared: true)
+        let pending = NativeNutritionEntry(id: UUID(), revision: 1, date: old, protein: 1, carbohydrate: 1, fat: 1, confirmed: false)
+        XCTAssertTrue(NativeHealthMirror.deletedInHealth([supplement, pending], energyRead: true, inHealth: [UUID()], readAt: Date()).isEmpty)
     }
 }

@@ -21,6 +21,8 @@ struct DashboardScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
                     // DASHBOARD-93-2026-11-26: week, things to do, nutrition, finance; no appointments, no Statistiche.
+                    // WRAPPED-109: «Il tuo anno» dal 1 dicembre al 31 gennaio.
+                    if NativeWrapped.bannerSeason(today: today) { NativeWrappedBanner(kind: .year) }
                     rollingCalendar(today, now: now)
                     checklist(today: today)
                     // DASHBOARD-APP-107 (Nas 7/12): Nutrizione and Finanza on one row, equal height.
@@ -188,7 +190,7 @@ struct DashboardScreen: View {
                 .accessibilityHint("Apre il calendario completo")
                 .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: NativeDesign.Motion.pressedScale)))
         }
-        }.animation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.layoutDuration), value: model.phase)
+        }.animation(reduceMotion ? nil : NativeDesign.Motion.layout, value: model.phase)
     }
     /// DASHBOARD-TODO-BUTTONS-97 (corrected by the user on 28/11, option 1 of the mockup): «Cose da fare» is a card like
     /// Settimana and Nutrizione; title and icon inside it, Attività and Abitudini as two small capsules on the same line.
