@@ -727,3 +727,7 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - DIARY-WEB-110 ACTIVE (16/12/2026, richiesta diretta). Navigazione futura nel diario web. Eccezione deploy del solo sito confermata direttamente tramite META-01.
 
 - **LOCAL-SYNC-110-20261216 ACTIVE** (16/12/2026, risposta diretta per la 110). "backup no sincronizzazione locale si". Includere sincronizzazione locale, escludere backup automatico 2.7. Restano esportazione manuale e BACKUP-PRIVATE-14.
+
+- IMPLEMENT-110-20261216 ACTIVE (16/12/2026, utente, parafrasi). Procedere in autonomia con il piano approvato dalla sincronizzazione locale. Ridurre i consumi e mostrare il mockup Dashboard prima delle modifiche. Restano IPA-GATE-01 e il divieto di deploy.
+
+- FOOD-PORTIONS-110 ACTIVE (16/12/2026, utente). Pesi medi per pezzo in base alla taglia e al cibo anche sul web. FOOD-PORTIONS-SITE-110 PENDING_CONFIRMATION per pubblicazione.

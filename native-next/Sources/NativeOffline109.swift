@@ -90,6 +90,15 @@ final class NativeReadCache: @unchecked Sendable {
         guard let data = try? Data(contentsOf: file(key)) else { return nil }
         return try? NativeFastJSON.parse(data)
     }
+    func snapshot(_ key: String) async -> JSONValue? {
+        let target = file(key)
+        return await withCheckedContinuation { result in
+            queue.async {
+                let value = (try? Data(contentsOf: target)).flatMap { try? NativeFastJSON.parse($0) }
+                result.resume(returning: value)
+            }
+        }
+    }
     func clear() {
         let directory = self.folder
         queue.async {

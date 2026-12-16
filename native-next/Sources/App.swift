@@ -183,8 +183,9 @@ struct NativeRoot: View {
             if let url = NativeIntentDraft.pendingURL { route(url) }
             if NativeIntentDraft.taskTitle != nil { route(URL(string: "lifeos://task")!) }
             if NativeIntentDraft.expense != nil { route(URL(string: "lifeos://expense")!) }
+            async let sync: Void = store.sync(automatic: true)
             await health.start(demo: NativeHealthLaunchPolicy.simulated)
-            await store.sync(automatic: true)
+            await sync
         }
         .onOpenURL { route($0) }
         // SIGNIN-401-108: the server no longer knows this phone (401): ask for the password here, not «reopen the app».

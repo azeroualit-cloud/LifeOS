@@ -28,6 +28,10 @@ struct FinanceScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
                 NativeBudgetHero93(summary: store.summary, categories: monthCategories, month: store.financeMonth, hidden: hidden)
+                if store.showingLocalFinance {
+                    Label("Copia sul dispositivo. Aggiornamento in corso", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
                 accountCard
                 actions
                 recentMovements

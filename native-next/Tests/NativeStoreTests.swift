@@ -64,6 +64,43 @@ private final class MockAPI: URLProtocol {
         let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [MockAPI.self]
         return (directory, URLSession(configuration: config))
     }
+    func testLocalMonthPreviewIsScopedAndRefreshesAfterReturn() async throws {
+        let (directory, session) = try setup()
+        defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        MockAPI.etags = true; defer { MockAPI.etags = false }
+        let current = store.financeMonth
+        await store.sync()
+        let args: [JSONValue] = [.int(Int(current.prefix(4))!), .int(Int(current.suffix(2))!)]
+        let local = await store.localCopy("getFinanceOverview", args: args)
+        XCTAssertEqual(local?.object.record("summary").integer("budget"), 1000)
+        await store.changeMonth(1, finance: true)
+        var sawLocal = false
+        let subscription = store.objectWillChange.sink { if store.showingLocalFinance { sawLocal = true } }
+        await store.changeMonth(-1, finance: true)
+        subscription.cancel()
+        XCTAssertTrue(sawLocal)
+        XCTAssertFalse(store.showingLocalFinance)
+        XCTAssertEqual(store.state.financeMonth, current)
+        try store.configure("https://another.invalid")
+        let foreign = await store.localCopy("getFinanceOverview", args: args)
+        XCTAssertNil(foreign)
+    }
+    func testUncertainQueuedWriteIsNotResentAfterRestart() async throws {
+        let (directory, session) = try setup()
+        defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        MockAPI.timeoutOnce = "deleteMovement"
+        try store.queueOffline("deleteMovement", [:], args: [.int(5)])
+        await store.sync()
+        XCTAssertEqual(store.state.pending.first?.awaitingVerification, true)
+        let again = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        await again.sync()
+        XCTAssertEqual(again.state.pending.first?.awaitingVerification, true)
+        XCTAssertEqual(MockAPI.calls.filter { $0 == "deleteMovement" }.count, 1)
+    }
     func testDemoEditingExistingActivityKeepsItsIdentifierAndListPosition() async throws {
         let (directory, session) = try setup()
         defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }

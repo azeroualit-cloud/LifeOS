@@ -88,7 +88,7 @@ extension NativeArchive {
                 return try JSONDecoder().decode(NativeArchive.self, from: data)
             }
             let args = (row["args"] as? [Any]).map { $0.map(NativeFastJSON.value) }
-            pending.append(PendingWrite(id: id, method: method, payload: payload, accepted: row["accepted"] as? Bool ?? false, args: args))
+            pending.append(PendingWrite(id: id, method: method, payload: payload, accepted: row["accepted"] as? Bool ?? false, awaitingVerification: row["awaitingVerification"] as? Bool, args: args))
         }
         func date(_ key: String) -> Date? { (root[key] as? NSNumber).map { Date(timeIntervalSinceReferenceDate: $0.doubleValue) } }
         var archive = NativeArchive(life: life, finance: finance, plan: plan, pending: pending, demo: demo, imported: imported)

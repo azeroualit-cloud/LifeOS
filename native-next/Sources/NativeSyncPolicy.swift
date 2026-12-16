@@ -8,7 +8,7 @@ struct NativeRefreshScope: OptionSet {
 }
 enum NativeSyncPolicy {
     static func scope(for method: String) -> NativeRefreshScope {
-        let life: Set<String> = ["saveActivity", "saveHealthEntry","setRoutineCheck", "saveRoutine", "deleteRoutine", "paintShift", "saveTask", "setTaskStatus", "deleteTask", "deleteCompletedTasks", "reorderTasks", "addCategory", "renameCategory", "deleteCategory", "reorderCategories", "saveEvent", "splitEventSeries", "setEventOccurrence", "deleteEvent"]
+        let life: Set<String> = ["applyEventOps", "splitEventSeries", "saveActivity", "saveHealthEntry","setRoutineCheck", "saveRoutine", "deleteRoutine", "paintShift", "saveTask", "setTaskStatus", "deleteTask", "deleteCompletedTasks", "reorderTasks", "addCategory", "renameCategory", "deleteCategory", "reorderCategories", "saveEvent", "splitEventSeries", "setEventOccurrence", "deleteEvent"]
         return life.contains(method) ? .life : .finance
     }
     static func isTransient(_ error: Error) -> Bool {

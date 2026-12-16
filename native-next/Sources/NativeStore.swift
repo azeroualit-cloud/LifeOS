@@ -52,7 +52,14 @@ import SwiftUI
     var server: URL? { state.endpoint.flatMap(URL.init(string:)) }
     var isDemo: Bool { state.demo }
     var life: Record { state.life }
-    var finance: Record { isDemo || financeMonth == state.financeMonth ? state.finance : [:] }
+    @Published private var preview: (month: String, data: Record)? {
+        didSet { derivedTransactions = nil }
+    }
+    var finance: Record {
+        if isDemo || financeMonth == state.financeMonth { return state.finance }
+        return preview?.month == financeMonth ? preview?.data ?? [:] : [:]
+    }
+    var showingLocalFinance: Bool { preview?.month == financeMonth && state.financeMonth != financeMonth }
     var summary: Record { finance.record("summary") }
     private var transferablePending: [PendingWrite] { state.pending.filter { $0.method != "saveHealthEntry" } }
     var financialPending: [PendingWrite] { state.pending.filter { ["saveTransaction", "saveUtilityBill", "saveExtra"].contains($0.method) } }
@@ -78,7 +85,7 @@ import SwiftUI
         derivedTransactions = (financeMonth, rows)
         return rows
     }
-    var allocations: [Record] { state.plan.records("allocations") }
+    var allocations: [Record] { (showingLocalFinance ? finance.record("extraPlan") : state.plan).records("allocations") }
     var dashboardEvents: [Record] {
         let today = CivilDate.day()
         // Upcoming excludes timed events that started earlier today. Open events
@@ -267,7 +274,9 @@ import SwiftUI
         // PERF-109: a new change waiting for the server is on disk before the call returns (it must survive a crash);
         // every other save (server copies, accepted flags, months) is written off the main thread, newest copy only.
         let known = Set(state.pending.map(\.id))
-        if next.pending.contains(where: { !known.contains($0.id) }) {
+        let acknowledged = Set(state.pending.filter { $0.accepted }.map(\.id))
+        let uncertain = Set(state.pending.filter { $0.awaitingVerification == true }.map(\.id))
+        if uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
             NativeArchiveWriter.shared.flush()
             try NativeArchiveWriter.store(next, to: file)
         } else {
@@ -398,16 +407,19 @@ import SwiftUI
     }
     /// OFFLINE-109: a read that cannot reach the server answers with the last copy received for the same call (`cached` true).
     /// Writes never do. `useCache: false` when an old copy would be worse than an error.
-    func readDetailed(_ method: String, args: [JSONValue] = [], useCache: Bool = true) async throws -> (value: JSONValue, cached: Bool) {
+    func readDetailed(_ method: String, args: [JSONValue] = [], useCache: Bool = true, conditional: Bool = false) async throws -> (value: JSONValue, cached: Bool) {
+        let origin = server
         let cacheKey = NativeOfflinePolicy.cacheable(method) ? server.flatMap { origin in
             (try? JSONEncoder().encode(args)).map { NativeReadCache.key(origin: origin.absoluteString, method: method, body: $0) }
         } : nil
         do {
-            let (value, data) = try await requestWithRetry(method, args: args)
+            let (value, data) = try await requestWithRetry(method, args: args, conditional: conditional)
+            guard origin == server else { throw CancellationError() }
             if let cacheKey { readCache.store(data, key: cacheKey) }
             return (withPendingPersonal(value, method: method, args: args), false)
         } catch {
-            guard useCache, let cacheKey, NativeOfflinePolicy.unreachable(error), let cached = readCache.value(cacheKey) else { throw error }
+            guard useCache, let cacheKey, NativeOfflinePolicy.unreachable(error), let cached = await readCache.snapshot(cacheKey) else { throw error }
+            guard origin == server, !Task.isCancelled else { throw CancellationError() }
             return (withPendingPersonal(cached, method: method, args: args), true)
         }
     }
@@ -426,9 +438,17 @@ import SwiftUI
         guard !isDemo, NativeOfflinePolicy.cacheable(method), let origin = server, let body = try? JSONEncoder().encode(args) else { return nil }
         return readCache.value(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
     }
-    private func requestWithRetry(_ method: String, args: [JSONValue]) async throws -> (JSONValue, Data) {
+    func localCopy(_ method: String, args: [JSONValue]) async -> JSONValue? {
+        guard !isDemo, !needsSignIn, NativeOfflinePolicy.cacheable(method), let origin = server,
+              let body = try? JSONEncoder().encode(args) else { return nil }
+        let value = await readCache.snapshot(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
+        guard server == origin, !needsSignIn, !isDemo, !Task.isCancelled else { return nil }
+        return value
+    }
+
+    private func requestWithRetry(_ method: String, args: [JSONValue], conditional: Bool) async throws -> (JSONValue, Data) {
         for attempt in 0...2 {
-            do { return try await requestOnce(method, args: args) }
+            do { return try await requestOnce(method, args: args, conditional: conditional) }
             catch {
                 // IPA-107 (Nas 13/12, «Operazione non riuscita: annullato»): a request cancelled while its caller is still
                 // running (not a cancelled task: the system dropped it) is sent again instead of reaching the screen.
@@ -445,7 +465,7 @@ import SwiftUI
         }
         throw URLError(.unknown)
     }
-    private func requestOnce(_ method: String, args: [JSONValue]) async throws -> (JSONValue, Data) {
+    private func requestOnce(_ method: String, args: [JSONValue], conditional: Bool) async throws -> (JSONValue, Data) {
         guard let server else { throw Message(text: "Collega prima Life OS nelle Impostazioni.") }
         var request = URLRequest(url: server.appendingPathComponent("api/" + method))
         request.httpMethod = "POST"; request.setValue(server.absoluteString, forHTTPHeaderField: "Origin")
@@ -453,8 +473,8 @@ import SwiftUI
         request.setValue("2", forHTTPHeaderField: "X-LifeOS-Plans-Version")
         request.httpBody = try JSONEncoder().encode(args)
         request.timeoutInterval = 40
-        let etagKey = Self.etagMethods.contains(method) ? method + (String(data: request.httpBody ?? Data(), encoding: .utf8) ?? "") : nil
-        if let etagKey, let tag = etags[etagKey], !state.life.isEmpty {
+        let etagKey = conditional && Self.etagMethods.contains(method) ? method + (String(data: request.httpBody ?? Data(), encoding: .utf8) ?? "") : nil
+        if let etagKey, let tag = etags[etagKey], state.pending.isEmpty, !state.imported {
             request.setValue(tag, forHTTPHeaderField: "If-None-Match"); request.cachePolicy = .reloadIgnoringLocalCacheData
         }
         let (data, response) = try await session.data(for: request)
@@ -482,12 +502,26 @@ import SwiftUI
     private func fetchPart(_ method: String, args: [JSONValue], needed: Bool, otherMonth: Bool) async -> Result<(value: JSONValue, cached: Bool), Error>? {
         guard needed else { return nil }
         // OFFLINE-109: another month opened without network shows its last copy; the month on screen keeps its own.
-        do { return .success(try await readDetailed(method, args: args, useCache: otherMonth)) }
+        do { return .success(try await readDetailed(method, args: args, useCache: otherMonth, conditional: !otherMonth)) }
         catch is NativeNotModified { return nil } // SYNC-ON-EVENTS: server says unchanged
         catch { return .failure(error) }
     }
     private func refresh(_ scope: NativeRefreshScope = .all) async throws {
         let version = revision, fm = financeMonth, cm = calendarMonth
+        if scope.contains(.finance), fm != state.financeMonth {
+            let args: [JSONValue] = [.int(Int(fm.prefix(4)) ?? 0), .int(Int(fm.suffix(2)) ?? 0)]
+            if let cached = await localCopy("getFinanceOverview", args: args),
+               version == revision, fm == financeMonth,
+               (try? NativeValidation.financeResponse(cached)) != nil,
+               case .array? = cached.object.record("extraPlan")["allocations"] {
+                var value = cached.object, unused: Record = [:]
+                for write in state.pending where !write.accepted && NativeOfflinePolicy.deferrable.contains(write.method) {
+                    NativeOfflinePolicy.applyLocally(write, life: &unused, finance: &value)
+                }
+                preview = (fm, value)
+            }
+        }
+        defer { preview = nil }
         let y = Int(fm.prefix(4)) ?? 2026, m = Int(fm.suffix(2)) ?? 1
         async let lifeResult = fetchPart("getLifeData", args: [.string(cm)], needed: scope.contains(.life), otherMonth: cm != state.calendarMonth)
         async let financeResult = fetchPart("getFinanceOverview", args: [.int(y), .int(m)], needed: scope.contains(.finance), otherMonth: fm != state.financeMonth)
@@ -563,6 +597,13 @@ import SwiftUI
                 try save(next); return
             }
             guard server != nil else { throw Message(text: "Collega Life OS per creare e sincronizzare i piani.") }
+            if month == state.financeMonth, state.finance["plansV2"] == nil,
+               let local = await localCopy("getFinancePlans", args: [.string(month)]),
+               version == revision, month == financeMonth, state.financeMonth == month,
+               local.object.integer("version") == 2, local.object.text("month") == month,
+               case .array? = local.object["plans"], case .array? = local.object["payments"] {
+                var copy = state; copy.finance["plansV2"] = local; try save(copy)
+            }
             let response = try await read("getFinancePlans", args: [.string(month)])
             try Task.checkCancellation()
             guard version == revision, month == financeMonth else { return }
@@ -570,6 +611,7 @@ import SwiftUI
                   case .array? = response.object["plans"], case .array? = response.object["payments"] else {
                 throw Message(text: "Il server deve essere aggiornato al nuovo sistema Piani. I piani precedenti sono conservati.")
             }
+            guard state.financeMonth == month else { return }
             var next = state; next.finance["plansV2"] = response; try save(next)
         } catch is CancellationError {} catch {
             guard version == revision, month == financeMonth else { return }
@@ -588,18 +630,34 @@ import SwiftUI
             // Seed/classify categories in its own bounded request before analytics.
             _ = try await read("getFinanceCategoryOptions")
             try Task.checkCancellation()
-            let result = try await read("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)])
+            let (result, cached) = try await readDetailed("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)])
             try Task.checkCancellation()
             guard version == revision, generation == financeGeneration, month == financeMonth else { return }
             _ = try NativeValidation.financeResponse(result)
-            var next = state; next.finance = result.object; next.financeMonth = month; next.financeRefreshedAt = Date(); try save(next)
-            analysisGeneration = generation
+            var next = state
+            if cached && state.financeMonth == month {
+                next.finance.merge(result.object) { current, _ in current }
+            } else {
+                let plans = state.financeMonth == month ? state.finance["plansV2"] : nil
+                next.finance = result.object
+                if let plans { next.finance["plansV2"] = plans }
+            }
+            next.financeMonth = month
+            if !cached { next.financeRefreshedAt = Date() }
+            try save(next)
+            if !cached { analysisGeneration = generation }
         } catch is CancellationError {} catch {
             if (error as? URLError)?.code == .cancelled { return }
             if !NativeSyncPolicy.isTransient(error) { notice = "Analisi non aggiornata. Puoi riprovare dalla schermata Finanza." }
         }
     }
     var analysisIsCurrent: Bool { isDemo || (analysisGeneration == financeGeneration && state.financeMonth == financeMonth) }
+    private func markForVerification(_ id: String, _ value: Bool) throws {
+        var next = state
+        guard let index = next.pending.firstIndex(where: { $0.id == id }) else { throw CancellationError() }
+        next.pending[index].awaitingVerification = value
+        try save(next)
+    }
     func sync(automatic: Bool = false, writeTriggered: Bool = false, scope: NativeRefreshScope = .all) async {
         if isDemo { rollover(); return }
         guard server != nil, !busy, !syncing else { return }
@@ -619,16 +677,27 @@ import SwiftUI
                 let key = LocalLifeMutation.key(write)
                 if blockedKeys.contains(key) { continue }
                 pendingScope.formUnion(NativeSyncPolicy.scope(for: write.method))
+                let args = write.args ?? [.object(write.payload)]
+                let needsReceipt = !NativeSyncPolicy.canRepeat(method: write.method, args: args)
+                if write.awaitingVerification == true {
+                    blockedKeys.insert(key)
+                    writeFailure = Message(text: "Invio da verificare in Impostazioni. Controlla il server prima di ripetere la modifica.")
+                    continue
+                }
                 do {
-                    let result = try await read(write.method, args: write.args ?? [.object(write.payload)])
+                    if needsReceipt { try markForVerification(write.id, true) }
+                    let result = try await read(write.method, args: args)
                     // OFFLINE-109: calls queued without network keep the confirmation rule they had when sent directly.
                     let accepted = write.method == "saveExtra" ? result.object.integer("row") > 0
                         : NativeOfflinePolicy.deferrable.contains(write.method) ? result != .bool(false) : result == .bool(true)
                     guard accepted else { throw Message(text: "Il server non ha confermato la modifica. La coda è conservata.") }
                     var next = state
-                    if let index = next.pending.firstIndex(where: { $0.id == write.id }) { next.pending[index].accepted = true }
+                    if let index = next.pending.firstIndex(where: { $0.id == write.id }) { next.pending[index].accepted = true; next.pending[index].awaitingVerification = nil }
                     try save(next)
                 } catch {
+                    if needsReceipt && (NativeOfflinePolicy.notSent(error) || (error as? NativeRequestRejected)?.status == 401) {
+                        try markForVerification(write.id, false)
+                    }
                     writeFailure = writeFailure ?? error
                     blockedKeys.insert(key)
                     if NativeSyncPolicy.isTransient(error) || [401, 403].contains((error as? NativeRequestRejected)?.status ?? 0) { break }
@@ -810,7 +879,23 @@ import SwiftUI
         }
         busy = true; defer { busy = false }
         // Read first: without a confirmed server snapshot we cannot safely undo locally.
-        let fresh = try await read("getLifeData", args: [.string(calendarMonth)]).object
+        if NativeSyncPolicy.scope(for: write.method) == .finance {
+            let month = financeMonth
+            let args: [JSONValue] = [.int(Int(month.prefix(4)) ?? 0), .int(Int(month.suffix(2)) ?? 0)]
+            let value = try await readDetailed("getFinanceOverview", args: args, useCache: false).value
+            var data = try NativeValidation.financeResponse(value)
+            guard month == financeMonth, case .array? = data.record("extraPlan")["allocations"] else { throw CancellationError() }
+            var next = state, unused: Record = [:]
+            next.pending.removeAll { $0.id == id }
+            for item in next.pending where !item.accepted && NativeOfflinePolicy.deferrable.contains(item.method) {
+                NativeOfflinePolicy.applyLocally(item, life: &unused, finance: &data)
+            }
+            next.finance = data; next.financeMonth = month; next.financeRefreshedAt = Date()
+            next.plan = data.record("extraPlan")
+            try save(next); financeGeneration += 1
+            return
+        }
+        let fresh = try await readDetailed("getLifeData", args: [.string(calendarMonth)], useCache: false).value.object
         guard case .array? = fresh["tasks"] else { throw Message(text: "Risposta server non compatibile.") }
         var next = state; next.pending.removeAll { $0.id == id }; next.life = fresh
         if let legacy = state.life["health"] { next.life["health"] = legacy }

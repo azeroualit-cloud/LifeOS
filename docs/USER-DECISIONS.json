@@ -3349,5 +3349,29 @@
     "original_quote": "backup no sincronizzazione locale si",
     "scope": "LifeOS 110",
     "rule": "Includere sincronizzazione locale, escludere backup automatico 2.7. Esportazione manuale e riservatezza invariate."
+  },
+  "implement_110_20261216": {
+    "id": "IMPLEMENT-110-20261216",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "provenance": "Richiesta diretta utente",
+    "original_quote": "ok procedi in autonomia con tutto quello che ho approvato per la 110, parti dalla sincronizzazione locale e cerca di non sprecare utilizzo. Per la dashboard fammi vedere prima un mockup, lo vedrò tra circa 6/7 ore quindi tutto ciò che riesci a fare fallo, così domani abbiamo l'ipa pronta il prima possibile",
+    "scope": "Implementazione delle funzioni approvate. Prima sincronizzazione locale. Mockup Dashboard prima del codice. Collaudi mirati, nessuna distribuzione implicita."
+  },
+  "food_portions_110": {
+    "id": "FOOD-PORTIONS-110",
+    "status": "ACTIVE",
+    "scope": "Pesi medi per taglia sul sito e coerenza con app. Taglie pertinenti per alimento.",
+    "recorded_on": "2026-12-16",
+    "provenance": "Richiesta diretta",
+    "original_quote": "i pesi/porzioni devono esserci anche sul sito (tipo per uovo, frutta, ci deve essere il peso medio di un esemplare piccolo medio o grande extra grande ecc a seconda del cibo se conviene, tipo per uovo ci saranno 2 misure credo, per una patata molte di più)"
+  },
+  "food_portions_site_110": {
+    "id": "FOOD-PORTIONS-SITE-110",
+    "status": "PENDING_CONFIRMATION",
+    "scope": "Pubblicazione pagina porzioni sul solo sito lifeos",
+    "recorded_on": "2026-12-16",
+    "provenance": "Estensione richiesta al sito",
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216. DIARY-WEB-110 limitata alla navigazione."
   }
 }

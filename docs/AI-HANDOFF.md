@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+16 dicembre 2026 - 110. Avvio Salute e sync indipendenti. Copia locale Finanza durante il cambio mese, cache Piani e Analisi, conferme durevoli e sospensione invii non idempotenti con esito incerto. Test sorgente aggiunti, restano Xcode e misure iPhone. Nessuna IPA.
+
 16 dicembre 2026 - [Piano 110](PLAN-110.md) aggiornato. Sincronizzazione locale approvata, da implementare. Backup automatico escluso. Esportazione manuale invariata. LOCAL-SYNC-110-20261216.
 
 16 dicembre 2026 - DIARY-WEB-110 pubblicata sul solo sito lifeos, versione 8970298b-9218-47e4-ba17-30066ce1e9a9 al 100%. Riabilitati avanti e giorni futuri nel diario alimentare. Test Node falliva prima, passa sul codice attivo riletto (domani, lunedi, anno, 29 febbraio e ritorno). Controllati 63 script. Nessun test nella sessione autenticata, nessuna modifica DB, API, Worker app o IPA.
