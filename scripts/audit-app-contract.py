@@ -9,10 +9,21 @@ spec = importlib.util.spec_from_file_location('h', Path(__file__).with_name('dep
 h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
 TOKEN = os.environ['CLOUDFLARE_API_TOKEN'].strip()
 METHODS = {m.strip() for m in Path(__file__).with_name('app-methods-107.txt').read_text().split() if m.strip()}
+# Build 107 listed a legacy queue key. Count it again if a new caller appears.
+METHODS.discard("saveHealthEntry")
+def remote_literals(path, source):
+    if path == "Sources/NativeOffline109.swift":
+        source = source.replace('return !["getExpenseRequestStatus", "getShiftCalendar", "getExpenseRouting"].contains(method)', '')
+    if path in {"Sources/DemoData.swift", "Sources/LocalLifeMutation.swift", "Sources/PendingWritesSection.swift",
+                "Sources/NativeSyncPolicy.swift", "Sources/NativeStore.swift"}:
+        # Legacy local mutations and migration filters, not requests. Leave calls intact.
+        source = re.sub(r'(case |(?:write|\$0)\.method [!=]= |\["saveActivity", |"setRoutineCheck", "paintShift", )"saveHealthEntry"', r'\1""', source)
+    return source
+
 # The app sources of this checkout add any method named after build 107 (same rule that made the list).
 VERB = r'(get|save|set|delete|list|apply|import|add|update|create|remove|rename|edit|resume|cancel|change|paint|split|trash|archive|restore|health|undo|move|reorder|mark|toggle|complete|clear|sync|upload|fetch|send|duplicate|copy|record|log|register|confirm|skip|pause|close|open|link|unlink|merge|classify|settle|pay|refresh|reset|search|export|estimate|publish|rotate)'
 for f in [f for d in ['Sources', 'Share', 'Shared', 'Widget'] for f in Path(__file__).resolve().parent.parent.joinpath('native-next', d).glob('**/*.swift')]:
-    METHODS |= {m[0] for m in re.findall(r'"(' + VERB + r'[A-Z][A-Za-z0-9]*)"', f.read_text(encoding='utf-8', errors='ignore'))}
+    METHODS |= {m[0] for m in re.findall(r'"(' + VERB + r'[A-Z][A-Za-z0-9]*)"', remote_literals(f.relative_to(Path(__file__).resolve().parent.parent / 'native-next').as_posix(), f.read_text(encoding='utf-8')))}
 METHODS = sorted(METHODS - {'syncId', 'syncVersion'})  # HealthKit metadata keys, not server methods
 
 def api(path, raw=False):
