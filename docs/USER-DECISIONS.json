@@ -3221,5 +3221,25 @@
     "rule": "Push e GitHub Actions autorizzati per il recupero mirato; non ripetere gruppi verdi. Nessuna IPA, packaging o deploy. Ripristinata sincronizzazione META-02.",
     "supersedes": "WINDOWS-LOCAL-109-20261216 solo per limiti push/Actions; divieti IPA/deploy preservati",
     "confirmation_source": "Messaggio utente corrente in risposta alla richiesta di autorizzazione push/Actions; nessuna nuova conferma necessaria."
+  },
+  "expense_installments_20261216": {
+    "id": "EXPENSE-INSTALLMENTS-20261216",
+    "status": "ACTIVE",
+    "kind": "one_time_task",
+    "recorded_on": "2026-12-16",
+    "scope": "Spesa odierna rateizzata gennaio/febbraio, modulo sito",
+    "provenance": "Messaggio diretto utente",
+    "original_quote": "c'? un problema con le spese, ho messo una spesa oggi divisa in 2 rate tra gen e feb e non me la calcola bene, controlla il db, controlla il sito, e correggi sta merda",
+    "rule": "Diagnosi database e sito, riproduzione e correzione minima del calcolo rate. Non pubblicare dati finanziari personali o backup. Nessuna IPA.",
+    "implementation": "Patch pagina corrente, due sostituzioni protette. Nessuna sostituzione con web/app.html obsoleto; test fittizi, nessuna scrittura reale ancora eseguita."
+  },
+  "expense_installments_deploy_20261216": {
+    "id": "EXPENSE-INSTALLMENTS-DEPLOY-20261216",
+    "status": "PENDING_CONFIRMATION",
+    "recorded_on": "2026-12-16",
+    "scope": "Solo patch pagina Worker lifeos e ripristino delle quote della singola spesa segnalata",
+    "provenance": "Proposta concreta dopo diagnosi, non autorizzazione dedotta",
+    "conflicts_with": "VERIFY-TREND-109-20261216: nessun deploy; limiti di modifica dati reali",
+    "proposal": "Pubblicare la patch minima del solo sito e correggere esclusivamente la politica rate della spesa, quote uguali nei due mesi richiesti, preservando movimento e saldo. Backup privato, confronto prima della scrittura e verifica successiva. Nessun altro Worker o IPA."
   }
 }

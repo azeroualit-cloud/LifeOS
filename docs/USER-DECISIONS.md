@@ -699,3 +699,7 @@ Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas rigu
 - **WINDOWS-LOCAL-109-20261216 ? SUPERSEDED nei limiti push/Actions da VERIFY-TREND-109-20261216, task una tantum, 16/12/2026.** Richiesta diretta: diagnosi minima 109 sul ramo attuale, setup a069681 preservato, controlli Windows e commit locale. Citazione: ?Per ora niente push, workflow remoti, deploy, packaging o pubblicazione IPA?. Eccezione META-02 solo per questa sessione confermata alla domanda esplicita con ?si?; regola generale conservata. Registrazione applicata dopo lo sblocco ACL Windows confermato dall utente con ?fatto?.
 
 - **VERIFY-TREND-109-20261216 ? ACTIVE.** Conferma diretta del 16/12/2026: push e Actions per il solo test rimasto, autonomia, nessun gruppo verde ripetuto e nessuna IPA. Supera il divieto temporaneo push/Actions di WINDOWS-LOCAL-109-20261216, ripristina META-02; nessun deploy o packaging. Testo originale nel JSON.
+
+
+- **EXPENSE-INSTALLMENTS-20261216 ? ACTIVE, task una tantum.** Richiesta diretta: controllare DB e sito e correggere la spesa odierna divisa su gennaio/febbraio. Diagnosi e patch minima autorizzate; dati personali fuori dal repo.
+- **EXPENSE-INSTALLMENTS-DEPLOY-20261216 ? PENDING_CONFIRMATION.** Patch sito e ripristino politica rate della sola spesa: eccezione specifica da confermare al divieto deploy VERIFY-TREND-109-20261216 e ai limiti sulle scritture reali. Nessuna IPA o nuovo backend.
