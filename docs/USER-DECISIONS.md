@@ -705,3 +705,8 @@ Fonte: messaggio di Nas del 14/12 22:27 UTC. Le risposte «punto N» di Nas rigu
 - **EXPENSE-INSTALLMENTS-DEPLOY-20261216 ? ACTIVE, confermata.** Patch sito e ripristino politica rate della sola spesa: eccezione specifica da confermare al divieto deploy VERIFY-TREND-109-20261216 e ai limiti sulle scritture reali. Nessuna IPA o nuovo backend.
 
 Conferma diretta: ?si correggi sito e db?, con estensione al controllo degli altri movimenti e delle destinazioni piani/risparmi/budget per prevenire recidive. Eccezione circoscritta al sito e alla riparazione delle quote; backup privato e verifiche. IPA resta esclusa.
+
+
+- **RELEASE-SAVINGS-BUDGET-20261216 ? ACTIVE, task dati una tantum.** Richiesta diretta: ?voglio questi [importo personale omesso] indietro nel budget? (citazione oscurata; originale nelle evidenze private). Liberare la sola quota del mese corrente del fondo indicato, gia interrotto, con backup privato e verifica. Nessun cambiamento a mesi precedenti, saldo o regole generali; nessun deploy o IPA.
+
+Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo ancora interrotto; nessuna modifica a saldo, pagamenti, mesi precedenti o successivi. Un solo limite temporale modificato con confronto revisione e rilettura.

@@ -3245,5 +3245,19 @@
     "confirmation_source": "Risposta diretta alla domanda META-01 su sito e quote DB",
     "rule": "Eccezione specifica al divieto deploy: pubblicare la patch del solo sito e riparare la politica rate della spesa segnalata, con backup privato e verifica. Audit esteso ad altri movimenti, destinazioni e piani; correzioni preventive minime autorizzate. Nessuna IPA o altro deploy.",
     "audit_extension": "Analizzare tutti i recuperi e i collegamenti ai piani; non inferire ripartizioni storiche arbitrarie quando la scelta intenzionale non e ricostruibile."
+  },
+  "release_savings_budget_20261216": {
+    "id": "RELEASE-SAVINGS-BUDGET-20261216",
+    "status": "ACTIVE",
+    "kind": "one_time_data_task",
+    "recorded_on": "2026-12-16",
+    "scope": "Solo quota dicembre 2026 del fondo Risparmio gia interrotto",
+    "provenance": "Richiesta diretta utente nella sessione locale Windows",
+    "original_quote": "voglio questi [importo personale omesso] indietro nel budget",
+    "rule": "Liberare nel budget corrente la quota del fondo indicata dall utente; mantenere il fondo interrotto, i mesi precedenti e il saldo invariati. Backup privato, aggiornamento condizionale e verifica. Nessun deploy o IPA.",
+    "conflict_check": "Nessun conflitto: modifica puntuale dei dati esplicitamente richiesta, non cambia regole di prodotto; i mesi passati restano invariati.",
+    "quote_note": "Citazione oscurata per il repository pubblico; testo originale e importo conservati nelle evidenze private locali.",
+    "execution_status": "completed_verified_readback",
+    "verification": "Backup privato del documento piani; compare-and-set su revisione; una sola data limite modificata. Stato riletto e ricalcolato con funzioni del Worker: quota corrente liberata per l importo richiesto, mesi precedenti e futuri invariati, fondo ancora interrotto, pagamenti invariati. Nessun movimento o saldo modificato."
   }
 }
