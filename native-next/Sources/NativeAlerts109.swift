@@ -336,6 +336,22 @@ struct NativeAlertDraftBox: Identifiable { let rule: Record; var id: String { ru
 // MARK: - Editor
 
 struct NativeAlertEditor: View {
+    @AppStorage("native-hide-money") private var conceal110 = false
+    private var sample110: String {
+        guard type.area == .finance else { return type.sample(preview) }
+        guard !conceal110 else { return "Importi nascosti" }
+        guard store.financeMonth == CivilDate.month(), !store.summary.isEmpty else { return "Apri il mese corrente in Finanza per vedere i dati." }
+        let context = NativeHubContext(store: store, health: NativeServices.health)
+        switch type.key {
+        case "budgetBelow": return context.remaining.map { "Residuo " + $0.euro + " / avviso sotto " + preview.amount("amount").euro } ?? "Residuo non disponibile"
+        case "dailyBudget": return context.daily.map { "Oggi " + $0.euro } ?? "Budget non disponibile"
+        case "categoryOver": return preview.text("category") + " " + (context.categorySpend[preview.text("category")] ?? 0).euro + " / oltre " + preview.amount("amount").euro
+        default:
+            let settings = NativeFinanceAlertRules.settings(["type": .string(type.key), "params": .object(preview)])
+            let results = NativeFinanceAlertRules.candidates(finance: store.finance, transactions: store.transactions, settings: settings, month: store.financeMonth)
+            return results.first.map { $0.title + " " + $0.body } ?? "Nessun superamento rilevato nei dati disponibili."
+        }
+    }
     @EnvironmentObject private var store: NativeStore
     @Environment(\.dismiss) private var dismiss
     @State private var rule: Record
@@ -429,7 +445,7 @@ struct NativeAlertEditor: View {
                                 Spacer()
                                 Text(type.timed ? rule.text("time", fallback: "09:00") : "adesso").font(.footnote).foregroundStyle(NativeDesign.secondary)
                             }
-                            Text(type.sample(preview)).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                            Text(sample110).font(.footnote).foregroundStyle(NativeDesign.secondary)
                         }
                     }.accessibilityElement(children: .combine).accessibilityIdentifier("alert-preview")
                 }

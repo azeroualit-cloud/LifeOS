@@ -39,7 +39,7 @@ struct FinanceAnalysisScreen: View {
                 result[month] = NativeFinanceAnalysis93.daily(store.transactions, month: month)
                 continue
             }
-            if let response = try? await store.read("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)]) {
+            if let response = try? await store.reportRead("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)], month: month) {
                 result[month] = NativeFinanceAnalysis93.daily(response.object.records("transactions"), month: month)
             }
             if Task.isCancelled { return }

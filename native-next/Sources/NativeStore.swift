@@ -269,14 +269,17 @@ import SwiftUI
             try? save(demo)
     }
     #endif
-    private func save(_ next: NativeArchive) throws {
+    private func save(_ archive: NativeArchive) throws {
+        var next = archive
+        let cutoff = Date().timeIntervalSince1970 - 30 * 86400
+        next.changes110.removeAll { $0.amount("time") <= cutoff }
         guard archiveWritable else { throw Message(text: "L’archivio esistente non è leggibile. Conserva i file prima di tentare un recupero.") }
         // PERF-109: a new change waiting for the server is on disk before the call returns (it must survive a crash);
         // every other save (server copies, accepted flags, months) is written off the main thread, newest copy only.
         let known = Set(state.pending.map(\.id))
         let acknowledged = Set(state.pending.filter { $0.accepted }.map(\.id))
         let uncertain = Set(state.pending.filter { $0.awaitingVerification == true }.map(\.id))
-        if uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
+        if state.changes110 != next.changes110 || uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
             NativeArchiveWriter.shared.flush()
             try NativeArchiveWriter.store(next, to: file)
         } else {
@@ -438,10 +441,19 @@ import SwiftUI
         guard !isDemo, NativeOfflinePolicy.cacheable(method), let origin = server, let body = try? JSONEncoder().encode(args) else { return nil }
         return readCache.value(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
     }
-    func localCopy(_ method: String, args: [JSONValue]) async -> JSONValue? {
+    // Shared by Wrapped, analysis and stats only. Never used for an edit, export or alert.
+    func reportRead(_ method: String, args: [JSONValue], month: String) async throws -> JSONValue {
+        try Task.checkCancellation()
+        if month < CivilDate.month(), state.pending.isEmpty,
+           let local = await localCopy(method, args: args, maxAge: 3600) { return local }
+        try Task.checkCancellation()
+        return try await read(method, args: args)
+    }
+
+    func localCopy(_ method: String, args: [JSONValue], maxAge: TimeInterval? = nil) async -> JSONValue? {
         guard !isDemo, !needsSignIn, NativeOfflinePolicy.cacheable(method), let origin = server,
               let body = try? JSONEncoder().encode(args) else { return nil }
-        let value = await readCache.snapshot(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
+        let value = await readCache.snapshot(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body), maxAge: maxAge)
         guard server == origin, !needsSignIn, !isDemo, !Task.isCancelled else { return nil }
         return value
     }
@@ -502,6 +514,7 @@ import SwiftUI
     private func fetchPart(_ method: String, args: [JSONValue], needed: Bool, otherMonth: Bool) async -> Result<(value: JSONValue, cached: Bool), Error>? {
         guard needed else { return nil }
         // OFFLINE-109: another month opened without network shows its last copy; the month on screen keeps its own.
+        if otherMonth { etags = etags.filter { !$0.key.hasPrefix(method) } }
         do { return .success(try await readDetailed(method, args: args, useCache: otherMonth, conditional: !otherMonth)) }
         catch is NativeNotModified { return nil } // SYNC-ON-EVENTS: server says unchanged
         catch { return .failure(error) }
@@ -561,7 +574,7 @@ import SwiftUI
                 var merged = state.financeMonth == fm ? next.finance : [:]
                 merged.merge(value) { _, new in new }
                 if merged != next.finance || next.financeMonth != fm {
-                    next.finance = merged; next.plan = value.record("extraPlan"); next.financeMonth = fm; if !cached { next.financeRefreshedAt = Date() }
+                    next.finance = merged; next.plan = value.record("extraPlan"); next.financeMonth = fm; next.financeRefreshedAt = cached ? nil : Date()
                     changed = true; financeChanged = true
                 }
             } catch { failure = failure ?? error }
@@ -834,6 +847,13 @@ import SwiftUI
         try save(next)
         notice = "Salvato sul dispositivo · parte quando torna la rete"
         setStatus("Modifiche sul dispositivo · in attesa di rete")
+    }
+    func logMovement(before: Record, after: Record, replacing: String = "") throws {
+        var next = state
+        let now = Date().timeIntervalSince1970
+        next.changes110.removeAll { $0.amount("time") <= now - 30 * 86400 || $0.text("id") == replacing }
+        next.changes110.insert(["id": .string(UUID().uuidString), "time": .number(now), "before": .object(before), "after": .object(after)], at: 0)
+        try save(next)
     }
     func cancelPendingExpense(_ id: String) async throws {
         guard !busy, !syncing, let write = state.pending.first(where: { $0.id == id }), !write.accepted, write.payload.integer("expenseRoutingVersion") == 1 else { throw Message(text: "Attendi la sincronizzazione in corso.") }

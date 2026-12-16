@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+16 dicembre 2026 - 110. Candidato 110 da collaudare. Report dei mesi chiusi riusati per 1 ora, persistenza invii incerti, confronti, budget, CSV, rate, simulazione ordinaria, cronologia movimenti locale 30 giorni con recupero guidato spese semplici, soglie e anteprime. Restano estensione annullamento, prove rete e dispositivo. Patch D1 locale testata con node web/tests/d1-reads110.mjs su versione porzioni. Nessuna pubblicazione D1. Controlli Windows OK.
+
 16 dicembre 2026 - 110. D1-USAGE-110. Il 16/12 circa 4,68 milioni di letture D1, di cui 904 mila per MAX(received) orario e 2,44 milioni per quattro query Finanza. Il 14/12 quattro conteggi diario/Salute hanno dominato. Il 13/12 picco scritture import Salute. Dashboard simulata in docs/previews/dashboard-110.html. Nessuna modifica Dashboard in app.
 
 16 dicembre 2026 - 110. Porzioni per 25 alimenti, 66 misure di parte edibile (USDA SR Legacy aprile 2018, codici fdc in Resources/portions110.json). Web pubblicato con eccezione confermata, lifeos ff3984c8-a80d-420a-99d0-c29adf0972f9 al 100%. Test Node sul codice riletto e regressione navigazione diario OK, nessuna modifica DB o Worker app. Stessa tabella per iOS, da collaudare.

@@ -34,6 +34,10 @@ struct FinanceScreen: View {
                 }
                 accountCard
                 actions
+                if !hidden {
+                    Button("Budget, rate, cronologia ed esportazione") { tools110 = true }
+                        .sheet(isPresented: $tools110) { NativeFinanceTools110() }
+                }
                 recentMovements
                 NativeSalaryMapCard(summary: store.summary, categories: monthCategories, plans: store.finance.record("plansV2").records("plans"), hidden: hidden)
                 if !store.financialPending.isEmpty {
@@ -122,6 +126,7 @@ struct FinanceScreen: View {
     }
     private var presentation: NativeFinanceOverview { NativeFinanceOverview(summary: store.summary, month: store.financeMonth) }
     // FINANCE-SCREEN-REDESIGN-2026-11-16: four visible actions of equal weight, no overflow menu.
+    @State private var tools110 = false
     private var actions: some View {
         // Four fixed tiles in plain stacks: a lazy grid did not push «Movimenti» from its
         // second row with accessibility text (gate 91 run 43999971306).
@@ -508,6 +513,11 @@ struct MovementEditor: View {
             }.listRowBackground(NativeDesign.surface).disabled(linkedPayment)
             if !editing && type == "Spesa" {
                 NativeExpenseRouteSection(category: category, day: CivilDate.day(date), amount: Input.cents(amount) ?? 0, selected: $destination, competenceMonths: $months, ready: $routeReady, quotedAvailable: $quotedAvailable, bill: $bill, split: $split)
+                if routeReady, destination == NativeExpenseRouting.ordinary, !bill.enabled, let cents = Input.cents(amount), store.summary["monthlyRemaining"] != nil {
+                    let day = CivilDate.day(date)
+                    let impact = split.shares(cents, day: day).first { $0.month == store.financeMonth }?.cents ?? 0
+                    LabeledContent("Simulazione " + CivilDate.monthTitle(store.financeMonth), value: (store.summary.amount("monthlyRemaining") - Double(impact) / 100).euro)
+                }
             }
             if editing && type == "Spesa" && account == "Trade Republic" {
                 Section("Destinazione") {
@@ -544,7 +554,8 @@ struct MovementEditor: View {
             ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm { Task { await save() } }.disabled(linkedPayment || saving || store.busy || !loaded || (!editing && type == "Spesa" && (!routeReady || destination.isEmpty)) || Input.cents(amount) == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
         }
         .confirmationDialog("Eliminare il movimento? Eventuali collegamenti finanziari saranno aggiornati dal server.", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Elimina", role: .destructive) { Task { do { try await store.perform("deleteMovement", args: [.int(record.integer("row"))]); dismiss() } catch { self.error = error.localizedDescription } } }
+            Button("Elimina", role: .destructive) { Task { do { try await store.perform("deleteMovement", args: [.int(record.integer("row"))])
+                track110([:]); dismiss() } catch { self.error = error.localizedDescription } } }
         }
         .sheet(isPresented: $changingDestination) {
             NavigationStack { NativeExpenseDestinationEditor(record: detail) {
@@ -554,9 +565,21 @@ struct MovementEditor: View {
         .onChange(of: snapshotChoice) { _, visible in if !visible { included = false } }
         .task {
             if editing && !store.isDemo {
-                do { let r = try await store.read("getMovement", args: [.int(record.integer("row"))]); populate(r.object); loaded = true }
+                do {
+                    let r = try await store.readDetailed("getMovement", args: [.int(record.integer("row"))], useCache: record["expected110"] == nil).value.object
+                    if let expected = record["expected110"]?.object {
+                        guard MovementHistory110.summary(r) == MovementHistory110.summary(expected) else {
+                            throw Message(text: "Il movimento risulta cambiato. Controlla il registro prima di procedere.")
+                        }
+                        populate(record); detail = r
+                    } else { populate(r) }
+                    loaded = true
+                }
                 catch { self.error = error.localizedDescription }
-            } else { populate(record); loaded = true }
+            } else {
+                if !record.text("restoreID110").isEmpty { requestID = record.text("restoreID110") }
+                populate(record); loaded = true
+            }
             #if DEBUG
             // Large-text UI test: the long grouped category menu is not what it checks, the bill month controls are.
             if !editing, ProcessInfo.processInfo.arguments.contains("--prefill-water-bill") { category = "Acqua"; bill = NativeUtilityPeriodDraft() }
@@ -565,6 +588,10 @@ struct MovementEditor: View {
     }
     private var destinationUnchanged: Bool {
         name == detail.text("description", fallback: detail.text("name")) && Input.cents(amount) == Int((abs(detail.amount("amount")) * 100).rounded()) && category == detail.text("category") && CivilDate.day(date) == String(detail.text("actual_date", fallback: detail.text("date")).prefix(10)) && note == detail.text("notes", fallback: detail.text("note"))
+    }
+    private func track110(_ after: Record) {
+        do { try store.logMovement(before: editing ? detail : [:], after: after, replacing: record.text("historyID110")) }
+        catch { store.error = "Operazione eseguita, cronologia locale non salvata." }
     }
     private func populate(_ value: Record) {
         var r = value
@@ -624,7 +651,7 @@ struct MovementEditor: View {
             if let recover = Input.cents(recoveryAmount), recover > cents { recoveryAmount = String(format: "%.2f", Double(cents) / 100) }
             if !recoveryAmount.isEmpty { guard let recoverCents = Input.cents(recoveryAmount) else { error = "Importo di recupero non valido."; return }; payload["recoveryAmount"] = .number(Double(recoverCents) / 100) }
         }
-        do { try await store.perform(editing ? "editMovement" : type == "Spesa" && bill.enabled ? "saveUtilityBill" : "saveTransaction", payload); dismiss() }
+        do { try await store.perform(editing ? "editMovement" : type == "Spesa" && bill.enabled ? "saveUtilityBill" : "saveTransaction", payload); track110(payload); dismiss() }
         catch { self.error = error.localizedDescription }
     }
 }

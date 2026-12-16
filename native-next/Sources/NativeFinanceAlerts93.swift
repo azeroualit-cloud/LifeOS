@@ -4,6 +4,8 @@ import UserNotifications
 /// Avvisi di Finanza (FINANCE-ALERTS-2026-11-21), evaluated on the phone from the finance snapshot. Since ALERTS-UNIFIED-2026-12-14
 /// they are ordinary rules of the shared alerts document (NativeAlerts109.swift); these settings only carry an old document's values.
 struct NativeFinanceAlertSettings: Codable, Equatable {
+    var rulePercent: Double?
+    var ruleEuro: Double?
     var rhythmOn = true
     var rhythmThreshold = 10        // 5...30 %
     var recurringOn = true
@@ -38,7 +40,7 @@ enum NativeFinanceAlertRules {
         var result: [NativeFinanceAlertCandidate] = []
         if settings.rhythmOn {
             let flows = NativeFinanceAnalysis93.flows(finance, before: month)
-            if let pace = NativeFinanceAnalysis93.pace(flows, months: 3), pace * 100 > Double(settings.rhythmThreshold) {
+            if let pace = NativeFinanceAnalysis93.pace(flows, months: 3), pace * 100 > (settings.rulePercent ?? Double(settings.rhythmThreshold)) {
                 let percent = Int((pace * 100).rounded())
                 let remaining = finance.record("summary").amount("monthlyRemaining")
                 result.append(.init(key: "rhythm", title: "Ritmo sopra la norma",
@@ -54,7 +56,9 @@ enum NativeFinanceAlertRules {
                     ($0.text("category") == name || $0.text("displayCategory") == name)
                 }.reduce(0) { $0 - $1.amount("amount") }
                 let over = actual - norm
-                if actual > norm * (1 + Double(settings.recurringPercent) / 100), over >= Double(settings.recurringEuro) {
+                let delta = (over * 100).rounded()
+                if delta * 100 > (norm * 100).rounded() * (settings.rulePercent ?? Double(settings.recurringPercent)),
+                   delta >= ((settings.ruleEuro ?? Double(settings.recurringEuro)) * 100).rounded() {
                     let percent = Int((over / norm * 100).rounded())
                     result.append(.init(key: "recurring-" + name, title: name,
                                         body: actual.euro + ", il " + String(percent) + "% sopra la norma (" + norm.euro + ")."))
@@ -102,7 +106,13 @@ enum NativeFinanceAlertRules {
         }
         if params["euro"] != nil { settings.recurringEuro = Int(params.amount("euro")) }
         settings.frequency = Int(params["frequency"]?.number ?? 1)
-        return settings.clamped
+        settings.rulePercent = params["percent"].map { max(0, $0.number) }
+        settings.ruleEuro = params["euro"].map { max(0, $0.number) }
+        settings.frequency = settings.clamped.frequency
+        settings.rhythmThreshold = max(0, settings.rhythmThreshold)
+        settings.recurringEuro = max(0, settings.recurringEuro)
+        settings.recurringPercent = max(0, settings.recurringPercent)
+        return settings
     }
     /// Delivery outside the quiet hours chosen in Avvisi: a time inside them moves to their end.
     static func delivery(after now: Date, from: String, to: String) -> Date {

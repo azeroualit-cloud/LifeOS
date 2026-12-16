@@ -481,8 +481,8 @@ struct NativeWrappedArt: View {
         var transactions: [Record] = [], shifts: [Record] = []
         var month = String(from.prefix(7))
         while month <= String(to.prefix(7)) {
-            if let life = try? await store.read("getLifeData", args: [.string(month)]).object { shifts += life.records("shifts") }
-            if let finance = try? await store.read("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)]).object { transactions += finance.records("transactions") }
+            if let life = try? await store.reportRead("getLifeData", args: [.string(month)], month: month).object { shifts += life.records("shifts") }
+            if let finance = try? await store.reportRead("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)], month: month).object { transactions += finance.records("transactions") }
             month = String(CivilDate.adding(1, to: month + "-01", component: .month).prefix(7))
         }
         var items: [Record] = []

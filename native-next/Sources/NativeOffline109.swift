@@ -90,10 +90,14 @@ final class NativeReadCache: @unchecked Sendable {
         guard let data = try? Data(contentsOf: file(key)) else { return nil }
         return try? NativeFastJSON.parse(data)
     }
-    func snapshot(_ key: String) async -> JSONValue? {
+    func snapshot(_ key: String, maxAge: TimeInterval? = nil) async -> JSONValue? {
         let target = file(key)
         return await withCheckedContinuation { result in
             queue.async {
+                if let maxAge {
+                    guard let modified = try? target.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                          (0...maxAge).contains(-modified.timeIntervalSinceNow) else { result.resume(returning: nil); return }
+                }
                 let value = (try? Data(contentsOf: target)).flatMap { try? NativeFastJSON.parse($0) }
                 result.resume(returning: value)
             }

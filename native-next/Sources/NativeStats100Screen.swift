@@ -13,6 +13,9 @@ struct NativeLifeStatsScreen: View {
     @AppStorage("native-hide-money") private var hideMoney = false
     @State private var doc = NativeEventTypesDoc([:])
     @State private var entries: [Record] = []
+    @EnvironmentObject private var health110: NativeHealthStore
+    @State private var covered110: Set<String> = []
+    @State private var weights110: [String: Double] = [:]
     @State private var data = NativeStats100.DayData()
     @State private var loadedKey = ""
     @State private var loading = false
@@ -183,6 +186,9 @@ struct NativeLifeStatsScreen: View {
 
     @ViewBuilder private func overview() -> some View {
         summary()
+        if !loading {
+            NativeCross110(days: period.days.filter { $0 <= today }, data: data, weights: weights110, covered: covered110, hidden: hideMoney)
+        }
         let tiles = visibleTypes
         LazyVGrid(columns: [GridItem(.flexible(), spacing: NativeDesign.Space.medium), GridItem(.flexible(), spacing: NativeDesign.Space.medium)], spacing: NativeDesign.Space.medium) {
             ForEach(tiles) { t in tile(t) }
@@ -547,6 +553,7 @@ struct NativeLifeStatsScreen: View {
         if store.isDemo {
             doc = NativeEventTypesDoc(NativeStats100.demoTypes)
             entries = NativeStats100.demoEntries(today: today)
+            weights110 = [:]; covered110 = Set(p.days.map { String($0.prefix(7)) })
             data = NativeStats100.demoData(days: NativeStats100.Period(from: CivilDate.adding(-365, to: today), to: today).days)
             return
         }
@@ -558,13 +565,14 @@ struct NativeLifeStatsScreen: View {
         var months: [String] = []
         var m = String(max(p.from, CivilDate.adding(-24, to: String(today.prefix(7)) + "-01", component: .month)).prefix(7))
         while m <= String(p.to.prefix(7)) { months.append(m); m = String(CivilDate.adding(1, to: m + "-01", component: .month).prefix(7)) }
-        var next = NativeStats100.DayData()
+        var next = NativeStats100.DayData(), covered = Set<String>(), weights: [String: Double] = [:]
         for month in months {
-            if let life = try? await store.read("getLifeData", args: [.string(month)]).object {
+            if let life = try? await store.reportRead("getLifeData", args: [.string(month)], month: month).object {
                 for row in life.records("shifts") where row.text("day").hasPrefix(month) { next.shifts[row.text("day")] = row.text("kind") }
             }
-            if let finance = try? await store.read("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)]).object {
-                for (day, value) in NativeFinanceAnalysis93.daily(finance.records("transactions"), month: month) {
+            if let finance = try? await store.reportRead("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)], month: month).object {
+                if case .array? = finance["transactions"] { covered.insert(month) }
+                for (day, value) in NativeFinanceAnalysis93.daily(finance.records("transactions").filter { $0.text("type") != "Trasferimento" }, month: month) {
                     next.spend[month + "-" + (day < 10 ? "0" : "") + String(day)] = value
                 }
             }
@@ -581,6 +589,13 @@ struct NativeLifeStatsScreen: View {
             next.trainCount[day] = list.count
             next.trainMin[day] = list.reduce(0.0) { $0 + Double($1.minutes) }
         }
+        guard !Task.isCancelled else { return }
+        for item in health110.days {
+            let day = CivilDate.day(item.date)
+            if let weight = item.weight, weight > 0 { weights[day] = weight }
+            if let energy = item.calories, energy > 0 { next.kcal[day] = energy }
+        }
+        weights110 = weights; covered110 = covered
         data = next
     }
 

@@ -66,6 +66,7 @@ struct NativeArchive: Codable {
     var life: Record = [:]
     var finance: Record = [:]
     var plan: Record = [:]
+    var changes110: [Record] = []
     var pending: [PendingWrite] = []
     var demo = true
     var imported = false
@@ -83,6 +84,7 @@ extension NativeArchive {
         life = try c.decode(Record.self, forKey: .life)
         finance = try c.decode(Record.self, forKey: .finance)
         plan = try c.decode(Record.self, forKey: .plan)
+        changes110 = try c.decodeIfPresent([Record].self, forKey: .changes110) ?? []
         pending = try c.decode([PendingWrite].self, forKey: .pending)
         demo = try c.decode(Bool.self, forKey: .demo)
         imported = try c.decode(Bool.self, forKey: .imported)

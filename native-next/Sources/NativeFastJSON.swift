@@ -57,8 +57,10 @@ extension NativeArchive {
             "life": NativeFastJSON.foundation(.object(life)), "finance": NativeFastJSON.foundation(.object(finance)),
             "plan": NativeFastJSON.foundation(.object(plan)), "demo": demo, "imported": imported, "routineDay": routineDay,
             "financeMonth": financeMonth, "calendarMonth": calendarMonth,
+            "changes110": NativeFastJSON.foundation(.array(changes110.map { .object($0) })),
             "pending": pending.map { write -> [String: Any] in
                 var row: [String: Any] = ["id": write.id, "method": write.method, "payload": NativeFastJSON.foundation(.object(write.payload)), "accepted": write.accepted]
+                if let flag = write.awaitingVerification { row["awaitingVerification"] = flag }
                 if let args = write.args { row["args"] = NativeFastJSON.foundation(.array(args)) }
                 return row
             }
@@ -92,6 +94,7 @@ extension NativeArchive {
         }
         func date(_ key: String) -> Date? { (root[key] as? NSNumber).map { Date(timeIntervalSinceReferenceDate: $0.doubleValue) } }
         var archive = NativeArchive(life: life, finance: finance, plan: plan, pending: pending, demo: demo, imported: imported)
+        if let changes = root["changes110"] { archive.changes110 = NativeFastJSON.value(changes).array.map(\.object) }
         archive.refreshedAt = date("refreshedAt")
         archive.endpoint = root["endpoint"] as? String
         archive.routineDay = routineDay
