@@ -167,6 +167,25 @@ final class NativeRevision78UITests: XCTestCase {
         capture("Micronutrient catalogue detail", app)
     }
 
+    func testDiaryCanSelectFutureDaysAndReturnToToday() {
+        let app = launch(["--health-week-review"])
+        app.mainTabBar.buttons["Salute"].tap()
+        let next = app.buttons["health-week-next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertTrue(next.isEnabled)
+        next.tap()
+        let today = app.buttons["health-week-today"]
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'health-date-'"))
+        XCTAssertEqual(days.count, 7)
+        XCTAssertTrue(days.allElementsBoundByIndex.allSatisfy { $0.isEnabled })
+        let second = days.element(boundBy: 1)
+        second.tap()
+        XCTAssertTrue(second.isSelected)
+        today.tap()
+        XCTAssertTrue(app.buttons["health-selected-day"].waitForExistence(timeout: 5))
+    }
+
     func testRenderHealthWeekAndDashboardAndBloom() {
         let app = launch(["--health-week-review"])
         app.mainTabBar.buttons["Salute"].tap()

@@ -721,3 +721,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - SIRI-VOICE-109-20261216 ACTIVE (16/12/2026, feedback diretto, parafrasi). Pasto Siri in errore, decimali peso persi, dettatura lenta, uso da bloccato da verificare. Protezioni invariate.
 
 - **SCOPE-110-20261216 ACTIVE** (16/12/2026, utente, parafrasi). Approvate 2.2, 2.3, 2.4 salvo abitudini per turno. Valutare 2.1 e 2.7, escluse 2.5 e 2.6. Proposti cambio giorno abitudini 05/07, gestione errori trasversale e revisione Dashboard ispirata al Wrapped. [Dettagli](PLAN-110.md).
+
+- **DIARY-FUTURE-110 ACTIVE** (16/12/2026, feedback diretto, parafrasi). Consentire domani e settimane future nel diario alimentare iOS, mantenendo il ritorno alla domenica.

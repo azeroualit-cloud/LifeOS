@@ -3319,5 +3319,13 @@
       "2.5",
       "2.6"
     ]
+  },
+  "diary_future_110": {
+    "id": "DIARY-FUTURE-110",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "provenance": "Feedback diretto utente, estratto testuale",
+    "original_excerpt": "chi ti ha detto che voglio il blocco del giorno seguente al corrente nel diario alimentare",
+    "scope": "Diario alimentare iOS. Consentire selezione di domani e navigazione futura anche tra settimane."
   }
 }

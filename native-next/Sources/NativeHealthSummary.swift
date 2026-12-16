@@ -15,14 +15,12 @@ enum NativeHealthWeek {
     }
 
     /// IPA-102 (Nas 7/12): back goes to the LAST day (Sunday) of the previous week, so on Monday one tap shows yesterday
-    /// (to copy it); forward goes to the first day (Monday) of the next week, never past today.
-    static func moving(_ date: Date, weeks: Int, now: Date = .now) -> Date? {
+    /// (to copy it); forward goes to Monday, including future weeks.
+    static func moving(_ date: Date, weeks: Int) -> Date? {
         let calendar = calendar
-        let today = calendar.startOfDay(for: now)
         guard weeks != 0, let shifted = calendar.date(byAdding: .day, value: weeks * 7, to: date) else { return nil }
         let week = days(containing: shifted)
-        guard let monday = week.first, let sunday = week.last, monday <= today else { return nil }
-        return weeks < 0 ? min(sunday, today) : min(monday, today)
+        return weeks < 0 ? week.last : week.first
     }
 }
 
@@ -249,7 +247,6 @@ struct NativeHealthDetail: View {
                     .accessibilityIdentifier("health-week-previous")
                 NativeIconButton(symbol: "chevron.right", label: "Settimana successiva") { moveWeek(1) }
                     .accessibilityIdentifier("health-week-next")
-                    .disabled(days.contains(today))
             }
             HStack(spacing: NativeDesign.Space.xxs) {
                 ForEach(days, id: \.self) { day in
@@ -271,8 +268,6 @@ struct NativeHealthDetail: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(NativePressStyle())
-                    .disabled(day > today)
-                    .opacity(day > today ? 0.45 : 1)
                     .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
                     .accessibilityIdentifier("health-date-" + CivilDate.day(day))
                     .accessibilityAddTraits(selection ? .isSelected : [])

@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+16 dicembre 2026 - DIARY-FUTURE-110. Rimosso nel sorgente iOS il blocco dei giorni e delle settimane future del diario alimentare, presente in a069681 senza requisito utente trovato. Indietro domenica, avanti lunedi. Nessuna modifica alle date delle abitudini. Verifiche locali statiche e modello calendario Python su 1461 giorni OK. Da eseguire su macOS testDiaryWeekStartsMondayAndAllowsFutureWeeks e testDiaryCanSelectFutureDaysAndReturnToToday. Verificare su dispositivo il salvataggio per domani. IPA 109 invariata.
+
 16 dicembre 2026 - SIRI-VOICE-109-20261216. Feedback su 109: errore persistente pasto, decimali persi sul peso, dettatura lenta e dubbi da bloccato. Patch successiva alla 109: input testuale, conferma peso intero, nessun avvio dello storico dal nuovo comando peso, alimento e grammi insieme, diagnostica diario. Autenticazione e protezione archivio invariate. 26 casi simulati via Python sui pattern e check locale OK. Causa Siri sul dispositivo non isolata. Da compilare su Xcode, eseguire NativeSiriIntentsTests e provare su iPhone con e senza sblocco. Nessuna IPA nuova. Le prove 109 restano riferite alla vecchia versione.
 
 16 dicembre 2026 - IPA 109, Siri. Riscontro utente dopo la prova vocale Nuova spesa: "con spesa no problem per ora". Esito positivo provvisorio per la spesa, anche manualmente. Causa iniziale e altri comandi ancora da verificare.
