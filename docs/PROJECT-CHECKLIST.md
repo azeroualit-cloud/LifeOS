@@ -1,5 +1,7 @@
 # LifeOS — checklist operativa unificata
 
+16 dicembre 2026 - [Piano 110](PLAN-110.md) aggiornato. Sincronizzazione locale approvata, da implementare. Backup automatico escluso. Esportazione manuale invariata. LOCAL-SYNC-110-20261216.
+
 16 dicembre 2026 - [Piano 110](PLAN-110.md), SCOPE-110-20261216. Decisioni di prodotto e proposte distinte. Solo pianificazione, nessuna nuova IPA o modifica ai dati.
 
 **PipelineIPA90 avviata13novembre2026:** [run43499809697](https://github.com/azeroualit-cloud/LifeOS/actions/runs/43499809697),sorgente`1a71b95`,versione0.10.28build90. Prima3UI mirati compatti,suite restante sulprincipale,4avviiRelease,poi confezionamento/verifica/pubblicazioneautomatici solo se tuttiigatespassano. Correzione catalogo approvata e implementata,non ancora verificata alruntime. Utente monitora:nessunpollingattivo,nessunaltraesecuzione da avviare prima di analizzare questa. Nessuna nuovaIPA ancora verificata/distribuita;ultima89confermata. Nessun deploybackend.

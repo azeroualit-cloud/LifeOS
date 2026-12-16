@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+16 dicembre 2026 - [Piano 110](PLAN-110.md) aggiornato. Sincronizzazione locale approvata, da implementare. Backup automatico escluso. Esportazione manuale invariata. LOCAL-SYNC-110-20261216.
+
 16 dicembre 2026 - DIARY-WEB-110 pubblicata sul solo sito lifeos, versione 8970298b-9218-47e4-ba17-30066ce1e9a9 al 100%. Riabilitati avanti e giorni futuri nel diario alimentare. Test Node falliva prima, passa sul codice attivo riletto (domani, lunedi, anno, 29 febbraio e ritorno). Controllati 63 script. Nessun test nella sessione autenticata, nessuna modifica DB, API, Worker app o IPA.
 
 16 dicembre 2026 - DIARY-FUTURE-110. Rimosso nel sorgente iOS il blocco dei giorni e delle settimane future del diario alimentare, presente in a069681 senza requisito utente trovato. Indietro domenica, avanti lunedi. Nessuna modifica alle date delle abitudini. Verifiche locali statiche e modello calendario Python su 1461 giorni OK. Da eseguire su macOS testDiaryWeekStartsMondayAndAllowsFutureWeeks e testDiaryCanSelectFutureDaysAndReturnToToday. Verificare su dispositivo il salvataggio per domani. IPA 109 invariata.

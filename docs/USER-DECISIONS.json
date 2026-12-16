@@ -3308,17 +3308,19 @@
     "approved": [
       "2.2",
       "2.3",
-      "2.4 escluso confronto abitudini"
+      "2.4 escluso confronto abitudini",
+      "sincronizzazione locale"
     ],
     "evaluate": [
       "2.1",
-      "abitudini per turno",
-      "2.7"
+      "abitudini per turno"
     ],
     "excluded": [
       "2.5",
-      "2.6"
-    ]
+      "2.6",
+      "2.7"
+    ],
+    "updated_by": "LOCAL-SYNC-110-20261216"
   },
   "diary_future_110": {
     "id": "DIARY-FUTURE-110",
@@ -3338,5 +3340,14 @@
     "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216: eccezione deploy del solo sito",
     "confirmation_source": "Risposta diretta META-01: Sì, pubblica la correzione sul sito",
     "rule": "Eccezione per la sola pagina del diario web. Nessuna modifica DB, API o IPA."
+  },
+  "local_sync_110_20261216": {
+    "id": "LOCAL-SYNC-110-20261216",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-16",
+    "provenance": "Risposta diretta sulle due decisioni aperte per la 110",
+    "original_quote": "backup no sincronizzazione locale si",
+    "scope": "LifeOS 110",
+    "rule": "Includere sincronizzazione locale, escludere backup automatico 2.7. Esportazione manuale e riservatezza invariate."
   }
 }
