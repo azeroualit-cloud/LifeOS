@@ -13,6 +13,7 @@ struct NativeExpenseRouteSection: View {
     @Binding var bill: NativeUtilityPeriodDraft
     /// REVIEW-95: savings / budget months chosen by the user for an ordinary expense.
     var split: Binding<NativeExpenseSplit> = .constant(NativeExpenseSplit())
+    var restore110: NativeExpenseSplit? = nil
     @State private var plans: [Record] = []
     @State private var linking: Record?
     @Environment(\.dismiss) private var dismissEditor
@@ -52,6 +53,7 @@ struct NativeExpenseRouteSection: View {
     private func defaultSplit(_ value: String, in rows: [Record]? = nil) -> NativeExpenseSplit {
         if bill.enabled && (value == NativeExpenseRouting.ordinary || (rows ?? plans).contains(where: { $0.text("id") == value })) { return .forBill(day: day) }
         if let plan = (rows ?? plans).first(where: { $0.text("id") == value }) { return NativeExpenseSplit(savings: NativeExpenseRouting.split(amount: amount, plan: plan).savings) }
+        if value == NativeExpenseRouting.ordinary, let restore110 { return restore110 }
         return NativeExpenseSplit()
     }
     var body: some View {
@@ -200,7 +202,7 @@ struct NativeExpenseRouteSection: View {
             }
             try Task.checkCancellation()
             plans = rows
-            if selected.isEmpty || suggestOnLoad { selected = NativeExpenseRouting.suggestion(rows); suggestOnLoad = false }
+            if selected.isEmpty || suggestOnLoad { selected = restore110 == nil ? NativeExpenseRouting.suggestion(rows) : NativeExpenseRouting.ordinary; suggestOnLoad = false }
             // A plan payment starts with all the uncovered part on savings, as before.
             if rows.contains(where: { $0.text("id") == selected }) || selected == NativeExpenseRouting.ordinary { split.wrappedValue = defaultSplit(selected, in: rows) }
             else if selected == NativeExpenseRouting.savings { if !offersSavings { selected = NativeExpenseRouting.suggestion(rows) } }

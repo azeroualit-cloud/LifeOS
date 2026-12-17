@@ -6,6 +6,8 @@ struct MovementHistory110: View {
     @State private var message = ""
     @State private var busy = false
     @State private var trash = false
+    @State private var undo: Record?
+    @State private var showUndo = false
 
     private var entries: [Record] {
         store.state.changes110.filter { $0.amount("time") > Date().timeIntervalSince1970 - 30 * 86400 && (!trash || $0.record("after").isEmpty) }
@@ -18,7 +20,7 @@ struct MovementHistory110: View {
     }
     var body: some View {
         List {
-            Toggle("Solo cestino", isOn: $trash)
+            Toggle("Solo cestino", isOn: $trash).accessibilityIdentifier("history-trash-110")
             Text("Modifiche ai movimenti da questo dispositivo negli ultimi 30 giorni. Controlla la destinazione prima di confermare il recupero.")
             if !message.isEmpty { Text(message) }
             if entries.isEmpty { Text("Nessuna operazione.") }
@@ -37,14 +39,45 @@ struct MovementHistory110: View {
                                 catch { message = error.localizedDescription }
                             }
                         }
-                    } else { Text("Per annullare un inserimento già inviato, verifica il movimento nel registro.") }
+                    } else {
+                        Button("Annulla inserimento", role: .destructive) {
+                            Task { await undoInsertion(item, confirm: false) }
+                        }.disabled(busy || !store.state.pending.isEmpty || store.isDemo)
+                    }
                 }
             }
         }
         .navigationTitle("Cronologia")
+        .confirmationDialog("Eliminare il movimento verificato?", isPresented: $showUndo, titleVisibility: .visible) {
+            Button("Elimina movimento", role: .destructive) {
+                if let undo { Task { await undoInsertion(undo, confirm: true) } }
+            }
+        } message: { Text(Self.summary(undo?.record("after") ?? [:])) }
         .navigationDestination(isPresented: Binding(get: { draft != nil }, set: { if !$0 { draft = nil } })) {
             if let draft { MovementEditor(record: draft) }
         }
+    }
+
+    private func undoInsertion(_ item: Record, confirm: Bool) async {
+        guard !busy, store.state.pending.isEmpty else { return }
+        busy = true; defer { busy = false }
+        let after = item.record("after"), id = after.text("requestId")
+        do {
+            let row = try await store.historyRow110(["id": .string(id)])
+            guard row >= 2 else { throw Message(text: "Movimento non presente nel registro.") }
+            let current = try await store.readDetailed("getMovement", args: [.int(row)], useCache: false).value.object
+            guard current.text("import_id") == "APP-" + id, current.text("financePlanPaymentId").isEmpty,
+                  current.text("utilityCompetenceStartMonth").isEmpty, after.text("type") == "Spesa",
+                  after.text("expenseDestination") != "plan", MovementReview110.matches(current, after) else {
+                throw Message(text: "Movimento cambiato o collegato. Verificalo nel registro.")
+            }
+            if !confirm { undo = item; showUndo = true; return }
+            // Never queue a history reversal on a stale snapshot.
+            try await store.deleteVerified110(current)
+            message = "Movimento eliminato."
+            do { try store.logMovement(before: current, after: [:], replacing: item.text("id")) }
+            catch { message = "Movimento eliminato. Cronologia locale non salvata." }
+        } catch { message = error.localizedDescription }
     }
 
     private func review(_ item: Record) async {
@@ -52,12 +85,17 @@ struct MovementHistory110: View {
         let before = item.record("before"), after = item.record("after")
         guard before.text("financePlanPaymentId").isEmpty, before.text("utilityCompetenceStartMonth").isEmpty,
               before.text("movement_type", fallback: before.text("type")) == "Spesa",
-              ["auto","ordinary",""].contains(before.text("budgetTreatment")) else {
+              (["auto","ordinary","savings",""].contains(before.text("budgetTreatment")) || MovementReview110.restoredSplit(before) != nil) else {
             message = "Questa voce ha regole speciali. Verifica piano, rate e conto nel registro."; return
         }
         var result = before
         if after.isEmpty {
             guard before.text("account") == "Trade Republic" else { message = "Verifica il conto prima di reinserire il movimento."; return }
+            if !store.isDemo {
+                do { try await store.checkRestoration110(before, id: item.text("id")) }
+                catch { message = error.localizedDescription; return }
+            }
+            result["planPreset"] = .string(before.text("budgetTreatment") == "savings" ? NativeExpenseRouting.savings : NativeExpenseRouting.ordinary)
             result.removeValue(forKey: "row")
             result["restoreID110"] = .string(item.text("id"))
         } else {

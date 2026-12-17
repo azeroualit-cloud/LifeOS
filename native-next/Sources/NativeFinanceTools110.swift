@@ -70,7 +70,7 @@ struct NativeFinanceTools110: View {
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink("Cronologia e cestino") { MovementHistory110() }
+                NavigationLink("Cronologia e cestino") { MovementHistory110() }.accessibilityIdentifier("finance-history-110")
                 budget
                 calendar
                 Section("Esporta movimenti eseguiti") {
@@ -111,7 +111,13 @@ struct NativeFinanceTools110: View {
             ForEach(flow.rows) { row in
                 DisclosureGroup(row.name + " · " + (Double(row.amountCents)/100).euro) {
                     let matched = matches(row, plans: plans)
-                    if matched.isEmpty { Text("Nessun movimento diretto identificato. Può essere una quota accantonata.") }
+                    let recoveries = Recovery110.read(store.finance.record("extraPlan").records("budgetPolicies")).items.filter {
+                        $0.month == store.financeMonth && "Recupero \u{b7} " + $0.name == row.name && $0.cents == row.amountCents
+                    }
+                    ForEach(recoveries) { item in
+                        Button("Apri movimento " + item.name) { selection = ["row": .int(item.row)] }
+                    }
+                    if matched.isEmpty && recoveries.isEmpty { Text("Nessun movimento diretto identificato. Può essere una quota accantonata.") }
                     ForEach(matched, id: \.self110) { movement($0) }
                     Text("Residuo progressivo " + (Double(row.remainingCents)/100).euro)
                 }
@@ -127,7 +133,8 @@ struct NativeFinanceTools110: View {
         }
     }
     private func matches(_ row: NativeBudgetFlow.Row, plans: Record) -> [Record] {
-        let ids = plans.records("payments").filter { $0.text("planId") == row.planID }.map { $0.integer("movementId") }
+        let ids = plans.records("payments").filter { $0.text("planId") == row.planID && $0.text("status") != "deleted" }
+            .flatMap { [$0.integer("movementId"), $0.integer("existingMovementId")] }.filter { $0 > 0 }
         return store.transactions.filter { ids.contains($0.integer("row")) || (row.planID == nil && [$0.text("category"), $0.text("displayCategory")].contains(row.name)) }
     }
     private var calendar: some View {

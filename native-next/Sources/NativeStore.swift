@@ -727,6 +727,12 @@ import SwiftUI
                     continue
                 }
                 do {
+                    if write.method == "deleteMovement", let expected = write.payload["expected110"]?.object {
+                        let current = try await readDetailed("getMovement", args: args, useCache: false).value.object
+                        guard current == expected, !expected.isEmpty else {
+                            throw Message(text: "Movimento cambiato durante la disconnessione. Eliminazione sospesa.")
+                        }
+                    }
                     if needsReceipt { try markForVerification(write.id, true) }
                     let result = try await read(write.method, args: args)
                     // OFFLINE-109: calls queued without network keep the confirmation rule they had when sent directly.
@@ -877,6 +883,21 @@ import SwiftUI
         notice = "Salvato sul dispositivo · parte quando torna la rete"
         setStatus("Modifiche sul dispositivo · in attesa di rete")
     }
+    func deleteVerified110(_ expected: Record) async throws {
+        let row = MovementReview110.row(expected)
+        guard row >= 2, !busy, !syncing, !isDemo, state.pending.isEmpty, !NativeNetworkMonitor.shared.offline else {
+            throw Message(text: "Sincronizza e riprova con la rete disponibile.")
+        }
+        busy = true; defer { busy = false }
+        let current = try await readDetailed("getMovement", args: [.int(row)], useCache: false).value.object
+        guard current == expected else { throw Message(text: "Movimento cambiato. Aggiorna il registro.") }
+        let result = try await read("deleteMovement", args: [.int(row)])
+        guard MovementReview110.deletionConfirmed(result) else {
+            throw Message(text: "Eliminazione non confermata. Verifica il registro.")
+        }
+        do { try await refresh(.finance) } catch { notice = "Movimento eliminato. Sincronizza il saldo." }
+    }
+
     func logMovement(before: Record, after: Record, replacing: String = "") throws {
         var next = state
         let now = Date().timeIntervalSince1970
@@ -889,7 +910,10 @@ import SwiftUI
         busy = true; defer { busy = false }
         let result = try await read("cancelExpenseRequest", args: [.object(["requestId": .string(id)])])
         guard result == .bool(true) else { throw Message(text: "Annullamento non confermato.") }
-        var next = state; next.pending.removeAll { $0.id == id }; try save(next)
+        var next = state
+        next.pending.removeAll { $0.id == id }
+        next.changes110.removeAll { $0.record("after").text("requestId") == id }
+        try save(next)
         notice = "Invio annullato prima della registrazione. Puoi reinserire la spesa con la destinazione corretta."
     }
     private func preserveLegacyMeasurements() throws {

@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+17 dicembre 2026 - 110. Sorgente candidato 0.10.47 build 110. Cronologia spese con verifica della ricevuta prima di annullare, ripristino guidato anche rate e risparmi, contrasto modifiche concorrenti e simulazione piano. Salvaguardie per pagamenti collegati e bollette. Windows check OK. Prossimo collaudo mirato su simulatore prima del pacchetto.
+
 17 dicembre 2026 - 110. DELTA-NATIVE-110 confermata. Servizio iPhone 4fb083ee-e66d-486a-8c9f-410bf1253ffa verificato al 100%, SHA256 modulo 9bdbc43dca4fbf48474c85f3f35e411fe3f00dc7a3a4cd10c1ecf176dc4f5fac. Test isolato del modulo con dati sintetici per autenticazione, identita movimento, revisioni e uscite per intervallo. Nessun movimento reale modificato. DELIVERY-110-20261217 autorizzata dopo controlli mirati.
 
 17 dicembre 2026 - 110. Acquisizione simulatore 50024755444 riuscita su c2c7b6d con dati demo. Cinque immagini in docs/previews/dashboard-110, temi chiaro e scuro e selettore alimento. Nessuna modifica applicativa o IPA.
