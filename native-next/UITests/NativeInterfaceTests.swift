@@ -795,6 +795,23 @@ final class NativeInterfaceTests: XCTestCase {
         }
         capture("calendar-repeated-selection")
     }
+    func testTaskSwipeConfirmationStaysOnScreen() {
+        let app = launch([])
+        app.openMainTab("Attività")
+        let task = app.buttons["task-open-1"]
+        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        task.swipeLeft()
+        let delete = app.buttons["task-swipe-delete-1"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(alert.buttons["Elimina"].isHittable)
+        alert.buttons["Annulla"].tap()
+        XCTAssertTrue(task.exists)
+    }
+
     func testLongTaskOpensAfterScrollingWithoutTriggeringCompletion() {
         let app = launch(["--stress-content"])
         app.openMainTab("Attività")

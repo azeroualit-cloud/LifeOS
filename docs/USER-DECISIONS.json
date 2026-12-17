@@ -3463,6 +3463,13 @@
     "provenance": "Segnalazione diretta utente sugli investimenti inclusi nelle spese annuali, parafrasi senza dati personali. Correzione proposta.",
     "conflict": "DEV-02, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
   },
+  "interaction1217": {
+    "id": "INTERACTION-1217",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-17",
+    "scope": "iPhone. Riepiloghi interattivi in apertura e fine giornata in base ai turni, ironia facoltativa, microanimazioni, Nutrizione senza cambio struttura, feedback copia e conferme di eliminazione stabili. Orari e soglie da valutare. Nessuna IPA.",
+    "provenance": "Richiesta vocale diretta del 17 dicembre, parafrasi"
+  },
   "dynamic1217": {
     "id": "DYNAMIC-1217",
     "status": "ACTIVE",

@@ -296,6 +296,7 @@ struct NativeFoodPicker: View {
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
     @State private var creating = false
     @State private var editingFood: NativeGenericFood?
+    @State private var deletingFood: NativeGenericFood?
     @State private var copyingFood = false
     @State private var storageError = false
     @AppStorage("lifeos-personal-foods-v1") private var personalData = Data()
@@ -484,24 +485,22 @@ struct NativeFoodPicker: View {
                                     Image(systemName: "plus.circle.fill").font(.headline).foregroundStyle(NativeDesign.nutritionTitle).accessibilityHidden(true)
                                 }
                             }.contentShape(Rectangle()) // the empty middle of the row opens the food too
-                        }.buttonStyle(.plain).accessibilityIdentifier("generic-food-" + food.id)
+                        }.buttonStyle(NativePressStyle()).accessibilityIdentifier("generic-food-" + food.id)
                         if let quickAdd {
                             Button { quickAdd(food, parsed.quantity); query = ""; searchFocused = true } label: {
                                 Image(systemName: "plus.circle.fill").font(.title).foregroundStyle(NativeDesign.nutritionTitle)
                                     .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                             }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(NativePressStyle())
                             .accessibilityLabel("Aggiungi " + food.name)
                             .accessibilityIdentifier("generic-food-add-" + food.id)
                         }
                         }
                             .listRowBackground(NativeDesign.nutritionInput)
-                            .swipeActions {
+                            .swipeActions(allowsFullSwipe: false) {
                                 if personalIDs.contains(food.id) {
                                     Button("Modifica") { copyingFood = false; editingFood = food }.tint(.blue)
-                                    Button("Elimina", role: .destructive) {
-                                        if let foods = personalFoods { persist(foods.filter { $0.id != food.id }) }
-                                    }.tint(NativeDesign.swipeDelete)
+                                    Button("Elimina") { deletingFood = food }.tint(NativeDesign.swipeDelete)
                                 } else {
                                     Button("Personalizza") { copyingFood = true; editingFood = food }.tint(.blue)
                                 }
@@ -521,6 +520,9 @@ struct NativeFoodPicker: View {
         .background(NativeDesign.nutritionCanvas)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { DoneButton() }
+        .loConfirmDeletion($deletingFood, title: "Eliminare dagli alimenti personali?", detail: { $0.name }) { food in
+            if let foods = personalFoods { persist(foods.filter { $0.id != food.id }) }
+        }
         // Build 93 "Aggiungi alimento": the search is ready to type as soon as the sheet opens.
         .task {
             try? await Task.sleep(nanoseconds: 450_000_000)

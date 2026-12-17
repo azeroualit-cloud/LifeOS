@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+17 dicembre 2026 - INTERACTION-1217. iPhone, sorgente senza IPA. Conferme stabili per swipe e diario, feedback copia con esito parziale, dettaglio arco e pressioni. Impostazioni > Avvisi > La mia giornata, riepiloghi e ironia disattivati inizialmente. Orari modificabili proposti 21 / 22.30 / 06.15 dopo notte / 22.30 riposo, rinvio 30 min. Solo dati locali in Dashboard, abitudini solo per la data odierna. Design e check Windows OK. Da verificare al simulatore e su dispositivo, nessuna misura di fluidita su iPhone.
+
 17 dicembre 2026 - DYNAMIC-1217. Versione web finale d853d80b-b6f8-45ea-82af-298023f7da0b verificata al 100%. Prove e limiti in docs/DYNAMIC-WRAPPED.md. Nel sorgente iPhone estesi controlli report, durata configurabile, turni condivisi e conservazione modifiche concorrenti del diario. Collaudo macOS da completare sul sorgente aggiornato. Nessuna IPA.
 
 17 dicembre 2026 - DYNAMIC-1217. Wrapped web online al 100% dad7508b-c07a-4889-99c1-8d269f3d51bf. Player isolato, anno corrente in Statistiche, gennaio precedente in Dashboard, periodo selezionabile, pausa, indietro, aggiornamento dati e blocco su errori. Chrome isolato normale e stretto OK. Verifica simulatore iPhone 50125495154 in corso, nessuna IPA.

@@ -45,7 +45,7 @@ struct LOSwipeRow<Content: View>: View {
                             .frame(maxHeight: .infinity)
                             .background(item.tint)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(NativePressStyle())
                         .accessibilityIdentifier(item.id)
                     }
                 }

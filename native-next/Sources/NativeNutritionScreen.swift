@@ -153,10 +153,7 @@ struct NativeNutritionScreen: View {
                 }.listRowBackground(NativeDesign.surface)
             }
         }.modifier(NativeListAppearance()).navigationTitle("Cronologia").navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog("Eliminare questa registrazione e i suoi campioni LifeOS da Apple Salute?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-                Button("Elimina da LifeOS e Apple Salute", role: .destructive) { if let id = deleting { remove(id) }; deleting = nil }
-                Button("Annulla", role: .cancel) { deleting = nil }
-            }
+            .loDeleteMeal($deleting, entries: nutrition.entries, perform: remove)
             .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer()
                 let fields = ["Proteine", "Carboidrati", "Grassi", "Fibre"]
                 if let focusedField, let index = fields.firstIndex(of: focusedField), index + 1 < fields.count {
@@ -190,7 +187,7 @@ struct NativeNutritionScreen: View {
                     Text(entry.nutritionSummary).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .swipeActions { Button("Elimina", role: .destructive) { deleting = entry.id }.tint(NativeDesign.swipeDelete).disabled(nutrition.busy) }
+            .swipeActions(allowsFullSwipe: false) { Button("Elimina") { deleting = entry.id }.tint(NativeDesign.swipeDelete).disabled(nutrition.busy) }
             .contextMenu { Button("Elimina registrazione", role: .destructive) { deleting = entry.id }.tint(NativeDesign.swipeDelete).disabled(nutrition.busy) }
         }
     }

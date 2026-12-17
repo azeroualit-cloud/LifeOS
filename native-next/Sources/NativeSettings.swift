@@ -34,6 +34,7 @@ struct NativeSettings: View {
                 Picker("Tema", selection: $theme) { Text("Automatico").tag("system"); Text("Chiaro").tag("light"); Text("Scuro").tag("dark") }
             }.listRowBackground(NativeDesign.surface)
             Section("Avvisi") {
+                NavigationLink("La mia giornata") { NativeDailyPreferences() }
                 NavigationLink { NativeAlertsScreen() } label: {
                     LabeledContent("Avvisi", value: String(alerts.rules.filter { $0["enabled"]?.bool != false }.count) + " attivi")
                 }.accessibilityIdentifier("settings-finance-alerts")

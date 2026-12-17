@@ -119,10 +119,12 @@ struct NativeActivityEditor: View {
         .onChange(of: fromHere) { _, value in date = CivilDate.date(value ? record.text("day") : record.text("series_day", fallback: record.text("day"))) }
             .presentationDetents([.large])
             .loSheet()
-            .confirmationDialog("Eliminare questa attività?", isPresented: $deleteTask, titleVisibility: .visible) {
+            .alert("Eliminare questa attività?", isPresented: $deleteTask) {
+                Button("Annulla", role: .cancel) {}
                 Button("Elimina attività", role: .destructive) { Task { await store.run("deleteTask", args: [.int(record.integer("id"))]); if store.error == nil { cancelAlarmAndDismiss() } } }
             }
-            .confirmationDialog("Eliminare la serie e tutti gli stati delle occorrenze?", isPresented: $deleteSeries, titleVisibility: .visible) {
+            .alert("Eliminare la serie e tutti gli stati delle occorrenze?", isPresented: $deleteSeries) {
+                Button("Annulla", role: .cancel) {}
                 Button("Elimina serie", role: .destructive) { Task { await store.run("deleteEvent", args: [.int(record.integer("id"))]); if store.error == nil { cancelAlarmAndDismiss() } } }
             }
     }

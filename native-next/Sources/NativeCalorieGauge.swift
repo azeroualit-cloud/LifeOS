@@ -73,7 +73,7 @@ struct NativeCalorieGauge: View {
             ZStack(alignment: .topLeading) {
                 arc(rect).stroke(NativeDesign.nutritionTrack, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 if value > 0 {
-                    arc(rect, to: value).stroke(band.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    arc(rect, to: value).stroke(LinearGradient(colors: [band.color.opacity(0.65), band.color], startPoint: .leading, endPoint: .trailing), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 }
                 if let goal, goal > 0 {
                     let low = point(NativeCalorieBand.fraction(goal * NativeCalorieBand.low, goal: goal), in: rect)
@@ -114,7 +114,7 @@ struct NativeCalorieGauge: View {
     }
     private func knobView(_ band: NativeCalorieBand) -> some View {
         ZStack {
-            Circle().fill(band.color)
+            Circle().fill(band.color).overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
             if band == .within {
                 Image(systemName: "checkmark").font(.caption2.weight(.heavy)).imageScale(.small).foregroundStyle(.white)
             }

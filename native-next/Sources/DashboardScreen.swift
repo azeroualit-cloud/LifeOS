@@ -60,6 +60,7 @@ struct DashboardScreen: View {
                 }
             }
             .refreshable { await store.sync(); await health.refresh() }
+            .modifier(DailyBriefPresenter(now: now, blocked: showingFood || showingTimes))
             .sheet(isPresented: $showingFood) {
                 NativeFoodQuickAddSheet { foodNotice = "Registrazione salvata." }.loSheet()
                     .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())

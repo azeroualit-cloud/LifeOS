@@ -61,6 +61,8 @@ struct NativeHealthDetail: View {
     @State private var editingFood: NativeNutritionEntry?
     @State private var deleteAfterEdit: UUID?
     @State private var diaryNotice: String?
+    @State private var writingDiary = false
+    private var diaryBusy: Bool { writingDiary || nutrition.busy }
     @Environment(\.dynamicTypeSize) private var typeSize
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
 
@@ -97,6 +99,24 @@ struct NativeHealthDetail: View {
             }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.large) // TITLES-MIXED-97: first row at the same height as the other screens
         }
             .accessibilityIdentifier("health-detail-scroll")
+            .overlay(alignment: .top) {
+                if let diaryNotice {
+                    HStack {
+                        if writingDiary { ProgressView() }
+                        Text(diaryNotice).font(.subheadline.weight(.medium))
+                    }
+                    .padding().modifier(NativeGlass(interactive: false))
+                    .padding(.horizontal).allowsHitTesting(false)
+                    .accessibilityIdentifier("diary-feedback")
+                    .task(id: diaryNotice) {
+                        guard !writingDiary else { return }
+                        UIAccessibility.post(notification: .announcement, argument: diaryNotice)
+                        try? await Task.sleep(nanoseconds: 4_000_000_000)
+                        if !Task.isCancelled { self.diaryNotice = nil }
+                    }
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: diaryNotice)
             .task { await NativeNutritionUIFixture.prepareReview() }
             .refreshable { await health.refresh() }
             .loBottomActions { nutritionActions }
@@ -118,13 +138,7 @@ struct NativeHealthDetail: View {
             .sheet(item: $editingFood, onDismiss: { if let id = deleteAfterEdit { deleteAfterEdit = nil; deletingFood = id } }) { entry in
                 NavigationStack { NativeFoodLogEditSheet(entry: entry) { deleteAfterEdit = entry.id } }.environmentObject(health)
             }
-            .confirmationDialog("Eliminare questa registrazione e i suoi campioni LifeOS da Apple Salute?", isPresented: Binding(get: { deletingFood != nil }, set: { if !$0 { deletingFood = nil } })) {
-                Button("Elimina da LifeOS e Apple Salute", role: .destructive) {
-                    if let id = deletingFood { removeFood(id) }
-                    deletingFood = nil
-                }
-                Button("Annulla", role: .cancel) { deletingFood = nil }
-            }
+            .loDeleteMeal($deletingFood, entries: nutrition.entries, perform: removeFood)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await health.refresh() } }
             }
@@ -336,7 +350,7 @@ struct NativeHealthDetail: View {
                         }.contentShape(Rectangle())
                     }
                     .buttonStyle(NativePressStyle())
-                    .disabled(nutrition.busy)
+                    .disabled(diaryBusy)
                     .accessibilityIdentifier("health-diary-copy-yesterday")
                 }
                 ForEach(rows) { row in diaryRow(row, isLast: row.id == rows.last?.id) }
@@ -350,29 +364,41 @@ struct NativeHealthDetail: View {
                     ForEach(supplements) { row in diaryRow(row, isLast: row.id == supplements.last?.id) }
                 }
             }
-            if nutrition.busy { ProgressView("Aggiornamento diario") }
-            if let diaryNotice { Text(diaryNotice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
             if let error = nutrition.error { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }
         }
     }
 
     /// Saves copies one by one (the store accepts one write at a time) and refreshes Apple Health once.
     private func repeatFoods(_ entries: [NativeNutritionEntry], on day: Date? = nil) {
+        guard !diaryBusy, !entries.isEmpty else { return }
         let target = day ?? selectedDate
+        let destination = CivilDate.day(target) == CivilDate.day() ? "oggi" : CivilDate.label(CivilDate.day(target))
+        writingDiary = true
+        diaryNotice = "Copia in corso..."
         Task {
             var saved = 0
-            for entry in entries.sorted(by: { $0.date < $1.date }) { if await nutrition.save(entry.repeated(on: target)) { saved += 1 } }
-            diaryNotice = saved == entries.count ? (saved == 1 ? "Alimento ripetuto." : String(saved) + " alimenti copiati.") : "Copiati " + String(saved) + " di " + String(entries.count) + ". Riprova per gli altri."
-            await health.refresh()
+            for entry in entries.sorted(by: { $0.date < $1.date }) {
+                if entries.count > 1 { diaryNotice = "Copia \(saved + 1) di \(entries.count)" }
+                await Task.yield()
+                guard await nutrition.save(entry.repeated(on: target)) else { break }
+                saved += 1
+            }
+            writingDiary = false
+            if saved == entries.count {
+                diaryNotice = (saved == 1 ? "Alimento copiato per " : "\(saved) alimenti copiati per ") + destination
+            } else {
+                diaryNotice = "Confermati \(saved) di \(entries.count) per \(destination). Controlla il diario prima di riprovare."
+            }
+            if saved > 0 { await health.refresh() }
         }
     }
     @ViewBuilder private func diaryRow(_ row: DiaryRow, isLast: Bool) -> some View {
-                    let editable = row.localID.flatMap { id in row.deletionPending ? nil : nutrition.entries.first(where: { $0.id == id }) }
+                    let editable = row.deletionPending ? nil : row.local
                     // FOOD-DIARY-SWIPE-98: swipe left for Modifica / Elimina, as in the other lists.
                     LOSwipeRow(actions: editable.map { entry in [
                         LOSwipeAction(id: "health-diary-swipe-edit-" + entry.id.uuidString, title: "Modifica", systemImage: "pencil", tint: NativeDesign.swipeEdit) { editingFood = entry },
                         LOSwipeAction(id: "health-diary-swipe-delete-" + entry.id.uuidString, title: "Elimina", systemImage: "trash", tint: NativeDesign.swipeDelete) { deletingFood = entry.id }
-                    ] } ?? [], enabled: editable != nil && !nutrition.busy) {
+                    ] } ?? [], enabled: editable != nil && !diaryBusy) {
                     LOListRow(isLast: isLast) {
                         // FOOD-LOG-EDIT-2026-11-25: tapping the name or the kcal opens Modifica. A tap gesture (not a
                         // Button) keeps the texts visible to VoiceOver and to the UI tests that look them up.
@@ -389,21 +415,21 @@ struct NativeHealthDetail: View {
                                     .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.primary)
                         }
                         .frame(minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
-                        .onTapGesture { if let editable, !nutrition.busy { editingFood = editable } }
+                        .onTapGesture { if let editable, !diaryBusy { editingFood = editable } }
                         .accessibilityElement(children: .contain)
-                        .accessibilityAction(named: Text("Modifica quantità e ora")) { if let editable, !nutrition.busy { editingFood = editable } }
+                        .accessibilityAction(named: Text("Modifica quantità e ora")) { if let editable, !diaryBusy { editingFood = editable } }
                         .accessibilityIdentifier("health-diary-edit-" + (row.localID?.uuidString ?? row.id.uuidString))
-                        if let localID = row.localID, !row.deletionPending, let entry = nutrition.entries.first(where: { $0.id == localID }) {
+                        if let entry = editable {
                             NativeIconButton(symbol: "arrow.uturn.forward", label: "Ripeti oggi " + row.name) { repeatFoods([entry], on: .now) }
-                                .disabled(nutrition.busy)
-                                .accessibilityIdentifier("health-diary-repeat-" + localID.uuidString)
+                                .disabled(diaryBusy)
+                                .accessibilityIdentifier("health-diary-repeat-" + entry.id.uuidString)
                         }
                         if let localID = row.localID {
                             NativeIconButton(symbol: row.deletionPending ? "arrow.clockwise" : "trash", label: row.deletionPending ? "Riprova eliminazione di " + row.name : "Elimina " + row.name) {
                                 if row.deletionPending { removeFood(localID) }
                                 else { deletingFood = localID }
                             }
-                            .disabled(nutrition.busy)
+                            .disabled(diaryBusy)
                             .accessibilityIdentifier("health-diary-delete-" + localID.uuidString)
                         }
                     }
@@ -420,7 +446,8 @@ struct NativeHealthDetail: View {
         var grams: Decimal? = nil
         var weighedWithBone = false
         var quantity: String? = nil
-        var localID: UUID? = nil
+        var local: NativeNutritionEntry? = nil
+        var localID: UUID? { local?.id }
         var deletionPending = false
         var isSupplement = false
         var detail: String {
@@ -443,17 +470,19 @@ struct NativeHealthDetail: View {
         return (imported + local.map {
             DiaryRow(id: $0.id, name: $0.foodName ?? "Energia alimentare", date: $0.date,
                 source: "LifeOS", calories: $0.nutritionNotDeclared == true ? nil : NSDecimalNumber(decimal: $0.calories).doubleValue, grams: $0.boneInWeightGrams ?? $0.portionGrams,
-                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, localID: $0.id, deletionPending: $0.deletionPending == true, isSupplement: $0.supplementQuantity != nil)
+                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, local: $0, deletionPending: $0.deletionPending == true, isSupplement: $0.supplementQuantity != nil)
         }).sorted { $0.date > $1.date }
     }
 
     private func removeFood(_ id: UUID) {
-        diaryNotice = nil
+        guard !diaryBusy else { return }
+        writingDiary = true
+        diaryNotice = "Eliminazione in corso..."
         Task {
-            if await nutrition.delete(id) {
-                diaryNotice = "Registrazione eliminata da LifeOS e Apple Salute."
-                await health.refresh()
-            }
+            let removed = await nutrition.delete(id)
+            writingDiary = false
+            diaryNotice = removed ? "Registrazione eliminata da LifeOS e Apple Salute." : nutrition.error ?? "Eliminazione non completata."
+            if removed { await health.refresh() }
         }
     }
 }

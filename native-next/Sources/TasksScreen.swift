@@ -219,7 +219,7 @@ struct TasksScreen: View {
             .frame(minHeight: NativeDesign.Layout.touchTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).listRowInsets(EdgeInsets()).accessibilityIdentifier(identifier)
+        .buttonStyle(NativePressStyle()).listRowInsets(EdgeInsets()).accessibilityIdentifier(identifier)
         .accessibilityValue(expanded.wrappedValue ? "Aperta" : "Chiusa")
     }
 
@@ -321,6 +321,9 @@ struct TasksScreen: View {
     var body: some View {
         checklist
         .modifier(NativeChecklistListAppearance())
+        .loConfirmDeletion($deletingTask, title: "Eliminare questa attività?", detail: { $0.text("title") }) { item in
+            Task { await store.run("deleteTask", args: [.int(item.integer("id"))]) }
+        }
         .listSectionSpacing(NativeDesign.Space.small)
         .scrollDismissesKeyboard(.interactively)
         .animation(reduceMotion ? nil : NativeDesign.Motion.layout, value: store.tasks)
@@ -357,7 +360,7 @@ struct TasksScreen: View {
         .modifier(NativeChecklistListRow(first: first, last: last)).disabled(store.busy)
         // TASKS-SWIPE-97: quick actions with a swipe; deleting asks first.
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Elimina", role: .destructive) { deletingTask = r }
+            Button("Elimina") { deletingTask = r }
                 .tint(NativeDesign.swipeDelete).accessibilityIdentifier("task-swipe-delete-" + String(r.integer("id")))
             if r.text("status") == "waiting" {
                 Button("Riattiva") { Task { await store.run("setTaskStatus", ["id": .int(r.integer("id")), "status": .string("todo")]) } }
@@ -367,14 +370,7 @@ struct TasksScreen: View {
                     .tint(NativeDesign.overGoal).accessibilityIdentifier("task-swipe-wait-" + String(r.integer("id")))
             }
         }
-        // The question is attached to the row, so it opens next to it (on the screen it pointed at the top bar).
-        .confirmationDialog("Eliminare questa attività?", isPresented: Binding(get: { deletingTask?.integer("id") == r.integer("id") }, set: { if !$0 { deletingTask = nil } }), titleVisibility: .visible) {
-            Button("Elimina", role: .destructive) {
-                Task { await store.run("deleteTask", args: [.int(r.integer("id"))]) }
-                deletingTask = nil
-            }
-            Button("Annulla", role: .cancel) { deletingTask = nil }
-        }
+
     }
 }
 
@@ -432,6 +428,7 @@ struct RoutinesEditor: View {
     @State private var saving = false
     @State private var reminderOn = false
     @State private var reminderTime = NativeHabitReminders.date(clock: NativeHabitReminders.defaultTime)
+    @State private var deletingRoutine: Record?
     @State private var reminders = NativeHabitReminders.all()
     private var supported: Bool { store.isDemo || store.life.integer("routineScheduleVersion") == 1 }
     private var schedule: NativeRoutineSchedule? { try? NativeRoutineSchedule(.object(["mode": .string(mode), "intervalDays": .int(interval), "weekdays": .array(weekdays.sorted().map(JSONValue.int)), "startDate": .string(mode == "daily" ? "" : CivilDate.day(startDate))])) }
@@ -496,11 +493,12 @@ struct RoutinesEditor: View {
                             Image(systemName: editingID == id ? "pencil.circle.fill" : "chevron.right").font(.footnote).foregroundStyle(NativeDesign.secondary)
                         }
                     }.accessibilityIdentifier("routine-edit-\(id)")
-                        .swipeActions { Button("Elimina", role: .destructive) { remove(id) }.tint(NativeDesign.swipeDelete) }
+                        .swipeActions(allowsFullSwipe: false) { Button("Elimina") { deletingRoutine = item.value }.tint(NativeDesign.swipeDelete) }
                 }
             }.listRowBackground(NativeDesign.surface)
             Text("La dashboard mostra le abitudini previste oggi. Gli intervalli si contano dalla data di inizio, anche se salti un completamento. Ogni data ha i propri completamenti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
         }.disabled(saving || store.busy).modifier(NativeListAppearance()).navigationTitle("Abitudini").toolbar { DoneButton() }
+        .loConfirmDeletion($deletingRoutine, title: "Eliminare questa abitudine?", detail: { $0.text("title") }) { remove($0.integer("id")) }
         .onAppear {
             let focus = router.routineFocus; router.routineFocus = 0
             if focus != 0, let record = store.routines.first(where: { $0.integer("id") == focus }) { edit(record) }
@@ -524,6 +522,7 @@ struct RoutinesEditor: View {
     private func remove(_ id: Int) {
         Task {
             await store.run("deleteRoutine", args: [.int(id)])
+            guard store.error == nil else { return }
             NativeHabitReminders.set(id, time: nil); refreshReminders()
             if editingID == id { reset() }
         }
