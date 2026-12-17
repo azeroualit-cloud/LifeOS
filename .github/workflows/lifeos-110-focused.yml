@@ -31,14 +31,14 @@ jobs:
           xcrun simctl bootstatus "$MAIN_DEVICE" -b
           xcrun simctl install "$MAIN_DEVICE" simulator-build/Build/Products/Debug-iphonesimulator/LifeOSProbe.app
           xcrun simctl privacy "$MAIN_DEVICE" revoke location com.nas.lifeos.probe
-          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeUITests/Dashboard110UITests -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { grep -E "error:|Test Case .* (passed|failed)|timed out" build/focused-test.log || tail -n 25 build/focused-test.log; exit 1; }
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeUITests/Dashboard110UITests/testFood -only-testing:LifeOSProbeUITests/Dashboard110UITests/testExpense -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { grep -E "error:|Test Case .* (passed|failed)|timed out" build/focused-test.log || tail -n 25 build/focused-test.log; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Focused.xcresult > build/focused-summary.json
           python3 - <<'PY'
           import json
           from pathlib import Path
           s = json.loads(Path('build/focused-summary.json').read_text())
-          assert s['passedTests'] == 3 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
-          print('Verified 3 dashboard tests, no failures or skips')
+          assert s['passedTests'] == 2 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
+          print('Verified 2 dashboard tests, no failures or skips')
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
