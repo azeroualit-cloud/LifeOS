@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - 110. Sorgente 009b05b e workflow 7994d15. Actions 49985380420: compilazione e due nuovi test revisioni superati, zero salti. Chrome isolato con dati sintetici OK per IndexedDB e invalidazione selettiva. Monitor aggregato scripts/d1-usage110.py verificato. Vedi docs/D1-110.md per copertura e limiti. Nessuna IPA, servizio iPhone invariato in attesa di conferma.
+
 17 dicembre 2026 - 110. App 110 con attivazione tramite reports110, lettura spese per intervallo e cache revisioni Bloom/diario per sessione. Compatibile col servizio precedente. Patch nativa preparata localmente, verifica sintassi Node superata contro modulo 76dafdbe, non pubblicata. Verifiche Windows OK, i 13 test precedenti non provano il nuovo sorgente.
 
 17 dicembre 2026 - 110. Sito 068ceb02-9ba4-49ea-a984-70d970a86f50 attivo 100%, moduli riletti identici. D1 lo_revision110 e 12 trigger solo diario/Bloom. Cloudflare include modifiche trigger in meta.changes (prova solo contatori: 2), non usare trigger su movimenti/piani/attivita. IndexedDB per diario e Bloom dopo controllo sessione, richieste simultanee uguali condivise per finanza e calendario, lettura spese unica nei report web. Node e SQLite locali OK. Risparmio complessivo non misurato. Servizio iPhone distinto in attesa di conferma.
