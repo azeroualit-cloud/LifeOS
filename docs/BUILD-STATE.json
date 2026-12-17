@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "reported_on": "2026-12-16",
+  "reported_on": "2026-12-17",
   "project": "LifeOS",
   "default_branch": "main",
   "working_branch": "codex/lifeos-109-integration",
@@ -8,18 +8,18 @@
   "source_of_truth": "native-next overlay assembled through .github/actions/native-compat76/action.yml",
   "native_source_fingerprint": {
     "algorithm": "SHA-256 over sorted tracked native-next paths, NUL, canonical Git blob bytes, NUL",
-    "sha256": "d519b783b262550eb090f42fc0ff91054aca67e8e8d94ac144f7e5449bf811fc",
-    "source_commit": "64b31355cebe3297cb09df2f48d5bf6a8804a42b"
+    "sha256": "faf3f4f6cdbd99e25b038bd097e58164058009b1dd74c82577fd01fd39b0a603",
+    "source_commit": "c5a5d160ce96595fcdc079b081a4b697dd01ae8a"
   },
   "latest_distributed_build": {
-    "version": "0.10.46",
-    "build": 109,
-    "source_commit": "79bfac835ba6eda5be2a957c9acaa15f53f119e6",
-    "ipa_sha256": "54f5305e1e67edc47893fe1eaa903ae080062df0ff4e4fcf2d5cf48f184fdfd9",
-    "release": "https://github.com/azeroualit-cloud/LifeOS/releases/tag/build-109",
-    "direct_ipa": "https://github.com/azeroualit-cloud/LifeOS/releases/download/build-109/LifeOS-109.ipa",
-    "technical_checks": "16 dicembre 2026 - [IPA 109 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-109/LifeOS-109.ipa) 0.10.46 pubblicata e riscaricata, SHA256 identico. Tag build-109 su 79bfac8, archivio 49768426598. Gruppi 1-7 invariati, recuperato solo il test tendenza del gruppo 0 (49849658906) e il caso magnesio (49850147537, schermata verificata). Entrambi 1/1 senza salti. Contratto 49850614510 verde. Esiti su piu commit a prodotto invariato, non suite unica. Rimangono prova iPhone e accettazione, abbreviazioni a testo molto grande e possibile intermittenza del test magnesio.",
-    "product_acceptance": "partial_feedback_siri_open"
+    "version": "0.10.47",
+    "build": 110,
+    "source_commit": "c5a5d160ce96595fcdc079b081a4b697dd01ae8a",
+    "ipa_sha256": "16f61a1a41e970f3742e3d03e776aef9c631a7095516ee06ad9c881022c358d9",
+    "release": "https://github.com/azeroualit-cloud/LifeOS/releases/tag/build-110",
+    "direct_ipa": "https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa",
+    "technical_checks": "[IPA 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa) 0.10.47 pubblicata e riscaricata senza credenziali, SHA256 identico. Tag build-110 su c5a5d16. Collaudo mirato 50033532188 superato 17/17 senza salti. Archivio e verifica pacchetto 50040292092 superati, pubblicazione automatica respinta 403, stessa IPA pubblicata tramite sessione GitHub locale, release 486278020. Nessuna suite completa ripetuta. Accettazione e verifica su dispositivo pendenti per Siri, sincronizzazione e prestazioni. Cronologia limitata ai movimenti locali supportati, restano esclusi annullamento automatico di pagamenti collegati e bollette.",
+    "product_acceptance": "pending_device"
   },
   "post_candidate_native_change": {
     "scope": "Catalogo italiano e barra di ricerca alimenti",
@@ -868,6 +868,17 @@
     "preview110": "Acquisizione simulatore 50024755444 riuscita su c2c7b6d con dati demo. Cinque immagini in docs/previews/dashboard-110, temi chiaro e scuro e selettore alimento. Nessuna modifica applicativa o IPA.",
     "nativeLive": "DELTA-NATIVE-110 confermata. Servizio iPhone 4fb083ee-e66d-486a-8c9f-410bf1253ffa verificato al 100%, SHA256 modulo 9bdbc43dca4fbf48474c85f3f35e411fe3f00dc7a3a4cd10c1ecf176dc4f5fac. Test isolato del modulo con dati sintetici per autenticazione, identita movimento, revisioni e uscite per intervallo. Nessun movimento reale modificato. DELIVERY-110-20261217 autorizzata dopo controlli mirati.",
     "finalSource": "Sorgente candidato 0.10.47 build 110. Cronologia spese con verifica della ricevuta prima di annullare, ripristino guidato anche rate e risparmi, contrasto modifiche concorrenti e simulazione piano. Salvaguardie per pagamenti collegati e bollette. Windows check OK. Prossimo collaudo mirato su simulatore prima del pacchetto.",
-    "preflightFinal": "Collaudo mirato 50033532188 su c5a5d16 superato, 17/17 senza errori o salti, inclusa navigazione al cestino. Modulo iPhone pubblicato riletto e verificato con dati sintetici. Cinque controlli Apple automatici successivi con indice hanno letto cinque righe totali."
+    "preflightFinal": "Collaudo mirato 50033532188 su c5a5d16 superato, 17/17 senza errori o salti, inclusa navigazione al cestino. Modulo iPhone pubblicato riletto e verificato con dati sintetici. Cinque controlli Apple automatici successivi con indice hanno letto cinque righe totali.",
+    "delivery110": "[IPA 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa) 0.10.47 pubblicata e riscaricata senza credenziali, SHA256 identico. Tag build-110 su c5a5d16. Collaudo mirato 50033532188 superato 17/17 senza salti. Archivio e verifica pacchetto 50040292092 superati, pubblicazione automatica respinta 403, stessa IPA pubblicata tramite sessione GitHub locale, release 486278020. Nessuna suite completa ripetuta. Accettazione e verifica su dispositivo pendenti per Siri, sincronizzazione e prestazioni. Cronologia limitata ai movimenti locali supportati, restano esclusi annullamento automatico di pagamenti collegati e bollette."
+  },
+  "distribution_109_verified": {
+    "version": "0.10.46",
+    "build": 109,
+    "source_commit": "79bfac835ba6eda5be2a957c9acaa15f53f119e6",
+    "ipa_sha256": "54f5305e1e67edc47893fe1eaa903ae080062df0ff4e4fcf2d5cf48f184fdfd9",
+    "release": "https://github.com/azeroualit-cloud/LifeOS/releases/tag/build-109",
+    "direct_ipa": "https://github.com/azeroualit-cloud/LifeOS/releases/download/build-109/LifeOS-109.ipa",
+    "technical_checks": "16 dicembre 2026 - [IPA 109 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-109/LifeOS-109.ipa) 0.10.46 pubblicata e riscaricata, SHA256 identico. Tag build-109 su 79bfac8, archivio 49768426598. Gruppi 1-7 invariati, recuperato solo il test tendenza del gruppo 0 (49849658906) e il caso magnesio (49850147537, schermata verificata). Entrambi 1/1 senza salti. Contratto 49850614510 verde. Esiti su piu commit a prodotto invariato, non suite unica. Rimangono prova iPhone e accettazione, abbreviazioni a testo molto grande e possibile intermittenza del test magnesio.",
+    "product_acceptance": "partial_feedback_siri_open"
   }
 }

@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - 110. [IPA 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa) 0.10.47 pubblicata e riscaricata senza credenziali, SHA256 identico. Tag build-110 su c5a5d16. Collaudo mirato 50033532188 superato 17/17 senza salti. Archivio e verifica pacchetto 50040292092 superati, pubblicazione automatica respinta 403, stessa IPA pubblicata tramite sessione GitHub locale, release 486278020. Nessuna suite completa ripetuta. Accettazione e verifica su dispositivo pendenti per Siri, sincronizzazione e prestazioni. Cronologia limitata ai movimenti locali supportati, restano esclusi annullamento automatico di pagamenti collegati e bollette.
+
 17 dicembre 2026 - 110. Collaudo mirato 50033532188 su c5a5d16 superato, 17/17 senza errori o salti, inclusa navigazione al cestino. Modulo iPhone pubblicato riletto e verificato con dati sintetici. Cinque controlli Apple automatici successivi con indice hanno letto cinque righe totali.
 
 17 dicembre 2026 - 110. Sorgente candidato 0.10.47 build 110. Cronologia spese con verifica della ricevuta prima di annullare, ripristino guidato anche rate e risparmi, contrasto modifiche concorrenti e simulazione piano. Salvaguardie per pagamenti collegati e bollette. Windows check OK. Prossimo collaudo mirato su simulatore prima del pacchetto.

@@ -1,5 +1,9 @@
 # LifeOS
 
+**17/12/2026, [LifeOS 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa)**. Download verificato. Ramo codex/lifeos-109-integration. [Stato](docs/STATUS.md) e [immagini della Dashboard](docs/previews/dashboard-110/README.md). Prova iPhone pendente.
+
+## Cronologia
+
 **16/12/2026, [LifeOS 109 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-109/LifeOS-109.ipa)**. Download verificato. Ramo codex/lifeos-109-integration. Prova iPhone pendente. [Stato](docs/STATUS.md).
 
 **16/12/2026, codex/lifeos-109-integration:** sito e quote della spesa segnalata corretti; audit esteso e 13 test locali passati, nessuna nuova IPA. [Prove e limiti](docs/EXPENSE-SPLIT-109.md).
