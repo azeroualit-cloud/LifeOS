@@ -11,6 +11,10 @@ struct NativeMonthFlow: Equatable {
 }
 
 enum NativeFinanceAnalysis93 {
+    static func isExpense(_ row: Record) -> Bool {
+        row.text("type") == "Spesa" && row.amount("amount") < 0
+    }
+
     /// Complete months with data before `month` (the norm starts from the first month with
     /// records, July for the current data set).
     static func flows(_ finance: Record, before month: String) -> [NativeMonthFlow] {
@@ -73,7 +77,7 @@ enum NativeFinanceAnalysis93 {
     /// Spending per day of the selected month from its movements (outflows only).
     static func daily(_ transactions: [Record], month: String) -> [Int: Double] {
         var result: [Int: Double] = [:]
-        for row in transactions where row.text("date").hasPrefix(month) && row.amount("amount") < 0 && row.text("type") != "Entrata" {
+        for row in transactions where row.text("date").hasPrefix(month) && isExpense(row) {
             if let day = Int(row.text("date").dropFirst(8).prefix(2)) { result[day, default: 0] += -row.amount("amount") }
         }
         return result

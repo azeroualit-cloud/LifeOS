@@ -453,14 +453,21 @@ import SwiftUI
         return readCache.value(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
     }
     // Shared by Wrapped, analysis and stats only. Never used for an edit, export or alert.
-    func reportShifts(months: [String]) async throws -> [Record] {
+    func reportShifts(months: [String], fresh: Bool = true) async throws -> [Record] {
         let wanted = Set(months)
         var byDay: [String: Record] = [:]
         for center in NativeWrapped.shiftWindows(months) {
             try Task.checkCancellation()
-            let answer = try await readDetailed("getLifeData", args: [.string(center)], useCache: false)
-            guard case .array? = answer.value.object["shifts"] else { throw URLError(.cannotParseResponse) }
-            for row in answer.value.object.records("shifts") {
+            let answer: JSONValue
+            do {
+                let last = String(CivilDate.adding(1, to: center + "-01", component: .month).prefix(7))
+                answer = try await reportRead("getLifeData", args: [.string(center)], month: last, fresh: fresh)
+            } catch {
+                if fresh || Task.isCancelled { throw error }
+                continue
+            }
+            guard case .array? = answer.object["shifts"] else { throw URLError(.cannotParseResponse) }
+            for row in answer.object.records("shifts") {
                 let day = row.text("day")
                 if wanted.contains(String(day.prefix(7))) { byDay[day] = row }
             }

@@ -13,7 +13,7 @@ import Foundation
     static let cursorKey = "lifeos-food-diary-cursor-93"
     static let reconciledKey = "lifeos-food-diary-reconciled-109"
 
-    struct Change: Codable, Equatable { var id: String; var deleted: Bool; var modified: Double }
+    struct Change: Codable, Hashable { var id: String; var deleted: Bool; var modified: Double }
 
     private let defaults: UserDefaults
     private let store: NativeNutritionStore
@@ -116,6 +116,21 @@ import Foundation
 
     // MARK: Sync
 
+    /// Keep a stable snapshot, but encode only the batch being uploaded.
+    private func upload(_ entries: [NativeNutritionEntry], via read: Reader) async throws {
+        for start in stride(from: 0, to: entries.count, by: 200) {
+            try Task.checkCancellation()
+            let batch = try entries[start..<min(entries.count, start + 200)].map { JSONValue.object(try Self.row($0)) }
+            _ = try await read("importFoodDiary", [.array(batch)])
+        }
+    }
+
+    /// The main actor can receive a new edit while a network call is suspended.
+    private func acknowledge(_ changes: Set<Change>) {
+        guard !changes.isEmpty else { return }
+        pending = pending.filter { !changes.contains($0) }
+    }
+
     /// Sends local changes, then applies the server's newer ones. A Worker without the diary
     /// methods leaves everything on the phone unchanged.
     func sync(_ read: Reader) async throws {
@@ -123,16 +138,17 @@ import Foundation
         catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") { return }
 
         if !defaults.bool(forKey: Self.transferredKey) {
-            let rows = try store.entries.filter { $0.confirmed && $0.deletionPending != true }.map(Self.row)
-            for start in stride(from: 0, to: rows.count, by: 200) {
-                _ = try await read("importFoodDiary", [.array(rows[start..<min(rows.count, start + 200)].map(JSONValue.object))])
-            }
+            let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
+            let ids = Set(history.map { $0.id.uuidString })
+            let sent = Set(pending.filter { !$0.deleted && ids.contains($0.id) })
+            try await upload(history, via: read)
+            acknowledge(sent)
             defaults.set(true, forKey: Self.transferredKey)
-            pending = []
         }
 
-        var remaining: [Change] = []
-        for change in pending {
+        let snapshot = pending
+        var sent = Set(snapshot)
+        for change in snapshot {
             do {
                 if change.deleted {
                     _ = try await read("deleteFoodDiaryEntry", [.string(change.id), .number(change.modified)])
@@ -143,19 +159,17 @@ import Foundation
                 }
             } catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") {
                 continue // a rejected change is dropped; the server copy is read back below
-            } catch { remaining.append(change) }
+            } catch { sent.remove(change) }
         }
-        pending = remaining
-        guard remaining.isEmpty else { return } // keep unsent edits until they reach the server
+        acknowledge(sent)
+        guard pending.isEmpty else { return } // keep unsent edits until they reach the server
 
         // HEALTH-MIRROR-109: once, the meals of this diary that never reached the server are sent (2 found on 14/12).
         // A meal deleted on the server stays deleted: only ids the server has never seen are sent.
         if !defaults.bool(forKey: Self.reconciledKey) {
             let known = Set(try await read("listFoodDiary", [.number(0)]).object.records("entries").map { $0.text("id").uppercased() })
-            let rows = try store.entries.filter { $0.confirmed && $0.deletionPending != true && !known.contains($0.id.uuidString.uppercased()) }.map(Self.row)
-            for start in stride(from: 0, to: rows.count, by: 200) {
-                _ = try await read("importFoodDiary", [.array(rows[start..<min(rows.count, start + 200)].map(JSONValue.object))])
-            }
+            let missing = store.entries.filter { $0.confirmed && $0.deletionPending != true && !known.contains($0.id.uuidString.uppercased()) }
+            try await upload(missing, via: read)
             defaults.set(true, forKey: Self.reconciledKey)
         }
 

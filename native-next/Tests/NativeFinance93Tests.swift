@@ -141,6 +141,8 @@ final class NativeFinance93Tests: XCTestCase {
     func testDailySpendingCountsOutflowsOfTheMonth() {
         let rows: [Record] = [
             ["date": .string("2026-11-03"), "amount": .number(-12.5), "type": .string("Spesa")],
+            ["date": .string("2026-11-03"), "amount": .number(-800), "type": .string("Investimento")],
+            ["date": .string("2026-11-03"), "amount": .number(-100), "type": .string("Trasferimento")],
             ["date": .string("2026-11-03"), "amount": .number(-7.5), "type": .string("Spesa")],
             ["date": .string("2026-11-04"), "amount": .number(1850), "type": .string("Entrata")],
             ["date": .string("2026-10-30"), "amount": .number(-9), "type": .string("Spesa")]
@@ -184,6 +186,8 @@ final class NativeFinance93Tests: XCTestCase {
 
     func testWeeklySummaryText() {
         let rows: [Record] = [
+            ["date": .string("2026-11-18"), "amount": .number(-700), "type": .string("Investimento")],
+            ["date": .string("2026-11-18"), "amount": .number(-800), "type": .string("Trasferimento")],
             ["date": .string("2026-11-20"), "amount": .number(-68), "category": .string("Ristoranti"), "type": .string("Spesa")],
             ["date": .string("2026-11-18"), "amount": .number(-146), "category": .string("Spesa"), "type": .string("Spesa")],
             ["date": .string("2026-11-01"), "amount": .number(-500), "category": .string("Affitto"), "type": .string("Spesa")]

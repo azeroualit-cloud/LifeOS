@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+17 dicembre 2026 - DYNAMIC-1217. Versione web finale d853d80b-b6f8-45ea-82af-298023f7da0b verificata al 100%. Prove e limiti in docs/DYNAMIC-WRAPPED.md. Nel sorgente iPhone estesi controlli report, durata configurabile, turni condivisi e conservazione modifiche concorrenti del diario. Collaudo macOS da completare sul sorgente aggiornato. Nessuna IPA.
+
 17 dicembre 2026 - DYNAMIC-1217. Wrapped web online al 100% dad7508b-c07a-4889-99c1-8d269f3d51bf. Player isolato, anno corrente in Statistiche, gennaio precedente in Dashboard, periodo selezionabile, pausa, indietro, aggiornamento dati e blocco su errori. Chrome isolato normale e stretto OK. Verifica simulatore iPhone 50125495154 in corso, nessuna IPA.
 
 17 dicembre 2026 - DYNAMIC-1217. Wrapped iPhone in verifica mirata al simulatore senza IPA. Solo spese, letture turni in finestre di tre mesi, controllo dati incompleti, grafici su dati rilevati, pausa, navigazione e cambio periodo. Nessun aggiornamento installato. Sito in prova locale.

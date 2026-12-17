@@ -13,6 +13,8 @@ struct NativeWrappedStories: View {
     var changePeriod: (Int) -> Void
     @Environment(\.scenePhase) private var phase
     @State private var pausedAt: Date?
+    @AppStorage("lifeos.wrapped.seconds") private var seconds = NativeWrappedStyle.duration
+    private var duration: Double { [4.0, 6.5, 10.0].contains(seconds) ? seconds : NativeWrappedStyle.duration }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.nativeReduceMotion) private var reduceMotion
     @State private var index = 0
@@ -48,7 +50,7 @@ struct NativeWrappedStories: View {
                     .allowsHitTesting(slide.id == "end")
                 header(t: t, ink: ink)
             }
-            .onChange(of: elapsed >= NativeWrappedStyle.duration) { _, done in
+            .onChange(of: elapsed >= duration) { _, done in
                 if done, pausedAt == nil, !reduceMotion, index < slides.count - 1 { go(index + 1) }
             }
         }
@@ -66,13 +68,18 @@ struct NativeWrappedStories: View {
                 ForEach(slides.indices, id: \.self) { i in
                     Capsule().fill(ink.opacity(0.25))
                         .overlay(alignment: .leading) {
-                            GeometryReader { g in Capsule().fill(ink).frame(width: g.size.width * (i < index ? 1 : i > index ? 0 : min(1, t / NativeWrappedStyle.duration))) }
+                            GeometryReader { g in Capsule().fill(ink).frame(width: g.size.width * (i < index ? 1 : i > index ? 0 : min(1, t / duration))) }
                         }
                         .frame(height: NativeWrappedStyle.barHeight)
                 }
             }
             HStack {
                 Menu {
+                    Picker("Durata per scheda", selection: $seconds) {
+                        Text("4 secondi").tag(4.0)
+                        Text("6,5 secondi").tag(6.5)
+                        Text("10 secondi").tag(10.0)
+                    }
                     Button("Aggiorna dati") { changePeriod(0) }
                     Button(week == nil ? "Anno precedente" : "Settimana precedente") { changePeriod(-1) }
                     Button(week == nil ? "Anno successivo" : "Settimana successiva") { changePeriod(1) }

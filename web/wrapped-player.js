@@ -25,6 +25,7 @@ async function present(period, startIndex = 0, paused = false) {
     <div class="w9-bars"></div>
     <div class="w9-top">
       <input aria-label="${annual?"Anno":"Giorno della settimana"}" type="${annual?"number":"date"}" value="${period}" min="${annual?2000:"2000-01-03"}" max="${annual?today.slice(0,4):add(lastMonday(today),6)}">
+      <select aria-label="Durata per scheda" title="Durata per scheda"><option value="4000">4 s</option><option value="6500">6,5 s</option><option value="10000">10 s</option></select>
       ${button("refresh","Aggiorna","↻")}${button("prev","Indietro","‹")}${button("pause","Pausa","Ⅱ")}${button("next","Avanti","›")}${button("x","Chiudi","×")}
     </div>
     <div class="w9-msg" role="status">Aggiorno i dati…</div>
@@ -66,7 +67,18 @@ async function present(period, startIndex = 0, paused = false) {
   const bars = get(".w9-bars");
   bars.innerHTML = "<i><b></b></i>".repeat(slides.length);
   const progress = [...bars.querySelectorAll("b")];
-  const duration = 6500;
+  const speed=get("select");
+  let duration=6500;
+  try {
+    const saved=Number(localStorage.getItem("lifeos.wrapped.ms"));
+    if([4000,6500,10000].includes(saved))duration=saved;
+  }catch{}
+  speed.value=String(duration);
+  speed.onchange=()=>{
+    elapsed*=Number(speed.value)/duration;
+    duration=Number(speed.value);
+    try{localStorage.setItem("lifeos.wrapped.ms",speed.value)}catch{}
+  };
   let elapsed=0, previous=0, counters=[], canvases=[], lastPaint=-Infinity;
   function draw(){
     const done = index===slides.length-1;
@@ -139,7 +151,7 @@ async function present(period, startIndex = 0, paused = false) {
     else if(!action)move(e.clientX-screen.getBoundingClientRect().left<screen.clientWidth*.35?-1:1);
   };
   el.onkeydown=e=>{
-    if(e.target===field)return;
+    if(e.target===field||e.target===speed)return;
     if(e.key===" "&&e.target.closest("button")&&e.target!==control("refresh"))return;
     const action={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1)," ":toggle}[e.key];
     if(typeof action==="function"){e.preventDefault();action()}

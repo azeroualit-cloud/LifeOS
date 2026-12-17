@@ -561,19 +561,16 @@ struct NativeLifeStatsScreen: View {
         async let log = NativePrivateLog.load(store)
         if let t = await types { doc = t.doc }
         entries = await log
-        // Turni e spese, un mese alla volta (solo gli ultimi 24 mesi del periodo).
-        var months: [String] = []
-        var m = String(max(p.from, CivilDate.adding(-24, to: String(today.prefix(7)) + "-01", component: .month)).prefix(7))
-        while m <= String(p.to.prefix(7)) { months.append(m); m = String(CivilDate.adding(1, to: m + "-01", component: .month).prefix(7)) }
+        let earliest = max(p.from, CivilDate.adding(-24, to: String(today.prefix(7)) + "-01", component: .month))
+        let months = NativeFinanceAnalysis93.months(from: String(earliest.prefix(7)), to: String(p.to.prefix(7)))
         let spending = await store.spending110(months: months)
         var next = NativeStats100.DayData(), covered = Set<String>(), weights: [String: Double] = [:]
+        let shifts = (try? await store.reportShifts(months: months, fresh: false)) ?? []
+        for row in shifts { next.shifts[row.text("day")] = row.text("kind") }
         for month in months {
-            if let life = try? await store.reportRead("getLifeData", args: [.string(month)], month: month).object {
-                for row in life.records("shifts") where row.text("day").hasPrefix(month) { next.shifts[row.text("day")] = row.text("kind") }
-            }
             if let rows = spending[month] {
                 covered.insert(month)
-                for (day, value) in NativeFinanceAnalysis93.daily(rows.filter { $0.text("type") != "Trasferimento" }, month: month) {
+                for (day, value) in NativeFinanceAnalysis93.daily(rows, month: month) {
                     next.spend[month + "-" + (day < 10 ? "0" : "") + String(day)] = value
                 }
             }

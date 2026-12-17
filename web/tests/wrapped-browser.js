@@ -22,6 +22,8 @@ addEventListener("load",async()=>{
   await window.loWrapped(2024);
   check(q(".w9-s"),"annual "+q(".w9-msg")?.textContent);
   check(q(".w9-top").scrollWidth<=q(".w9-top").clientWidth,"controls overflow");
+  const speed=q("select");
+  speed.value="10000";speed.dispatchEvent(new Event("change"));
   click("pause");click("next");
   check(q("[data-c]").textContent.includes("20,00"),"amount");
   const bar=q(".w9-bars i:nth-child(2) b");
@@ -31,6 +33,7 @@ addEventListener("load",async()=>{
   click("next");amount=-32.31;
   dispatchEvent(new Event("lifeos-data-changed"));await wait(100);
   check(q("[data-c]").textContent.includes("32,31"),"refresh");
+  check(q("select").value==="10000","duration");
   click("pause");await wait(170);
   check(q(".w9-bars i:nth-child(2) b").style.transform!==pos,"resume");
   click("x");check(!root(),"close");

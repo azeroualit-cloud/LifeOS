@@ -76,7 +76,9 @@
 @media(prefers-reduced-motion:reduce){.w9,.w9 *{animation:none;transition:none}.w9 [data-d],.w9-yr span{opacity:1;transform:none}.w9-ln,.w9-rd2{stroke-dashoffset:0}.w9-wk i{opacity:1;transform:none;background:var(--bg,#ffffff26)}.w9-pins i,.w9-cols i{transform:none}.w9-row i b{width:var(--w)}}
 
 .w9::backdrop{background:transparent}
-.w9-top input{font:inherit;color:white;color-scheme:dark;background:#0004;border:0;border-radius:10px;padding:8px;max-width:132px}
+.w9-top :is(input,select){font:inherit;color:white;color-scheme:dark;background:#0004;border:0;border-radius:10px;padding:8px;max-width:125px}
+.w9-top select{padding-inline:3px}
+@media(max-width:425px){.w9-top{flex-wrap:wrap;column-gap:2px}.w9-top button{width:34px}.w9-top :is(input,select){padding-inline:2px}.w9-top input{max-width:98px}}
 .w9-top button:disabled{opacity:.35;cursor:default}
 .w9.paused *{animation-play-state:paused}
 .w9.paused .w9-s *{transition:none}

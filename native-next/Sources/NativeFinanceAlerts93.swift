@@ -71,7 +71,7 @@ enum NativeFinanceAlertRules {
     /// Weekly summary text from the last seven days of movements.
     static func weekly(transactions: [Record], today: String) -> String {
         let start = CivilDate.adding(-7, to: today)
-        let rows = transactions.filter { $0.text("date") > start && $0.text("date") <= today && $0.amount("amount") < 0 && $0.text("type") != "Entrata" }
+        let rows = transactions.filter { $0.text("date") > start && $0.text("date") <= today && NativeFinanceAnalysis93.isExpense($0) }
         let total = rows.reduce(0) { $0 - $1.amount("amount") }
         var byCategory: [String: Double] = [:]
         for row in rows { byCategory[row.text("displayCategory", fallback: row.text("category", fallback: "Altro")), default: 0] -= row.amount("amount") }

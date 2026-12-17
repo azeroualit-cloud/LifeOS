@@ -105,6 +105,23 @@ import XCTest
         XCTAssertEqual(server.rows[second.id.uuidString]?.flag("deleted"), true, "the deletion reaches the server")
     }
 
+    func testEditsQueuedDuringUploadSurviveAcknowledgement() async throws {
+        let (sync, store, _, server, read) = setup()
+        let mealA = meal(), mealB = meal("Pera")
+        _ = await store.save(mealA)
+        try await sync.sync(read)
+        _ = await store.save(mealB)
+        let queued = NativeFoodDiarySync.Change(id: mealA.id.uuidString, deleted: true, modified: Date().timeIntervalSince1970 * 1000 + 1000)
+        try await sync.sync { method, args in
+            if method == "saveFoodDiaryEntry" { sync.enqueue(queued) }
+            return try server.handle(method, args)
+        }
+        XCTAssertEqual(sync.pending, [queued])
+        try await sync.sync(read)
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertEqual(server.rows[queued.id]?.flag("deleted"), true)
+    }
+
     func testEditsAndDeletionsFromThePcReachAppleHealth() async throws {
         let (sync, store, writer, server, read) = setup()
         let entry = meal()
