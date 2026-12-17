@@ -27,6 +27,7 @@ final class NativeWrapped109ShotsUITests: XCTestCase {
         app.launch()
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         app.openMainTab("Calendario")
+        XCTAssertTrue(tap(app.buttons["calendar-view-agenda"]))
         XCTAssertTrue(tap(app.buttons["calendar-add-event"]))
         XCTAssertTrue(tap(app.buttons["Statistiche"]))
         XCTAssertTrue(tap(app.buttons["wrapped-week-open"]))
@@ -50,6 +51,7 @@ final class NativeWrapped109ShotsUITests: XCTestCase {
         _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
         shot("00 Dashboard", app, wait: 1)
         app.openMainTab("Calendario")
+        XCTAssertTrue(tap(app.buttons["calendar-view-agenda"]))
         guard tap(app.buttons["calendar-add-event"]), tap(app.buttons["Statistiche"]) else { shot("90 Statistiche non trovata", app); return }
         shot("01 Statistiche", app, wait: 1)
         if tap(app.buttons["wrapped-week-open"]) { play(app, "10 Settimana", 7); tap(app.buttons["wrapped-close"]) } else { shot("91 Settimana non trovata", app) }
