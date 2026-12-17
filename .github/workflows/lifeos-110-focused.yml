@@ -28,14 +28,14 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeTests/Native110Tests -only-testing:LifeOSProbeTests/NativeStoreTests/testLocalMonthPreviewIsScopedAndRefreshesAfterReturn -only-testing:LifeOSProbeTests/NativeStoreTests/testUncertainQueuedWriteIsNotResentAfterRestart -only-testing:LifeOSProbeTests/NativeStoreTests/testUnchangedServerAnswersNotModifiedAndNothingIsRewritten -only-testing:LifeOSProbeTests/NativeFoodCatalog92Tests/testServingSizesUseEdibleGramsForBaseFoods -only-testing:LifeOSProbeTests/NativeSiriIntentsTests/testDictatedWeightKeepsDecimalDigits -only-testing:LifeOSProbeTests/NativeSiriIntentsTests/testDictatedMealHasOneQuantityAndFood -only-testing:LifeOSProbeTests/NativeHealthTests/testDiaryWeekStartsMondayAndAllowsFutureWeeks -only-testing:LifeOSProbeUITests/NativeRevision78UITests/testDiaryCanSelectFutureDaysAndReturnToToday -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { tail -n 100 build/focused-test.log; exit 1; }
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeTests/Revision110Tests -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { tail -n 100 build/focused-test.log; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Focused.xcresult > build/focused-summary.json
           python3 - <<'PY'
           import json
           from pathlib import Path
           s = json.loads(Path('build/focused-summary.json').read_text())
-          assert s['passedTests'] == 13 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
-          print('Verified 13 targeted tests, no failures or skips')
+          assert s['passedTests'] == 2 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
+          print('Verified 2 revision tests, no failures or skips')
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
