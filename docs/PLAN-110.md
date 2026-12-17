@@ -13,7 +13,7 @@ Decisioni del 16 dicembre 2026, SCOPE-110-20261216. Piano di lavoro, senza attes
 
 - **Abitudini.** Cambio giornata proposto alle 05:00, alle 07:00 dopo Notte. Interpretazione da verificare con esempi: per la notte lunedì 22–martedì 06 la spunta di martedì alle 06:59 vale per lunedì, alle 07:00 per martedì. Il turno da consultare è quello iniziato ieri. Oggi DashboardScreen e TasksScreen inviano CivilDate.day(). Allineare visualizzazione, spunte, serie, notifiche e sito. Conservare il giorno della spunta durante la sincronizzazione offline. Provare cambio mese, ora legale e notti consecutive. Nessuno spostamento delle altre date.
 - **Errori in tutta l’app.** Distinguere modifiche locali in attesa, errori definitivi e risposte mancanti. Mantenere i dati inseriti, verificare l’esito prima di ripetere una scrittura, indicare un’azione utile e tenere i dati sensibili fuori dai log. Provare rete interrotta dopo il salvataggio, sessione scaduta, permessi negati e chiusura dell’app.
-- **Dashboard.** Ridurre l’ingombro di Peso, Alimento e Nuova spesa. Studiare il linguaggio visivo procedurale di Wrapped per le schede. Nessun layout sostitutivo ancora approvato. Preservare accessibilità e colori dei turni.
+- **Dashboard.** Ridurre l’ingombro di Peso, Alimento e Nuova spesa. Studiare il linguaggio visivo procedurale di Wrapped per le schede. Variante A approvata il 17 dicembre. Pulsanti nelle schede e riga compatta per il peso. Preservare accessibilità e colori dei turni.
 
 ## Decisioni aperte ed esclusioni
 

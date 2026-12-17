@@ -1,8 +1,7 @@
 import SwiftUI
 import HealthKit
 
-/// DASHBOARD-APP-107 (Nas 7/12): half-width Nutrizione card next to Finanza. The three quick actions
-/// (Peso, Alimento, Nuova spesa) live in the floating pill of the Dashboard, not in the card.
+/// DASHBOARD-A-110: the parent places a separate add button above the card.
 struct NativeNutritionQuickEntry: View {
     @EnvironmentObject private var health: NativeHealthStore
     @EnvironmentObject private var router: NativeRouter
@@ -16,7 +15,7 @@ struct NativeNutritionQuickEntry: View {
         let goalText = targets.map { $0.calories.formatted(.number.precision(.fractionLength(0))) }
         Button { router.tab = .health } label: {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                LOCardHeader(title: "Nutrizione", systemImage: NativeHealthMetric.calories.symbol, section: .nutrition)
+                DashboardTitle110(title: "Nutrizione", tint: NativeDesign.nutritionTitle)
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                     Text(kcalText).font(.title.bold()).monospacedDigit().foregroundStyle(.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)

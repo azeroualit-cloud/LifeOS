@@ -3407,5 +3407,13 @@
     "recorded_on": "2026-12-17",
     "provenance": "Richiesta sincronizzazione condivisa",
     "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216"
+  },
+  "dashboard_a_110": {
+    "id": "DASHBOARD-A-110",
+    "status": "ACTIVE",
+    "scope": "Dashboard iPhone 110, variante A. Azioni nelle schede Nutrizione e Finanza e peso in riga compatta. Sostituisce la disposizione delle tre azioni del mockup 7 dicembre.",
+    "recorded_on": "2026-12-17",
+    "provenance": "Scelta diretta dopo confronto immagini A e B del mockup docs/previews/dashboard-110.html",
+    "original_quote": "A"
   }
 }

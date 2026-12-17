@@ -31,9 +31,20 @@ struct DashboardScreen: View {
                         : AnyLayout(HStackLayout(spacing: NativeDesign.Space.medium))
                     pair {
                         NativeNutritionQuickEntry()
+                            .overlay(alignment: .topTrailing) {
+                                DashboardAdd110(label: "Aggiungi alimento", id: "quick-nutrition-open", tint: NativeDesign.nutritionTitle) {
+                                    foodNotice = nil; showingFood = true
+                                }
+                            }
                         financeOverview
+                            .overlay(alignment: .topTrailing) {
+                                DashboardAdd110(label: "Nuova spesa", id: "quick-expense-open", tint: NativeDesign.financeTitle) {
+                                    router.sheet = .movement([:])
+                                }
+                            }
                     }
                     .fixedSize(horizontal: false, vertical: !typeSize.isAccessibilitySize)
+                    weightEntry110
                     if !layout.inBar(.bloom) { bloomCard }
                     NativeConnectionBadge()
                     if let notice = store.notice { Text(notice).font(.footnote).foregroundStyle(NativeDesign.secondary) }
@@ -47,14 +58,6 @@ struct DashboardScreen: View {
                 }
             }
             .refreshable { await store.sync(); await health.refresh() }
-            .overlay(alignment: .bottomTrailing) {
-                // DASHBOARD-APP-107: Peso, Alimento and Nuova spesa as three icons in the floating pill above the bar.
-                LOFloatingActions(items: [
-                    LOFloatingAction(id: "weight", symbol: NativeHealthMetric.weight.symbol, label: "Aggiungi peso", identifier: "quick-weight-open", color: .blue) { router.sheet = .weight(nil) },
-                    LOFloatingAction(id: "food", symbol: NativeHealthMetric.calories.symbol, label: "Aggiungi alimento", identifier: "quick-nutrition-open", color: .orange) { foodNotice = nil; showingFood = true },
-                    LOFloatingAction(id: "expense", symbol: "eurosign", label: "Nuova spesa", identifier: "quick-expense-open", color: .green) { router.sheet = .movement([:]) }
-                ])
-            }
             .sheet(isPresented: $showingFood) {
                 NativeFoodQuickAddSheet { foodNotice = "Registrazione salvata." }.loSheet()
                     .modifier(NativeVisualTestSize()).modifier(NativeVisualTestMotion())
@@ -282,6 +285,31 @@ struct DashboardScreen: View {
     }
     /// Finance card (DASHBOARD-93-2026-11-21): what is left this month, per day, spent/left bar.
     /// Adding an expense lives in Finanza's bottom glass action.
+    private var weightEntry110: some View {
+        let latest = health.days.last { ($0.weight ?? 0) > 0 }?.weight
+        let value = latest.map { $0.formatted(.number.precision(.fractionLength(1...2))) + " kg" }
+        return Button { router.sheet = .weight(nil) } label: {
+            let row = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NativeDesign.Space.xs))
+                : AnyLayout(HStackLayout(spacing: NativeDesign.Space.small))
+            row {
+                Text("Registra peso").foregroundStyle(NativeDesign.accent)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: NativeDesign.Space.none) }
+                if let value { Text(value).monospacedDigit().foregroundStyle(.primary) }
+                Image(systemName: "plus").foregroundStyle(NativeDesign.accent).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, NativeDesign.Layout.cardInset)
+            .padding(.vertical, NativeDesign.Space.xs)
+            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading)
+            .modifier(NativeSurface()).contentShape(Rectangle())
+        }
+        .buttonStyle(NativePressStyle())
+        .accessibilityLabel("Aggiungi peso")
+        .accessibilityValue(value.map { "Ultimo peso " + $0 } ?? "")
+        .accessibilityIdentifier("quick-weight-open")
+    }
+
     private var financeOverview: some View {
         let overview = NativeFinanceOverview(summary: store.summary, month: store.financeMonth)
         let spent = store.summary.amount("monthlySpent")
@@ -292,7 +320,7 @@ struct DashboardScreen: View {
         // after a programmatic Calendar visit (gate 91 run 43999971306).
         return Button { router.open(.finance) } label: {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-                LOCardHeader(title: "Finanza", systemImage: "chart.bar", section: .finance)
+                DashboardTitle110(title: "Finanza", tint: NativeDesign.financeTitle)
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                     financeAmount(amount)
                     financeDaily(daily, overview: overview)
@@ -431,5 +459,34 @@ private struct HomeAgendaScreen: View {
                 } header: { HomeAgendaDayHeading(day: day, today: CivilDate.day()) }
             }
         }.modifier(NativeListAppearance()).navigationTitle("Prossimi appuntamenti").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct DashboardTitle110: View {
+    let title: String
+    let tint: Color
+    var body: some View {
+        Text(title).font(.subheadline.bold()).foregroundStyle(tint)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.trailing, NativeDesign.Layout.compactControl)
+            .frame(maxWidth: .infinity, minHeight: NativeDesign.Space.large, alignment: .leading)
+    }
+}
+
+private struct DashboardAdd110: View {
+    let label: String
+    let id: String
+    let tint: Color
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus").font(.subheadline.bold()).foregroundStyle(tint)
+                .frame(width: NativeDesign.Layout.compactControl, height: NativeDesign.Layout.compactControl)
+                .background(tint.opacity(0.1), in: Circle())
+                .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(NativePressStyle()).accessibilityLabel(label).accessibilityIdentifier(id)
+        .padding([.top, .trailing], NativeDesign.Space.xs)
     }
 }

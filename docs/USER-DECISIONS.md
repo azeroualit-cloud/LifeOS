@@ -737,3 +737,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - DELTA-110 ACTIVE (17/12/2026, proposta approvata con "procedi"). Sincronizzazione locale sito e app, versioni, gestione offline e conflitti, monitoraggio. Risparmio da misurare.
 
 - DELTA-NATIVE-110 PENDING_CONFIRMATION (17/12/2026). Estensione deploy al servizio iPhone.
+
+- DASHBOARD-A-110 ACTIVE (17/12/2026). Scelta diretta "A" dopo confronto delle due anteprime. Per la 110 aggiunta alimento e spesa nelle schede, peso su riga compatta. Superata la disposizione flottante del 7 dicembre.
