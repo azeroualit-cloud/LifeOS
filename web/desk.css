@@ -1,0 +1,25 @@
+.loSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.loSummary button{isolation:isolate;position:relative;overflow:hidden;text-align:left;background:#191b22;border:1px solid #ffffff16;border-radius:17px;padding:17px;min-height:100px;color:#ddd;font:500 14px system-ui;cursor:pointer}
+.loSummary strong{display:block;color:var(--ink);font:650 clamp(18px,2vw,28px) system-ui;letter-spacing:-.04em;margin-top:8px;overflow-wrap:anywhere}
+.loSummary svg{position:absolute;height:100%;right:-18%;top:0;color:var(--ink);mask-image:linear-gradient(90deg,transparent 10%,#000 85%);z-index:-1}
+.loSummary button:hover{border-color:var(--ink)}
+@media(max-width:980px){.loSummary{grid-template-columns:1fr 1fr;gap:7px}.loSummary button{padding:12px;min-height:78px;font-size:12px}.loSummary svg{right:-29%}}
+
+#deskLaunch,#loDesk button,#loDesk input,#loDesk select{font:500 14px system-ui;color:inherit;background:#ffffff0d;border:1px solid #ffffff20;border-radius:11px;padding:10px 12px;min-height:38px;cursor:pointer}
+#deskLaunch{display:inline-flex;gap:8px;align-items:center;white-space:nowrap;margin-inline:8px}
+#deskLaunch small{color:#39ac93}
+#loDesk{position:fixed;inset:0;margin:auto;box-sizing:border-box;background:#17191f;color:#f5f6fc;border:1px solid #ffffff26;box-shadow:0 20px 70px #0008;border-radius:21px;padding:18px;width:min(760px,96vw);height:min(740px,90dvh);max-height:90dvh;font:15px system-ui;color-scheme:dark;overflow:auto;overscroll-behavior:contain}
+#loDesk::backdrop{background:#03040899;backdrop-filter:blur(6px)}
+#loDesk header,#loDesk nav,#loDesk .deskLine,#loDesk p,#loDesk .deskRow,#deskHits button{display:flex;align-items:center;justify-content:space-between;gap:9px;position:static;flex-wrap:wrap;margin:8px 0;padding:7px 0}
+#loDesk nav{justify-content:flex-start;background:none;width:auto;height:auto}
+#loDesk small,#deskMsg{display:block;color:#a8b6c8;font-size:13px}
+#deskMsg:not(:empty){padding:9px;color:#ffca91}
+#loDesk button:hover,#loDesk button[aria-current=true],#loDesk .picked{background:#25453f;color:#a1ffe7}
+#loDesk button:disabled{opacity:.5}
+#loDesk input[type=search],#deskHits button{width:100%;text-align:left;padding:13px;overflow-wrap:anywhere}
+#deskHits button{border:0}
+#loDesk .deskRow,#loDesk p{border-bottom:1px solid #ffffff12;padding:10px 0;overflow-wrap:anywhere}
+#loDesk .deskRow span{flex:1}
+#loDesk input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:#7be7c7}
+#loDesk input,#loDesk select{max-width:100%}
+@media(max-width:760px){#deskLaunch small{display:none}#deskLaunch{padding:7px;font-size:12px;margin:0}#loDesk{padding:12px}#loDesk nav button{padding:7px;font-size:12px}#loDesk nav{gap:4px}}

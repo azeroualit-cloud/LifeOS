@@ -743,3 +743,6 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - DELIVERY-110-20261217 ACTIVE (17/12/2026). Approvazione diretta con "procedi" alla richiesta esplicita di completare il servizio iPhone e produrre IPA 110 dopo il collaudo. Solo esito, aggiornamenti richiesti o blocchi irrisolvibili. Eccezione circoscritta a DELTA-NATIVE-110 e consegna 110.
 
 - WEB-ONLY-20261217 ACTIVE (17/12/2026, utente, parafrasi). Sospeso il lavoro iPhone dopo la 110. Proseguire solo sul sito negli ambiti approvati e segnalare eventuali problemi.
+
+- WEB-SUITE-1217 ACTIVE (17/12/2026, utente "fallo tutto"). Solo sito: sincronizzazione, caricamento mirato, errori, dashboard dopo anteprima, desktop, ricerca universale, export intervallo, modifica multipla, calendario, cronologia con annullamento e diagnostica.
+- WEB-PUBLISH-1217 ACTIVE (17/12/2026, conferma diretta "Sì, pubblica sul sito dopo i test"). Pubblicazione nuove funzioni web, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216.

@@ -3436,5 +3436,22 @@
       "ok nel caso dovessero esserci problemi dimmelo, per adesso basta lavorare sull'app",
       "Ok, ma per la web app invece possiamo continuare."
     ]
+  },
+  "webSuite": {
+    "id": "WEB-SUITE-1217",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-17",
+    "scope": "Solo sito: sincronizzazione, caricamento mirato, errori, dashboard dopo anteprima, desktop, ricerca universale, export intervallo, modifica multipla, calendario, cronologia con annullamento e diagnostica.",
+    "provenance": "Risposta diretta alla proposta web in cinque punti",
+    "original_quote": "fallo tutto"
+  },
+  "webPublish": {
+    "id": "WEB-PUBLISH-1217",
+    "status": "ACTIVE",
+    "confirmation_source": "Utente 17/12/2026: Sì, pubblica sul sito dopo i test",
+    "recorded_on": "2026-12-17",
+    "scope": "Pubblicazione sole nuove funzioni web dopo test",
+    "conflict": "FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216",
+    "provenance": "Estensione proposta per WEB-SUITE-1217"
   }
 }
