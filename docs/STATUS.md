@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+17 dicembre 2026 - 110. Acquisizione simulatore 50024755444 riuscita su c2c7b6d con dati demo. Cinque immagini in docs/previews/dashboard-110, temi chiaro e scuro e selettore alimento. Nessuna modifica applicativa o IPA.
+
 17 dicembre 2026 - 110. Dashboard A implementata. Compilazione e apertura alimento e spesa con controlli accessibili superate su 83c9f9b, Actions 50007857188 (2/2). Peso in tema scuro e testo grande superato su b5a57ea, Actions 50002404964, non ripetuto dopo modifica alle due schede. Nessuna IPA.
 
 17 dicembre 2026 - 110. 50002404964 peso con testo grande superato su b5a57ea. Aree di tocco OK. Schede non entrambe riconosciute come pulsanti. Separati i controlli in ZStack con tratti espliciti, da riprovare solo alimento e spesa.
