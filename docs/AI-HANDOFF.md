@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+17 dicembre 2026 - 110. Sorgente 844830d, workflow 66676d1, Actions 49922820766 su macOS. 13/13 test mirati superati inclusa UI diario, zero saltati, nessuna IPA. Da verificare dispositivo, prestazioni, funzioni parziali segnalate e Dashboard. D1 il 16/12 chiude con 4725258 letture. Alle 06:23 circa del 17/12 sei MAX(received) causano 246965 su 280995 letture. Test SQLite sintetico conferma indice covering, esito uguale. Ottimizzazioni web D1 e indice non attivi, in attesa di conferma. Test locale script sito OK, una richiesta finanziaria per 12 mesi nei report online.
+
 16 dicembre 2026 - 110. Candidato 110 da collaudare. Report dei mesi chiusi riusati per 1 ora, persistenza invii incerti, confronti, budget, CSV, rate, simulazione ordinaria, cronologia movimenti locale 30 giorni con recupero guidato spese semplici, soglie e anteprime. Restano estensione annullamento, prove rete e dispositivo. Patch D1 locale testata con node web/tests/d1-reads110.mjs su versione porzioni. Nessuna pubblicazione D1. Controlli Windows OK.
 
 16 dicembre 2026 - 110. D1-USAGE-110. Il 16/12 circa 4,68 milioni di letture D1, di cui 904 mila per MAX(received) orario e 2,44 milioni per quattro query Finanza. Il 14/12 quattro conteggi diario/Salute hanno dominato. Il 13/12 picco scritture import Salute. Dashboard simulata in docs/previews/dashboard-110.html. Nessuna modifica Dashboard in app.

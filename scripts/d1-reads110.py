@@ -1,10 +1,26 @@
 """Re-use movements only inside one authenticated Finance read. No persisted cache."""
 import hashlib
+import json
+import runpy
 from pathlib import Path
 import sys
 
 BASE = 'b09c2d8204746ed7f57a9547002e673a81178c7a8e5dfaf6e6bb08f9c968804f'
-HELPER = """
+HELPER = r"""
+async function reportSpending110(env, first, last) {
+  const valid = value => typeof value === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(value);
+  const ordinal = m => Number(m.slice(0,4))*12 + Number(m.slice(5));
+  if (!valid(first) || !valid(last) || first > last || ordinal(last)-ordinal(first) >= 60) throw Error("Periodo non valido.");
+  await ensureFinanceCategories(env);
+  const end = new Date(Date.UTC(+last.slice(0,4), +last.slice(5), 1)).toISOString().slice(0,10);
+  const {results} = await env.DB.prepare(`SELECT m.actual_date AS date,m.amount,m.movement_type AS type,
+    COALESCE(NULLIF(c.detail_category,''),NULLIF(m.category,''),'Da classificare') AS displayCategory
+    FROM movements m LEFT JOIN movement_financial_categories c ON c.movement_source_row=m.source_row
+    WHERE m.status='Eseguito' AND m.amount<0 AND m.movement_type IS NOT 'Entrata'
+    AND m.description IS NOT NULL AND m.description<>'' AND m.actual_date>=? AND m.actual_date<?
+    ORDER BY m.source_row`).bind(first+"-01",end).all();
+  return {transactions:results};
+}
 const financeReads110 = new WeakMap();
 function legacyRows110(rows, policies) {
   const treatments = new Map(policies.map(p => [Number(p.movement_source_row), p.treatment]));
@@ -13,6 +29,44 @@ function legacyRows110(rows, policies) {
     .sort((a,b) => a.actual_date < b.actual_date ? -1 : a.actual_date > b.actual_date ? 1 : a.source_row - b.source_row);
 }
 """
+
+CLIENT = """
+async function reportMonths110(months) {
+  const ordered = [...new Set(months)].sort();
+  if (!ordered.length) return {};
+  if (globalThis.lifeOSLocalMode?.mode !== "server" || navigator.onLine === false) {
+    const pairs = await Promise.all(ordered.map(async m => [m, await workerRequest("getFinanceData", [+m.slice(0,4), +m.slice(5)]).catch(() => null)]));
+    return Object.fromEntries(pairs);
+  }
+  const rows = await workerRequest("getReportSpending110",[ordered[0], ordered[ordered.length-1]]);
+  const result = Object.fromEntries(ordered.map(m => [m,{transactions:[]}]));
+  for (const t of rows.transactions) result[t.date.slice(0,7)]?.transactions.push(t);
+  return result;
+}
+"""
+
+def report_page(page):
+    edits = [
+        ('async function stLoad() {', CLIENT + '\nasync function stLoad() {'),
+        ('await Promise.all(months.map(async (month) => {\n          if (c.months.has(month)',
+         '''const spend110 = await reportMonths110(months.filter(m => !c.months.has(m) || m === todayIso().slice(0,7))).catch(() => ({}));
+        await Promise.all(months.map(async (month) => {
+          if (c.months.has(month)'''),
+        ('const data = await workerRequest("getFinanceData", [Number(month.slice(0, 4)), Number(month.slice(5, 7))]);\n            for (const k of Object.keys(c.spend))',
+         'const data = spend110[month]; if (!data) throw Error("Dati non disponibili");\n            for (const k of Object.keys(c.spend))'),
+        ('for (const month of an93Months(an93.start, todayIso().slice(0, 7))) {',
+         '''const months110 = an93Months(an93.start, todayIso().slice(0, 7));
+      const spend110 = await reportMonths110(months110.filter(m => m !== d.key)).catch(() => ({}));
+      for (const month of months110) {'''),
+        ('month === d.key ? d : await workerRequest("getFinanceData", [Number(month.slice(0, 4)), Number(month.slice(5, 7))])', 'month === d.key ? d : spend110[month]'),
+        ('Promise.all(months.map((m) => ask("getFinanceData", [+m.slice(0, 4), +m.slice(5, 7)])))',
+         'reportMonths110(months).then(Object.values).catch(() => [])')
+    ]
+    for old, new in edits:
+        if page.count(old) != 1:
+            raise ValueError(old)
+        page = page.replace(old, new)
+    return page
 
 def transform(source):
     if hashlib.sha256(source.encode()).hexdigest() != BASE:
@@ -43,7 +97,13 @@ def transform(source):
             '    rows110 ? {results: rows110} : db.prepare("SELECT m.*,p.treatment FROM movements m LEFT JOIN movement_budget_policies p ON p.movement_source_row=m.source_row WHERE m.movement_type=')
     replace('await readLegacyContext(env.DB, currentBase);',
             'await readLegacyContext(env.DB, currentBase, scratch110.rows);')
-    return source
+    replace('if (method === "getFinanceData")\r\n        return response(await loadFinance',
+            '''if (method === "getReportSpending110") return response(await reportSpending110(env, args[0], args[1]));
+      if (method === "getFinanceData")
+        return response(await loadFinance''')
+    embedded = runpy.run_path(str(Path(__file__).with_name('diary-web110.py')))['embedded']
+    head, page, tail = embedded(source)
+    return head + json.dumps(report_page(page)) + tail
 
 if __name__ == '__main__':
     sys.stdout.buffer.write(transform(Path(sys.argv[1]).read_bytes().decode()).encode())
