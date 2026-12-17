@@ -732,4 +732,6 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - FOOD-PORTIONS-110 ACTIVE (16/12/2026, utente). Pesi medi per pezzo in base alla taglia e al cibo anche sul web. FOOD-PORTIONS-SITE-110 ACTIVE dopo conferma META-01 per pubblicazione della sola pagina, senza modifiche DB.
 
-- D1-USAGE-110 ACTIVE (16/12/2026, utente, parafrasi). Verificare consumo D1, sito, Wrapped e Apple. D1-COST-110 PENDING_CONFIRMATION per pubblicazione ottimizzazioni sito e indice received.
+- D1-USAGE-110 ACTIVE (16/12/2026, utente, parafrasi). Verificare consumo D1, sito, Wrapped e Apple. D1-COST-110 ACTIVE (17/12/2026, conferma diretta "procedi") per pubblicazione ottimizzazioni sito e indice received.
+
+- DELTA-110 ACTIVE (17/12/2026, proposta approvata con "procedi"). Sincronizzazione locale sito e app, versioni, gestione offline e conflitti, monitoraggio. Risparmio da misurare.

@@ -3385,10 +3385,19 @@
   },
   "d1_cost_110": {
     "id": "D1-COST-110",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
     "scope": "Ottimizzazioni verificate del sito e indice su received di web_health_samples",
     "recorded_on": "2026-12-16",
     "provenance": "Proposta assistente dopo diagnosi D1",
-    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216"
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216",
+    "confirmation_source": "17 dicembre 2026, risposta diretta procedi dopo domanda META-01 su sito e indice e proposta sincronizzazione."
+  },
+  "delta110": {
+    "id": "DELTA-110",
+    "scope": "Sincronizzazione locale sito e app, versioni per modifiche, offline e conflitti, monitoraggio. Riduzione 90% obiettivo da misurare.",
+    "provenance": "Proposta assistente approvata direttamente",
+    "original_quote": "procedi",
+    "recorded_on": "2026-12-17",
+    "status": "ACTIVE"
   }
 }
