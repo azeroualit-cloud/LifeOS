@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - 110. Dashboard A implementata. Compilazione e apertura alimento e spesa con controlli accessibili superate su 83c9f9b, Actions 50007857188 (2/2). Peso in tema scuro e testo grande superato su b5a57ea, Actions 50002404964, non ripetuto dopo modifica alle due schede. Nessuna IPA.
+
 17 dicembre 2026 - 110. 50002404964 peso con testo grande superato su b5a57ea. Aree di tocco OK. Schede non entrambe riconosciute come pulsanti. Separati i controlli in ZStack con tratti espliciti, da riprovare solo alimento e spesa.
 
 17 dicembre 2026 - 110. 49994752480 compilazione riuscita. Due frame arrotondati sotto 44 pt e interruzione per posizione. Estesa area attiva senza cambiare icone o soglia di test. Nuovo controllo mirato con posizione negata sul simulatore.
