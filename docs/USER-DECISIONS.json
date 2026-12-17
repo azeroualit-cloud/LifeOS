@@ -3402,11 +3402,13 @@
   },
   "delta_native110": {
     "id": "DELTA-NATIVE-110",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
     "scope": "Estensione al Worker iPhone per lettura revisioni",
     "recorded_on": "2026-12-17",
     "provenance": "Richiesta sincronizzazione condivisa",
-    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216"
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216",
+    "confirmation_source": "17 dicembre 2026, approvazione diretta del completamento servizio iPhone e consegna IPA dopo i controlli.",
+    "confirmation_quote": "procedi e rispondimi solo se ci sono intoppi che non riesci a superare da solo o se ti chiedo io aggiornamenti o se va tutto bene"
   },
   "dashboard_a_110": {
     "id": "DASHBOARD-A-110",
@@ -3415,5 +3417,13 @@
     "recorded_on": "2026-12-17",
     "provenance": "Scelta diretta dopo confronto immagini A e B del mockup docs/previews/dashboard-110.html",
     "original_quote": "A"
+  },
+  "delivery110": {
+    "id": "DELIVERY-110-20261217",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-17",
+    "scope": "Completare il servizio iPhone per sincronizzazione e controlli finanziari, cronologia e collaudo mirato, poi produrre e pubblicare IPA 110 solo a esito positivo. Rispondere solo a fine lavoro, su richiesta o per blocchi irrisolvibili.",
+    "provenance": "Risposta diretta alla richiesta di autorizzazione esplicita a completare il servizio iPhone e produrre IPA dopo i controlli",
+    "original_quote": "procedi e rispondimi solo se ci sono intoppi che non riesci a superare da solo o se ti chiedo io aggiornamenti o se va tutto bene"
   }
 }

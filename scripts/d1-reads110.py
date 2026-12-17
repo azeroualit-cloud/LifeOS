@@ -111,6 +111,7 @@ def transform(source, native=False):
     anchor = 'if (method === "getReportSpending110")'
     replace(anchor, Path(__file__).with_name('revision-read110.js').read_text(encoding='utf8') + '\n      ' + anchor)
     if native:
+        replace(anchor, Path(__file__).with_name('movement-identity110.js').read_text(encoding='utf8') + '\n      ' + anchor)
         replace("return json(augmentFinance(raw, view, currentView, currentBase), 200,", "return json({...augmentFinance(raw, view, currentView, currentBase),reports110:true}, 200,")
         return source
     embedded = runpy.run_path(str(Path(__file__).with_name('diary-web110.py')))['embedded']

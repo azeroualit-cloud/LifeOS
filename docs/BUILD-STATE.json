@@ -865,6 +865,7 @@
     "dashboardSim": "49994752480 compilazione riuscita. Due frame arrotondati sotto 44 pt e interruzione per posizione. Estesa area attiva senza cambiare icone o soglia di test. Nuovo controllo mirato con posizione negata sul simulatore.",
     "dashboardSim2": "50002404964 peso con testo grande superato su b5a57ea. Aree di tocco OK. Schede non entrambe riconosciute come pulsanti. Separati i controlli in ZStack con tratti espliciti, da riprovare solo alimento e spesa.",
     "dashboardResult": "Dashboard A implementata. Compilazione e apertura alimento e spesa con controlli accessibili superate su 83c9f9b, Actions 50007857188 (2/2). Peso in tema scuro e testo grande superato su b5a57ea, Actions 50002404964, non ripetuto dopo modifica alle due schede. Nessuna IPA.",
-    "preview110": "Acquisizione simulatore 50024755444 riuscita su c2c7b6d con dati demo. Cinque immagini in docs/previews/dashboard-110, temi chiaro e scuro e selettore alimento. Nessuna modifica applicativa o IPA."
+    "preview110": "Acquisizione simulatore 50024755444 riuscita su c2c7b6d con dati demo. Cinque immagini in docs/previews/dashboard-110, temi chiaro e scuro e selettore alimento. Nessuna modifica applicativa o IPA.",
+    "nativeLive": "DELTA-NATIVE-110 confermata. Servizio iPhone 4fb083ee-e66d-486a-8c9f-410bf1253ffa verificato al 100%, SHA256 modulo 9bdbc43dca4fbf48474c85f3f35e411fe3f00dc7a3a4cd10c1ecf176dc4f5fac. Test isolato del modulo con dati sintetici per autenticazione, identita movimento, revisioni e uscite per intervallo. Nessun movimento reale modificato. DELIVERY-110-20261217 autorizzata dopo controlli mirati."
   }
 }

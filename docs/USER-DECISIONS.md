@@ -736,6 +736,8 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - DELTA-110 ACTIVE (17/12/2026, proposta approvata con "procedi"). Sincronizzazione locale sito e app, versioni, gestione offline e conflitti, monitoraggio. Risparmio da misurare.
 
-- DELTA-NATIVE-110 PENDING_CONFIRMATION (17/12/2026). Estensione deploy al servizio iPhone.
+- DELTA-NATIVE-110 ACTIVE (conferma diretta DELIVERY-110-20261217) (17/12/2026). Estensione deploy al servizio iPhone.
 
 - DASHBOARD-A-110 ACTIVE (17/12/2026). Scelta diretta "A" dopo confronto delle due anteprime. Per la 110 aggiunta alimento e spesa nelle schede, peso su riga compatta. Superata la disposizione flottante del 7 dicembre.
+
+- DELIVERY-110-20261217 ACTIVE (17/12/2026). Approvazione diretta con "procedi" alla richiesta esplicita di completare il servizio iPhone e produrre IPA 110 dopo il collaudo. Solo esito, aggiornamenti richiesti o blocchi irrisolvibili. Eccezione circoscritta a DELTA-NATIVE-110 e consegna 110.
