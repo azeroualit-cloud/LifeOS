@@ -20,6 +20,28 @@ final class NativeWrapped109ShotsUITests: XCTestCase {
         }
     }
 
+    func testPlaybackControls() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--visual-test", "--busy-home", "--demo-diary", "--dark", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        _ = app.mainTabBar.buttons["Dashboard"].waitForExistence(timeout: 20)
+        app.openMainTab("Calendario")
+        XCTAssertTrue(tap(app.buttons["calendar-add-event"]))
+        XCTAssertTrue(tap(app.buttons["Statistiche"]))
+        XCTAssertTrue(tap(app.buttons["wrapped-week-open"]))
+        let previous = app.buttons["wrapped-prev"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        XCTAssertFalse(previous.isEnabled)
+        XCTAssertTrue(tap(app.buttons["wrapped-pause"]))
+        XCTAssertTrue(tap(app.buttons["wrapped-next"]))
+        XCTAssertTrue(previous.isEnabled)
+        XCTAssertTrue(tap(previous))
+        XCTAssertFalse(previous.isEnabled)
+        XCTAssertTrue(tap(app.buttons["wrapped-pause"]))
+        XCTAssertTrue(tap(app.buttons["wrapped-close"]))
+    }
+
     func testWrappedStories() {
         continueAfterFailure = true
         let app = XCUIApplication()

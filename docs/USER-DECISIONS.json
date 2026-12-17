@@ -3428,7 +3428,7 @@
   },
   "webOnly110": {
     "id": "WEB-ONLY-20261217",
-    "status": "ACTIVE",
+    "status": "SUPERSEDED",
     "recorded_on": "2026-12-17",
     "scope": "Sospendere il lavoro iPhone dopo la 110. Proseguire solo sulla web app negli ambiti approvati. Segnalare problemi riscontrati.",
     "provenance": "Due messaggi diretti dopo consegna 110",
@@ -3462,5 +3462,14 @@
     "scope": "Solo web, includere solo Spesa nel riepilogo Wrapped annuale e settimanale, pubblicare dopo test.",
     "provenance": "Segnalazione diretta utente sugli investimenti inclusi nelle spese annuali, parafrasi senza dati personali. Correzione proposta.",
     "conflict": "DEV-02, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
+  },
+  "dynamic1217": {
+    "id": "DYNAMIC-1217",
+    "status": "ACTIVE",
+    "confirmation_source": "Utente 17/12/2026: Sì, procedi su entrambi e pubblica il sito",
+    "recorded_on": "2026-12-17",
+    "scope": "Ripresa iPhone, ottimizzazione sito e app, Wrapped dinamico, pausa e navigazione, personalizzazione senza reinstallazione dove possibile. Pubblicazione web dopo test. Nessuna IPA.",
+    "provenance": "Richiesta vocale utente, parafrasi",
+    "conflict": "WEB-ONLY-20261217, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
   }
 }

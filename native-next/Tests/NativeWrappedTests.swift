@@ -9,6 +9,8 @@ final class NativeWrappedTests: XCTestCase {
 
     func testBuildKeepsOnlyRealOutflowsAndPrefersTheDiary() {
         let tx: [Record] = [
+            ["date": .string("2026-03-02"), "amount": .number(-400), "type": .string("Investimento")],
+            ["date": .string("2026-03-02"), "amount": .number(-100), "type": .string("Altro")],
             ["date": .string("2026-03-02"), "amount": .number(-650), "type": .string("Spesa"), "category": .string("Affitto")],
             ["date": .string("2026-03-02"), "amount": .number(2100), "type": .string("Entrata"), "category": .string("Stipendio")],
             ["date": .string("2026-03-03"), "amount": .number(-300), "type": .string("Trasferimento")],
@@ -54,6 +56,28 @@ final class NativeWrappedTests: XCTestCase {
         XCTAssertEqual(a.slides.first?.id, "cover")
         XCTAssertEqual(a.slides.last?.id, "end")
         XCTAssertNotEqual(a.week.seed, NativeWrapped.week("2026-11-30", input).week.seed)
+    }
+
+    func testYearBoundariesAndShiftWindows() {
+        let months = NativeFinanceAnalysis93.months(from: "2026-12", to: "2027-11")
+        XCTAssertEqual(NativeWrapped.shiftWindows(months), ["2027-01","2027-04","2027-07","2027-10"])
+        XCTAssertEqual(NativeWrapped.shiftWindows(Array(months.prefix(4))), ["2027-01","2027-03"])
+        XCTAssertEqual(NativeWrapped.shiftWindows([]), [])
+        XCTAssertEqual(NativeWrapped.yearOnShow(today: "2027-02-01"), 2027)
+        XCTAssertEqual(NativeWrapped.days("2028-02-28","2028-03-01").count, 3)
+    }
+
+    func testChangesUpdateBothSummariesAndArtwork() {
+        var input = NativeWrappedInput()
+        let monday = "2027-03-01"
+        input.days[monday] = NativeWrappedDay(spend: 12.31, kcal: 1600)
+        let first = NativeWrapped.week(monday, input)
+        XCTAssertEqual(first.week.maxEnergy, 1600)
+        input.days[monday]?.spend = 12.32
+        let changed = NativeWrapped.week(monday, input)
+        XCTAssertNotEqual(first.week.seed, changed.week.seed)
+        XCTAssertEqual(changed.slides.first { $0.id == "spend" }?.value, 12.32)
+        XCTAssertEqual(NativeWrapped.year(2027, input).first { $0.id == "spend" }?.value, 12.32)
     }
 
     func testYearOnShowAndSeason() {

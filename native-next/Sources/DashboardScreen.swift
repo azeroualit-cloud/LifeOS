@@ -22,7 +22,7 @@ struct DashboardScreen: View {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
                     // DASHBOARD-93-2026-11-26: week, things to do, nutrition, finance; no appointments, no Statistiche.
                     // WRAPPED-109: «Il tuo anno» dal 1 dicembre al 31 gennaio.
-                    if NativeWrapped.bannerSeason(today: today) { NativeWrappedBanner(kind: .year) }
+                    if NativeWrapped.bannerSeason(today: today) { NativeWrappedBanner(kind: .year, seasonal: true) }
                     rollingCalendar(today, now: now)
                     checklist(today: today)
                     // DASHBOARD-APP-107 (Nas 7/12): Nutrizione and Finanza on one row, equal height.

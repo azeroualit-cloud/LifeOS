@@ -25,7 +25,7 @@ struct NativeWrappedInput {
         "HKQuantityTypeIdentifierDietaryCarbohydrates": "carbs", "HKQuantityTypeIdentifierDietaryFatTotal": "fat",
     ]
 
-    /// Same rules as the site: the diary wins on its days, Salute fills the others; outflows without Entrata/Trasferimento.
+    /// Same rules as the site: the diary wins on its days, Salute fills the others; only expenses count towards spending.
     static func build(from: String, to: String, health: [Record], diary: [NativeNutritionEntry], transactions: [Record], shifts: [Record],
                       bloom: [Record], categoryName: (String) -> String = { $0 }) -> NativeWrappedInput {
         var out = NativeWrappedInput()
@@ -58,7 +58,7 @@ struct NativeWrappedInput {
         }
         for row in transactions {
             let day = String(row.text("date").prefix(10)), amount = row.amount("amount"), type = row.text("type")
-            guard out.days[day] != nil, amount < 0, type != "Entrata", type != "Trasferimento" else { continue }
+            guard out.days[day] != nil, amount < 0, type == "Spesa" else { continue }
             out.days[day]!.spend -= amount
             out.movements += 1
             out.categories[categoryName(row.text("displayCategory", fallback: row.text("category", fallback: "Altro"))), default: 0] -= amount
@@ -123,9 +123,14 @@ enum NativeWrapped {
     static func weekday(_ day: String) -> Int { (CivilDate.calendar.component(.weekday, from: CivilDate.date(day)) + 5) % 7 }
     static func month(_ day: String) -> Int { max(0, (Int(day.dropFirst(5).prefix(2)) ?? 1) - 1) }
     /// The year on show: in December the current one, otherwise the one before.
+    // getLifeData covers the previous, selected and following calendar months.
+    static func shiftWindows(_ months: [String]) -> [String] {
+        stride(from: 0, to: months.count, by: 3).map { months[min($0 + 1, months.count - 1)] }
+    }
+
     static func yearOnShow(today: String = CivilDate.day()) -> Int {
-        let year = Int(today.prefix(4)) ?? 2026
-        return today.dropFirst(5).prefix(2) == "12" ? year : year - 1
+        let year = Int(today.prefix(4)) ?? CivilDate.calendar.component(.year, from: Date())
+        return today.dropFirst(5).prefix(2) == "01" ? year - 1 : year
     }
     /// Dashboard banner from 1 December to 31 January.
     static func bannerSeason(today: String = CivilDate.day()) -> Bool { ["12", "01"].contains(String(today.dropFirst(5).prefix(2))) }
@@ -151,10 +156,10 @@ enum NativeWrapped {
             for (day, row) in rows { byMonth[month(day)] += row.spend }
             let worst = byMonth.firstIndex(of: byMonth.max() ?? 0) ?? 0
             let top = input.categories.sorted { $0.value > $1.value }.prefix(5)
-            slides.append(NativeWrappedSlide(id: "spend", background: 0, title: "Quest'anno hai speso", value: spent.rounded(), prefix: "€ ",
+            slides.append(NativeWrappedSlide(id: "spend", background: 0, title: "Nel \(year) hai speso", value: spent, decimals: 2, prefix: "€ ",
                                              caption: "in \(number(Double(input.movements))) movimenti · il mese più caro: \(months[worst])",
-                                             visual: .rows(top.map { (label: $0.key, value: $0.value / (top.first?.value ?? 1), text: "€ " + number($0.value), color: Int?.none) })))
-            tiles.append((label: "Speso", value: "€ " + number(spent), color: 0, art: nil))
+                                             visual: .rows(top.map { (label: $0.key, value: $0.value / (top.first?.value ?? 1), text: "€ " + number($0.value, 2), color: Int?.none) })))
+            tiles.append((label: "Speso", value: "€ " + number(spent, 2), color: 0, art: nil))
         }
         let fed = rows.filter { $0.value.kcal > 300 }
         if fed.count >= 7 {
@@ -232,7 +237,7 @@ enum NativeWrapped {
                 .map { (x: x1 > x0 ? 0.06 + ($0.lon - x0) / (x1 - x0) * 0.88 : 0.5, y: y1 > y0 ? 0.94 - ($0.lat - y0) / (y1 - y0) * 0.88 : 0.5) }
             var kinds: [String: Int] = [:]
             for place in input.places where !place.kind.isEmpty { kinds[place.kind, default: 0] += 1 }
-            slides.append(NativeWrappedSlide(id: "places", background: 4, title: "In Bloom hai", value: Double(input.places.count), unit: input.places.count == 1 ? "posto" : "posti",
+            slides.append(NativeWrappedSlide(id: "places", background: 4, title: "Oggi in Bloom hai", value: Double(input.places.count), unit: input.places.count == 1 ? "posto" : "posti",
                                              caption: "salvati sulla mappa",
                                              visual: .pins(Array(pins), chips: kinds.sorted { $0.value > $1.value }.prefix(4).map { "\($0.key) \($0.value)" })))
             tiles.append((label: "Posti in Bloom", value: number(Double(input.places.count)), color: 4, art: nil))
@@ -253,12 +258,15 @@ enum NativeWrapped {
         var minutes: [Double] { rows.map(\.workoutMinutes) }
         var weights: [Double] { rows.map(\.weight) }
         var shifts: [String] { rows.map(\.shift) }
-        let goal = 2400.0
+        var maxEnergy: Double { max(1, rows.map(\.kcal).max() ?? 0) }
     }
 
     static func week(_ monday: String, _ input: NativeWrappedInput) -> (week: Week, slides: [NativeWrappedSlide]) {
         let span = days(monday, CivilDate.adding(6, to: monday)), rows = span.map { input.days[$0] ?? NativeWrappedDay() }
-        let seed = hash(monday + rows.map { "\(Int($0.spend))|\(Int($0.steps))|\(Int($0.workoutMinutes))|\(Int($0.kcal))" }.joined(separator: ","))
+        let seed = hash(monday + rows.map { row in
+            let values = [row.spend, row.steps, row.workoutMinutes, row.kcal, row.weight, row.protein, row.carbs, row.fat]
+            return values.map { String($0) }.joined(separator: "|") + "|\(row.shift)|\(row.workouts)"
+        }.joined(separator: ","))
         let order = (0..<paletteHex.count).sorted { hash("\($0)-\(seed)") < hash("\($1)-\(seed)") }
         let week = Week(monday: monday, rows: rows, seed: seed, backgrounds: [black, order[0], order[1], black, order[2], order[3], black])
         let end = CivilDate.adding(6, to: monday), m0 = month(monday), m1 = month(end)
@@ -272,16 +280,16 @@ enum NativeWrapped {
             let mean = weeksBefore >= 1 ? before.values.reduce(0) { $0 + $1.spend } / weeksBefore : 0
             let diff = mean > 0 ? Int(((spent - mean) / mean * 100).rounded()) : nil
             let worst = week.spend.firstIndex(of: week.spend.max() ?? 0) ?? 0
-            slides.append(NativeWrappedSlide(id: "spend", background: week.backgrounds[1], title: "Hai speso", value: spent.rounded(), prefix: "€ ",
+            slides.append(NativeWrappedSlide(id: "spend", background: week.backgrounds[1], title: "Hai speso", value: spent, decimals: 2, prefix: "€ ",
                                              caption: (diff.map { "\($0 > 0 ? "+" : $0 < 0 ? "−" : "")\(abs($0))% sulla tua media · " } ?? "") + "giorno più caro: \(weekdays[worst])",
                                              visual: .art("spend")))
-            tiles.append((label: "Spese", value: "€ " + number(spent), color: week.backgrounds[1], art: "spend"))
+            tiles.append((label: "Spese", value: "€ " + number(spent, 2), color: week.backgrounds[1], art: "spend"))
         }
         let fed = rows.filter { $0.kcal > 300 }
         if !fed.isEmpty {
             let average = fed.reduce(0) { $0 + $1.kcal } / Double(fed.count)
             slides.append(NativeWrappedSlide(id: "food", background: week.backgrounds[2], title: "Hai mangiato in media", value: average.rounded(), unit: "kcal",
-                                             caption: "\(fed.count) giorni su 7 · un anello per giorno: proteine, carboidrati, grassi", visual: .art("food")))
+                                             caption: "\(fed.count) giorni su 7 · anelli rispetto al massimo settimanale: proteine, carboidrati, grassi", visual: .art("food")))
             tiles.append((label: "Calorie medie", value: number(average), color: week.backgrounds[2], art: "food"))
         }
         let walked = week.steps.filter { $0 > 0 }, workouts = rows.reduce(0) { $0 + $1.workouts }, minutes = week.minutes.reduce(0, +)

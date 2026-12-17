@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - DYNAMIC-1217. Wrapped iPhone in verifica mirata al simulatore senza IPA. Solo spese, letture turni in finestre di tre mesi, controllo dati incompleti, grafici su dati rilevati, pausa, navigazione e cambio periodo. Nessun aggiornamento installato. Sito in prova locale.
+
 17 dicembre 2026 - WRAPPED-SPENDING-1217. Wrapped web annuale e settimanale conta solo Spesa negativa per totale, categorie e conteggio. Test sintetici web/tests/wrapped-spending.cjs e desk.mjs superati. Primo upload ripristinato dopo verifica fallita, secondo verificato al 100% su 49895bf3-ef11-4913-8ff1-26d17d0ed161. Nessuna modifica a movimenti o iPhone. Resta verifica visiva utente.
 
 17 dicembre 2026 - WEB-SUITE-1217. Sito be8e83f9-7b5e-462a-86d1-78181b7db806 al 100%. Cerca, agenda, CSV, categorie multiple con annullamento di sessione, diagnostica, dashboard e trasferimenti incrementali. Chrome isolato e SQLite sintetico OK, piani SELECT D1 verificati. Restano verifica utente e consumi giornalieri. Limiti in docs/WEB-DESK.md. iPhone invariato.

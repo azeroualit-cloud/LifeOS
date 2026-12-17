@@ -453,11 +453,26 @@ import SwiftUI
         return readCache.value(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
     }
     // Shared by Wrapped, analysis and stats only. Never used for an edit, export or alert.
-    func spending110(months: [String]) async -> [String: [Record]] {
+    func reportShifts(months: [String]) async throws -> [Record] {
+        let wanted = Set(months)
+        var byDay: [String: Record] = [:]
+        for center in NativeWrapped.shiftWindows(months) {
+            try Task.checkCancellation()
+            let answer = try await readDetailed("getLifeData", args: [.string(center)], useCache: false)
+            guard case .array? = answer.value.object["shifts"] else { throw URLError(.cannotParseResponse) }
+            for row in answer.value.object.records("shifts") {
+                let day = row.text("day")
+                if wanted.contains(String(day.prefix(7))) { byDay[day] = row }
+            }
+        }
+        return Array(byDay.values)
+    }
+
+    func spending110(months: [String], fresh: Bool = false) async -> [String: [Record]] {
         guard let first = months.first, let last = months.last else { return [:] }
         if state.finance.flag("reports110"), !isDemo, months.count <= 60 {
             guard !Task.isCancelled,
-                  let response = try? await read("getReportSpending110", args: [.string(first), .string(last)]),
+                  let response = try? await readDetailed("getReportSpending110", args: [.string(first), .string(last)], useCache: !fresh).value,
                   case .array? = response.object["transactions"] else { return [:] }
             return ReportRevision110.monthly(response.object.records("transactions"), months: months)
         }
@@ -465,13 +480,14 @@ import SwiftUI
         for month in months {
             if Task.isCancelled { break }
             let args: [JSONValue] = [.int(Int(month.prefix(4)) ?? 0), .int(Int(month.suffix(2)) ?? 0)]
-            if let value = try? await reportRead("getFinanceData", args: args, month: month),
+            if let value = try? await reportRead("getFinanceData", args: args, month: month, fresh: fresh),
                case .array? = value.object["transactions"] { result[month] = value.object.records("transactions") }
         }
         return result
     }
 
-    func reportRead(_ method: String, args: [JSONValue], month: String) async throws -> JSONValue {
+    func reportRead(_ method: String, args: [JSONValue], month: String, fresh: Bool = false) async throws -> JSONValue {
+        if fresh { return try await readDetailed(method, args: args, useCache: false).value }
         try Task.checkCancellation()
         if month < CivilDate.month(), state.pending.isEmpty,
            let local = await localCopy(method, args: args, maxAge: 3600) { return local }

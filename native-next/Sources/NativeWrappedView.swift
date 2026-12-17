@@ -9,21 +9,26 @@ struct NativeWrappedStories: View {
     let title: String
     let slides: [NativeWrappedSlide]
     var week: NativeWrapped.Week?
+    var nextPeriodAllowed: Bool
+    var changePeriod: (Int) -> Void
+    @Environment(\.scenePhase) private var phase
+    @State private var pausedAt: Date?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.nativeReduceMotion) private var reduceMotion
     @State private var index = 0
     @State private var start = Date()
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: pausedAt != nil || reduceMotion || index == slides.count - 1)) { context in
             let slide = slides[min(index, slides.count - 1)]
-            let t = reduceMotion ? 30 : context.date.timeIntervalSince(start)
+            let elapsed = max(0, (pausedAt ?? context.date).timeIntervalSince(start))
+            let t = reduceMotion || index == slides.count - 1 ? 30.0 : elapsed
             let ink: Color = slide.darkText ? NativeWrappedStyle.darkInk : .white
             ZStack(alignment: .top) {
                 NativeWrappedStyle.color(slide.background).ignoresSafeArea()
                 if case .art(let art) = slide.visual, let week {
                     GeometryReader { g in
-                        NativeWrappedArt(art: art, week: week, background: slide.background, mini: false, t: t, clock: context.date.timeIntervalSinceReferenceDate)
+                        NativeWrappedArt(art: art, week: week, background: slide.background, mini: false, t: t, clock: t)
                             .frame(height: slide.fullArt ? g.size.height : g.size.height * 0.6)
                             .frame(maxHeight: .infinity, alignment: .bottom)
                     }
@@ -31,10 +36,10 @@ struct NativeWrappedStories: View {
                 }
                 HStack(spacing: NativeDesign.Space.none) {
                     Color.clear.contentShape(Rectangle()).onTapGesture { go(index - 1) }
-                    Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).layoutPriority(1).onTapGesture { go(index + 1) }
+                    Color.clear.contentShape(Rectangle()).onTapGesture { go(index + 1) }
                 }
                 .accessibilityHidden(true)
-                NativeWrappedSlideView(slide: slide, week: week, t: t, clock: context.date.timeIntervalSinceReferenceDate, again: { go(0) }, close: { dismiss() })
+                NativeWrappedSlideView(slide: slide, week: week, t: t, clock: t, again: { go(0) }, close: { dismiss() })
                     .foregroundStyle(ink)
                     .padding(.horizontal, NativeDesign.Space.xLarge)
                     .padding(.top, NativeWrappedStyle.topInset)
@@ -43,7 +48,12 @@ struct NativeWrappedStories: View {
                     .allowsHitTesting(slide.id == "end")
                 header(t: t, ink: ink)
             }
-            .onChange(of: t >= NativeWrappedStyle.duration) { _, done in if done, index < slides.count - 1 { go(index + 1) } }
+            .onChange(of: elapsed >= NativeWrappedStyle.duration) { _, done in
+                if done, pausedAt == nil, !reduceMotion, index < slides.count - 1 { go(index + 1) }
+            }
+        }
+        .onChange(of: phase) { _, value in
+            if value != .active, pausedAt == nil { pausedAt = Date() }
         }
         .statusBarHidden()
         .accessibilityAction(named: "Avanti") { go(index + 1) }
@@ -62,10 +72,27 @@ struct NativeWrappedStories: View {
                 }
             }
             HStack {
-                Text(title).font(.footnote.weight(.semibold))
-                Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark").font(LOReadingStyle.control.weight(.semibold)).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget) }
-                    .accessibilityLabel("Chiudi").accessibilityIdentifier("wrapped-close")
+                Menu {
+                    Button("Aggiorna dati") { changePeriod(0) }
+                    Button(week == nil ? "Anno precedente" : "Settimana precedente") { changePeriod(-1) }
+                    Button(week == nil ? "Anno successivo" : "Settimana successiva") { changePeriod(1) }
+                        .disabled(!nextPeriodAllowed)
+                } label: {
+                    Label(title, systemImage: "chevron.down").font(.footnote.weight(.semibold))
+                }
+                .accessibilityIdentifier("wrapped-period")
+                Spacer(minLength: NativeDesign.Space.none)
+                control("chevron.left", "Indietro", "wrapped-prev") { go(index - 1) }.disabled(index == 0)
+                if !reduceMotion && index < slides.count - 1 {
+                    control(pausedAt == nil ? "pause.fill" : "play.fill", pausedAt == nil ? "Pausa" : "Riprendi", "wrapped-pause") {
+                        if let pausedAt {
+                            start = start.addingTimeInterval(Date().timeIntervalSince(pausedAt))
+                            self.pausedAt = nil
+                        } else { pausedAt = Date() }
+                    }
+                }
+                control("chevron.right", "Avanti", "wrapped-next") { go(index + 1) }.disabled(index == slides.count - 1)
+                control("xmark", "Chiudi", "wrapped-close") { dismiss() }
             }
         }
         .foregroundStyle(ink)
@@ -73,9 +100,17 @@ struct NativeWrappedStories: View {
         .padding(.top, NativeDesign.Space.small)
     }
 
+    private func control(_ icon: String, _ label: String, _ id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+        }.accessibilityLabel(Text(label)).accessibilityIdentifier(id)
+    }
+
     private func go(_ next: Int) {
-        index = max(0, min(slides.count - 1, next))
+        guard slides.indices.contains(next) else { return }
+        index = next
         start = Date()
+        if pausedAt != nil { start = start.addingTimeInterval(-2); pausedAt = Date() }
     }
 }
 
@@ -344,10 +379,10 @@ struct NativeWrappedArt: View {
 
     private func cover(_ c: inout GraphicsContext, _ size: CGSize) {
         var r = Seeded(s: week.seed), cols = others
-        let w = Double(size.width), h = Double(size.height), cw = w / 7, top = max(1, week.steps.max() ?? 1)
+        let w = Double(size.width), h = Double(size.height), cw = w / 7, top = max(1, week.rows.map(\.steps).max() ?? 1)
         if cols.isEmpty { cols = [.white] }
         for d in 0..<7 {
-            let n = 2 + Int((week.steps[d] / top * 4 + (week.minutes[d] > 0 ? 1.5 : 0)).rounded())
+            let n = 2 + Int((week.rows[d].steps / top * 4 + (week.rows[d].workoutMinutes > 0 ? 1.5 : 0)).rounded())
             for j in 0..<n {
                 let p = e(t * 1.6 - Double(d) * 0.08 - Double(j) * 0.05), s = cw * (0.7 + r.next() * 0.5)
                 let kind = Int(r.next() * 5), turn = Int(r.next() * 4), color = cols[Int(r.next() * Double(cols.count)) % cols.count]
@@ -369,7 +404,7 @@ struct NativeWrappedArt: View {
             c.stroke(Path { $0.addArc(center: CGPoint(x: x, y: y), radius: rad * p + 5, startAngle: .zero, endAngle: .radians(2 * .pi * p), clockwise: false) }, with: .color(.white), lineWidth: 1.5)
             if !mini {
                 c.opacity = p
-                c.draw(Text("\(NativeWrapped.weekdayShort[d]) \(Int(v.rounded())) €").font(.caption2.weight(.semibold)).foregroundColor(ink), at: CGPoint(x: x, y: y + rad * p + 16))
+                c.draw(Text("\(NativeWrapped.weekdayShort[d]) \(NativeWrapped.number(v, 2)) €").font(.caption2.weight(.semibold)).foregroundColor(ink), at: CGPoint(x: x, y: y + rad * p + 16))
                 c.opacity = 1
             }
         }
@@ -379,6 +414,7 @@ struct NativeWrappedArt: View {
         let m = Double(min(size.width, size.height)), center = CGPoint(x: size.width / 2, y: size.height * 0.55)
         let macro = [NativeWrappedStyle.color(0), NativeWrappedStyle.color(NativeWrapped.yellow), NativeWrappedStyle.color(4)]
         let style = StrokeStyle(lineWidth: m * 0.035, lineCap: .round)
+        let peak = week.maxEnergy
         for (d, row) in week.rows.enumerated() {
             let radius = (mini ? 6 : 24) + Double(d) * m * 0.055, p = e(t * 1.3 - Double(d) * 0.08)
             c.stroke(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)), with: .color(Color.white.opacity(0.1)), style: style)
@@ -387,7 +423,7 @@ struct NativeWrappedArt: View {
             let parts = energy > 0 ? [row.protein * 4 / energy, row.carbs * 4 / energy, row.fat * 9 / energy] : [1, 0, 0]
             var a = -Double.pi / 2 + sin(clock / 3 + Double(d)) * 0.05
             for (k, q) in parts.enumerated() {
-                let length = q * min(1.25, row.kcal / week.goal) * 2 * .pi * p
+                let length = q * row.kcal / peak * 2 * .pi * p
                 if length > 0.07 {
                     c.stroke(Path { $0.addArc(center: center, radius: radius, startAngle: .radians(a), endAngle: .radians(a + length - 0.06), clockwise: false) },
                              with: .color(energy > 0 ? macro[k] : .white), style: style)
@@ -475,26 +511,32 @@ struct NativeWrappedArt: View {
 // MARK: - Caricamento e ingressi
 
 @MainActor enum NativeWrappedLoader {
+    enum LoadError: Error { case incomplete }
     /// From the app's server (same numbers as the site); steps and workouts fall back to Salute on the phone.
-    static func load(_ store: NativeStore, from: String, to: String, bloom: Bool) async -> NativeWrappedInput {
+    static func load(_ store: NativeStore, from: String, to: String, bloom: Bool) async throws -> NativeWrappedInput {
         if store.isDemo { return NativeWrapped.demo(from: from, to: to) }
-        var transactions: [Record] = [], shifts: [Record] = []
         let months = NativeFinanceAnalysis93.months(from: String(from.prefix(7)), to: String(to.prefix(7)))
-        let spending = await store.spending110(months: months)
-        var month = String(from.prefix(7))
-        while month <= String(to.prefix(7)) {
-            if let life = try? await store.reportRead("getLifeData", args: [.string(month)], month: month).object { shifts += life.records("shifts") }
-            transactions += spending[month] ?? []
-            month = String(CivilDate.adding(1, to: month + "-01", component: .month).prefix(7))
-        }
+        let spending = await store.spending110(months: months, fresh: true)
+        guard spending.count == months.count else { throw LoadError.incomplete }
+        let transactions = months.flatMap { spending[$0] ?? [] }
+        let shifts = try await store.reportShifts(months: months)
+        try Task.checkCancellation()
         var items: [Record] = []
-        if bloom, let value = try? await store.read("getBloom") { items = value.object.records("items") }
-        var health: [Record] = []
-        if let value = try? await store.read("listHealthDays", args: [.string(from), .string(to)]) { health = value.object.records("days") }
+        if bloom {
+            let value = try await store.read("getBloom")
+            guard case .array? = value.object["items"] else { throw LoadError.incomplete }
+            items = value.object.records("items")
+        }
+        let response = try await store.readDetailed("listHealthDays", args: [.string(from), .string(to)], useCache: false)
+        guard case .array? = response.value.object["days"] else { throw LoadError.incomplete }
+        var health = response.value.object.records("days")
+        guard health.count < 20000 else { throw LoadError.incomplete }
         if !health.contains(where: { $0.text("type") == "HKQuantityTypeIdentifierStepCount" }) {
             for (day, steps) in await NativeHealthSteps.daily(from: from, to: to) {
                 health.append(["day": .string(day), "type": .string("HKQuantityTypeIdentifierStepCount"), "sum": .number(steps), "count": .number(1)])
             }
+        }
+        if !health.contains(where: { $0.text("type") == "HKWorkoutTypeIdentifier" }) {
             await NativeHealthWorkouts.shared.load()
             for (day, list) in NativeHealthWorkouts.shared.byDay where day >= from && day <= to {
                 health.append(["day": .string(day), "type": .string("HKWorkoutTypeIdentifier"), "sum": .number(Double(list.reduce(0) { $0 + $1.minutes })), "count": .number(Double(list.count))])
@@ -505,46 +547,93 @@ struct NativeWrappedArt: View {
     }
 }
 
-/// «Il tuo anno»: loads, then plays.
 struct NativeWrappedYearView: View {
-    var year = NativeWrapped.yearOnShow()
-    @EnvironmentObject private var store: NativeStore
-    @State private var slides: [NativeWrappedSlide]?
-    var body: some View {
-        Group {
-            if let slides { NativeWrappedStories(title: "LifeOS · Il tuo \(year)", slides: slides) }
-            else { NativeWrappedWaiting(text: "Metto insieme il tuo anno…") }
-        }
-        .task {
-            let today = CivilDate.day(), end = "\(year)-12-31" < today ? "\(year)-12-31" : today
-            slides = NativeWrapped.year(year, await NativeWrappedLoader.load(store, from: "\(year)-01-01", to: end, bloom: true))
-        }
-    }
+    let year: Int
+    var body: some View { WrappedPeriodReader(initial: .annual(year)) }
 }
 
-/// «La tua settimana»: the week before `monday` (default: last week). Avvisi opens it on Monday.
 struct WeeklyRecapView: View {
     var monday = NativeWrapped.lastMonday()
+    var body: some View { WrappedPeriodReader(initial: .weekly(monday)) }
+}
+
+private struct WrappedPeriodReader: View {
+    enum Period: Equatable {
+        case annual(Int)
+        case weekly(String)
+    }
     @EnvironmentObject private var store: NativeStore
-    @State private var recap: (week: NativeWrapped.Week, slides: [NativeWrappedSlide])?
+    @State private var period: Period
+    @State private var revision = 0
+    @State private var failed = false
+    @State private var slides: [NativeWrappedSlide] = []
+    @State private var week: NativeWrapped.Week?
+
+    init(initial: Period) { _period = State(initialValue: initial) }
+
+    private func change(_ step: Int) {
+        switch period {
+        case .annual(let year):
+            guard year + step >= 2000 else { return }
+            period = .annual(year + step)
+        case .weekly(let day):
+            period = .weekly(CivilDate.adding(7 * step, to: day))
+        }
+        slides = []
+        failed = false
+        revision += 1
+    }
+
     var body: some View {
         Group {
-            if let recap { NativeWrappedStories(title: "LifeOS · La tua settimana", slides: recap.slides, week: recap.week) }
-            else { NativeWrappedWaiting(text: "Metto insieme la settimana…") }
+            if failed {
+                NativeWrappedWaiting(text: "Dati incompleti. Verifica la connessione.") { change(0) }
+            } else if slides.isEmpty {
+                NativeWrappedWaiting(text: "Aggiorno i dati...")
+            } else {
+                switch period {
+                case .annual(let year):
+                    NativeWrappedStories(title: String(year), slides: slides,
+                                         nextPeriodAllowed: String(year) < String(CivilDate.day().prefix(4)), changePeriod: change)
+                case .weekly(let day):
+                    NativeWrappedStories(title: "Settimana", slides: slides, week: week,
+                                         nextPeriodAllowed: day < NativeWrapped.lastMonday(), changePeriod: change)
+                }
+            }
         }
-        .task {
-            recap = NativeWrapped.week(monday, await NativeWrappedLoader.load(store, from: CivilDate.adding(-28, to: monday), to: CivilDate.adding(6, to: monday), bloom: false))
+        .task(id: revision) {
+            do {
+                switch period {
+                case .annual(let year):
+                    let end = min("\(year)-12-31", CivilDate.day())
+                    let input = try await NativeWrappedLoader.load(store, from: "\(year)-01-01", to: end, bloom: true)
+                    try Task.checkCancellation()
+                    slides = NativeWrapped.year(year, input)
+                case .weekly(let day):
+                    let input = try await NativeWrappedLoader.load(store, from: CivilDate.adding(-28, to: day),
+                                                                  to: CivilDate.adding(6, to: day), bloom: false)
+                    try Task.checkCancellation()
+                    let recap = NativeWrapped.week(day, input)
+                    week = recap.week
+                    slides = recap.slides
+                }
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
         }
     }
 }
 
 struct NativeWrappedWaiting: View {
     let text: String
+    var retry: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack(alignment: .topTrailing) {
             NativeWrappedStyle.color(NativeWrapped.black).ignoresSafeArea()
-            VStack(spacing: NativeDesign.Space.medium) { ProgressView().tint(.white); Text(text).font(.subheadline) }
+            VStack(spacing: NativeDesign.Space.medium) { if let retry { Button("Riprova", action: retry) } else { ProgressView().tint(.white) }
+                Text(text).font(.subheadline)
+            }
                 .foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity, maxHeight: .infinity)
             Button { dismiss() } label: { Image(systemName: "xmark").font(LOReadingStyle.control.weight(.semibold)).frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget) }
                 .foregroundStyle(.white).accessibilityLabel("Chiudi").padding(.horizontal, NativeDesign.Space.medium)
@@ -556,11 +645,15 @@ struct NativeWrappedWaiting: View {
 struct NativeWrappedBanner: View {
     enum Kind { case year, week }
     let kind: Kind
+    var seasonal = false
+    private var year: Int {
+        seasonal ? NativeWrapped.yearOnShow() : Int(CivilDate.day().prefix(4)) ?? NativeWrapped.yearOnShow()
+    }
     @EnvironmentObject private var store: NativeStore
     @State private var open = false
     private var sample: NativeWrapped.Week {
-        let rows = [5, 9, 4, 7, 8, 3, 6].enumerated().map { NativeWrappedDay(steps: Double($0.element) * 1000, workoutMinutes: $0.offset % 2 == 0 ? 40 : 0) }
-        return NativeWrapped.Week(monday: "", rows: rows, seed: kind == .year ? UInt64(NativeWrapped.yearOnShow()) : NativeWrapped.hash(NativeWrapped.lastMonday()), backgrounds: [])
+        let rows = Array(repeating: NativeWrappedDay(), count: 7)
+        return NativeWrapped.Week(monday: "", rows: rows, seed: kind == .year ? UInt64(year) : NativeWrapped.hash(NativeWrapped.lastMonday()), backgrounds: [])
     }
     var body: some View {
         Button { open = true } label: {
@@ -569,7 +662,7 @@ struct NativeWrappedBanner: View {
                     .frame(width: NativeWrappedStyle.bannerArt, height: NativeWrappedStyle.bannerHeight)
                     .background(NativeWrappedStyle.color(NativeWrapped.black))
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xxs) {
-                    Text(kind == .year ? "Il tuo \(NativeWrapped.yearOnShow())" : "La tua settimana").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    Text(kind == .year ? "Il tuo \(year)" : "La tua settimana").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     Text(kind == .year ? "Il riepilogo dell'anno, a storie" : "Il riepilogo della settimana scorsa").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }
                 Spacer(minLength: NativeDesign.Space.small)
@@ -581,7 +674,7 @@ struct NativeWrappedBanner: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(kind == .year ? "wrapped-year-open" : "wrapped-week-open")
         .fullScreenCover(isPresented: $open) {
-            Group { if kind == .year { NativeWrappedYearView() } else { WeeklyRecapView() } }.environmentObject(store)
+            Group { if kind == .year { NativeWrappedYearView(year: year) } else { WeeklyRecapView() } }.environmentObject(store)
         }
     }
 }
