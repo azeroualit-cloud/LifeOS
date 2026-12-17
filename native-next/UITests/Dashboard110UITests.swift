@@ -18,7 +18,8 @@ final class Dashboard110UITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(button.frame.width, 44)
         if !large {
             let nutrition = app.buttons["home-nutrition"], finance = app.buttons["home-finance"]
-            XCTAssertTrue(nutrition.exists && finance.exists)
+            XCTAssertTrue(nutrition.exists, "Missing nutrition button: " + app.buttons.allElementsBoundByIndex.map { $0.identifier }.joined(separator: ","))
+            XCTAssertTrue(finance.exists, "Missing finance button")
             XCTAssertTrue(nutrition.frame.contains(app.buttons["quick-nutrition-open"].frame.midpoint110))
             XCTAssertTrue(finance.frame.contains(app.buttons["quick-expense-open"].frame.midpoint110))
             XCTAssertGreaterThanOrEqual(app.buttons["quick-weight-open"].frame.minY, finance.frame.maxY - 1)

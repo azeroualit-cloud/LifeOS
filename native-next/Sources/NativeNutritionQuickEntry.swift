@@ -35,7 +35,7 @@ struct NativeNutritionQuickEntry: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())
-        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? "nessun dato" : kcalText) + (goalText.map { " di " + $0 } ?? ""))
         .accessibilityIdentifier("home-nutrition")
         .task { await NativeGenericFood.preload() }

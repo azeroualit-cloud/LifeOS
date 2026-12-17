@@ -30,18 +30,20 @@ struct DashboardScreen: View {
                         ? AnyLayout(VStackLayout(spacing: NativeDesign.Space.section))
                         : AnyLayout(HStackLayout(spacing: NativeDesign.Space.medium))
                     pair {
-                        NativeNutritionQuickEntry()
-                            .overlay(alignment: .topTrailing) {
-                                DashboardAdd110(label: "Aggiungi alimento", id: "quick-nutrition-open", tint: NativeDesign.nutritionTitle) {
-                                    foodNotice = nil; showingFood = true
-                                }
+                        ZStack(alignment: .topTrailing) {
+                            NativeNutritionQuickEntry()
+                            DashboardAdd110(label: "Aggiungi alimento", id: "quick-nutrition-open", tint: NativeDesign.nutritionTitle) {
+                                foodNotice = nil; showingFood = true
                             }
-                        financeOverview
-                            .overlay(alignment: .topTrailing) {
-                                DashboardAdd110(label: "Nuova spesa", id: "quick-expense-open", tint: NativeDesign.financeTitle) {
-                                    router.sheet = .movement([:])
-                                }
+                        }
+                        .frame(maxWidth: .infinity)
+                        ZStack(alignment: .topTrailing) {
+                            financeOverview
+                            DashboardAdd110(label: "Nuova spesa", id: "quick-expense-open", tint: NativeDesign.financeTitle) {
+                                router.sheet = .movement([:])
                             }
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .fixedSize(horizontal: false, vertical: !typeSize.isAccessibilitySize)
                     weightEntry110
@@ -338,6 +340,7 @@ struct DashboardScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(financeLabel(overview))
         .accessibilityIdentifier("home-finance")
     }
