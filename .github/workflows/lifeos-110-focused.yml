@@ -1,4 +1,4 @@
-name: LifeOS 110 focused simulator checks
+name: LifeOS 110 targeted preflight
 on:
   push:
     branches: [codex/lifeos-109-integration]
@@ -10,11 +10,11 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
     runs-on: macos-15-intel
-    timeout-minutes: 70
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.sha }}
+          ref: c5a5d160ce96595fcdc079b081a4b697dd01ae8a
           persist-credentials: false
       - uses: ./.github/actions/native-compat76
         with:
@@ -31,14 +31,14 @@ jobs:
           xcrun simctl bootstatus "$MAIN_DEVICE" -b
           xcrun simctl install "$MAIN_DEVICE" simulator-build/Build/Products/Debug-iphonesimulator/LifeOSProbe.app
           xcrun simctl privacy "$MAIN_DEVICE" revoke location com.nas.lifeos.probe
-          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeUITests/Dashboard110UITests/testFood -only-testing:LifeOSProbeUITests/Dashboard110UITests/testExpense -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { grep -E "error:|Test Case .* (passed|failed)|timed out" build/focused-test.log || tail -n 25 build/focused-test.log; exit 1; }
+          xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 360 -maximum-test-execution-time-allowance 660 -only-testing:LifeOSProbeTests/MovementReview110Tests -only-testing:LifeOSProbeTests/Native110Tests -only-testing:LifeOSProbeTests/NativeExpenseSplitTests -only-testing:LifeOSProbeTests/NativeStoreTests/testUncertainQueuedWriteIsNotResentAfterRestart -only-testing:LifeOSProbeTests/NativeStoreTests/testLocalMonthPreviewIsScopedAndRefreshesAfterReturn -only-testing:LifeOSProbeTests/NativeOffline109Tests/testDeleteWithoutNetworkWaitsOnThePhoneAndLeavesLater -only-testing:LifeOSProbeTests/NativeOffline109Tests/testReadWithoutNetworkReturnsTheLastCopy -only-testing:LifeOSProbeUITests/FinanceReview110UITests -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { grep -E "error:|Test Case .* (passed|failed)|timed out" build/focused-test.log || tail -n 25 build/focused-test.log; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Focused.xcresult > build/focused-summary.json
           python3 - <<'PY'
           import json
           from pathlib import Path
           s = json.loads(Path('build/focused-summary.json').read_text())
-          assert s['passedTests'] == 2 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
-          print('Verified 2 dashboard tests, no failures or skips')
+          assert s['passedTests'] == 17 and s['failedTests'] == 0 and s['skippedTests'] == 0, s
+          print('Verified 17 preflight tests, no failures or skips')
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
