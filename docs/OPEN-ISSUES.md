@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - 110. 49994752480 compilazione riuscita. Due frame arrotondati sotto 44 pt e interruzione per posizione. Estesa area attiva senza cambiare icone o soglia di test. Nuovo controllo mirato con posizione negata sul simulatore.
+
 17 dicembre 2026 - 110. Variante A approvata e implementata nel sorgente iPhone. Aggiunta diretta sulle due schede, riga peso, rimossa la pillola. Controlli Windows OK. Tre prove mirate da eseguire sul simulatore.
 
 17 dicembre 2026 - 110. Sorgente 009b05b e workflow 7994d15. Actions 49985380420: compilazione e due nuovi test revisioni superati, zero salti. Chrome isolato con dati sintetici OK per IndexedDB e invalidazione selettiva. Monitor aggregato scripts/d1-usage110.py verificato. Vedi docs/D1-110.md per copertura e limiti. Nessuna IPA, servizio iPhone invariato in attesa di conferma.

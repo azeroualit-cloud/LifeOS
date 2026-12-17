@@ -484,9 +484,9 @@ private struct DashboardAdd110: View {
                 .frame(width: NativeDesign.Layout.compactControl, height: NativeDesign.Layout.compactControl)
                 .background(tint.opacity(0.1), in: Circle())
                 .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
+                .padding([.top, .trailing], NativeDesign.Space.xs)
                 .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle()).accessibilityLabel(label).accessibilityIdentifier(id)
-        .padding([.top, .trailing], NativeDesign.Space.xs)
     }
 }
