@@ -747,4 +747,4 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - WEB-SUITE-1217 ACTIVE (17/12/2026, utente "fallo tutto"). Solo sito: sincronizzazione, caricamento mirato, errori, dashboard dopo anteprima, desktop, ricerca universale, export intervallo, modifica multipla, calendario, cronologia con annullamento e diagnostica.
 - WEB-PUBLISH-1217 ACTIVE (17/12/2026, conferma diretta "Sì, pubblica sul sito dopo i test"). Pubblicazione nuove funzioni web, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216.
 
-- WRAPPED-SPENDING-1217 PENDING_CONFIRMATION (17/12/2026). Segnalazione utente, parafrasi. Wrapped web include investimenti nelle spese. Proposta limitata al filtro Spesa e pubblicazione dopo test, DEV-02 e META-01.
+- WRAPPED-SPENDING-1217 ACTIVE (17/12/2026). Segnalazione utente, parafrasi. Wrapped web include investimenti nelle spese. Conferma diretta "Sì, correggi e pubblica Wrapped web". Solo filtro Spesa dopo test, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216.

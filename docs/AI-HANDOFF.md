@@ -1,6 +1,6 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
-17 dicembre 2026 - WRAPPED-SPENDING-1217. Wrapped web annuale e settimanale include Investimento in importi, conteggi e categorie. Confermato con aggregati D1 in sola lettura e riproduzione sintetica sul codice pubblicato. In attesa di conferma. Nessuna modifica ai dati.
+17 dicembre 2026 - WRAPPED-SPENDING-1217. Wrapped web annuale e settimanale conta solo Spesa negativa per totale, categorie e conteggio. Test sintetici web/tests/wrapped-spending.cjs e desk.mjs superati. Primo upload ripristinato dopo verifica fallita, secondo verificato al 100% su 49895bf3-ef11-4913-8ff1-26d17d0ed161. Nessuna modifica a movimenti o iPhone. Resta verifica visiva utente.
 
 17 dicembre 2026 - WEB-SUITE-1217. Sito be8e83f9-7b5e-462a-86d1-78181b7db806 al 100%. Cerca, agenda, CSV, categorie multiple con annullamento di sessione, diagnostica, dashboard e trasferimenti incrementali. Chrome isolato e SQLite sintetico OK, piani SELECT D1 verificati. Restano verifica utente e consumi giornalieri. Limiti in docs/WEB-DESK.md. iPhone invariato.
 

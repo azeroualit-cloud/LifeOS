@@ -3456,7 +3456,8 @@
   },
   "wrappedSpending": {
     "id": "WRAPPED-SPENDING-1217",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
+    "confirmation_source": "Utente 17/12/2026: Sì, correggi e pubblica Wrapped web",
     "recorded_on": "2026-12-17",
     "scope": "Solo web, includere solo Spesa nel riepilogo Wrapped annuale e settimanale, pubblicare dopo test.",
     "provenance": "Segnalazione diretta utente sugli investimenti inclusi nelle spese annuali, parafrasi senza dati personali. Correzione proposta.",

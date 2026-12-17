@@ -56,7 +56,7 @@ def transform(source):
     source=source[:start]+body+source[end:]
     return expected+source
 
-def main(post_verification=None, label="ACTIVITIES_68_DEPLOYED_AND_VERIFIED"):
+def main(post_verification=None, label="ACTIVITIES_68_DEPLOYED_AND_VERIFIED", verification_delay=0):
     token=os.environ.get('CLOUDFLARE_API_TOKEN','').strip()
     if not token:raise RuntimeError('Credenziale Cloudflare non disponibile.')
     def api(path,method='GET',data=None,kind=None):
@@ -104,6 +104,9 @@ def main(post_verification=None, label="ACTIVITIES_68_DEPLOYED_AND_VERIFIED"):
     try:
         for item in prepared:
             if item[3]!=item[4]:changed_workers.append(item);upload(item,item[4])
+        if verification_delay and changed_workers:
+            import time
+            time.sleep(verification_delay)
         signature=lambda parts:sorted((n,hashlib.sha256(d).hexdigest()) for n,_,d in parts)
         for item in prepared:
             _,actual=helpers.modules(*api('/workers/scripts/'+item[0]+'/content/v2'))
