@@ -479,10 +479,12 @@ struct NativeWrappedArt: View {
     static func load(_ store: NativeStore, from: String, to: String, bloom: Bool) async -> NativeWrappedInput {
         if store.isDemo { return NativeWrapped.demo(from: from, to: to) }
         var transactions: [Record] = [], shifts: [Record] = []
+        let months = NativeFinanceAnalysis93.months(from: String(from.prefix(7)), to: String(to.prefix(7)))
+        let spending = await store.spending110(months: months)
         var month = String(from.prefix(7))
         while month <= String(to.prefix(7)) {
             if let life = try? await store.reportRead("getLifeData", args: [.string(month)], month: month).object { shifts += life.records("shifts") }
-            if let finance = try? await store.reportRead("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)], month: month).object { transactions += finance.records("transactions") }
+            transactions += spending[month] ?? []
             month = String(CivilDate.adding(1, to: month + "-01", component: .month).prefix(7))
         }
         var items: [Record] = []

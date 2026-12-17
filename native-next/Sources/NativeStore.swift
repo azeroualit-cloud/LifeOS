@@ -406,7 +406,18 @@ import SwiftUI
         needsSignIn = false
     }
     func read(_ method: String, args: [JSONValue] = []) async throws -> JSONValue {
-        try await readDetailed(method, args: args).value
+        if state.finance.flag("reports110"), method == "getBloom" || method == "listFoodDiaryDays",
+           let origin = server, !isDemo, !needsSignIn, state.pending.isEmpty,
+           let stamps = try? await readDetailed("getRevisions110", useCache: false).value.object,
+           let version = ReportRevision110.key(stamps, method: method, args: args, origin: origin.absoluteString) {
+            let copy = await readCache.snapshot(version)
+            guard server == origin, !isDemo, !needsSignIn, !Task.isCancelled else { throw CancellationError() }
+            if let copy { return copy }
+            let answer = try await readDetailed(method, args: args)
+            if !answer.cached, let data = try? NativeFastJSON.data(answer.value) { readCache.store(data, key: version) }
+            return answer.value
+        }
+        return try await readDetailed(method, args: args).value
     }
     /// OFFLINE-109: a read that cannot reach the server answers with the last copy received for the same call (`cached` true).
     /// Writes never do. `useCache: false` when an old copy would be worse than an error.
@@ -442,6 +453,24 @@ import SwiftUI
         return readCache.value(NativeReadCache.key(origin: origin.absoluteString, method: method, body: body))
     }
     // Shared by Wrapped, analysis and stats only. Never used for an edit, export or alert.
+    func spending110(months: [String]) async -> [String: [Record]] {
+        guard let first = months.first, let last = months.last else { return [:] }
+        if state.finance.flag("reports110"), !isDemo, months.count <= 60 {
+            guard !Task.isCancelled,
+                  let response = try? await read("getReportSpending110", args: [.string(first), .string(last)]),
+                  case .array? = response.object["transactions"] else { return [:] }
+            return ReportRevision110.monthly(response.object.records("transactions"), months: months)
+        }
+        var result: [String: [Record]] = [:]
+        for month in months {
+            if Task.isCancelled { break }
+            let args: [JSONValue] = [.int(Int(month.prefix(4)) ?? 0), .int(Int(month.suffix(2)) ?? 0)]
+            if let value = try? await reportRead("getFinanceData", args: args, month: month),
+               case .array? = value.object["transactions"] { result[month] = value.object.records("transactions") }
+        }
+        return result
+    }
+
     func reportRead(_ method: String, args: [JSONValue], month: String) async throws -> JSONValue {
         try Task.checkCancellation()
         if month < CivilDate.month(), state.pending.isEmpty,
@@ -985,3 +1014,19 @@ import SwiftUI
 
 /// The server answered 304 to a conditional read: the cached copy is current.
 struct NativeNotModified: Error {}
+
+enum ReportRevision110 {
+    static func key(_ stamp: Record, method: String, args: [JSONValue], origin: String) -> String? {
+        let area = method == "getBloom" ? "bloom" : "food"
+        guard !stamp.text("scope").isEmpty, !stamp.text("day").isEmpty, stamp.integer(area) > 0,
+              let body = try? JSONEncoder().encode(args) else { return nil }
+        let name = [method, stamp.text("scope"), stamp.text("day"), String(stamp.integer(area))].joined(separator: "|")
+        return NativeReadCache.key(origin: origin, method: name, body: body)
+    }
+    static func monthly(_ rows: [Record], months: [String]) -> [String: [Record]] {
+        var result: [String: [Record]] = [:]
+        for month in months { result[month] = [] }
+        for row in rows { result[String(row.text("date").prefix(7))]?.append(row) }
+        return result
+    }
+}

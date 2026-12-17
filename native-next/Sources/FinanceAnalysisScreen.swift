@@ -33,14 +33,15 @@ struct FinanceAnalysisScreen: View {
     private func loadDaily() async {
         let months = NativeFinanceAnalysis93.months(from: analysisStart, to: CivilDate.month())
         dailyLoading = true
+        let spending = await store.spending110(months: months.filter { $0 != store.financeMonth })
         var result: [String: [Int: Double]] = [:]
         for month in months {
             if month == store.financeMonth {
                 result[month] = NativeFinanceAnalysis93.daily(store.transactions, month: month)
                 continue
             }
-            if let response = try? await store.reportRead("getFinanceData", args: [.int(Int(month.prefix(4)) ?? 2026), .int(Int(month.suffix(2)) ?? 1)], month: month) {
-                result[month] = NativeFinanceAnalysis93.daily(response.object.records("transactions"), month: month)
+            if let rows = spending[month] {
+                result[month] = NativeFinanceAnalysis93.daily(rows, month: month)
             }
             if Task.isCancelled { return }
         }

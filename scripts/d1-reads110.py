@@ -72,8 +72,10 @@ def report_page(page):
         page = page.replace(old, new)
     return page
 
-def transform(source):
-    if hashlib.sha256(source.encode()).hexdigest() != BASE:
+NATIVE_BASE = "76dafdbee018c962d9b43fddad51e27eebd02b183fcc02e3330ff9300436900c"
+
+def transform(source, native=False):
+    if hashlib.sha256(source.encode()).hexdigest() != (NATIVE_BASE if native else BASE):
         raise ValueError("Unexpected site version")
     def replace(old, new):
         nonlocal source
@@ -93,20 +95,24 @@ def transform(source):
             '''const child110 = new Request(new URL("/api/" + name, url), { method: "POST", headers, body: JSON.stringify(values) });
         if (nativeV2 && name === "getFinanceOverview" && readMethods.has(method)) financeReads110.set(child110, scratch110);
         return base.fetch(child110, env, ctx);''')
-    replace('  try { plan.salaryMode =', '''  if (scratch) scratch.rows = legacyRows110(m.results, plan.budgetPolicies);
-  try { plan.salaryMode =''')
+    anchor = '  const condo = utilityConfig?.condo;' if native else '  try { plan.salaryMode ='
+    replace(anchor, '  if (scratch) scratch.rows = legacyRows110(m.results, plan.budgetPolicies);\n' + anchor)
     replace('async function readLegacyContext(db, overview) {',
             'async function readLegacyContext(db, overview, rows110) {')
     replace('    db.prepare("SELECT m.*,p.treatment FROM movements m LEFT JOIN movement_budget_policies p ON p.movement_source_row=m.source_row WHERE m.movement_type=',
             '    rows110 ? {results: rows110} : db.prepare("SELECT m.*,p.treatment FROM movements m LEFT JOIN movement_budget_policies p ON p.movement_source_row=m.source_row WHERE m.movement_type=')
     replace('await readLegacyContext(env.DB, currentBase);',
             'await readLegacyContext(env.DB, currentBase, scratch110.rows);')
-    replace('if (method === "getFinanceData")\r\n        return response(await loadFinance',
+    newline = "\n" if native else "\r\n"
+    replace('if (method === "getFinanceData")' + newline + '        return response(await loadFinance',
             '''if (method === "getReportSpending110") return response(await reportSpending110(env, args[0], args[1]));
       if (method === "getFinanceData")
         return response(await loadFinance''')
     anchor = 'if (method === "getReportSpending110")'
     replace(anchor, Path(__file__).with_name('revision-read110.js').read_text(encoding='utf8') + '\n      ' + anchor)
+    if native:
+        replace("return json(augmentFinance(raw, view, currentView, currentBase), 200,", "return json({...augmentFinance(raw, view, currentView, currentBase),reports110:true}, 200,")
+        return source
     embedded = runpy.run_path(str(Path(__file__).with_name('diary-web110.py')))['embedded']
     head, page, tail = embedded(source)
     return head + json.dumps(report_page(page)) + tail
