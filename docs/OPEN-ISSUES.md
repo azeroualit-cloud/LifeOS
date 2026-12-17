@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - WRAPPED-SPENDING-1217. Wrapped web annuale e settimanale include Investimento in importi, conteggi e categorie. Confermato con aggregati D1 in sola lettura e riproduzione sintetica sul codice pubblicato. In attesa di conferma. Nessuna modifica ai dati.
+
 17 dicembre 2026 - WEB-SUITE-1217. Sito be8e83f9-7b5e-462a-86d1-78181b7db806 al 100%. Cerca, agenda, CSV, categorie multiple con annullamento di sessione, diagnostica, dashboard e trasferimenti incrementali. Chrome isolato e SQLite sintetico OK, piani SELECT D1 verificati. Restano verifica utente e consumi giornalieri. Limiti in docs/WEB-DESK.md. iPhone invariato.
 
 17 dicembre 2026 - Solo web (WEB-ONLY-20261217, D1-COST-110). Sito lifeos 8bbf1657-d7ff-49cc-814f-b6c85ad75e9e al 100%, verificato. scripts/web-month-reads.py dopo d1-reads110.py. Finanza V2 riusa cinque letture solo nella stessa richiesta per confrontare un altro mese con quello corrente. web/tests/web-month-reads.mjs 8 casi sintetici OK sugli input dei calcoli, nessuna prova con dati reali. D1 complessivo 484844 letture parziali del 17 prima della patch, 4725258 il 16 UTC. Impatto giornaliero da misurare. iPhone fermo alla 110.

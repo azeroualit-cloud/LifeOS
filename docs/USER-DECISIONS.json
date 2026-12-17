@@ -3453,5 +3453,13 @@
     "scope": "Pubblicazione sole nuove funzioni web dopo test",
     "conflict": "FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216",
     "provenance": "Estensione proposta per WEB-SUITE-1217"
+  },
+  "wrappedSpending": {
+    "id": "WRAPPED-SPENDING-1217",
+    "status": "PENDING_CONFIRMATION",
+    "recorded_on": "2026-12-17",
+    "scope": "Solo web, includere solo Spesa nel riepilogo Wrapped annuale e settimanale, pubblicare dopo test.",
+    "provenance": "Segnalazione diretta utente sugli investimenti inclusi nelle spese annuali, parafrasi senza dati personali. Correzione proposta.",
+    "conflict": "DEV-02, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
   }
 }
