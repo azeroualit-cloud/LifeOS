@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+17 dicembre 2026 - 110. Sito 068ceb02-9ba4-49ea-a984-70d970a86f50 attivo 100%, moduli riletti identici. D1 lo_revision110 e 12 trigger solo diario/Bloom. Cloudflare include modifiche trigger in meta.changes (prova solo contatori: 2), non usare trigger su movimenti/piani/attivita. IndexedDB per diario e Bloom dopo controllo sessione, richieste simultanee uguali condivise per finanza e calendario, lettura spese unica nei report web. Node e SQLite locali OK. Risparmio complessivo non misurato. Servizio iPhone distinto in attesa di conferma.
+
 17 dicembre 2026 - 110. D1-COST-110 confermata. Indice idx_health_received110 attivo. Creazione 41196 scritture, MAX(received) verificato su D1 con covering index, 1 riga letta. Nessun campione modificato.
 
 17 dicembre 2026 - 110. Sorgente 844830d, workflow 66676d1, Actions 49922820766 su macOS. 13/13 test mirati superati inclusa UI diario, zero saltati, nessuna IPA. Da verificare dispositivo, prestazioni, funzioni parziali segnalate e Dashboard. D1 il 16/12 chiude con 4725258 letture. Alle 06:23 circa del 17/12 sei MAX(received) causano 246965 su 280995 letture. Test SQLite sintetico conferma indice covering, esito uguale. Ottimizzazioni web D1 e indice non attivi, in attesa di conferma. Test locale script sito OK, una richiesta finanziaria per 12 mesi nei report online.

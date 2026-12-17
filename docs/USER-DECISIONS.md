@@ -735,3 +735,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - D1-USAGE-110 ACTIVE (16/12/2026, utente, parafrasi). Verificare consumo D1, sito, Wrapped e Apple. D1-COST-110 ACTIVE (17/12/2026, conferma diretta "procedi") per pubblicazione ottimizzazioni sito e indice received.
 
 - DELTA-110 ACTIVE (17/12/2026, proposta approvata con "procedi"). Sincronizzazione locale sito e app, versioni, gestione offline e conflitti, monitoraggio. Risparmio da misurare.
+
+- DELTA-NATIVE-110 PENDING_CONFIRMATION (17/12/2026). Estensione deploy al servizio iPhone.

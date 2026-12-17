@@ -3399,5 +3399,13 @@
     "original_quote": "procedi",
     "recorded_on": "2026-12-17",
     "status": "ACTIVE"
+  },
+  "delta_native110": {
+    "id": "DELTA-NATIVE-110",
+    "status": "PENDING_CONFIRMATION",
+    "scope": "Estensione al Worker iPhone per lettura revisioni",
+    "recorded_on": "2026-12-17",
+    "provenance": "Richiesta sincronizzazione condivisa",
+    "conflict": "FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216"
   }
 }

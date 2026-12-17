@@ -1,5 +1,5 @@
-"""Re-use movements only inside one authenticated Finance read. No persisted cache."""
-import hashlib
+"""Re-use movements only inside one authenticated Finance read. Reference cache for tracked areas only."""
+import hashlib, os
 import json
 import runpy
 from pathlib import Path
@@ -46,7 +46,11 @@ async function reportMonths110(months) {
 """
 
 def report_page(page):
+    code = (Path(__file__).resolve().parents[1] / "web/revisions110.js").read_text(encoding="utf8")
     edits = [
+        ("  const cacheKey=(method,args)=>",code+"\n  const cacheKey=(method,args)=>"),
+        ("const result=await transport(method,args);","const result=await cache110.read(method,args,fresh || device.pending.length>0);"),
+        ("const result=await transport('saveTransaction',[write.payload]);","cache110.invalidate(); const result=await transport('saveTransaction',[write.payload]);"),
         ('async function stLoad() {', CLIENT + '\nasync function stLoad() {'),
         ('await Promise.all(months.map(async (month) => {\n          if (c.months.has(month)',
          '''const spend110 = await reportMonths110(months.filter(m => !c.months.has(m) || m === todayIso().slice(0,7))).catch(() => ({}));
@@ -101,9 +105,22 @@ def transform(source):
             '''if (method === "getReportSpending110") return response(await reportSpending110(env, args[0], args[1]));
       if (method === "getFinanceData")
         return response(await loadFinance''')
+    anchor = 'if (method === "getReportSpending110")'
+    replace(anchor, Path(__file__).with_name('revision-read110.js').read_text(encoding='utf8') + '\n      ' + anchor)
     embedded = runpy.run_path(str(Path(__file__).with_name('diary-web110.py')))['embedded']
     head, page, tail = embedded(source)
     return head + json.dumps(report_page(page)) + tail
 
-if __name__ == '__main__':
+if __name__ == '__main__' and sys.argv[1:] in (['--audit'],['--publish']):
+    ROOT = Path(__file__).resolve().parents[1]
+    common = runpy.run_path(str(ROOT / 'scripts/deploy-expense-split109.py'))
+    deployment = common['load']('d1_deploy', 'deploy-unified-activities.py')
+    deployment.helpers.WORKERS = ['lifeos']
+    deployment.active_module = common['page_module']
+    deployment.transform = transform
+    os.environ.pop('LIFEOS_ALLOW_LATEST_UPLOAD', None)
+    if sys.argv[1:] != ['--publish']:
+        os.environ['LIFEOS_BACKEND_AUDIT_ONLY'] = '1'
+    deployment.main(label='READS_110_SITE_VERIFIED')
+elif __name__ == '__main__':
     sys.stdout.buffer.write(transform(Path(sys.argv[1]).read_bytes().decode()).encode())
