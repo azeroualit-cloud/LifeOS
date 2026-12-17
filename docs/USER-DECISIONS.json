@@ -3425,5 +3425,16 @@
     "scope": "Completare il servizio iPhone per sincronizzazione e controlli finanziari, cronologia e collaudo mirato, poi produrre e pubblicare IPA 110 solo a esito positivo. Rispondere solo a fine lavoro, su richiesta o per blocchi irrisolvibili.",
     "provenance": "Risposta diretta alla richiesta di autorizzazione esplicita a completare il servizio iPhone e produrre IPA dopo i controlli",
     "original_quote": "procedi e rispondimi solo se ci sono intoppi che non riesci a superare da solo o se ti chiedo io aggiornamenti o se va tutto bene"
+  },
+  "webOnly110": {
+    "id": "WEB-ONLY-20261217",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-17",
+    "scope": "Sospendere il lavoro iPhone dopo la 110. Proseguire solo sulla web app negli ambiti approvati. Segnalare problemi riscontrati.",
+    "provenance": "Due messaggi diretti dopo consegna 110",
+    "original_quote": [
+      "ok nel caso dovessero esserci problemi dimmelo, per adesso basta lavorare sull'app",
+      "Ok, ma per la web app invece possiamo continuare."
+    ]
   }
 }

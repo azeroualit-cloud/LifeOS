@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+17 dicembre 2026 - Solo web (WEB-ONLY-20261217, D1-COST-110). Sito lifeos 8bbf1657-d7ff-49cc-814f-b6c85ad75e9e al 100%, verificato. scripts/web-month-reads.py dopo d1-reads110.py. Finanza V2 riusa cinque letture solo nella stessa richiesta per confrontare un altro mese con quello corrente. web/tests/web-month-reads.mjs 8 casi sintetici OK sugli input dei calcoli, nessuna prova con dati reali. D1 complessivo 484844 letture parziali del 17 prima della patch, 4725258 il 16 UTC. Impatto giornaliero da misurare. iPhone fermo alla 110.
+
 17 dicembre 2026 - 110. [IPA 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa) 0.10.47 pubblicata e riscaricata senza credenziali, SHA256 identico. Tag build-110 su c5a5d16. Collaudo mirato 50033532188 superato 17/17 senza salti. Archivio e verifica pacchetto 50040292092 superati, pubblicazione automatica respinta 403, stessa IPA pubblicata tramite sessione GitHub locale, release 486278020. Nessuna suite completa ripetuta. Accettazione e verifica su dispositivo pendenti per Siri, sincronizzazione e prestazioni. Cronologia limitata ai movimenti locali supportati, restano esclusi annullamento automatico di pagamenti collegati e bollette.
 
 17 dicembre 2026 - 110. Collaudo mirato 50033532188 su c5a5d16 superato, 17/17 senza errori o salti, inclusa navigazione al cestino. Modulo iPhone pubblicato riletto e verificato con dati sintetici. Cinque controlli Apple automatici successivi con indice hanno letto cinque righe totali.
