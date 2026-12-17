@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+17 dicembre 2026 - INTERACTION-1217 e DYNAMIC-1217. Sorgente app 805e384 compilato al simulatore. Run 50130145843: 33 prove superate (incluse conferme swipe e diario, orari, cambio anno, statistiche, finanza e sync), percorso UI Wrapped errato. Corretto solo il test aprendo Agenda, run 50134989641 superato. Totale 34 prove mirate su sorgente app invariato. Restano uso reale dei riepiloghi e misure dei tempi di copia con Salute su iPhone. Nessuna IPA.
+
 17 dicembre 2026 - INTERACTION-1217. iPhone, sorgente senza IPA. Conferme stabili per swipe e diario, feedback copia con esito parziale, dettaglio arco e pressioni. Impostazioni > Avvisi > La mia giornata, riepiloghi e ironia disattivati inizialmente. Orari modificabili proposti 21 / 22.30 / 06.15 dopo notte / 22.30 riposo, rinvio 30 min. Solo dati locali in Dashboard, abitudini solo per la data odierna. Design e check Windows OK. Da verificare al simulatore e su dispositivo, nessuna misura di fluidita su iPhone.
 
 17 dicembre 2026 - DYNAMIC-1217. Versione web finale d853d80b-b6f8-45ea-82af-298023f7da0b verificata al 100%. Prove e limiti in docs/DYNAMIC-WRAPPED.md. Nel sorgente iPhone estesi controlli report, durata configurabile, turni condivisi e conservazione modifiche concorrenti del diario. Collaudo macOS da completare sul sorgente aggiornato. Nessuna IPA.
