@@ -1,4 +1,11 @@
 {
+  "tasksNative1218": {
+    "id": "TASKS-NATIVE-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Attività iPhone. Conservare struttura e interazioni attuali. Scartate le varianti A/B/C. Preferenza per controlli standard iOS, dettagli da approvare prima di modificare la UI. GATE-111-1218 invariato.",
+    "provenance": "Utente in chat: no allora manteniamo la struttura attuale, magari rendendola piú ios like, standard ios app and framework",
+    "status": "ACTIVE"
+  },
   "gate1111218": {
     "id": "GATE-111-1218",
     "recorded_on": "2026-12-18",
