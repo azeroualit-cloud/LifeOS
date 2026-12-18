@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attività · Proposta essenziale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0e11;color:#f5f5f7;font:16px "Segoe UI",sans-serif}main{max-width:412px;padding:24px 20px;margin:auto}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}input{cursor:text;outline:none;width:100%;min-width:0}input:focus{color:#d7ccff}
+nav,form,article,footer,header{display:flex;align-items:center}header{justify-content:space-between;margin-bottom:12px}
+header button{font-size:16px;color:#b1b2bd;min-height:44px}header [aria-pressed=true]{color:white;font-size:28px;letter-spacing:-.7px;font-weight:650}
+nav{gap:22px;border-bottom:1px solid #2a2b31;overflow:auto;scrollbar-width:none;margin-bottom:7px}nav button{white-space:nowrap;min-height:45px;font-weight:500;color:#a6a7b2;border-bottom:2px solid transparent}nav [aria-pressed=true]{color:#cebdff;border-color:#c3abff}small{font-size:13px;margin-left:6px}
+article,form{min-height:59px;gap:7px}article:not(:first-child){border-top:1px solid #222328}article input{font-size:17px}
+article button,form button{height:44px;min-width:40px;margin-left:-7px;display:grid;place-items:center}
+i{border:1.75px solid #999ba6;width:22px;height:22px;border-radius:50%}button:active i{background:#cbbaff;transform:scale(.88)}
+time{color:#babac7;font-size:14px}form{color:#c8b6ff}form button{font-size:25px}input::placeholder{color:inherit;opacity:1}footer{margin-top:19px;justify-content:space-between}
+footer button{font-size:14px;color:#a8a9b5;min-height:44px}#undo{background:#282832;color:white;border-radius:16px;padding:14px 18px;font-size:14px;width:100%;margin-top:15px;text-align:left}#undo strong{float:right;color:#cbbaff}
+[hidden]{display:none} @media(prefers-reduced-motion:no-preference){i{transition:all .15s}article{animation:appear .15s ease-out}@keyframes appear{from{opacity:.55;transform:translateY(3px)}}}
+</style>
+<main><header><button onclick="choose('Personale')">Da fare</button><button onclick="choose('Abitudini')">Abitudini</button></header>
+<nav></nav><section></section>
+<form><button aria-label="Inserisci">＋</button><input maxlength="90" placeholder="Aggiungi attività" aria-label="Nuova voce" enterkeyhint="next" autocomplete="off"></form>
+<footer><button id="wait">›　In attesa　2</button><button id="done">Completate</button></footer>
+<aside></aside><button id="undo" hidden></button></main>
+<script>
+const $=s=>document.querySelector(s), rows={Personale:['Ritirare il pacco','Prenotare il tagliando','Restituire il libro','Preparare la borsa'],Casa:['Cambiare il filtro','Sistemare il ripostiglio'],Spesa:['Uova','Pane','Yogurt'],Abitudini:['Bere acqua','Leggere']};
+const waiting=['Risposta del meccanico','Conferma del preventivo'],done=[],field=$('form input');
+let list='Personale',panel='',timer;
+function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
+function choose(k){list=k;panel='';render()}
+function restore(x){if(!done.includes(x))return;rows[x.list].splice(x.i,0,x.title);done.splice(done.indexOf(x),1);$('#undo').hidden=true;render()}
+function check(i){const x={list,i,title:rows[list].splice(i,1)[0]};done.push(x);render();const b=$('#undo');b.innerHTML='<strong>Annulla</strong>✓　Completata';b.onclick=()=>restore(x);b.hidden=false;clearTimeout(timer);timer=setTimeout(()=>b.hidden=true,4500)}
+function render(){
+ const habits=list==='Abitudini';
+ document.querySelectorAll('header button').forEach((b,i)=>b.setAttribute('aria-pressed',String(Boolean(i)===habits)));
+ $('nav').hidden=habits;$('nav').replaceChildren();
+ for(const k of ['Personale','Casa','Spesa']){
+ const b=button(k,()=>choose(k));b.setAttribute('aria-pressed',String(k===list));b.innerHTML+='<small>'+rows[k].length+'</small>';$('nav').append(b)}
+ $('section').replaceChildren();field.placeholder=habits?'Aggiungi abitudine':list==='Spesa'?'Aggiungi prodotto':'Aggiungi attività';
+ rows[list].forEach((title,i)=>{
+ const r=document.createElement('article'),b=button('',()=>check(i));b.setAttribute('aria-label','Completa '+title);b.innerHTML='<i></i>';
+ const f=document.createElement('input');f.value=title;f.setAttribute('aria-label','Modifica '+title);
+ f.onchange=()=>{f.value=f.value.trim()||title;rows[list][i]=f.value};f.onkeydown=e=>{if(e.key==='Enter')f.blur()};
+ r.append(b,f);if(title==='Ritirare il pacco'){const t=document.createElement('time');t.textContent='18:00';r.append(t)}
+ $('section').append(r)});
+ $('#wait').hidden=list!=='Personale';$('#wait').textContent=(panel==='wait'?'⌄':'›')+'　In attesa　'+waiting.length;
+ $('#done').textContent=list==='Spesa'?'Carrello':habits?'Spuntate':'Completate';
+ $('aside').replaceChildren();if(panel==='wait')waiting.forEach((v,i)=>$('aside').append(button('↗　'+v,()=>{rows[list].push(waiting.splice(i,1)[0]);render()})));
+ if(panel==='done')done.filter(x=>x.list===list).forEach(x=>$('aside').append(button('✓　'+x.title,()=>restore(x))));
+}
+for(const k of ['wait','done'])$('#'+k).onclick=()=>{panel=panel===k?'':k;render()};
+$('form').onsubmit=e=>{e.preventDefault();if(field.value.trim()){rows[list].push(field.value.trim());field.value='';render()}field.focus()};render()
+</script></html>

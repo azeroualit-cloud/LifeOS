@@ -1,4 +1,13 @@
 {
+  "analysisReceipts1218": {
+    "id": "ANALYSIS-RECEIPTS-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Analisi: competenza separata da cassa. Mostrare mese corrente in Entrate e uscite, distinguere aggiuntive e base ancora da ricevere. Budget e regole del ritmo invariati. Pubblicazione solo calcolo dopo test, nessuna IPA.",
+    "provenance": "Utente in chat, parafrasi e proposta operativa",
+    "status": "ACTIVE",
+    "confirmation_source": "18/12/2026, utente: S\u00ec, correggi e pubblica dopo i test",
+    "conflict": "SALARY-NET-1218, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
+  },
   "habitDay1218": {
     "id": "HABIT-DAY-1218",
     "recorded_on": "2026-12-18",

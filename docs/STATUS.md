@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+18 dicembre 2026 - HABIT-DAY-1218 e HABIT-LIVE-1218. Sorgente iPhone 403ddbb, run 50261223587 superato 14/14. Prove Node su tre moduli, D1 in lettura, pubblicazione e rilettura sito 7bd4a995-79cc-4dd2-b145-0826ee15815f e servizio nativo 999c679a-667b-4601-82b4-0fae58881e60 al 100%. Client precedenti mantengono il giorno civile. Mockup docs/previews/attivita-minimal.html solo proposta.
+
 18 dicembre 2026 - HABIT-DAY-1218. Implementazione iOS della data unica delle abitudini in Europe/Rome alle 05, alle 07 dopo Notte. Spunte distinte di ieri e oggi, promemoria e riepilogo serale. Controlli Windows OK. Prove iOS e servizi in corso. Mockup precedente respinto, nessun restyling applicato. Ricerca universale e statistiche abitudini per turno ferme fino a richiesta.
 
 18 dicembre 2026 - DAILY-CLARIFICATION-1218. Entrambi i riepiloghi confermati. Nel sorgente dopo la 110 sono opzionali e spenti inizialmente. Dopo mezzanotte la chiusura del giorno precedente omette le abitudini, le spunte usano ancora la data civile. Orari da definire, statistiche rinviate. docs/previews/attivita-111.html solo proposta con dati di esempio. Nessuna modifica applicativa.

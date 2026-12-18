@@ -762,3 +762,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - HABIT-DAY-1218 ACTIVE (18/12/2026). Cambio globale di tutte le abitudini alle 05 anche riposo e ferie, alle 07 dopo notte. Statistiche abitudini e turni e ricerca universale rinviate fino a richiesta. Mockup Attivita 111 respinto. Proporre alternativa minimale con meno tocchi. Utente in chat, parafrasi e citazione: i want it to be super minimal and require as less clicks as possible
 - HABIT-LIVE-1218 ACTIVE, conferma diretta dopo test, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Pubblicare solo supporto giorno abitudini su sito e servizio iPhone dopo test. Nessuna IPA. Proposta operativa
+
+- ANALYSIS-RECEIPTS-1218 ACTIVE, conferma diretta utente, eccezione a SALARY-NET-1218, FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Analisi: competenza separata da cassa. Mostrare mese corrente in Entrate e uscite, distinguere aggiuntive e base ancora da ricevere. Budget e regole del ritmo invariati. Pubblicazione solo calcolo dopo test, nessuna IPA. Utente in chat, parafrasi e proposta operativa
