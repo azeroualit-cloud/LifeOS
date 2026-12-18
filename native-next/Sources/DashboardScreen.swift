@@ -400,7 +400,7 @@ struct DashboardScreen: View {
             do {
                 try await store.perform("setRoutineCheck", ["id": .int(record.integer("id")), "day": .string(record.text("habitDay")), "checked": .bool(!record.flag("checked"))])
                 routineFeedback.toggle()
-            } catch { store.error = error.localizedDescription }
+            } catch { store.error = NativeFailure.message(error) }
         }
     }
 

@@ -52,6 +52,8 @@ struct NativeHealthDetail: View {
     @ObservedObject var health: NativeHealthStore
     @EnvironmentObject private var store: NativeStore
     @Environment(\.nativeReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
     let demo: Bool
     @State private var addingWeight = false
@@ -192,6 +194,13 @@ struct NativeHealthDetail: View {
                 NativeCalorieGauge(calories: calories, goal: goal)
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+            .background {
+                if scheme == .dark && !reduceTransparency, let calories, calories > 0, let goal, goal > 0 {
+                    let tint = NativeCalorieBand.of(calories, goal: goal).color
+                    EllipticalGradient(colors: [tint.opacity(0.12), .clear], center: .center, endRadiusFraction: 0.5)
+                        .accessibilityHidden(true)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())

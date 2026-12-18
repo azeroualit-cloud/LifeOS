@@ -36,7 +36,7 @@ struct MovementHistory110: View {
                         Button("Annulla invio", role: .destructive) {
                             Task {
                                 do { try await store.cancelPendingExpense(after.text("requestId")); message = "Invio annullato." }
-                                catch { message = error.localizedDescription }
+                                catch { message = NativeFailure.message(error) }
                             }
                         }
                     } else {
@@ -77,7 +77,7 @@ struct MovementHistory110: View {
             message = "Movimento eliminato."
             do { try store.logMovement(before: current, after: [:], replacing: item.text("id")) }
             catch { message = "Movimento eliminato. Cronologia locale non salvata." }
-        } catch { message = error.localizedDescription }
+        } catch { message = NativeFailure.message(error, writing: true) }
     }
 
     private func review(_ item: Record) async {
@@ -93,7 +93,7 @@ struct MovementHistory110: View {
             guard before.text("account") == "Trade Republic" else { message = "Verifica il conto prima di reinserire il movimento."; return }
             if !store.isDemo {
                 do { try await store.checkRestoration110(before, id: item.text("id")) }
-                catch { message = error.localizedDescription; return }
+                catch { message = NativeFailure.message(error); return }
             }
             result["planPreset"] = .string(before.text("budgetTreatment") == "savings" ? NativeExpenseRouting.savings : NativeExpenseRouting.ordinary)
             result.removeValue(forKey: "row")

@@ -297,6 +297,6 @@ struct NativeFundEndSheet: View {
             try await store.perform("setFinanceFundEnd", [:], args: [.string(planID), hasEnd ? .string(end) : .null])
             await store.loadFinancePlans()
             dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }

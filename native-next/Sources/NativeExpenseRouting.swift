@@ -261,7 +261,7 @@ struct NativeExpenseDestinationEditor: View {
         }
         do { try await store.perform(bill.enabled ? "changeUtilityBill" : "changeExpenseDestination", payload); onSaved(); dismiss() }
         catch {
-            issue = error.localizedDescription
+            issue = NativeFailure.message(error)
             if error is NativeRequestRejected, let status = try? await store.read("getExpenseRequestStatus", args: [.object(["requestId": .string(requestID)])]), !status.object.flag("started") {
                 submitted = false; requestID = UUID().uuidString; quoteGeneration += 1
             }

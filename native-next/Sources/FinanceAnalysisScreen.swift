@@ -227,7 +227,7 @@ struct FinanceAnalysisScreen: View {
         } catch is CancellationError {} catch {
             guard requestKey == key && activeLoad == token, !Task.isCancelled else { return }
             categoryRows = []
-            categoryError = error.localizedDescription + " Premi Riprova per caricare il periodo."
+            categoryError = NativeFailure.message(error) + " Premi Riprova per caricare il periodo."
         }
     }
     private func updateCurrentMonth() {

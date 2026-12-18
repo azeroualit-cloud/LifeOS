@@ -244,7 +244,7 @@ struct FinanceScreen: View {
                         HStack { VStack(alignment: .leading) { Text(pending.payload.text("name")); Text(pending.accepted ? "Inviato · aggiornamento da completare" : "Conferma del server in attesa").font(.footnote).foregroundStyle(NativeDesign.secondary) }; Spacer(); MoneyText(amount: pending.payload.amount("amount")) }
                         if !pending.accepted && pending.payload.integer("expenseRoutingVersion") == 1 {
                             Button("Correggi destinazione") {
-                                Task { do { try await store.cancelPendingExpense(pending.id); router.sheet = .movement(pending.payload) } catch { store.error = error.localizedDescription } }
+                                Task { do { try await store.cancelPendingExpense(pending.id); router.sheet = .movement(pending.payload) } catch { store.error = NativeFailure.message(error) } }
                             }.disabled(store.busy || store.syncing)
                             Text("La correzione conserva i campi e si apre solo se il server non ha ancora iniziato il pagamento.").font(NativeDesign.metadata).foregroundStyle(NativeDesign.secondary)
                         }
@@ -580,11 +580,11 @@ struct MovementEditor: View {
                     guard current == detail else { throw Message(text: "Movimento cambiato. Ricaricalo prima di eliminarlo.") }
                 }
                 try await store.perform("deleteMovement", ["expected110": .object(detail)], args: [.int(record.integer("row"))])
-                track110([:]); dismiss() } catch { self.error = error.localizedDescription } } }
+                track110([:]); dismiss() } catch { self.error = NativeFailure.message(error, writing: true) } } }
         }
         .sheet(isPresented: $changingDestination) {
             NavigationStack { NativeExpenseDestinationEditor(record: detail) {
-                Task { do { if store.isDemo { if let row = store.transactions.first(where: { $0.integer("row") == record.integer("row") }) { populate(row) } } else { let result = try await store.read("getMovement", args: [.int(record.integer("row"))]); populate(result.object) } } catch { self.error = error.localizedDescription } }
+                Task { do { if store.isDemo { if let row = store.transactions.first(where: { $0.integer("row") == record.integer("row") }) { populate(row) } } else { let result = try await store.read("getMovement", args: [.int(record.integer("row"))]); populate(result.object) } } catch { self.error = NativeFailure.message(error) } }
             } }
         }
         .onChange(of: snapshotChoice) { _, visible in if !visible { included = false } }
@@ -600,7 +600,7 @@ struct MovementEditor: View {
                     } else { populate(r) }
                     loaded = true
                 }
-                catch { self.error = error.localizedDescription }
+                catch { self.error = NativeFailure.message(error) }
             } else {
                 if !record.text("restoreID110").isEmpty { requestID = record.text("restoreID110") }
                 populate(record); loaded = true
@@ -696,7 +696,7 @@ struct MovementEditor: View {
                 guard current == detail else { throw Message(text: "Il movimento risulta modificato. Riaprilo prima di salvare.") }
             }
             try await store.perform(editing ? "editMovement" : type == "Spesa" && bill.enabled ? "saveUtilityBill" : "saveTransaction", payload); track110(payload); dismiss() }
-        catch { self.error = error.localizedDescription }
+        catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 

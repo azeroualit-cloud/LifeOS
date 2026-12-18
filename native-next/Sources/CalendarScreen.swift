@@ -595,7 +595,7 @@ struct CalendarScreen: View {
         } catch is CancellationError { }
         catch {
             guard !Task.isCancelled else { return }
-            loading = false; loadError = error.localizedDescription
+            loading = false; loadError = NativeFailure.message(error)
         }
     }
     private func rebuildMonth(changed: Set<String>? = nil) {
@@ -690,7 +690,7 @@ struct CalendarScreen: View {
                                         do {
                                             try await store.perform("paintShift", ["day": .string(item.day), "kind": .string(kind)])
                                             lastShift = (item.day, old)
-                                        } catch { store.error = error.localizedDescription }
+                                        } catch { store.error = NativeFailure.message(error, writing: true) }
                                     }
                                 }
                             } label: {
@@ -772,7 +772,7 @@ struct CalendarScreen: View {
             privateDays = Set(meetings.map { $0.text("day") }); personalIcons = NativeEventTypes.dayIcons(entries: meetings, doc: eventDoc)
             personalByDay = Dictionary(grouping: meetings, by: { $0.text("day") })
             return true
-        } catch { store.error = error.localizedDescription; return false }
+        } catch { store.error = NativeFailure.message(error, writing: true); return false }
     }
     private var painting: Bool {
         get { router.calendarPainting }

@@ -105,7 +105,7 @@ struct NativeBloomArchive: Codable {
             let index = root.appendingPathComponent("index.json")
             if FileManager.default.fileExists(atPath: index.path) { archive = try JSONDecoder().decode(NativeBloomArchive.self, from: Data(contentsOf: index)) }
             available = true
-        } catch { self.error = "Archivio Bloom non disponibile: " + error.localizedDescription }
+        } catch { self.error = "Archivio Bloom non disponibile: " + NativeFailure.message(error) }
     }
     private func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
     private func externalize(_ source: Record) throws -> Record {

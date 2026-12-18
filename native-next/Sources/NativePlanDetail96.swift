@@ -103,7 +103,7 @@ struct NativePlanRenameSheet: View {
             try await store.perform("renameFinancePlan", [:], args: [.string(planID), .string(cleaned)])
             await store.loadFinancePlans()
             dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 

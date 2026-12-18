@@ -174,7 +174,7 @@ import SwiftUI
                     Task { @MainActor in await self?.sync(automatic: true, writeTriggered: true) }
                 }
             }
-        } catch { archiveWritable = false; self.error = "Archivio non disponibile: \(error.localizedDescription). I dati precedenti non sono stati cancellati." }
+        } catch { archiveWritable = false; self.error = "Archivio non disponibile: \(NativeFailure.message(error)). I dati precedenti non sono stati cancellati." }
     }
     #if DEBUG
     func seedVisualExpenseRouting() {
@@ -182,7 +182,7 @@ import SwiftUI
         do {
             try NativePlanDemo.apply("saveFinancePlan", payload: ["requestId": .string("water-plan-fixture"), "kind": .string("estimated"), "name": .string("Acqua"), "category": .string("Acqua"), "amountCents": .int(2000), "startMonth": .string(CivilDate.month())], state: &demo)
             try save(demo)
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error) }
     }
     func seedVisualActivityAgenda() {
         guard isDemo else { return }
@@ -198,7 +198,7 @@ import SwiftUI
         demo.life["tasks"] = .array(tasks.map(JSONValue.object))
         demo.life["events"] = .array(events.map(JSONValue.object))
         demo.life["occurrences"] = .object(["206:" + CivilDate.adding(2, to: today): .string("done")])
-        do { try save(demo) } catch { self.error = error.localizedDescription }
+        do { try save(demo) } catch { self.error = NativeFailure.message(error) }
     }
     /// Review only (`--waiting-list`): a few open tasks and six waiting ones.
     func seedVisualWaitingList() {
@@ -211,7 +211,7 @@ import SwiftUI
                     task(11, "Risposta del proprietario", "waiting"), task(12, "Rimborso assicurazione", "waiting"), task(13, "Preventivo cucina", "waiting"),
                     task(14, "Pacco da Amazon", "waiting"), task(15, "Esito visita", "waiting"), task(16, "Contratto palestra", "waiting")]
         demo.life["tasks"] = .array(rows.map(JSONValue.object))
-        do { try save(demo) } catch { self.error = error.localizedDescription }
+        do { try save(demo) } catch { self.error = NativeFailure.message(error) }
     }
     func seedVisualCompactCalendar() {
         guard isDemo else { return }
@@ -227,7 +227,7 @@ import SwiftUI
         let monday = CivilDate.adding(-((weekday + 5) % 7), to: today)
         let kinds: [ShiftKind] = [.morning, .afternoon, .night, .rest, .holiday, .morning, .rest]
         demo.life["shifts"] = .array((0..<7).map { index in .object(["day": .string(CivilDate.adding(index, to: monday)), "kind": .string(kinds[index].rawValue)]) })
-        do { try save(demo) } catch { self.error = error.localizedDescription }
+        do { try save(demo) } catch { self.error = NativeFailure.message(error) }
     }
     func seedVisualOffDayHabit() {
         guard isDemo else { return }
@@ -315,7 +315,7 @@ import SwiftUI
                 try LocalLifeMutation.apply(write.method, write.payload, to: &next.life)
             }
             try save(next)
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error) }
     }
     func configure(_ raw: String) throws {
         etags = [:]
@@ -691,7 +691,7 @@ import SwiftUI
             var next = state; next.finance["plansV2"] = response; try save(next)
         } catch is CancellationError {} catch {
             guard version == revision, month == financeMonth else { return }
-            plansError = "Piani non aggiornati. " + error.localizedDescription
+            plansError = "Piani non aggiornati. " + NativeFailure.message(error)
         }
     }
     func loadAnalysis() async {
@@ -1043,7 +1043,7 @@ import SwiftUI
         revision += 1
         if isDemo {
             var next = state; next.financeMonth = financeMonth; next.calendarMonth = calendarMonth
-            do { try save(next) } catch { self.error = error.localizedDescription }
+            do { try save(next) } catch { self.error = NativeFailure.message(error) }
             return
         }
         await sync(scope: finance ? .finance : .life)

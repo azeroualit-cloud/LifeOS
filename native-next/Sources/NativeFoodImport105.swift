@@ -144,6 +144,6 @@ struct NativeFoodImportSheet: View {
             guard onImport(result.added) else { message = "Archivio alimenti non disponibile."; return }
             if result.skipped.isEmpty { dismiss() }
             else { pasted = ""; message = "Aggiunti \(result.added.count). Già presenti, saltati: " + result.skipped.joined(separator: ", ") + "." }
-        } catch { message = error.localizedDescription }
+        } catch { message = NativeFailure.message(error) }
     }
 }

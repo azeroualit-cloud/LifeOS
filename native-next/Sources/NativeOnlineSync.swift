@@ -83,7 +83,7 @@ import Foundation
                 online = false // Worker not updated yet: keep working on the device.
                 return
             } catch {
-                lastError = error.localizedDescription
+                lastError = NativeFailure.message(error)
                 bloomProblem = "Sincronizzazione sospesa, riprovo al prossimo aggiornamento."
                 return
             }

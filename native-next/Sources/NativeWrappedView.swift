@@ -315,7 +315,7 @@ struct NativeWrappedButton: ButtonStyle {
         configuration.label.font(LOReadingStyle.control.weight(.bold)).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
             .foregroundStyle(primary ? Color.black : Color.white)
             .background(primary ? Color.white : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: NativeDesign.Space.medium))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .modifier(NativePressFeedback(pressed: configuration.isPressed))
     }
 }
 

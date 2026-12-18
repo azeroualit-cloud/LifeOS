@@ -21,8 +21,14 @@ struct LOProgressBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(NativeDesign.barTrack)
                 let tint = over ? NativeDesign.overGoal : color
-                Capsule().fill(LinearGradient(colors: [tint.opacity(nutrient ? 0.62 : 1), tint], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: proxy.size.width * min(max(fraction, 0), 1))
+                Group {
+                    if nutrient {
+                        Capsule().fill(LinearGradient(colors: [tint.opacity(0.62), tint], startPoint: .leading, endPoint: .trailing))
+                    } else {
+                        Capsule().fill(tint)
+                    }
+                }
+                .frame(width: proxy.size.width * min(max(fraction, 0), 1))
             }
         }
         .animation(reduceMotion || !nutrient ? nil : NativeDesign.Motion.layout, value: fraction)

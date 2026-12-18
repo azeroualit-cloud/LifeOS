@@ -174,7 +174,7 @@ struct NativeAlertType {
             let answer = try await store.read("saveSettings", args: [.string("alerts"), .object(next), .number(stamp)]).object
             doc = NativeAlertsDoc.migrate(answer.record("doc")); modified = answer.amount("modified")
             if answer["saved"]?.bool == false { error = "Nel frattempo è stato cambiato dal sito: ricaricata la versione più recente." }
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error) }
         await NativeHub95.shared.refresh(store: store, health: NativeServices.health)
     }
     func upsert(_ store: NativeStore, _ rule: Record) async {

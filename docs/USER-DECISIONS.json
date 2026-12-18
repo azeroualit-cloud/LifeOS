@@ -1,4 +1,12 @@
 {
+  "siriDevice111": {
+    "id": "SIRI-DEVICE-111",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-18",
+    "scope": "Spostare solo la prova fisica Siri peso e pasto alla 111 installata. Restano test automatici, altri punti GATE-111-1218 e IPA-GATE-01.",
+    "conflict": "GATE-111-1218",
+    "provenance": "Utente in chat: riproverò nella 111. Conferma META-01 in chat: Si, solo la prova su iPhone passa a dopo."
+  },
   "polish1218": {
     "id": "POLISH-1218",
     "recorded_on": "2026-12-18",

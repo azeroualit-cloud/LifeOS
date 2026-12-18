@@ -540,7 +540,7 @@ struct RoutinesEditor: View {
             let value = try NativeRoutineSchedule(record["schedule"])
             editingID = record.integer("id"); name = record.text("title"); mode = value.mode; interval = value.mode == "interval" ? value.intervalDays : 2; weekdays = Set(value.days); startDate = value.startDate.isEmpty ? Date() : CivilDate.date(value.startDate)
             if let time = NativeHabitReminders.time(for: editingID) { reminderTime = NativeHabitReminders.date(clock: time); reminderOn = true } else { reminderOn = false }
-        } catch { store.error = error.localizedDescription }
+        } catch { store.error = NativeFailure.message(error) }
     }
     private func reset() { editingID = 0; name = ""; mode = "daily"; interval = 2; weekdays = []; startDate = Date(); reminderOn = false; reminderTime = NativeHabitReminders.date(clock: NativeHabitReminders.defaultTime) }
     private func save() {
@@ -557,7 +557,7 @@ struct RoutinesEditor: View {
                 NativeHabitReminders.set(saved.integer("id"), time: wantsReminder ? clock : nil)
                 refreshReminders()
                 reset()
-            } catch { store.error = error.localizedDescription }
+            } catch { store.error = NativeFailure.message(error, writing: true) }
         }
     }
 }

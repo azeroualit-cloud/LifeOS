@@ -45,14 +45,20 @@ struct NativeSurface: ViewModifier {
         }
     }
 }
-struct NativePressStyle: ButtonStyle {
+struct NativePressFeedback: ViewModifier {
     @Environment(\.nativeReduceMotion) private var reduceMotion
+    let pressed: Bool
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(pressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
+            .opacity(pressed ? NativeDesign.Motion.pressedOpacity : 1)
+            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: pressed)
+    }
+}
 
+struct NativePressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
-            .opacity(configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1)
-            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: configuration.isPressed)
+        configuration.label.modifier(NativePressFeedback(pressed: configuration.isPressed))
     }
 }
 
@@ -127,7 +133,6 @@ struct NativeGlass: ViewModifier {
     }
 }
 struct NativeGlassButtonStyle: ButtonStyle {
-    @Environment(\.nativeReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Color.primary)
@@ -136,9 +141,7 @@ struct NativeGlassButtonStyle: ButtonStyle {
             .modifier(NativeGlass())
             .frame(minHeight: NativeDesign.Layout.touchTarget)
             .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
-            .opacity(configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1)
-            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: configuration.isPressed)
+            .modifier(NativePressFeedback(pressed: configuration.isPressed))
     }
 }
 struct NativeConnectionBadge: View {
@@ -218,7 +221,6 @@ struct NativeRowText: View {
 /// (UI-LOOK-92). Kept as a name so existing call sites need no change.
 struct NativeCompactPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
-    @Environment(\.nativeReduceMotion) private var reduceMotion
     var readableDisabled = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -228,8 +230,8 @@ struct NativeCompactPrimaryButtonStyle: ButtonStyle {
             .frame(minHeight: NativeDesign.Layout.touchTarget)
             .contentShape(Capsule())
             .modifier(NativeGlass())
-            .opacity(enabled ? (configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1) : (readableDisabled ? 1 : 0.45))
-            .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: configuration.isPressed)
+            .opacity(enabled || readableDisabled ? 1 : 0.45)
+            .modifier(NativePressFeedback(pressed: configuration.isPressed))
     }
 }
 

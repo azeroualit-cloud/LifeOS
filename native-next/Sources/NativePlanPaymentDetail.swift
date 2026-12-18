@@ -62,7 +62,7 @@ struct NativePlanPaymentDetail: View {
                 row["utilityPeriod"] = payment["utilityPeriod"]; billRecord = row
             } else { billRecord = try await store.read("getMovement", args: [.int(payment.integer("movementId"))]).object }
             editingBill = true
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
     @MainActor private func remove() async {
         guard !deleting else { return }
@@ -75,6 +75,6 @@ struct NativePlanPaymentDetail: View {
             }
             await store.loadFinancePlans()
             if let onFinished { onFinished() } else { dismiss() }
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }

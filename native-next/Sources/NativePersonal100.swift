@@ -306,7 +306,7 @@ struct NativePrivateDaySheet: View {
     private func run(_ ops: [Record]) async -> Bool {
         busy = true; defer { busy = false }
         do { entries = try await NativePrivateLog.apply(store, ops, current: entries).entries; message = nil; return true }
-        catch { message = error.localizedDescription; return false }
+        catch { message = NativeFailure.message(error, writing: true); return false }
     }
     private func saveForm() async {
         let t = currentType
@@ -378,7 +378,7 @@ struct NativeEventTypesScreen: View {
         .task {
             guard draft == nil else { return }
             do { let r = try await NativeEventTypes.read(store); draft = r.doc; base = r.doc }
-            catch { message = error.localizedDescription }
+            catch { message = NativeFailure.message(error) }
             if let entries = try? await NativePrivateLog.read(store).entries, var d = draft {
                 for e in entries { for name in NativeEventTypes.people(e) { counts[name, default: 0] += 1 } }
                 // PERSONAL-DYNAMIC-105: types that never chose «Persone» show what the app already does with them.
@@ -468,7 +468,7 @@ struct NativeEventTypesScreen: View {
             if !renames.isEmpty { entries = try? await NativePrivateLog.read(store).entries }
             onSaved(r.doc, r.modified, entries, 0)
             dismiss()
-        } catch { message = error.localizedDescription }
+        } catch { message = NativeFailure.message(error, writing: true) }
     }
 }
 

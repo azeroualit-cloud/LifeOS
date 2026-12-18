@@ -18,7 +18,7 @@ struct NativeIntegrationSettings: View {
                 Task {
                     defer { requesting = false }
                     do { enabled = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]); await refreshStatus() }
-                    catch { status = error.localizedDescription }
+                    catch { status = NativeFailure.message(error) }
                 }
             })).disabled(requesting || store.isDemo)
             Text(status).font(.footnote).foregroundStyle(NativeDesign.secondary)

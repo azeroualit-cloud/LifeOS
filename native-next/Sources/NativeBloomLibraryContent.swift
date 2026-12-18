@@ -266,7 +266,7 @@ struct NativeBloomLibraryContent: View {
         .buttonStyle(NativePressStyle())
         .accessibilityIdentifier("bloom-rediscover-card")
     }
-    private func perform(_ operation: () throws -> Void) { do { try operation(); selected = [] } catch { store.error = error.localizedDescription } }
+    private func perform(_ operation: () throws -> Void) { do { try operation(); selected = [] } catch { store.error = NativeFailure.message(error) } }
 }
 
 private struct NativeBloomCategories: View {
@@ -281,7 +281,7 @@ private struct NativeBloomCategories: View {
                 TextField("Nome", text: $name)
                 Button("Salva") {
                     do { if let editing { try store.renameCategory(editing, name: name) } else { _ = try store.addCategory(name) }; editing = nil; name = "" }
-                    catch { store.error = error.localizedDescription }
+                    catch { store.error = NativeFailure.message(error) }
                 }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }.listRowBackground(NativeDesign.surface)
             Section("Categorie") {
@@ -311,7 +311,7 @@ private struct NativeBloomCategories: View {
             if let error = store.error { Text(error).foregroundStyle(.red) }
         }.navigationTitle("Categorie").navigationBarTitleDisplayMode(.inline).toolbar { Button("Fine") { dismiss() } }
             .confirmationDialog("Eliminare la categoria? Le note vengono conservate nella Libreria.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-                Button("Elimina categoria", role: .destructive) { guard let deleting else { return }; do { try store.removeCategory(deleting); self.deleting = nil } catch { store.error = error.localizedDescription } }
+                Button("Elimina categoria", role: .destructive) { guard let deleting else { return }; do { try store.removeCategory(deleting); self.deleting = nil } catch { store.error = NativeFailure.message(error) } }
             }
     }
 }

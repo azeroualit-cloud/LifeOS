@@ -139,7 +139,7 @@ struct NativeActivityEditor: View {
     }
     private func cancelAlarmAndDismiss() {
         do { try NativeUrgentAlarm.cancel(identity: identity, demo: store.isDemo); dismiss() }
-        catch { failure = "Attività aggiornata, ma la sveglia non è stata rimossa: " + error.localizedDescription }
+        catch { failure = "Attività aggiornata, ma la sveglia non è stata rimossa: " + NativeFailure.message(error) }
     }
     private func dateField(_ title: String, enabled: Binding<Bool>, date: Binding<Date>, presented: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
@@ -223,8 +223,8 @@ struct NativeActivityEditor: View {
                 if !store.isDemo {
                     try await NativeUrgentAlarm.set(identity: identity, enabled: urgent && hasDate && hasTime && frequency == "none", day: CivilDate.day(date), time: clock(start), title: title)
                 }
-            } catch { store.error = "Attività salvata. Sveglia non aggiornata: " + error.localizedDescription }
+            } catch { store.error = "Attività salvata. Sveglia non aggiornata: " + NativeFailure.message(error) }
             dismiss()
-        } catch { failure = error.localizedDescription }
+        } catch { failure = NativeFailure.message(error, writing: true) }
     }
 }

@@ -86,7 +86,7 @@ struct NativeBloomScreen: View {
                 // One tap from a link: saved at once, no form to fill in.
                 let record: Record = ["id": .string(UUID().uuidString), "kind": .string("link"), "urlString": .string(raw), "title": .string(URL(string: raw)?.host ?? raw), "archived": .bool(false), "capturedAt": .number(Date().timeIntervalSinceReferenceDate), "noteVersion": .int(1), "lifeosAutoTitle": .bool(true)]
                 do { try store.save(record); notice = "Salvato in Bloom."; section = "Libreria"; showTrash = false; search = "" }
-                catch { store.error = error.localizedDescription }
+                catch { store.error = NativeFailure.message(error) }
             }
             .onChange(of: category) { _, value in savedCategory = value }
             .task(id: store.archive.items.count) { await completeCapturedTitles() }
@@ -104,15 +104,15 @@ struct NativeBloomScreen: View {
                 NativeBloomBackupPicker(completion: { result in
                     switch result {
                     case .success(let data): pickerHandoff.picked(data)
-                    case .failure(let error): store.error = error.localizedDescription
+                    case .failure(let error): store.error = NativeFailure.message(error)
                     }
                     importing = false
                     prepareSelectedBackup()
                 }, onCancel: { pickerHandoff.cancel(); importing = false })
             }
             .sheet(isPresented: Binding(get: { pendingData != nil }, set: { if !$0 { pendingData = nil } })) { importSheet.loSheet() }
-            .fileExporter(isPresented: $exportingPlaces, document: NativeBloomKMLDocument(data: placesData), contentType: NativeBloomKMLDocument.kmlType, defaultFilename: "Luoghi-Bloom") { result in if case .failure(let error) = result { store.error = error.localizedDescription } }
-            .fileExporter(isPresented: $exporting, document: NativeBloomDocument(data: exportData), contentType: .json, defaultFilename: "LifeOS-Bloom-backup") { result in if case .failure(let error) = result { store.error = error.localizedDescription } }
+            .fileExporter(isPresented: $exportingPlaces, document: NativeBloomKMLDocument(data: placesData), contentType: NativeBloomKMLDocument.kmlType, defaultFilename: "Luoghi-Bloom") { result in if case .failure(let error) = result { store.error = NativeFailure.message(error) } }
+            .fileExporter(isPresented: $exporting, document: NativeBloomDocument(data: exportData), contentType: .json, defaultFilename: "LifeOS-Bloom-backup") { result in if case .failure(let error) = result { store.error = NativeFailure.message(error) } }
     }
     /// Libreria / Mappa in the navigation bar, like a native segmented control.
     private var sectionSwitch: some View {
@@ -136,7 +136,7 @@ struct NativeBloomScreen: View {
             Button("Catture da completare (\(captureInbox.requests.count))") { showingCaptures = true }
             Button("Ultimo rapporto importazione") { showingReport = true }.disabled(store.archive.lifeosImportReports?.isEmpty != false)
             Button("Esporta luoghi per Google Maps") { exportPlaces() }.accessibilityIdentifier("bloom-export-places")
-            Button("Esporta backup") { do { exportData = try store.export(); exporting = true } catch { store.error = error.localizedDescription } }
+            Button("Esporta backup") { do { exportData = try store.export(); exporting = true } catch { store.error = NativeFailure.message(error) } }
         } label: { NativeToolbarIcon(symbol: "ellipsis") }
             .buttonStyle(NativePressStyle()).accessibilityLabel("Archivio").accessibilityIdentifier("bloom-archive-menu")
     }
@@ -169,7 +169,7 @@ struct NativeBloomScreen: View {
                     "data": .string(Data(repeating: 42, count: 6 * 1024 * 1024).base64EncodedString())])])]
             try JSONEncoder().encode(NativeBloomArchive(items: [note])).write(to: directory.appendingPathComponent("Bloom-UI-Fixture.json"), options: .atomic)
             try Data("invalid JSON".utf8).write(to: directory.appendingPathComponent("Bloom-Invalid-Fixture.json"), options: .atomic)
-        } catch { store.error = error.localizedDescription }
+        } catch { store.error = NativeFailure.message(error) }
         #endif
     }
     private func startImport() {
@@ -193,7 +193,7 @@ struct NativeBloomScreen: View {
                 pendingSummary = "\(preview.items.count) note, \(preview.collections.count) categorie, \(files.count) allegati (\(bytes) byte), \(trashed) note nel Cestino. Il Cestino viene conservato."
                 importConflicts = try store.conflicts(data, validatedIncoming: preview); resolutions = [:]
                 pendingData = data
-            } catch { store.error = error.localizedDescription }
+            } catch { store.error = NativeFailure.message(error) }
         }
     }
     private var capturesSheet: some View {
@@ -203,7 +203,7 @@ struct NativeBloomScreen: View {
                         ForEach(captureInbox.requests) { request in
                             VStack(alignment: .leading) {
                                 Text(request.row.text("urlString"))
-                                Button("Riprova") { do { try captureInbox.retry(request, in: store) } catch { store.error = error.localizedDescription } }
+                                Button("Riprova") { do { try captureInbox.retry(request, in: store) } catch { store.error = NativeFailure.message(error) } }
                             }
                         }
                         if let error = store.error { Text(error).foregroundStyle(.red) }
@@ -250,7 +250,7 @@ struct NativeBloomScreen: View {
                         Button("Importa") {
                             guard let data = pendingData else { return }
                             do { notice = try store.importBackup(data, resolutions: resolutions); category = ""; search = ""; showTrash = false; section = "Libreria"; pendingData = nil }
-                            catch { store.error = error.localizedDescription }
+                            catch { store.error = NativeFailure.message(error) }
                         }.disabled(importConflicts.contains { resolutions[$0.id] == nil })
                         if let error = store.error { Text(error).foregroundStyle(.red) }
                     }.navigationTitle("Importa backup")
@@ -305,13 +305,13 @@ struct NativeBloomDetail: View {
                 Button("Modifica") { editing = true }
                 if item.flag("archived") { Button("Elimina definitivamente", systemImage: "trash.slash", role: .destructive) { confirmingDeletion = true } }
                 Button(item.flag("archived") ? "Ripristina" : "Sposta nel Cestino", systemImage: item.flag("archived") ? "arrow.uturn.backward" : "trash") {
-                    do { try store.trash(item, restore: item.flag("archived")); dismiss() } catch { store.error = error.localizedDescription }
+                    do { try store.trash(item, restore: item.flag("archived")); dismiss() } catch { store.error = NativeFailure.message(error) }
                 }
             }
             .sheet(isPresented: $editing) { NavigationStack { NativeBloomComposer(store: store, initial: item) }.loSheet() }
             .quickLookPreview($file)
             .confirmationDialog("Eliminare definitivamente la nota dalla Libreria? Restano eventuali copie nei backup.", isPresented: $confirmingDeletion) {
-                Button("Elimina definitivamente", role: .destructive) { do { try store.deleteArchivedNote(id); dismiss() } catch { store.error = error.localizedDescription } }
+                Button("Elimina definitivamente", role: .destructive) { do { try store.deleteArchivedNote(id); dismiss() } catch { store.error = NativeFailure.message(error) } }
             }
     }
     /// A title-only note: the quotation in one large card, when and where it was saved, and the two actions that matter (Modifica is already in the bar).
@@ -341,7 +341,7 @@ struct NativeBloomDetail: View {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let name = URL(fileURLWithPath: source.text("fileName", fallback: source.text("name", fallback: "allegato"))).lastPathComponent
             let path = directory.appendingPathComponent(name); try bytes.write(to: path); file = path
-        } catch { store.error = error.localizedDescription }
+        } catch { store.error = NativeFailure.message(error) }
     }
 
 }
@@ -399,7 +399,7 @@ private struct NativeBloomComposer: View {
                     item["collectionID"] = tags.sorted().first.map(JSONValue.string) ?? .null
                     item["noteFiles"] = .array(attachments.map(JSONValue.object))
                     item["title"] = .string(title); item[item.text("kind") == "text" ? "text" : "notes"] = .string(text); item["modifiedAt"] = .number(Date().timeIntervalSinceReferenceDate)
-                    do { try store.save(item); lastSaved = signature; saveStatus = "Salvato"; return true } catch { store.error = error.localizedDescription; saveStatus = "Non salvato"; return false }
+                    do { try store.save(item); lastSaved = signature; saveStatus = "Salvato"; return true } catch { store.error = NativeFailure.message(error); saveStatus = "Non salvato"; return false }
     }
     var body: some View {
         LOForm {
@@ -428,7 +428,7 @@ private struct NativeBloomComposer: View {
                         next.append(["id": .string(UUID().uuidString), "name": .string(url.lastPathComponent), "type": .string(UTType(filenameExtension: url.pathExtension)?.identifier ?? UTType.data.identifier), "data": .string(bytes.base64EncodedString())])
                     }
                     attachments = next
-                } catch { self.error = error.localizedDescription }
+                } catch { self.error = NativeFailure.message(error) }
             }
             .onChange(of: photo) { _, selected in
                 guard selected != nil else { return }
@@ -440,7 +440,7 @@ private struct NativeBloomComposer: View {
                         guard bytes.count <= 25 * 1024 * 1024, attachments.count < 10 else { throw Message(text: "Limite allegati superato.") }
                         let type = selected.supportedContentTypes.first ?? .image
                         attachments.append(["id": .string(UUID().uuidString), "name": .string("Foto." + (type.preferredFilenameExtension ?? "jpg")), "type": .string(type.identifier), "data": .string(bytes.base64EncodedString())])
-                    } catch { self.error = error.localizedDescription }
+                    } catch { self.error = NativeFailure.message(error) }
                 }
             }
             .onChange(of: signature) { _, _ in scheduleSave() }
@@ -467,7 +467,7 @@ private struct NativeBloomComposer: View {
                 do {
                     let hydrated = try store.hydrated(initial); attachments = hydrated.records("noteFiles")
                     if initial.text("kind") == "image" { primaryImage = Data(base64Encoded: hydrated.text("data")); primaryFraming = initial.record("imageFraming").isEmpty ? NativeBloomImageFraming().record : initial.record("imageFraming") }
-                } catch { readFailed = true; self.error = error.localizedDescription }
+                } catch { readFailed = true; self.error = NativeFailure.message(error) }
                 lastSaved = signature
             }
     }
@@ -481,7 +481,7 @@ private struct NativeBloomComposer: View {
                     }
                 }
                 TextField("Nuova categoria", text: $categoryName)
-                Button("Crea categoria") { do { tags.insert(try store.addCategory(categoryName)); categoryName = "" } catch { self.error = error.localizedDescription } }.disabled(categoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Crea categoria") { do { tags.insert(try store.addCategory(categoryName)); categoryName = "" } catch { self.error = NativeFailure.message(error) } }.disabled(categoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }.listRowBackground(NativeDesign.surface)
     }
     private var attachmentsSection: some View {

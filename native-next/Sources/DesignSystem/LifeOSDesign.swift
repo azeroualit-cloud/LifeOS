@@ -173,7 +173,6 @@ struct LOGlassButtonStyle: ButtonStyle {
     var fillsWidth = false
     /// Inside a card: full width but touch-target height, not the taller bottom-action height.
     var compact = false
-    @Environment(\.nativeReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -184,9 +183,8 @@ struct LOGlassButtonStyle: ButtonStyle {
             .modifier(NativeGlass())
             .frame(minHeight: NativeDesign.Layout.touchTarget)
             .contentShape(Rectangle())
-            .opacity(isEnabled ? (configuration.isPressed ? NativeDesign.Motion.pressedOpacity : 1) : 0.45)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: configuration.isPressed)
+            .opacity(isEnabled ? 1 : 0.45)
+            .modifier(NativePressFeedback(pressed: configuration.isPressed))
     }
 }
 

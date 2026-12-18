@@ -344,7 +344,7 @@ struct NativePlanEditor: View {
             submitted = true // Preserve the same operation after a timeout; never create a second payment.
             try await store.perform("saveFinancePlan", payload)
             await store.loadFinancePlans(); dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 
@@ -438,7 +438,7 @@ struct NativePlanDetail: View {
     }
     private func run(_ method: String, _ payload: Record) async {
         working = true; defer { working = false }
-        do { try await store.perform(method, payload); await store.loadFinancePlans() } catch { self.error = error.localizedDescription }
+        do { try await store.perform(method, payload); await store.loadFinancePlans() } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 
@@ -541,7 +541,7 @@ struct NativePlanPaymentEditor: View {
                 try await store.perform("changeExpenseDestination", change)
             }
             dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 
@@ -623,7 +623,7 @@ private struct NativePlanMovementPicker: View {
                     var value = row; value["amountCents"] = .int(Int((-row.amount("amount") * 100).rounded())); return value
                 }
             } else { rows = try await store.read("getFinancePlanMovements", args: [.string(month)]).object.records("movements") }
-        } catch is CancellationError {} catch { self.error = error.localizedDescription }
+        } catch is CancellationError {} catch { self.error = NativeFailure.message(error) }
     }
 }
 
@@ -667,7 +667,7 @@ private struct NativePlanQuotaEditor: View {
             if plan.text("kind") == "goal" { _ = try NativePlanRules.months(first, last); payload["endMonth"] = .string(last) }
             submitted = true
             try await store.perform("editFinancePlan", payload); await store.loadFinancePlans(); dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 

@@ -151,7 +151,7 @@ struct NativeAddWeightSheet: View {
                             saving = true; submitted = true; error = nil; editing = false
                             Task {
                                 do { try await health.saveWeight(weight, at: date, requestID: requestID); dismiss() }
-                                catch { self.error = error.localizedDescription; saving = false }
+                                catch { self.error = NativeFailure.message(error); saving = false }
                             }
                         } label: {
                             if saving { ProgressView() } else { Text("Salva") }

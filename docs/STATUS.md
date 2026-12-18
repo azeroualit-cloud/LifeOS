@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+18 dicembre 2026 - SIRI-DEVICE-111 confermata. Prova fisica Siri peso e pasto sulla 111 installata, restano le verifiche automatiche e IPA-GATE-01. Feedback pressione condiviso dai cinque stili, riflesso calorie in scuro, messaggi di errore estesi a finanza, piani, calendario, Bloom e impostazioni. Nessuna modifica alle regole di invio. Primo run 50312647120 su fbf60b7 in corso. Controlli locali superati.
+
 18 dicembre 2026 - POLISH-1218. Selettore e separatori iOS, conteggi in un passaggio, feedback di pressione, barre macro, calorie, errori archivio e rete, dettatura italiana. Verifica simulatore in preparazione. GATE-111-1218 attivo, nessuna IPA.
 
 18 dicembre 2026 - TASKS-NATIVE-1218 ACTIVE. Utente in chat (parafrasi). Attività iPhone. Conservare struttura e interazioni attuali. Scartate le varianti A/B/C. Preferenza per controlli standard iOS, dettagli da approvare prima di modificare la UI. GATE-111-1218 invariato.

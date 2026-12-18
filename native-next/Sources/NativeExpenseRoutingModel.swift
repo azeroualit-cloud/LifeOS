@@ -50,6 +50,6 @@ enum NativeExpenseCapabilityError: LocalizedError {
         if let network = error as? URLError, [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed].contains(network.code) {
             return "Connessione al server non disponibile. Controlla la rete e riprova. I dati inseriti restano nell’editor."
         }
-        return "Non posso verificare la destinazione. " + error.localizedDescription + " I dati inseriti restano nell’editor."
+        return "Non posso verificare la destinazione. " + NativeFailure.message(error) + " I dati inseriti restano nell’editor."
     }
 }

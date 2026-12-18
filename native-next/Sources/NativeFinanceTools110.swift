@@ -176,7 +176,7 @@ struct NativeFinanceTools110: View {
             try Task.checkCancellation()
             document = try FinanceCSV110(rows: rows, from: start, to: end)
             message = ""; exporting = true
-        } catch { message = Task.isCancelled ? "Esportazione interrotta." : error.localizedDescription }
+        } catch { message = Task.isCancelled ? "Esportazione interrotta." : NativeFailure.message(error) }
     }
 }
 

@@ -22,7 +22,7 @@ struct NativeSettings: View {
                     LabeledContent("Dati sul server", value: online.online ? (online.lastError == nil ? "Sincronizzati" : "Da riprovare") : "Sul telefono")
                 }.accessibilityIdentifier("settings-online-data")
                 Button("Esporta backup completo") {
-                    do { backup = JSONDocument(data: try online.fullBackup(app: try store.backupData())); exporting = true } catch { message = error.localizedDescription }
+                    do { backup = JSONDocument(data: try online.fullBackup(app: try store.backupData())); exporting = true } catch { message = NativeFailure.message(error) }
                 }.accessibilityIdentifier("settings-full-backup")
             }.listRowBackground(NativeDesign.surface)
             // GUIDES-INFOGRAPHICS-2026-11-24
@@ -44,12 +44,12 @@ struct NativeSettings: View {
             Section("Modalità") {
                 LabeledContent("Attuale", value: store.isDemo ? "Demo locale" : store.server == nil ? "Snapshot locale" : store.sharedDatabase ? "Condiviso con il sito" : "Server collegato")
                 Button("Apri demo completa") { useDemo = true }.disabled(store.busy)
-                if store.isDemo && store.hasSavedConnection { Button("Torna ai dati precedenti") { do { try store.restoreConnection(); message = "Dati e coda precedenti ripristinati." } catch { message = error.localizedDescription } }.disabled(store.busy) }
+                if store.isDemo && store.hasSavedConnection { Button("Torna ai dati precedenti") { do { try store.restoreConnection(); message = "Dati e coda precedenti ripristinati." } catch { message = NativeFailure.message(error) } }.disabled(store.busy) }
             }.listRowBackground(NativeDesign.surface)
             Section("Connessione Life OS") {
                 TextField("https://lifeos-native-test.a-zeroual-it.workers.dev", text: $endpoint).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Toggle("Confermo l’indirizzo del mio server Life OS", isOn: $testConfirmed)
-                Button("Collega") { do { try store.configure(endpoint); message = "Server configurato. Accedi e sincronizza." } catch { message = error.localizedDescription } }.disabled(!testConfirmed || store.busy)
+                Button("Collega") { do { try store.configure(endpoint); message = "Server configurato. Accedi e sincronizza." } catch { message = NativeFailure.message(error) } }.disabled(!testConfirmed || store.busy)
                 if store.server != nil {
                     Button("Accedi") { login = true }
                     Button("Sincronizza") { Task { await store.sync(); message = store.error ?? store.notice ?? "Aggiornamento completato." } }.disabled(store.busy)
@@ -70,14 +70,14 @@ struct NativeSettings: View {
         }.modifier(NativeListAppearance()).navigationTitle("Impostazioni").toolbar { DoneButton() }
         .onAppear { endpoint = store.state.endpoint ?? ""; testConfirmed = store.server != nil }
         .confirmationDialog("Aprire la demo con dati simulati? I dati attuali verranno conservati separatamente.", isPresented: $useDemo, titleVisibility: .visible) {
-            Button("Apri demo") { do { try store.useDemo(); endpoint = ""; message = "Demo pronta. Puoi tornare ai dati precedenti da queste impostazioni." } catch { message = error.localizedDescription } }
+            Button("Apri demo") { do { try store.useDemo(); endpoint = ""; message = "Demo pronta. Puoi tornare ai dati precedenti da queste impostazioni." } catch { message = NativeFailure.message(error) } }
         }
         .fullScreenCover(isPresented: $importing) {
             SnapshotDocumentPicker { result in
                 importing = false
                 switch result {
-                case .success(let data): do { try store.importFinance(data); message = "Snapshot importato correttamente." } catch { message = error.localizedDescription }
-                case .failure(let error): message = error.localizedDescription
+                case .success(let data): do { try store.importFinance(data); message = "Snapshot importato correttamente." } catch { message = NativeFailure.message(error) }
+                case .failure(let error): message = NativeFailure.message(error)
                 }
             } onCancel: { importing = false }
         }
@@ -90,7 +90,7 @@ struct NativeSettings: View {
             }.loSheet()
         }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .json, defaultFilename: "LifeOS-backup-" + CivilDate.day()) { result in
-            switch result { case .success: message = "Backup esportato."; case .failure(let error): message = error.localizedDescription }
+            switch result { case .success: message = "Backup esportato."; case .failure(let error): message = NativeFailure.message(error) }
         }
     }
 }
@@ -143,7 +143,7 @@ struct PasteJSONScreen: View {
     var body: some View {
         LOForm {
             Section("Contenuto dello snapshot") { TextEditor(text: $text).font(.system(.caption, design: .monospaced)).frame(minHeight: 250).autocorrectionDisabled().textInputAutocapitalization(.never) }.listRowBackground(NativeDesign.surface)
-            Button("Importa") { do { try store.importFinance(Data(text.utf8)); dismiss() } catch { message = error.localizedDescription } }.disabled(text.isEmpty)
+            Button("Importa") { do { try store.importFinance(Data(text.utf8)); dismiss() } catch { message = NativeFailure.message(error) } }.disabled(text.isEmpty)
             if let message { Text(message).foregroundStyle(NativeDesign.danger) }
         }.modifier(NativeListAppearance()).navigationTitle("Incolla JSON")
     }

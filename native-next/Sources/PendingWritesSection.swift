@@ -26,7 +26,7 @@ struct PendingWritesSection: View {
                         Text(write.accepted ? "Ricevuta dal server · aggiornamento dati in attesa" : "Conferma del server in attesa").font(.footnote).foregroundStyle(NativeDesign.secondary)
                     }
                     if !write.accepted && write.payload.integer("expenseRoutingVersion") == 1 {
-                        Button("Annulla invio non ancora iniziato", role: .destructive) { Task { do { try await store.cancelPendingExpense(write.id) } catch { store.error = error.localizedDescription } } }.disabled(store.busy || store.syncing)
+                        Button("Annulla invio non ancora iniziato", role: .destructive) { Task { do { try await store.cancelPendingExpense(write.id) } catch { store.error = NativeFailure.message(error) } } }.disabled(store.busy || store.syncing)
                     }
                     if !write.accepted && (LocalLifeMutation.supports(write.method) || NativeOfflinePolicy.deferrable.contains(write.method)) {
                         Button("Annulla modifica locale", role: .destructive) { discarding = write }.disabled(store.busy || store.syncing)
@@ -36,7 +36,7 @@ struct PendingWritesSection: View {
             Button("Riprova sincronizzazione") { Task { await store.sync() } }.disabled(store.busy || store.syncing)
         }.confirmationDialog("Ripristinare il valore presente sul server? È necessaria la rete. Un invio già ricevuto dal server non verrà annullato.", isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } })) {
             if let write = discarding {
-                Button("Ripristina dal server", role: .destructive) { Task { do { try await store.discardLocalWrite(write.id) } catch { store.error = error.localizedDescription }; discarding = nil } }
+                Button("Ripristina dal server", role: .destructive) { Task { do { try await store.discardLocalWrite(write.id) } catch { store.error = NativeFailure.message(error) }; discarding = nil } }
             }
         }
     }

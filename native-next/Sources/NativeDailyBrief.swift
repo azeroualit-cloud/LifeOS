@@ -223,7 +223,7 @@ private struct DailyBriefSheet: View {
             do {
                 try await store.perform(row.method, payload)
                 completed.insert(row.id)
-            } catch { failure = error.localizedDescription }
+            } catch { failure = NativeFailure.message(error, writing: true) }
         }
     }
 }
