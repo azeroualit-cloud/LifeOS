@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+18 dicembre 2026 - POLISH-1218. Su fbf60b7 run 50312647120 20/20 superate, inclusi Siri simulato, selettore, gesti, diario. Calcolo liste su simulatore con 1000 elementi e 5 categorie, mediana di 7 prove 4,61 -> 1,18 ms, non tempo di apertura app. Su 5ca4e25 run 50316312955 secondo tentativo 31/31 dopo annullamento in coda, incluse prove offline, Bloom, Nutrizione, controlli condivisi, finanza, calendario e Wrapped. Due prove UI comuni, gruppi mirati su revisioni successive. Nessuna IPA. SIRI-DEVICE-111 rinvia la prova fisica di peso e pasto alla 111 installata. Resta IPA-GATE-01.
+
 18 dicembre 2026 - SIRI-DEVICE-111 confermata. Prova fisica Siri peso e pasto sulla 111 installata, restano le verifiche automatiche e IPA-GATE-01. Feedback pressione condiviso dai cinque stili, riflesso calorie in scuro, messaggi di errore estesi a finanza, piani, calendario, Bloom e impostazioni. Nessuna modifica alle regole di invio. Primo run 50312647120 su fbf60b7 in corso. Controlli locali superati.
 
 18 dicembre 2026 - POLISH-1218. Selettore e separatori iOS, conteggi in un passaggio, feedback di pressione, barre macro, calorie, errori archivio e rete, dettatura italiana. Verifica simulatore in preparazione. GATE-111-1218 attivo, nessuna IPA.
