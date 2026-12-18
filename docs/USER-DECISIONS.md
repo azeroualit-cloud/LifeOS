@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+18 dicembre 2026 - GATE-111-1218 ACTIVE. Utente in chat (parafrasi). Mockup precedenti respinti. Ricerca e proposte basate sulle liste attuali, nessun restyling approvato. Bloccare la 111 fino a completamento e verifica di Nutrizione, microanimazioni, gestione errori, prestazioni e Siri (pasti e peso su dispositivo). Resta necessaria richiesta esplicita IPA. Studio in docs/previews/attivita-studio.html (parametri ?A, ?B, ?C, ?Bshop, ?Bhabit).
+
 ## FINAL-CANDIDATE-2026-11-12 — ACTIVE
 
 Ambito: questa nuova chat, candidato finale. Fonte: richiesta esplicita utente del 12 novembre 2026.

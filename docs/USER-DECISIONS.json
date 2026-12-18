@@ -1,4 +1,11 @@
 {
+  "gate1111218": {
+    "id": "GATE-111-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Mockup precedenti respinti. Ricerca e proposte basate sulle liste attuali, nessun restyling approvato. Bloccare la 111 fino a completamento e verifica di Nutrizione, microanimazioni, gestione errori, prestazioni e Siri (pasti e peso su dispositivo). Resta necessaria richiesta esplicita IPA.",
+    "provenance": "Utente in chat, parafrasi e citazione: e si il 111 non parte finché non finisce il resto del giallo",
+    "status": "ACTIVE"
+  },
   "analysisReceipts1218": {
     "id": "ANALYSIS-RECEIPTS-1218",
     "recorded_on": "2026-12-18",
