@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-compile.log 2>&1 || { grep -m 18 "error:" build/focused-compile.log || tail -n 15 build/focused-compile.log; exit 1; }
-      - name: Verify task navigation, nutrition, spoken input and failure handling
+      - name: Verify shared controls, offline recovery and nutrition
         working-directory: app
         run: |
           set -euo pipefail
@@ -32,18 +32,20 @@ jobs:
           xcrun simctl install "$MAIN_DEVICE" simulator-build/Build/Products/Debug-iphonesimulator/LifeOSProbe.app
           xcrun simctl privacy "$MAIN_DEVICE" revoke location com.nas.lifeos.probe
           tests=(
-            -only-testing:LifeOSProbeTests/NativeTaskListTests
-            -only-testing:LifeOSProbeTests/NativeSiriIntentsTests
-            -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests
-            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testSystemActivityPickerSwitchesBackToSameList
-            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testActivityAgendaShowsOnlyRelevantItemsAndFoldsCompleted
+            -only-testing:LifeOSProbeTests/NativeOffline109Tests
+            -only-testing:LifeOSProbeTests/NativeNutritionStoreTests
+            -only-testing:LifeOSProbeTests/NativeCalorieBandTests
+            -only-testing:LifeOSProbeTests/NativeBloomStoreTests/testSnapshotFailureLeavesExistingArchiveUntouched
+            -only-testing:LifeOSProbeTests/NativeBloomStoreTests/testCorruptIndexCannotProduceASuccessfulEmptyBackup
+            -only-testing:LifeOSProbeTests/NativeBloomStoreTests/testOutOfSpaceAtIndexCommitRetainsArchiveAndRetryRecoversPreparedFiles
+            -only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests/testPlaybackControls
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testKeyboardAndLocalMovementFlow
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testPlansInfoAndMonthOnlyAdvanceFlow
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testCalendarSelectionUpdatesImmediatelyAndKeepsEventIndex
             -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testReducedMotionKeepsChecklistAndFinanceActionsFunctional
-            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testTaskSwipeConfirmationStaysOnScreen
-            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testLongTaskOpensAfterScrollingWithoutTriggeringCompletion
-            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testSavingsBreakdownAndDirectTaskReorder
             -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testStandardizedHealthAndCompactShiftPalette
           )
-          export EXPECTED=20
+          export EXPECTED=31
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             tests=(-only-testing:LifeOSProbeTests/NativeWrappedTests -only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests/testPlaybackControls -only-testing:LifeOSProbeTests/NativeFoodDiarySyncTests -only-testing:LifeOSProbeTests/NativeFinance93Tests/testWeeklySummaryText -only-testing:LifeOSProbeTests/NativeFinance93Tests/testDailySpendingCountsOutflowsOfTheMonth -only-testing:LifeOSProbeTests/NativeStats100Tests -only-testing:LifeOSProbeTests/NativeDailyBriefTests -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testTaskSwipeConfirmationStaysOnScreen -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testSelectedDayPreviewDeleteAndGroupedHistoryPreserveOtherDays)
             export EXPECTED=34
