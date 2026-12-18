@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+18 dicembre 2026 - SALARY-NET-1218. Verificati due difetti distinti: sito con finestra arretrata di un mese, ricostruzioni ignorate in presenza di accrediti. Budget per mese di incasso, deduplicazione per movimento e componente, nessuna normalizzazione. Analisi per competenza invariata. Test isolati sui tre moduli e sorgente web, 16 finestre storiche, 8 test utilities e check Windows OK. Pubblicazione e data della quota storica in attesa di conferma. Nessuna modifica ai dati. Il precedente collaudo iOS 50253783439 ha concluso 26 prove su 26 su fb225bb, senza IPA.
+
 18 dicembre 2026 - INTERACTION-1217 e REFUND-1218. Diario: scritture protette atomiche fuori dal MainActor, intervallo civile calcolato una volta per filtro, 32 usi di stile semplice passati al feedback condiviso con riduzione movimento. Aggiunte prove copia e selettore rimborso. Check Windows OK. Verifica simulatore in preparazione, nessuna IPA.
 
 18 dicembre 2026 - REFUND-1218. Sito 6bc699fb-bbfc-412f-ae80-d78a8655ef42 e servizio iPhone a976c43a-7142-42df-8e88-269a708c626a verificati al 100%. Scelta Budget mensile / Risparmi su Rimborso e Entrata categoria Rimborsi in inserimento e modifica. Rettifica autorizzata di una sola destinazione, movimento ed eventi saldo invariati. Verifiche Node sui tre moduli, selettore isolato Chrome, controlli Windows OK. Sorgente iPhone aggiornato, nuova UI da compilare e provare su iOS, nessuna IPA. Le prove precedenti non coprono questa modifica.

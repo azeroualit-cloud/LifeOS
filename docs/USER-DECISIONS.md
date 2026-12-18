@@ -754,3 +754,6 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - REFUND-1218 ACTIVE (18/12/2026). Sito e iPhone, scelta tra risparmi e budget mensile anche per Entrata nella categoria Rimborsi. Utente, 18 dicembre: io per il rimborso voglio poter decidere se mandarlo a risparmi oppure al budget mensile
 - REFUND-LIVE-1218 ACTIVE, conferma diretta utente, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Pubblicare sito e servizio iPhone dopo test e rettificare solo destinazione del rimborso segnalato, senza IPA. Proposta operativa, parafrasi
+
+- SALARY-NET-1218 ACTIVE (18/12/2026). Budget, media netta effettiva dei dodici mesi incluso il corrente, mensilita aggiuntive accreditate incluse, senza normalizzazione ne proiezioni. Solo bugfix e regressioni, invariati movimenti, Analisi, UX e altre regole. Richiesta diretta utente del 18 dicembre, parafrasi senza dati personali
+- SALARY-LIVE-1218 PENDING_CONFIRMATION (18/12/2026). Pubblicare la sola correzione di calcolo sui due servizi dopo test. Riconciliare la quota documentata solo previa conferma della data di accredito, senza cambiare movimenti o cedolini. Proposta operativa

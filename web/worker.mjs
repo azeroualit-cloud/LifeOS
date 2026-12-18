@@ -303,7 +303,7 @@ function computeFinance(
       note: String(r[9] || ""),
       repeat: String(r[10] || "No"),
     }));
-  let salary = number_(budget[1][14]);
+  let salary = 0;
   let salaryWindow = null;
   const rent = rentEstimate(number_(budget[2][14]),key,extraPlan?.rentSplit);
   const car = number_(budget[3][14]);
@@ -545,56 +545,68 @@ function computeFinance(
     }));
   // Media dei dodici mesi di accredito, con mensilit\u00e0 aggiuntive accreditate.
   // I bonifici interni, i buoni pasto e il welfare non sono stipendio.
-  const creditedSalary = new Map();
-  for (const row of movements) {
-    if (
-      String(row[4]) !== "Trade Republic" ||
-      String(row[7]) !== "Eseguito" ||
-      (String(row[6]) !== "Entrata" && !isSalaryMovement(row)) ||
-      number_(row[3]) <= 0
-    )
-      continue;
-    if (!isSalaryMovement(row)) continue;
-    const creditMonth = monthOf_(row[1]);
-    if (creditMonth)
-      creditedSalary.set(
-        creditMonth,
-        (creditedSalary.get(creditMonth) || 0) + number_(row[3]),
-      );
-  }
-  for (const item of payroll) {
-    if (
-      item.status === "Ricostruito" &&
-      !creditedSalary.has(item.month) &&
-      item.amount > 0
-    )
-      creditedSalary.set(item.month, item.amount);
-  }
-  const latestMonth = today < key ? today : key;
-  const salaryMonths = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(
-      Date.UTC(
-        Number(latestMonth.slice(0, 4)),
-        Number(latestMonth.slice(5, 7)) - i - 1,
-        1,
-      ),
-    );
-    return d.toISOString().slice(0, 7);
-  });
-  if (salaryMonths.every((m) => creditedSalary.has(m))) {
-    salary =
-      Math.round(
-        (salaryMonths.reduce((sum, m) => sum + creditedSalary.get(m), 0) /
-          12) *
-          100,
-      ) / 100;
+  // Budget only. Month of receipt, never the competence month used by Analysis.
+  function salaryByReceipt() {
+    const cutoff = today < key ? today : key;
+    const months = Array.from({length: 12}, (_, i) =>
+      new Date(Date.UTC(+cutoff.slice(0, 4), +cutoff.slice(5) - 1 - i, 1)).toISOString().slice(0, 7)
+    ).reverse();
+    const credits = new Map(months.map(m => [m, {bank: [], parts: new Map()}]));
+    const seen = new Set();
+    for (const row of movements) {
+      if (row[4] !== "Trade Republic" || row[7] !== "Eseguito" || row[6] === "Trasferimento" || number_(row[3]) <= 0) continue;
+      const day = dateIso_(row[1]), bucket = credits.get(day.slice(0, 7));
+      if (!bucket || day > todayDay || !isSalaryMovement(row)) continue;
+      const id = row[19] || row[14] || row;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      bucket.bank.push(Math.round(number_(row[3]) * 100));
+    }
+
+    // Only explicit reconciliations establish a payment month. Payslip column F
+    // also contains tax refunds and is never an independent source of income.
+    for (const item of payroll) {
+      if (!credits.has(item.month) || !["Ricostruito", "Verificato"].includes(item.status) || !(item.amount > 0)) continue;
+      const extra = item.source === "Cedolino aggiuntivo";
+      const cents = Math.round(item.amount * 100);
+      if (extra && !payslipRows.some(r => r[0] === item.competence && Math.round(number_(r[5]) * 100) === cents)) continue;
+      const components = credits.get(item.month).parts;
+      const id = JSON.stringify([item.competence, extra, cents]);
+      if (item.status === "Verificato" || !components.has(id)) {
+        components.set(id, {cents, extra, verified: item.status === "Verificato"});
+      }
+    }
+    const missing = [], present = [], extras = [];
+    let total = 0;
+    for (const month of months) {
+      const {bank, parts: records} = credits.get(month);
+      const parts = [...records.values()];
+      const paid = bank.reduce((s, v) => s + v, 0);
+      const documented = parts.reduce((s, p) => s + p.cents, 0);
+      let net = paid;
+      // A single transfer can cover several components. Otherwise consume
+      // matching credits once, retaining distinct payments of the same size.
+      if (paid !== documented && !bank.includes(documented)) {
+        for (const part of parts) {
+          const index = bank.indexOf(part.cents);
+          if (index >= 0) bank.splice(index, 1);
+          else if (!part.verified) net += part.cents;
+        }
+      }
+      if (!net) { missing.push(month); continue; }
+      total += net;
+      present.push(month);
+      const extra = parts.filter(p => p.extra && !p.verified).reduce((s, p) => s + p.cents, 0);
+      if (extra) extras.push({month, amount: extra / 100});
+    }
+    salary = present.length ? Math.round(total / present.length) / 100 : 0;
     salaryWindow = {
-      from: salaryMonths[11],
-      to: salaryMonths[0],
-      months: 12,
-      source: "accrediti e cedolini ricostruiti",
+      from: present[0] || null, to: present[present.length - 1] || null,
+      months: present.length, requested: 12, missing, mode: "all",
+      source: "accrediti e cedolini ricostruiti", extrasExcluded: false, extras
     };
   }
+  salaryByReceipt();
   const isAutoReserve = (e) =>
     e.repeat === "Annuale" &&
     /^(Assicurazione auto|Bollo auto|Manutenzione auto)\b/i.test(e.name);

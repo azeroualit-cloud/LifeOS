@@ -56,8 +56,9 @@ def transform(source):
       if (method === "changeUtilityBill") return json(await expenseRouting.change(routingContext));''')
     patch('financePlanCompetenceMonths: payment.competenceMonths ?? row.competence_months } : row',
           'financePlanCompetenceMonths: payment.competenceMonths ?? row.competence_months, utilityCompetenceStartMonth: payment.utilityPeriod?.start, utilityCompetenceEndMonth: payment.utilityPeriod?.end } : utilityMovementMetadata(row, state)')
-    patch('  const latestMonth = today < key ? today : key;',
-          '  const latestMonth = salaryReferenceMonth(creditedSalary, today < key ? today : key);')
+    if 'function salaryByReceipt()' not in source:
+        patch('  const latestMonth = today < key ? today : key;',
+              '  const latestMonth = salaryReferenceMonth(creditedSalary, today < key ? today : key);')
     patch('  const plan = await getExtraPlan(env, planYear(year));', '''  const plan = await getExtraPlan(env, planYear(year));
   plan.utilityCompetence = await readUtilityCompetence(env.DB, m.results);''')
     patch('function utilityEstimates(recurring, movements, month2, todayDay, settings = {}) {',

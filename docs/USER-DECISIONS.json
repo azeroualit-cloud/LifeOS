@@ -1,4 +1,19 @@
 {
+  "salaryNet1218": {
+    "id": "SALARY-NET-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Budget, media netta effettiva dei dodici mesi incluso il corrente, mensilita aggiuntive accreditate incluse, senza normalizzazione ne proiezioni. Solo bugfix e regressioni, invariati movimenti, Analisi, UX e altre regole.",
+    "provenance": "Richiesta diretta utente del 18 dicembre, parafrasi senza dati personali",
+    "status": "ACTIVE"
+  },
+  "salaryLive1218": {
+    "id": "SALARY-LIVE-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Pubblicare la sola correzione di calcolo sui due servizi dopo test. Riconciliare la quota documentata solo previa conferma della data di accredito, senza cambiare movimenti o cedolini.",
+    "provenance": "Proposta operativa",
+    "status": "PENDING_CONFIRMATION",
+    "conflict": "FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
+  },
   "refund1218": {
     "id": "REFUND-1218",
     "recorded_on": "2026-12-18",
