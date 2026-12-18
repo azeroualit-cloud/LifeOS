@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+18 dicembre 2026 - DELIVERY-111-1218. [IPA 111 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-111/LifeOS-111.ipa) 0.10.48 pubblicata. Run 50327924572 superato, tag build-111 su 9c115db. Download pubblico e verifica app/widget Windows OK, 4499829 byte SHA256 446f6c4138a722d07ac3ff80855072ad732270777f845d72e0c1e25225a3fbb3. Prove mirate, nessun deploy. Siri peso e pasto da verificare su iPhone, accettazione aperta.
+
 18 dicembre 2026 - DELIVERY-111-1218. Richiesta esplicita IPA 111 (0.10.48). Sorgente 9c115db, controlli mirati 50312647120 e 50316312955. Consegna avviata, nessun deploy.
 
 18 dicembre 2026 - POLISH-1218. Su fbf60b7 run 50312647120 20/20 superate, inclusi Siri simulato, selettore, gesti, diario. Calcolo liste su simulatore con 1000 elementi e 5 categorie, mediana di 7 prove 4,61 -> 1,18 ms, non tempo di apertura app. Su 5ca4e25 run 50316312955 secondo tentativo 31/31 dopo annullamento in coda, incluse prove offline, Bloom, Nutrizione, controlli condivisi, finanza, calendario e Wrapped. Due prove UI comuni, gruppi mirati su revisioni successive. Nessuna IPA. SIRI-DEVICE-111 rinvia la prova fisica di peso e pasto alla 111 installata. Resta IPA-GATE-01.
