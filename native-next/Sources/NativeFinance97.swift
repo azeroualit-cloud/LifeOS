@@ -76,7 +76,7 @@ struct NativePlansMapScreen: View {
                                     Spacer(minLength: NativeDesign.Space.small)
                                     Text(hidden ? "••••" : tile.value.euro).font(.subheadline).monospacedDigit().foregroundStyle(NativeDesign.secondary)
                                 }.frame(minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(NativePressStyle())
                         }
                     } label: { Text("Elenco · " + String(tiles.count)).font(.subheadline.weight(.semibold)) }
                     .accessibilityIdentifier("plans-list")

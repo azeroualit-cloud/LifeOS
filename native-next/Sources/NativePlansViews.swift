@@ -205,7 +205,7 @@ struct NativePlanEditor: View {
             .overlay(RoundedRectangle(cornerRadius: NativeDesign.controlRadius, style: .continuous).strokeBorder(on ? NativeDesign.financeTitle : .clear, lineWidth: NativeDesign.Layout.selectionLine))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativePressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(paying ? "plan-purpose-pay" : "plan-purpose-keep")
     }
@@ -237,7 +237,7 @@ struct NativePlanEditor: View {
                             .frame(minHeight: NativeDesign.Layout.touchTarget)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(NativePressStyle())
                         .accessibilityLabel(NativePlanKindText.title(kind.rawValue) + ", " + NativePlanKindText.detail(kind))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                         .accessibilityIdentifier("plan-kind-" + kind.rawValue)

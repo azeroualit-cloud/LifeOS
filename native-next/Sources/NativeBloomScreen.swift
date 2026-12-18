@@ -138,7 +138,7 @@ struct NativeBloomScreen: View {
             Button("Esporta luoghi per Google Maps") { exportPlaces() }.accessibilityIdentifier("bloom-export-places")
             Button("Esporta backup") { do { exportData = try store.export(); exporting = true } catch { store.error = error.localizedDescription } }
         } label: { NativeToolbarIcon(symbol: "ellipsis") }
-            .buttonStyle(.plain).accessibilityLabel("Archivio").accessibilityIdentifier("bloom-archive-menu")
+            .buttonStyle(NativePressStyle()).accessibilityLabel("Archivio").accessibilityIdentifier("bloom-archive-menu")
     }
     /// Places leave the app as a KML file for Google Maps («I miei luoghi» or «Liste»).
     private func exportPlaces() {

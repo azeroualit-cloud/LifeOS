@@ -174,8 +174,8 @@ struct NativeBloomLibraryContent: View {
         if selecting {
             Button { let id = row.text("id"); if selected.contains(id) { selected.remove(id) } else { selected.insert(id) } } label: {
                 presentation(row, width: width).overlay(alignment: .topTrailing) { Image(systemName: selected.contains(row.text("id")) ? "checkmark.circle.fill" : "circle").padding(NativeDesign.Space.small) }
-            }.buttonStyle(.plain)
-        } else { NavigationLink { NativeBloomDetail(store: store, id: row.text("id")) } label: { presentation(row, width: width) }.buttonStyle(.plain)
+            }.buttonStyle(NativePressStyle())
+        } else { NavigationLink { NativeBloomDetail(store: store, id: row.text("id")) } label: { presentation(row, width: width) }.buttonStyle(NativePressStyle())
             .accessibilityIdentifier("bloom-note-" + row.text("id"))
             .accessibilityLabel(NativeBloomRow(row).displayTitle) }
     }
@@ -263,7 +263,7 @@ struct NativeBloomLibraryContent: View {
             .background(NativeDesign.surface, in: RoundedRectangle(cornerRadius: NativeDesign.cardRadius, style: .continuous)) // DS-EXCEPTION: same surface as the grid cards beside it
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativePressStyle())
         .accessibilityIdentifier("bloom-rediscover-card")
     }
     private func perform(_ operation: () throws -> Void) { do { try operation(); selected = [] } catch { store.error = error.localizedDescription } }

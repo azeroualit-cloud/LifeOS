@@ -119,7 +119,7 @@ struct LOBarPicker: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NativePressStyle())
                 .accessibilityLabel(bar.accessibility)
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier(identifierPrefix + bar.id)
@@ -289,7 +289,7 @@ struct NativeCategoryBars93: View {
                     .frame(minHeight: NativeDesign.Layout.touchTarget)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NativePressStyle())
                 .accessibilityLabel(name + (hidden ? "" : ", " + value.euro))
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier("finance-category-" + name)
@@ -335,7 +335,7 @@ struct NativeDailySpendCard: View {
                             .overlay(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
                                 .strokeBorder(number == day ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NativePressStyle())
                     .accessibilityLabel("Giorno " + String(number) + (hidden ? "" : ", di solito " + value.euro))
                     .accessibilityAddTraits(number == day ? .isSelected : [])
                 }

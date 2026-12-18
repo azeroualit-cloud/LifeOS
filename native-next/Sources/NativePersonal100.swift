@@ -173,7 +173,7 @@ struct NativePrivateDaySheet: View {
             if dayEntries.isEmpty { Text("Nessun evento personale in questo giorno.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
             ForEach(Array(dayEntries.enumerated()), id: \.offset) { _, entry in
                 Button { if unlocked { startEdit(entry) } else { unlock { startEdit(entry) } } } label: { row(entry) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NativePressStyle())
                     .swipeActions { Button("Togli", role: .destructive) { Task { await remove(entry) } }.tint(NativeDesign.swipeDelete) }
                     .accessibilityIdentifier("private-entry-" + entry.text("id"))
             }
@@ -405,7 +405,7 @@ struct NativeEventTypesScreen: View {
                         Spacer(minLength: NativeDesign.Space.small)
                         Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityIdentifier("event-type-row-" + t.id)
+                }.buttonStyle(NativePressStyle()).accessibilityIdentifier("event-type-row-" + t.id)
                 .swipeActions { Button("Togli", role: .destructive) { draft?.types.removeAll { $0.id == t.id } }.tint(NativeDesign.swipeDelete) }
             }
             Button {

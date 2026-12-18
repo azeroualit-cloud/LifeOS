@@ -8,7 +8,7 @@ struct NativeToolbarButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { NativeToolbarIcon(symbol: symbol) }.buttonStyle(.plain)
+        Button(action: action) { NativeToolbarIcon(symbol: symbol) }.buttonStyle(NativePressStyle())
             .accessibilityLabel(label)
     }
 }

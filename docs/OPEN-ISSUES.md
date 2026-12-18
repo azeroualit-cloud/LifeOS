@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+18 dicembre 2026 - INTERACTION-1217 e REFUND-1218. Diario: scritture protette atomiche fuori dal MainActor, intervallo civile calcolato una volta per filtro, 32 usi di stile semplice passati al feedback condiviso con riduzione movimento. Aggiunte prove copia e selettore rimborso. Check Windows OK. Verifica simulatore in preparazione, nessuna IPA.
+
 18 dicembre 2026 - REFUND-1218. Sito 6bc699fb-bbfc-412f-ae80-d78a8655ef42 e servizio iPhone a976c43a-7142-42df-8e88-269a708c626a verificati al 100%. Scelta Budget mensile / Risparmi su Rimborso e Entrata categoria Rimborsi in inserimento e modifica. Rettifica autorizzata di una sola destinazione, movimento ed eventi saldo invariati. Verifiche Node sui tre moduli, selettore isolato Chrome, controlli Windows OK. Sorgente iPhone aggiornato, nuova UI da compilare e provare su iOS, nessuna IPA. Le prove precedenti non coprono questa modifica.
 
 17 dicembre 2026 - INTERACTION-1217 e DYNAMIC-1217. Sorgente app 805e384 compilato al simulatore. Run 50130145843: 33 prove superate (incluse conferme swipe e diario, orari, cambio anno, statistiche, finanza e sync), percorso UI Wrapped errato. Corretto solo il test aprendo Agenda, run 50134989641 superato. Totale 34 prove mirate su sorgente app invariato. Restano uso reale dei riepiloghi e misure dei tempi di copia con Salute su iPhone. Nessuna IPA.

@@ -236,7 +236,7 @@ struct NativeEventFieldInput: View {
                     Button { value = Int(value?.number ?? 0) == n ? nil : .int(n) } label: {
                         Image(systemName: Int(value?.number ?? 0) >= n ? "star.fill" : "star")
                             .frame(minWidth: NativeDesign.Layout.touchTarget * 0.75, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
-                    }.buttonStyle(.plain).foregroundStyle(NativeDesign.eventColor("yellow"))
+                    }.buttonStyle(NativePressStyle()).foregroundStyle(NativeDesign.eventColor("yellow"))
                         .accessibilityLabel(String(n) + " su 5")
                 }
             }
@@ -297,7 +297,7 @@ struct NativeEventTypeEditor: View {
                                 .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
                                 .overlay(Circle().strokeBorder(type.icon == icon ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
                                 .contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityLabel(icon).accessibilityAddTraits(type.icon == icon ? .isSelected : [])
+                        }.buttonStyle(NativePressStyle()).accessibilityLabel(icon).accessibilityAddTraits(type.icon == icon ? .isSelected : [])
                     }
                 }
             }.listRowBackground(NativeDesign.surface)
@@ -309,7 +309,7 @@ struct NativeEventTypeEditor: View {
                                 .frame(width: NativeDesign.Layout.segmentHeight, height: NativeDesign.Layout.segmentHeight)
                                 .overlay(Circle().strokeBorder(type.color == color ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
                                 .frame(minWidth: NativeDesign.Layout.touchTarget * 0.8, minHeight: NativeDesign.Layout.touchTarget).contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityLabel(color).accessibilityAddTraits(type.color == color ? .isSelected : [])
+                        }.buttonStyle(NativePressStyle()).accessibilityLabel(color).accessibilityAddTraits(type.color == color ? .isSelected : [])
                     }
                 }
             }.listRowBackground(NativeDesign.surface)

@@ -87,7 +87,7 @@ struct FinanceScreen: View {
                             .background(Capsule().fill(on ? Color.primary : NativeDesign.barTrack))
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NativePressStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityIdentifier("movements-type-" + value)
                 }
@@ -150,7 +150,7 @@ struct FinanceScreen: View {
             } else {
                 HStack(alignment: .top, spacing: NativeDesign.Space.none) { budget; analysis; plan; all }
             }
-        }.buttonStyle(.plain).foregroundStyle(Color.primary)
+        }.buttonStyle(NativePressStyle()).foregroundStyle(Color.primary)
     }
     /// One action: a 55 pt glass circle with the icon, the name below (preview 93, all four aligned).
     private func financeTile(_ title: String, symbol: String) -> some View {
@@ -468,7 +468,7 @@ struct MovementEditor: View {
                     if !choices.contains(category) { category = "Altro" }
                 })) {
                     ForEach(editing ? ["Spesa", "Entrata", "Rimborso", "Trasferimento", "Investimento", "Da verificare"] : ["Spesa", "Entrata", "Rimborso", "Trasferimento"], id: \.self) { Text($0) }
-                }
+                }.accessibilityIdentifier("movement-type")
                 DatePicker("Data", selection: $date, in: ...Date(), displayedComponents: .date)
                 // SINGLE-ACCOUNT-100: only Trade Republic is used, so no «Conto» row; the stored account stays in the data.
                 // ACCOUNT-ROW-2026-11-23: a new movement always uses the one account, so no «Conto» row.

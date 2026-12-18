@@ -122,7 +122,7 @@ struct NativeNutritionCalendar: View {
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativePressStyle())
         .disabled(!inside)
         .accessibilityIdentifier("nutrition-calendar-" + CivilDate.day(day))
         .accessibilityLabel(NativeHistoryDays.dayName(day) + ", " + (kcal.map { $0.formatted(.number.precision(.fractionLength(0))) + " kcal" } ?? "nessun dato"))

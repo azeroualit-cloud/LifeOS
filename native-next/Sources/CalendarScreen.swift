@@ -526,7 +526,7 @@ struct CalendarScreen: View {
                                        alignment: .leading)
                                 .padding(.trailing, NativeDesign.Space.small)
                                 .contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityLabel(item.record.text("title"))
+                        }.buttonStyle(NativePressStyle()).accessibilityLabel(item.record.text("title"))
                     }
                 }
             }.accessibilityIdentifier("calendar-all-day-strip")
@@ -731,7 +731,7 @@ struct CalendarScreen: View {
                 Button { showingBrushForm = true } label: {
                     Label(summary, systemImage: "pencil").font(.footnote).foregroundStyle(NativeDesign.secondary).lineLimit(1)
                         .frame(minHeight: NativeDesign.Layout.touchTarget, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityIdentifier("paint-preset-edit")
+                }.buttonStyle(NativePressStyle()).accessibilityIdentifier("paint-preset-edit")
             }
         }.accessibilityIdentifier("paint-meetings")
     }

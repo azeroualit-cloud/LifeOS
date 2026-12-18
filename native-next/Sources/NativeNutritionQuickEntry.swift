@@ -110,7 +110,7 @@ struct NativeNutritionQuickSheet: View {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
                         .background(NativeDesign.nutritionInput, in: Circle())
-                }.buttonStyle(.plain).disabled(nutrition.busy).accessibilityLabel("Chiudi").accessibilityIdentifier("quick-nutrition-close")
+                }.buttonStyle(NativePressStyle()).disabled(nutrition.busy).accessibilityLabel("Chiudi").accessibilityIdentifier("quick-nutrition-close")
             }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.top, typeSize.isAccessibilitySize ? NativeDesign.Space.small : NativeDesign.Space.large)
             if !typeSize.isAccessibilitySize && selectedFood == nil {
                 catalogButton
@@ -198,7 +198,7 @@ struct NativeNutritionQuickSheet: View {
                                             Text(value).font(.subheadline).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
                                                 .loNutritionField()
                                                 .overlay(RoundedRectangle(cornerRadius: NativeDesign.controlRadius).stroke(portionGrams == value ? NativeDesign.nutritionFill : .clear, lineWidth: 1.5))
-                                        }.buttonStyle(.plain).disabled(nutrition.busy || pending != nil)
+                                        }.buttonStyle(NativePressStyle()).disabled(nutrition.busy || pending != nil)
                                             .accessibilityLabel(value + (selectedFood.quantityUnit == .millilitre ? " millilitri" : " grammi"))
                                     }
                                 }
@@ -266,7 +266,7 @@ struct NativeNutritionQuickSheet: View {
                             Label(Calendar.current.isDateInToday(date) ? "Oggi" : date.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
                                 .padding(.horizontal, NativeDesign.Space.medium).frame(minHeight: NativeDesign.Layout.touchTarget)
                                 .loNutritionField()
-                        }.buttonStyle(.plain).disabled(nutrition.busy || pending != nil)
+                        }.buttonStyle(NativePressStyle()).disabled(nutrition.busy || pending != nil)
                             .accessibilityLabel("Data").accessibilityValue(date.formatted(date: .abbreviated, time: .omitted))
                             .accessibilityIdentifier("quick-nutrition-date")
                     }
@@ -342,7 +342,7 @@ struct NativeNutritionQuickSheet: View {
                 .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading)
                 .loNutritionField()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativePressStyle())
         .disabled(nutrition.busy || pending != nil)
         .accessibilityIdentifier("quick-nutrition-catalog")
     }

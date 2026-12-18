@@ -20,6 +20,24 @@ import XCTest
 @MainActor final class NativeNutritionStoreTests: XCTestCase {
     private func directory() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString) }
     private func entry() -> NativeNutritionEntry { .init(id: UUID(), revision: 0, date: Date(), protein: 10, carbohydrate: 20, fat: 5, confirmed: false) }
+    func testCopyPreservesOriginalAndPersistsBothAfterRestart() async throws {
+        let root = directory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let writer = NutritionWriterProbe()
+        let store = NativeNutritionStore(directory: root, writer: writer)
+        let first = await store.save(entry())
+        XCTAssertTrue(first)
+        let original = try XCTUnwrap(store.entries.first)
+        let copy = original.repeated(on: Date())
+        XCTAssertNotEqual(copy.id, original.id)
+        let saved = await store.save(copy)
+        XCTAssertTrue(saved)
+        let restored = NativeNutritionStore(directory: root, writer: writer)
+        XCTAssertEqual(restored.entries.map(\.id), [original.id, copy.id])
+        XCTAssertTrue(restored.entries.allSatisfy { $0.confirmed && $0.calories == original.calories })
+        XCTAssertEqual(writer.writes.count, 2)
+    }
+
     func testLegacyEntriesWithoutDeletionFieldRemainReadable() throws {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(entry())) as? [String: Any])
         json.removeValue(forKey: "deletionPending")

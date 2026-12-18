@@ -152,7 +152,7 @@ struct NativeActivityEditor: View {
                 } label: {
                     Text(enabled.wrappedValue ? NativeActivityDraft.dateLabel(date.wrappedValue) : "Aggiungi data")
                         .font(.subheadline).frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityIdentifier("activity-date-" + title)
+                }.buttonStyle(NativePressStyle()).accessibilityIdentifier("activity-date-" + title)
                 if enabled.wrappedValue {
                     NativeIconButton(symbol: "xmark.circle.fill", label: "Rimuovi " + title.lowercased()) { enabled.wrappedValue = false }
                 }
@@ -185,7 +185,7 @@ struct NativeActivityEditor: View {
                 Button { focusedField = nil; enabled.wrappedValue = true } label: {
                     Label(title, systemImage: "clock").font(.footnote)
                         .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                }.buttonStyle(NativePressStyle())
             }
         }
     }

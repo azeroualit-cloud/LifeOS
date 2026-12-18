@@ -229,7 +229,7 @@ struct NativePlanLinkedMovements: View {
                         NativeDisclosureIndicator()
                     }.contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NativePressStyle())
                 .disabled(row == nil)
                 .accessibilityIdentifier("plan-movement-" + String(id))
             }

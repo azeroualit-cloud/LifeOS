@@ -593,6 +593,29 @@ final class NativeInterfaceTests: XCTestCase {
         capture("health-scenario-2100")
     }
     // testHomeManyEventsAndTasksStayBoundedAndReachable retired: DASHBOARD-TODO-BUTTONS-97 removed the Dashboard list it tested.
+    func testRefundDestinationSwitchesAndHidesForExpenses() {
+        let app = launch()
+        app.openOtherDestination("Finanza")
+        let add = app.buttons["primary-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let type = app.buttons["movement-type"]
+        XCTAssertTrue(type.waitForExistence(timeout: 10))
+        type.tap()
+        app.buttons["Rimborso"].tap()
+        let savings = app.segmentedControls.buttons["Risparmi"]
+        let monthly = app.segmentedControls.buttons["Budget mensile"]
+        XCTAssertTrue(monthly.waitForExistence(timeout: 6))
+        XCTAssertTrue(monthly.isSelected)
+        savings.tap()
+        XCTAssertTrue(savings.isSelected)
+        monthly.tap()
+        XCTAssertTrue(monthly.isSelected)
+        type.tap()
+        app.buttons["Spesa"].tap()
+        XCTAssertTrue(monthly.waitForNonExistence(timeout: 5))
+    }
+
     func testKeyboardAndLocalMovementFlow() {
         let app = launch()
         app.openOtherDestination("Finanza")

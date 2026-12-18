@@ -259,8 +259,17 @@ extension NativeNutritionWriting {
         ]
     }
     #endif
-    private func persist(_ rows: [NativeNutritionEntry]) throws {
-        try JSONEncoder().encode(rows).write(to: file, options: [.atomic, .completeFileProtection])
+    // All callers hold busy until the durable write and publication both finish.
+    private func persist(replacing id: UUID, with value: NativeNutritionEntry? = nil) async throws {
+        let rows = try await Task.detached(priority: .userInitiated) { [entries, file] in
+            var snapshot = entries
+            if let index = snapshot.firstIndex(where: { $0.id == id }) {
+                if let value { snapshot[index] = value }
+                else { snapshot.remove(at: index) }
+            } else if let value { snapshot.append(value) }
+            try JSONEncoder().encode(snapshot).write(to: file, options: [.atomic, .completeFileProtection])
+            return snapshot
+        }.value
         entries = rows
     }
     func save(_ value: NativeNutritionEntry, retry: Bool = false, expectedRevision: Int? = nil) async -> Bool {
@@ -290,11 +299,11 @@ extension NativeNutritionWriting {
                 let previouslyShared = Set(old?.sharedNutrientKeys ?? [])
                 let shareKeys = previouslyShared.union(authorized).sorted()
                 pending.sharedNutrientKeys = shareKeys.isEmpty ? nil : shareKeys
-                try persist(entries.filter { $0.id != pending.id } + [pending])
+                try await persist(replacing: pending.id, with: pending)
             }
             try await writer.write(pending)
             pending.confirmed = true
-            try persist(entries.filter { $0.id != pending.id } + [pending])
+            try await persist(replacing: pending.id, with: pending)
             onLocalChange?(pending.id)
             return true
         } catch { self.error = error.localizedDescription; return false }
@@ -307,10 +316,10 @@ extension NativeNutritionWriting {
             // Commit intent before the first HealthKit side effect; keep the row
             // until every type has acknowledged deletion and the index is saved.
             entry.deletionPending = true
-            try persist(entries.map { $0.id == id ? entry : $0 })
+            try await persist(replacing: id, with: entry)
             if entry.nutritionNotDeclared != true { try await writer.authorize(includeFibre: entry.fibre != nil) }
             try await writer.delete(entry)
-            try persist(entries.filter { $0.id != id })
+            try await persist(replacing: id)
             onLocalChange?(id)
             return true
         } catch { self.error = "Eliminazione da completare: " + error.localizedDescription; return false }
@@ -330,10 +339,10 @@ extension NativeNutritionWriting {
             entry.confirmed = false; entry.deletionPending = nil
             entry.sharedNutrientKeys = old?.sharedNutrientKeys ?? value.sharedNutrientKeys
             if entry.nutritionNotDeclared != true { try await writer.authorize(includeFibre: entry.fibre != nil) }
-            try persist(entries.filter { $0.id != entry.id } + [entry])
+            try await persist(replacing: entry.id, with: entry)
             try await writer.write(entry)
             entry.confirmed = true
-            try persist(entries.filter { $0.id != entry.id } + [entry])
+            try await persist(replacing: entry.id, with: entry)
             return true
         } catch { self.error = error.localizedDescription; return false }
     }
@@ -345,7 +354,7 @@ extension NativeNutritionWriting {
         do {
             if entry.nutritionNotDeclared != true { try await writer.authorize(includeFibre: entry.fibre != nil) }
             try await writer.delete(entry)
-            try persist(entries.filter { $0.id != id })
+            try await persist(replacing: id)
             return true
         } catch { self.error = error.localizedDescription; return false }
     }

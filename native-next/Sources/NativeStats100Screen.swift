@@ -470,7 +470,7 @@ struct NativeLifeStatsScreen: View {
                                 if votes.count >= 2 { Text("★ " + NativeStats100.number(NativeStats100.mean(votes))).font(.footnote).foregroundStyle(NativeDesign.secondary) }
                                 Text(String(n)).font(.subheadline.weight(.bold)).monospacedDigit()
                             }.frame(minHeight: NativeDesign.Layout.compactControl).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(NativePressStyle())
                     }
                 }
             }

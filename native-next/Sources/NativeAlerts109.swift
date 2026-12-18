@@ -311,7 +311,7 @@ struct NativeAlertsScreen: View {
                 .contentShape(Rectangle())
                 .opacity(on ? 1 : 0.45)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NativePressStyle())
             .accessibilityIdentifier("alerts-rule-" + rule.text("id"))
             Toggle(rule.text("name"), isOn: binding(rule.text("id"))).labelsHidden().accessibilityIdentifier("alerts-switch-" + rule.text("id"))
         }
@@ -424,7 +424,7 @@ struct NativeAlertEditor: View {
                                 .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.iconTile)
                                 .foregroundStyle(on ? NativeDesign.onAccent : Color.primary)
                                 .loTileSurface(on ? NativeDesign.accent : NativeDesign.actionSurface)
-                                .buttonStyle(.plain)
+                                .buttonStyle(NativePressStyle())
                                 .accessibilityAddTraits(on ? .isSelected : [])
                                 .accessibilityIdentifier("alert-day-" + String(day))
                             }

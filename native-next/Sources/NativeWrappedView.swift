@@ -678,7 +678,7 @@ struct NativeWrappedBanner: View {
             .background(NativeDesign.surface)
             .clipShape(RoundedRectangle(cornerRadius: NativeDesign.hybridRadius))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativePressStyle())
         .accessibilityIdentifier(kind == .year ? "wrapped-year-open" : "wrapped-week-open")
         .fullScreenCover(isPresented: $open) {
             Group { if kind == .year { NativeWrappedYearView(year: year) } else { WeeklyRecapView() } }.environmentObject(store)
