@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+18 dicembre 2026 - ANALYSIS-RECEIPTS-1218. Calcolo pubblicato e riletto al 100% su sito c1ca1d39-ecdf-48da-af6a-0c19ceb45f9a e servizio nativo 604f07ba-904b-4cef-9cf8-64a44af27280. Test Node dei tre moduli, cambio anno e confronto privato di 16 mesi superati. In Analisi gli incassi includono solo le integrazioni documentate mancanti. Per competenza prevale il cedolino, in assenza si usa il giorno 15 come limite e si distingue la seconda rata di giugno/dicembre o la causale esplicita. Nessuna scrittura dati. Mese corrente e dettaglio parziale iPhone richiedono prossima IPA. Sorgente nativo 82e841c, run 50304351597 in corso.
+
 18 dicembre 2026 - HABIT-DAY-1218 e HABIT-LIVE-1218. Sorgente iPhone 403ddbb, run 50261223587 superato 14/14. Prove Node su tre moduli, D1 in lettura, pubblicazione e rilettura sito 7bd4a995-79cc-4dd2-b145-0826ee15815f e servizio nativo 999c679a-667b-4601-82b4-0fae58881e60 al 100%. Client precedenti mantengono il giorno civile. Mockup docs/previews/attivita-minimal.html solo proposta.
 
 18 dicembre 2026 - HABIT-DAY-1218. Implementazione iOS della data unica delle abitudini in Europe/Rome alle 05, alle 07 dopo Notte. Spunte distinte di ieri e oggi, promemoria e riepilogo serale. Controlli Windows OK. Prove iOS e servizi in corso. Mockup precedente respinto, nessun restyling applicato. Ricerca universale e statistiche abitudini per turno ferme fino a richiesta.
