@@ -66,7 +66,7 @@ struct FinanceAnalysisScreen: View {
                     NativeForecastCard()
                 }
                 categories
-                incomeAndSpending(flows)
+                incomeAndSpending(NativeFinanceAnalysis93.cashFlows(store.finance, through: min(store.financeMonth, CivilDate.month())))
                 salary
                 // ANALYSIS-CLARITY-97: «Giorno per giorno» (a sum of daily averages of every outflow, one whole read of the
                 // finance data per month) becomes the spending of a normal month, from the category totals already loaded.
@@ -153,7 +153,7 @@ struct FinanceAnalysisScreen: View {
         let current: NativeMonthFlow? = flows.first { $0.month == flowSelection } ?? flows.last
         let trailing: String = flows.first.map { "da " + NativeFinanceAnalysis93.shortMonth($0.month) } ?? ""
         return LOAnalysisCard(title: "Entrate e uscite", trailing: trailing, identifier: "finance-income-spending") {
-            if bars.isEmpty { Text("Nessun mese completo").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
+            if bars.isEmpty { Text("Nessun movimento").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
             else {
                 LOBarPicker(bars: bars, colors: [NativeDesign.financialGreen, NativeDesign.financeBudget[0]], selected: $flowSelection, identifierPrefix: "finance-flow-")
                 HStack(spacing: NativeDesign.Space.medium) {
@@ -162,7 +162,7 @@ struct FinanceAnalysisScreen: View {
                 }
                 if let current {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(CivilDate.monthTitle(current.month)).font(.subheadline)
+                        Text(CivilDate.monthTitle(current.month) + (current.month == CivilDate.month() ? " in corso" : "")).font(.subheadline)
                         Spacer(minLength: NativeDesign.Space.small)
                         Text(flowSummary(current)).font(.footnote.weight(.semibold)).monospacedDigit()
                     }
@@ -291,7 +291,9 @@ struct FinanceAnalysisScreen: View {
         let total: Double = row.amount("base") + row.amount("additional")
         return HStack(alignment: .firstTextBaseline) {
             Text(CivilDate.monthTitle(row.text("month"))).font(.subheadline)
-            if row.amount("additional") > 0 && !hidden {
+            if row.flag("partial") {
+                Text("Parziale \u{00B7} manca lo stipendio").font(.footnote).foregroundStyle(NativeDesign.secondary)
+            } else if row.amount("additional") > 0 && !hidden {
                 Text("aggiuntive " + row.amount("additional").euro).font(.footnote).foregroundStyle(NativeDesign.secondary)
             }
             Spacer(minLength: NativeDesign.Space.small)

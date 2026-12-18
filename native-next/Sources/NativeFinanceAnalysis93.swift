@@ -17,6 +17,15 @@ enum NativeFinanceAnalysis93 {
 
     /// Complete months with data before `month` (the norm starts from the first month with
     /// records, July for the current data set).
+    static func cashFlows(_ finance: Record, through month: String) -> [NativeMonthFlow] {
+        finance.records("yearly").compactMap { row -> NativeMonthFlow? in
+            let key = row.text("month")
+            let income = row.amount("income") + row.amount("reconciledIncome")
+            let spent = row.amount("spent")
+            guard !key.isEmpty, key <= month, row.flag("hasRecords") || income > 0 || spent > 0 else { return nil }
+            return NativeMonthFlow(month: key, income: income, spent: spent)
+        }.sorted { $0.month < $1.month }
+    }
     static func flows(_ finance: Record, before month: String) -> [NativeMonthFlow] {
         finance.records("yearly")
             .filter { $0.text("month") < month && ($0.flag("hasRecords") || $0.amount("spent") > 0 || $0.amount("income") > 0) }

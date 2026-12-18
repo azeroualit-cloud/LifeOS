@@ -118,6 +118,18 @@ final class NativeFinance93Tests: XCTestCase {
                 "summary": .object(["monthlyRemaining": .number(210)])]
     }
 
+    func testCashIncludesCurrentReceiptsAndReconciliationOnlyOnce() {
+        let data: Record = ["yearly": .array([
+            .object(["month": .string("2030-01"), "income": .number(900)]),
+            .object(["month": .string("2029-12"), "income": .number(1200), "reconciledIncome": .number(700), "spent": .number(40)])
+        ])]
+        let cash = NativeFinanceAnalysis93.cashFlows(data, through: "2029-12")
+        XCTAssertEqual(cash.map(\.income), [1900])
+        XCTAssertEqual(cash.first?.spent, 40)
+        XCTAssertEqual(NativeFinanceAnalysis93.cashFlows(finance, through: "2026-11").last?.month, "2026-11")
+        XCTAssertTrue(NativeFinanceAnalysis93.flows(data, before: "2029-12").isEmpty)
+    }
+
     func testRhythmNormAndPaceUseCompleteMonthsOnly() throws {
         let flows = NativeFinanceAnalysis93.flows(finance, before: "2026-11")
         XCTAssertEqual(flows.map(\.month), ["2026-07", "2026-08", "2026-09", "2026-10"])
