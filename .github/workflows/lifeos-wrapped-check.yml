@@ -31,8 +31,15 @@ jobs:
           xcrun simctl bootstatus "$MAIN_DEVICE" -b
           xcrun simctl install "$MAIN_DEVICE" simulator-build/Build/Products/Debug-iphonesimulator/LifeOSProbe.app
           xcrun simctl privacy "$MAIN_DEVICE" revoke location com.nas.lifeos.probe
-          tests=(-only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests/testPlaybackControls)
-          export EXPECTED=1
+          tests=(
+            -only-testing:LifeOSProbeTests/NativeNutritionStoreTests
+            -only-testing:LifeOSProbeTests/NativeNutritionHistoryTests
+            -only-testing:LifeOSProbeTests/NativeFoodDiarySyncTests
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testRefundDestinationSwitchesAndHidesForExpenses
+            -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testSelectedDayPreviewDeleteAndGroupedHistoryPreserveOtherDays
+            -only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests/testPlaybackControls
+          )
+          export EXPECTED=26
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             tests=(-only-testing:LifeOSProbeTests/NativeWrappedTests -only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests/testPlaybackControls -only-testing:LifeOSProbeTests/NativeFoodDiarySyncTests -only-testing:LifeOSProbeTests/NativeFinance93Tests/testWeeklySummaryText -only-testing:LifeOSProbeTests/NativeFinance93Tests/testDailySpendingCountsOutflowsOfTheMonth -only-testing:LifeOSProbeTests/NativeStats100Tests -only-testing:LifeOSProbeTests/NativeDailyBriefTests -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testTaskSwipeConfirmationStaysOnScreen -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testSelectedDayPreviewDeleteAndGroupedHistoryPreserveOtherDays)
             export EXPECTED=34
