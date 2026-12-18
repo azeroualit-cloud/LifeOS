@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attività · Studio per LifeOS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090a0d;color:#fafafa;font:16px "Segoe UI",system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:20px}
+header,nav,button,footer{display:flex;align-items:center}header,footer{justify-content:space-between}
+button,input{font:inherit;color:inherit;background:none;border:none;cursor:pointer}button{transition:transform .16s}button:active{transform:scale(.97)}
+h1{font-size:31px;letter-spacing:-1px;margin:0}header button{background:#22232a;border-radius:30px;padding:8px 12px;letter-spacing:2px}
+nav{background:#1c1d22;border-radius:24px;padding:4px;margin:18px 0;gap:4px}
+nav button{flex:1;justify-content:center;height:36px;border-radius:22px;font-weight:600;font-size:15px}
+[aria-pressed=true]{background:#393a44}
+#lists{display:flex;gap:8px;overflow:auto;scrollbar-width:none}
+#lists button{font-size:14px;white-space:nowrap;gap:9px;padding:9px 14px;border:1px solid #303138;border-radius:24px}
+#lists [aria-pressed=true]{background:#f4f3fc;color:#141418}small{opacity:.7;font-size:14px}
+section{margin:16px 0;border-radius:24px;background:#191a20;overflow:hidden}
+article{position:relative;background:linear-gradient(112deg,#302753,#1c1b33);padding:19px 18px;isolation:isolate}
+svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+h2{font-size:23px;margin:0 0 3px;letter-spacing:-.6px}
+article span{font-size:14px;color:#d4cbff}
+.row{width:100%;text-align:left;gap:14px;padding:17px 18px;min-height:60px}
+.row+.row,form{border-top:1px solid #2a2b31}
+i{border:2px solid #9395a5;width:22px;height:22px;border-radius:50%;flex:none}
+b{font-weight:500;line-height:1.35}em{display:block;color:#b9b8cb;font:13px "Segoe UI",sans-serif;margin-top:3px}
+.row span{margin-left:auto;color:#999aa9;font-size:19px}
+form{display:flex;align-items:center;padding:14px 18px;color:#c2b5ff;gap:14px}
+input{width:100%;outline-color:#b9acff}input::placeholder{color:inherit}form button{font-size:25px;padding:0;width:22px;justify-content:center}
+footer{padding:0 4px;color:#b1b2c1;font-size:14px}footer button{padding:10px 0}#undo{background:#403961;padding:12px;border-radius:14px;margin:auto} [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main><header><h1>Attività</h1><button aria-label="Altre opzioni" onclick="toggleDone()">•••</button></header>
+<nav><button onclick="switchView(false)">Da fare</button><button onclick="switchView(true)">Abitudini</button></nav>
+<div id="lists"></div><section><article><svg viewBox="0 0 390 100" preserveAspectRatio="none"><defs><linearGradient id="t"><stop stop-color="#6555b5" stop-opacity="0"/><stop offset=".6" stop-color="#b39bff"/><stop offset="1" stop-color="#8fe9db"/></linearGradient></defs><g stroke="url(#t)" stroke-width="1.25" fill="none"></g></svg><h2></h2><span></span></article>
+<div id="items"></div><form><button aria-label="Aggiungi">＋</button><input placeholder="Aggiungi…" required maxlength="70"></form></section>
+<footer><button onclick="toggleWait()"></button><button onclick="toggleDone()">Mostra completate</button></footer>
+<div id="more"></div><button hidden id="undo"></button></main>
+<script>
+const $=s=>document.querySelector(s),data={
+Personale:['Ritirare il pacco','Prenotare il tagliando','Restituire il libro','Preparare la borsa'],
+Casa:['Cambiare il filtro','Sistemare il ripostiglio'],Spesa:['Uova','Pane','Yogurt'],Abitudini:['Leggere','Fare stretching']};
+const done=[],waiting=['Risposta del meccanico','Conferma del preventivo'];
+let current='Personale',expanded=false,history=false,timer;
+for(let n=0;n<21;n++)$('svg g').innerHTML+='<path d="M140 '+(66+n)+' C235 '+(140-n*4)+' 275 '+(-85+n*7)+' 400 '+(35+n*3)+'"/>';
+function button(text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;return b}
+function switchView(h){current=h?'Abitudini':'Personale';render()}
+function toggleWait(){expanded=!expanded;render()}
+function toggleDone(){history=!history;render()}
+function render(){
+ const habits=current==='Abitudini',rows=data[current],shopping=current==='Spesa';
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(Boolean(i)===habits)));
+ $('#lists').hidden=habits;$('#lists').replaceChildren();
+ for(const k of ['Personale','Casa','Spesa']){
+ const b=button(k,()=>{current=k;render()});b.setAttribute('aria-pressed',String(k===current));b.innerHTML+=' <small>'+data[k].length+'</small>';$('#lists').append(b)}
+ $('h2').textContent=current;$('article span').textContent=rows.length===1?'1 da fare':rows.length+' da fare';
+ $('#items').replaceChildren();rows.forEach((v,i)=>{
+ const b=document.createElement('div');b.className='row';b.style.display='flex';b.style.alignItems='center';b.innerHTML='<b></b><span>›</span>';const mark=button('',()=>complete(i));mark.setAttribute('aria-label','Completa '+v);mark.innerHTML='<i></i>';mark.style.padding='0';b.prepend(mark);b.querySelector('b').onclick=()=>{const f=document.createElement('input');f.value=v;f.onchange=()=>{if(f.value.trim())rows[i]=f.value.trim();render()};b.querySelector('b').replaceWith(f);f.focus()};b.querySelector('b').textContent=v;
+ if(v==='Ritirare il pacco')b.querySelector('b').innerHTML+='<em>Entro le 18:00</em>';$('#items').append(b)});
+ $('footer button').hidden=current!=='Personale';$('footer button').textContent=(expanded?'⌄':'›')+'　In attesa · '+waiting.length;
+ $('footer button:last-child').textContent=shopping?'Carrello · '+done.filter(x=>x.k===current).length:history?'Nascondi completate':'Mostra completate';
+ $('#more').replaceChildren();if(expanded&&current==='Personale')waiting.forEach(v=>$('#more').append(button(v,()=>{})));
+ if(history)done.filter(x=>x.k===current).forEach(x=>$('#more').append(button('✓ '+x.v,()=>restore(x))));
+}
+function restore(x){if(!done.includes(x))return;data[x.k].splice(x.i,0,x.v);done.splice(done.indexOf(x),1);$('#undo').hidden=true;render()}
+function complete(i){const x={i,k:current,v:data[current].splice(i,1)[0]};done.push(x);render();const b=$('#undo');b.hidden=false;b.textContent='✓  '+x.v+'   ·   Annulla';b.onclick=()=>restore(x);clearTimeout(timer);timer=setTimeout(()=>b.hidden=true,4500)}
+$('form').onsubmit=e=>{e.preventDefault();const f=$('input');if(f.value.trim())data[current].push(f.value.trim());f.value='';render()};render()
+</script></html>

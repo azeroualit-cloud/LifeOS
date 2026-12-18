@@ -1,4 +1,11 @@
 {
+  "dailyClarification1218": {
+    "id": "DAILY-CLARIFICATION-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Confermati entrambi i popup di inizio e fine giornata, distinti dal diario automatico. Cambio giorno comune a tutte le abitudini da riesaminare, orari non definitivi. Rinviate statistiche abitudini per turno, una spunta mancante non prova un mancato completamento. Richiesta proposta visiva per Attivita.",
+    "provenance": "Utente in chat, parafrasi del 18 dicembre",
+    "status": "ACTIVE"
+  },
   "salaryNet1218": {
     "id": "SALARY-NET-1218",
     "recorded_on": "2026-12-18",

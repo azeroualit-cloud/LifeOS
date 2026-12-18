@@ -19,3 +19,7 @@ Decisioni del 16 dicembre 2026, SCOPE-110-20261216. Piano di lavoro, senza attes
 
 - **2.1** Ricerca universale da valutare. **2.5** Diario automatico escluso dal piano. **2.6** Pasti salvati rifiutati.
 - **2.7** Backup automatico escluso dalla 110. Restano l’esportazione manuale, la cronologia e il cestino approvati al punto 2.2. Resta valida la riservatezza prevista da BACKUP-PRIVATE-14.
+
+## Precisazione del 18 dicembre 2026
+
+18 dicembre 2026 - DAILY-CLARIFICATION-1218. Entrambi i riepiloghi confermati. Nel sorgente dopo la 110 sono opzionali e spenti inizialmente. Dopo mezzanotte la chiusura del giorno precedente omette le abitudini, le spunte usano ancora la data civile. Orari da definire, statistiche rinviate. docs/previews/attivita-111.html solo proposta con dati di esempio. Nessuna modifica applicativa. La voce 2.5 non esclude i popup interattivi.

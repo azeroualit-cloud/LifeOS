@@ -757,3 +757,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - SALARY-NET-1218 ACTIVE (18/12/2026). Budget, media netta effettiva dei dodici mesi incluso il corrente, mensilita aggiuntive accreditate incluse, senza normalizzazione ne proiezioni. Solo bugfix e regressioni, invariati movimenti, Analisi, UX e altre regole. Richiesta diretta utente del 18 dicembre, parafrasi senza dati personali
 - SALARY-LIVE-1218 ACTIVE, conferma diretta del mese e della pubblicazione dopo test, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Pubblicare la sola correzione di calcolo sui due servizi dopo test. Riconciliare la quota documentata solo previa conferma della data di accredito, senza cambiare movimenti o cedolini. Proposta operativa
+
+- DAILY-CLARIFICATION-1218 ACTIVE (18/12/2026, utente, parafrasi). Confermati entrambi i popup di inizio e fine giornata, distinti dal diario automatico. Cambio giorno comune a tutte le abitudini da riesaminare, orari non definitivi. Rinviate statistiche abitudini per turno, una spunta mancante non prova un mancato completamento. Richiesta proposta visiva per Attivita.

@@ -1,5 +1,7 @@
 # LifeOS — punto di ingresso per qualsiasi IA
 
+18 dicembre 2026 - DAILY-CLARIFICATION-1218. Entrambi i riepiloghi confermati. Nel sorgente dopo la 110 sono opzionali e spenti inizialmente. Dopo mezzanotte la chiusura del giorno precedente omette le abitudini, le spunte usano ancora la data civile. Orari da definire, statistiche rinviate. docs/previews/attivita-111.html solo proposta con dati di esempio. Nessuna modifica applicativa.
+
 18 dicembre 2026 - SALARY-LIVE-1218. Calcolo Budget pubblicato e verificato al 100% sul sito 82e3abfa-91c0-4d0a-8110-dd09c703902c e servizio iPhone 92e5d991-5e87-459d-b127-432ba12b708e. Unica integrazione nella riconciliazione dopo conferma del mese, giorno convenzionale, cedolini e movimenti originali invariati. Rilettura DB e 16 finestre su tutti e tre i moduli verificate. Nessun cambio a UX, Analisi o IPA.
 
 18 dicembre 2026 - SALARY-NET-1218. Verificati due difetti distinti: sito con finestra arretrata di un mese, ricostruzioni ignorate in presenza di accrediti. Budget per mese di incasso, deduplicazione per movimento e componente, nessuna normalizzazione. Analisi per competenza invariata. Test isolati sui tre moduli e sorgente web, 16 finestre storiche, 8 test utilities e check Windows OK. Pubblicazione e data della quota storica in attesa di conferma. Nessuna modifica ai dati. Il precedente collaudo iOS 50253783439 ha concluso 26 prove su 26 su fb225bb, senza IPA.
