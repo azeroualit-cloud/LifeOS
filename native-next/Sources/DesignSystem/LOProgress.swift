@@ -5,6 +5,8 @@ import SwiftUI
 /// Thin rounded bar: `value` over `total`, coloured fill on the neutral track.
 /// Beyond the total the fill turns orange and stays full.
 struct LOProgressBar: View {
+    @Environment(\.nativeReduceMotion) private var reduceMotion
+    var nutrient = false
     let value: Double
     let total: Double?
     var color: Color = .primary
@@ -18,10 +20,12 @@ struct LOProgressBar: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(NativeDesign.barTrack)
-                Capsule().fill(over ? NativeDesign.overGoal : color)
+                let tint = over ? NativeDesign.overGoal : color
+                Capsule().fill(LinearGradient(colors: [tint.opacity(nutrient ? 0.62 : 1), tint], startPoint: .leading, endPoint: .trailing))
                     .frame(width: proxy.size.width * min(max(fraction, 0), 1))
             }
         }
+        .animation(reduceMotion || !nutrient ? nil : NativeDesign.Motion.layout, value: fraction)
         .frame(height: height)
         .accessibilityHidden(true)
     }
@@ -90,7 +94,7 @@ struct LOMacroValue: View {
                     .font(.subheadline).foregroundStyle(NativeDesign.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             }
             // Without a goal the track stays empty: a full bar would suggest a target met.
-            LOProgressBar(value: value ?? 0, total: goal, color: color, height: NativeDesign.Space.xs,
+            LOProgressBar(nutrient: true, value: value ?? 0, total: goal, color: color, height: NativeDesign.Space.xs,
                           warnAbove: color == NativeDesign.macroProtein ? NativeNutritionLimits.protein : NativeNutritionLimits.macro)
         }
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)

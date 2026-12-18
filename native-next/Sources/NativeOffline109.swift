@@ -131,3 +131,30 @@ final class NativeNetworkMonitor: @unchecked Sendable {
         monitor.start(queue: DispatchQueue(label: "lifeos.network-monitor", qos: .utility))
     }
 }
+
+/// A lost response is not proof that the server discarded a change.
+enum NativeFailure {
+    static func uncertain(_ error: Error) -> Bool {
+        if error is NativeServerUnavailable || error is DecodingError { return true }
+        guard let url = error as? URLError else { return false }
+        return [.networkConnectionLost, .timedOut, .badServerResponse, .cannotParseResponse].contains(url.code)
+    }
+
+    static func message(_ error: Error, writing: Bool = false) -> String {
+        if writing && uncertain(error) {
+            return "Conferma non ricevuta. Sincronizza e controlla la modifica prima di ripeterla."
+        }
+        if NativeOfflinePolicy.notSent(error) {
+            return writing ? "Modifica non inviata. Controlla la connessione e riprova." : "Connessione assente. Controlla la rete e aggiorna."
+        }
+        if error is DecodingError { return "Dati non leggibili. Controlla la sincronizzazione prima di apportare modifiche." }
+        if let file = error as? CocoaError {
+            switch file.code {
+            case .fileWriteOutOfSpace: return "Spazio insufficiente. Libera spazio su iPhone e riprova."
+            case .fileReadNoPermission, .fileWriteNoPermission: return "Archivio non accessibile. Sblocca iPhone e verifica i permessi."
+            default: break
+            }
+        }
+        return error.localizedDescription
+    }
+}

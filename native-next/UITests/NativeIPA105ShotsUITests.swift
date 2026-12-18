@@ -42,7 +42,7 @@ final class NativeIPA105ShotsUITests: XCTestCase {
     func testHabits() {
         let app = launch()
         app.openMainTab("Attività")
-        tap(app.buttons["activity-view-habits"])
+        tap(app.segmentedControls["activity-view"].buttons["Abitudini"])
         shot("06 Abitudini", app)
     }
 

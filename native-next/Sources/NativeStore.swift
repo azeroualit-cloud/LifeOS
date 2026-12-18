@@ -811,7 +811,7 @@ import SwiftUI
             } else {
                 setStatus("Accesso o verifica richiesta")
                 if (error as? NativeRequestRejected)?.status == 401 { notice = error.localizedDescription }
-                else if automatic { notice = error.localizedDescription } else { self.error = error.localizedDescription }
+                else if automatic { notice = NativeFailure.message(error) } else { self.error = NativeFailure.message(error) }
             }
         }
     }
@@ -1019,7 +1019,9 @@ import SwiftUI
         notice = "Modifica locale rimossa. Dati del server ripristinati."
     }
     func run(_ method: String, _ payload: Record = [:], args: [JSONValue]? = nil) async {
-        do { try await perform(method, payload, args: args) } catch { self.error = error.localizedDescription }
+        do { try await perform(method, payload, args: args) }
+        catch is CancellationError { return }
+        catch { self.error = NativeFailure.message(error, writing: true) }
     }
     func shift(_ day: String) -> ShiftKind? {
         if derivedShifts == nil {

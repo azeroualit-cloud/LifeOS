@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+18 dicembre 2026 - POLISH-1218 ACTIVE. Utente in chat (parafrasi). Applicare le rifiniture iOS ad Attività mantenendo la struttura, proseguire sui cinque punti aperti. Il blocco GATE-111-1218 resta attivo.
+
 18 dicembre 2026 - TASKS-NATIVE-1218 ACTIVE. Utente in chat (parafrasi). Attività iPhone. Conservare struttura e interazioni attuali. Scartate le varianti A/B/C. Preferenza per controlli standard iOS, dettagli da approvare prima di modificare la UI. GATE-111-1218 invariato.
 
 18 dicembre 2026 - GATE-111-1218 ACTIVE. Utente in chat (parafrasi). Mockup precedenti respinti. Ricerca e proposte basate sulle liste attuali, nessun restyling approvato. Bloccare la 111 fino a completamento e verifica di Nutrizione, microanimazioni, gestione errori, prestazioni e Siri (pasti e peso su dispositivo). Resta necessaria richiesta esplicita IPA. Studio in docs/previews/attivita-studio.html (parametri ?A, ?B, ?C, ?Bshop, ?Bhabit).

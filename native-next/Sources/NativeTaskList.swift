@@ -11,12 +11,38 @@ enum NativeTaskList {
             guard $0.text("list_kind") == category else { return false }
             if section == "done" { return $0.text("status") == "done" }
             return $0.text("status") != "done" && self.section($0) == section && ($0.text("scheduled_date").isEmpty || $0.text("scheduled_date") <= today)
-        }.sorted {
-            let a = $0.text("status") == "done", b = $1.text("status") == "done"
-            if a != b { return !a }
-            if $0.amount("sort_order") != $1.amount("sort_order") { return $0.amount("sort_order") < $1.amount("sort_order") }
-            return $0.integer("id") < $1.integer("id")
+        }.sorted(by: ordered)
+    }
+
+    /// The lists screen includes scheduled tasks regardless of date.
+    struct Snapshot {
+        var counts: [String: Int] = [:]
+        var open: [Record] = [], waiting: [Record] = [], done: [Record] = []
+
+        init(_ tasks: [Record], category: String) {
+            for task in tasks {
+                let key = task.text("list_kind")
+                let status = task.text("status")
+                if status == "done" {
+                    if key == category { done.append(task) }
+                } else if task.text("scheduled_date") > "9999-12-31" {
+                    continue
+                } else if status == "waiting" {
+                    if key == category { waiting.append(task) }
+                } else {
+                    counts[key, default: 0] += 1
+                    if key == category { open.append(task) }
+                }
+            }
+            open.sort(by: ordered)
+            waiting.sort(by: ordered)
+            done.sort(by: ordered)
         }
+    }
+
+    private static func ordered(_ lhs: Record, _ rhs: Record) -> Bool {
+        let a = lhs.amount("sort_order"), b = rhs.amount("sort_order")
+        return a == b ? lhs.integer("id") < rhs.integer("id") : a < b
     }
     static func completionStatus(_ row: Record) -> String {
         row.text("status") == "done" ? section(row) : "done"

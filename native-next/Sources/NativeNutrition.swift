@@ -241,7 +241,7 @@ extension NativeNutritionWriting {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: file.path) { entries = try JSONDecoder().decode([NativeNutritionEntry].self, from: Data(contentsOf: file)) }
             loaded = true
-        } catch { self.error = "Archivio nutrizione non disponibile: " + error.localizedDescription }
+        } catch { self.error = "Archivio nutrizione non disponibile: " + NativeFailure.message(error) }
     }
     #if DEBUG
     /// Screen tour only (`--demo-diary`): sample rows kept in memory, never saved, synced or sent to Health.
@@ -306,7 +306,7 @@ extension NativeNutritionWriting {
             try await persist(replacing: pending.id, with: pending)
             onLocalChange?(pending.id)
             return true
-        } catch { self.error = error.localizedDescription; return false }
+        } catch { self.error = NativeFailure.message(error); return false }
     }
     func delete(_ id: UUID) async -> Bool {
         guard loaded, !busy, var entry = entries.first(where: { $0.id == id }) else { return false }
@@ -322,7 +322,7 @@ extension NativeNutritionWriting {
             try await persist(replacing: id)
             onLocalChange?(id)
             return true
-        } catch { self.error = "Eliminazione da completare: " + error.localizedDescription; return false }
+        } catch { self.error = "Eliminazione da completare: " + NativeFailure.message(error); return false }
     }
 
     // MARK: Changes from the server (FOOD-DIARY-SERVER-2026-11-22)
@@ -344,7 +344,7 @@ extension NativeNutritionWriting {
             entry.confirmed = true
             try await persist(replacing: entry.id, with: entry)
             return true
-        } catch { self.error = error.localizedDescription; return false }
+        } catch { self.error = NativeFailure.message(error); return false }
     }
     /// Removes an entry deleted on another device from Apple Health and the local diary.
     func applyRemoteDeletion(_ id: UUID) async -> Bool {
@@ -356,7 +356,7 @@ extension NativeNutritionWriting {
             try await writer.delete(entry)
             try await persist(replacing: id)
             return true
-        } catch { self.error = error.localizedDescription; return false }
+        } catch { self.error = NativeFailure.message(error); return false }
     }
 
 }

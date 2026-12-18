@@ -133,6 +133,20 @@ final class NativeInterfaceTests: XCTestCase {
         XCTAssertTrue(first.label.contains("Mattina"))
         capture("compact-shift-palette-dark")
     }
+    func testSystemActivityPickerSwitchesBackToSameList() {
+        let app = launch(["--dark"])
+        app.openMainTab("Attivit\u{00E0}")
+        let picker = app.segmentedControls["activity-view"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        let wishes = app.buttons["task-category-wish"]
+        wishes.tap()
+        picker.buttons["Abitudini"].tap()
+        XCTAssertFalse(app.textFields["task-quick-add"].exists)
+        picker.buttons["Da fare"].tap()
+        XCTAssertTrue(app.textFields["task-quick-add"].waitForExistence(timeout: 10))
+        XCTAssertTrue(wishes.isSelected)
+    }
+
     func testActivityAgendaShowsOnlyRelevantItemsAndFoldsCompleted() {
         let app = launch(["--dark", "--activity-agenda"])
         app.openMainTab("Attività")

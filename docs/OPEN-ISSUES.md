@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+18 dicembre 2026 - POLISH-1218. Selettore e separatori iOS, conteggi in un passaggio, feedback di pressione, barre macro, calorie, errori archivio e rete, dettatura italiana. Verifica simulatore in preparazione. GATE-111-1218 attivo, nessuna IPA.
+
 18 dicembre 2026 - GATE-111-1218 ACTIVE. Utente in chat (parafrasi). Mockup precedenti respinti. Ricerca e proposte basate sulle liste attuali, nessun restyling approvato. Bloccare la 111 fino a completamento e verifica di Nutrizione, microanimazioni, gestione errori, prestazioni e Siri (pasti e peso su dispositivo). Resta necessaria richiesta esplicita IPA. Studio in docs/previews/attivita-studio.html (parametri ?A, ?B, ?C, ?Bshop, ?Bhabit).
 
 18 dicembre 2026 - ANALYSIS-RECEIPTS-1218. Calcolo pubblicato e riletto al 100% su sito c1ca1d39-ecdf-48da-af6a-0c19ceb45f9a e servizio nativo 604f07ba-904b-4cef-9cf8-64a44af27280. Test Node dei tre moduli, cambio anno e confronto privato di 16 mesi superati. In Analisi gli incassi includono solo le integrazioni documentate mancanti. Per competenza prevale il cedolino, in assenza si usa il giorno 15 come limite e si distingue la seconda rata di giugno/dicembre o la causale esplicita. Nessuna scrittura dati. Mese corrente e dettaglio parziale iPhone richiedono prossima IPA. Sorgente nativo 82e841c, run 50304351597 superato 2/2 sul simulatore. Da verificare sul dispositivo nella prossima versione.

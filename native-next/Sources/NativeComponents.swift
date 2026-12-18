@@ -346,7 +346,7 @@ struct NativeChecklistRow: View {
                     if showsDisclosure { NativeDisclosureIndicator() }
                 }.frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget, alignment: .leading)
                     .contentShape(Rectangle())
-            }.buttonStyle(.borderless).accessibilityIdentifier(openIdentifier).accessibilityLabel(title)
+            }.buttonStyle(NativePressStyle()).accessibilityIdentifier(openIdentifier).accessibilityLabel(title)
         }
     }
 }
@@ -372,13 +372,10 @@ struct NativeChecklistListRow: ViewModifier {
             leading: NativeDesign.Layout.groupedInset,
             bottom: NativeDesign.Space.xs + (last ? NativeDesign.Space.xs : 0),
             trailing: NativeDesign.Layout.groupedInset))
-            .listRowSeparator(.hidden).listSectionSeparator(.hidden)
+            .listRowSeparator(.hidden, edges: .top)
+            .listRowSeparator(last ? .hidden : .visible, edges: .bottom)
+            .listSectionSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .overlay(alignment: .bottom) {
-                if !last {
-                    Divider().padding(.leading, NativeDesign.Layout.touchTarget + NativeDesign.Space.small)
-                }
-            }
     }
 }
 

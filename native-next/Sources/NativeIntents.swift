@@ -76,7 +76,9 @@ struct LogMealIntent: AppIntent {
         let query = foodName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty, query.count <= 80 else { throw Message(text: "Scegli un nome da 1 a 80 caratteri.") }
         let data = UserDefaults.standard.data(forKey: "lifeos-personal-foods-v1") ?? Data()
-        let personal = data.isEmpty ? [] : (try? JSONDecoder().decode([NativeGenericFood].self, from: data)) ?? []
+        let personal: [NativeGenericFood]
+        do { personal = data.isEmpty ? [] : try JSONDecoder().decode([NativeGenericFood].self, from: data) }
+        catch { throw Message(text: "Archivio alimenti non leggibile. Apri Life OS e controlla gli alimenti personali.") }
         guard let food = Self.match(query, personal: personal) else { throw Message(text: "Non trovo «\(query)». Aprilo in Life OS e cercalo a mano.") }
         guard let entry = food.portion(id: UUID(), date: .now, grams: Decimal(grams.rounded())) else { throw Message(text: "Quantità non valida per questo alimento.") }
         let diary = NativeNutritionUIFixture.current
@@ -85,7 +87,8 @@ struct LogMealIntent: AppIntent {
             if diary.entries.contains(where: { $0.id == entry.id }) {
                 throw Message(text: "Pasto in sospeso. Usa Riprova nel diario senza dettarlo di nuovo.")
             }
-            throw Message(text: diary.error ?? "Diario non disponibile. Apri Life OS e controlla i permessi di Salute.")
+            let reason = diary.error ?? "Diario non disponibile. Apri Life OS e controlla i permessi di Salute."
+            throw Message(text: reason)
         }
         return .result(dialog: "\(food.name), \(Int(grams.rounded())) g: registrato.")
     }
@@ -99,7 +102,13 @@ enum NativeVoiceInput {
         text = text.replacingOccurrences(of: #"\s*(kg|chili|chilogrammi)$"#, with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: #"\s*(?:[.,]|\bvirgola\b|\bpunto\b)\s*"#, with: ".", options: .regularExpression)
         let parts = text.components(separatedBy: ".")
-        if parts.count == 2, let digit = digits.firstIndex(of: parts[1]) { text = parts[0] + "." + String(digit) }
+        if parts.count == 2 {
+            let words = parts[1].split(separator: " ")
+            let fraction = words.compactMap { digits.firstIndex(of: String($0)) }
+            if !words.isEmpty && words.count == fraction.count {
+                text = parts[0] + "." + fraction.map { String($0) }.joined()
+            }
+        }
         guard text.range(of: #"^[0-9]{1,3}(?:\.[0-9]{1,2})?$"#, options: .regularExpression) != nil,
               let value = Double(text), value > 0, value <= 500 else { return nil }
         return value
@@ -107,6 +116,8 @@ enum NativeVoiceInput {
 
     static func meal(_ input: String) -> (name: String, grams: Double)? {
         let text = input.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: #"^(?:ho mangiato|aggiungi|registra)\s+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
         let patterns = [#"^([1-9][0-9]{0,3})\s*(?:grammi|gr|g)?\s+(?:di\s+)?(.+)$"#,
                         #"^(.+?)\s+([1-9][0-9]{0,3})\s*(?:grammi|gr|g)?$"#]
         for (index, pattern) in patterns.enumerated() {

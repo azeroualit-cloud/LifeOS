@@ -181,6 +181,8 @@ struct NativeHealthDetail: View {
                 Text("kcal").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.xs) {
                     Text(kcal).font(.title.weight(.bold)).monospacedDigit()
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .animation(reduceMotion ? nil : NativeDesign.Motion.layout, value: kcal)
                     if let goal {
                         Text("/ " + whole(goal)).font(.title.weight(.bold))
                             .foregroundStyle(NativeDesign.secondary).monospacedDigit()

@@ -9,13 +9,15 @@ import XCTest
         }
         XCTAssertEqual(NativeVoiceInput.weight("80 virgola 05"), 80.05)
         XCTAssertEqual(NativeVoiceInput.weight("80"), 80)
+        XCTAssertEqual(NativeVoiceInput.weight("82 virgola zero cinque"), 82.05)
+        XCTAssertNil(NativeVoiceInput.weight("82 virgola cinque sei sette"))
         for bad in ["80,", "80 5", "80.5.2", "0", "-1", "501", "80 libbre"] {
             XCTAssertNil(NativeVoiceInput.weight(bad), bad)
         }
     }
 
     func testDictatedMealHasOneQuantityAndFood() {
-        for text in ["150 grammi di pollo", "150g pollo", "pollo 150 g", "pollo 150", "150 pollo"] {
+        for text in ["150 grammi di pollo", "150g pollo", "pollo 150 g", "pollo 150", "150 pollo", "Ho mangiato 150 grammi di pollo.", "Aggiungi pollo 150 g"] {
             XCTAssertEqual(NativeVoiceInput.meal(text)?.name, "pollo", text)
             XCTAssertEqual(NativeVoiceInput.meal(text)?.grams, 150, text)
         }

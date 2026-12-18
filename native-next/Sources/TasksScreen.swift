@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 /// Attività as lists (TASKS-LISTS-98): Da fare / Abitudini, one list at a time, open items with an
-/// inline add row, «In attesa» folded, completed hidden; shopping lists get the cart and «Compra di nuovo».
+/// inline add row, «In attesa» visible, completed hidden; shopping lists get the cart and «Compra di nuovo».
 struct TasksScreen: View {
     @EnvironmentObject var store: NativeStore
     @EnvironmentObject var router: NativeRouter
@@ -22,17 +22,18 @@ struct TasksScreen: View {
     private func label(_ key: String) -> String { store.categories.first { $0.text("key") == key }?.text("label") ?? key }
 
     /// TASKS-LISTS-98: one list at a time, no date sections (the user never dates tasks here; dated
-    /// things live in the Calendar). Open items, an inline "Aggiungi…" row, "In attesa" folded,
+    /// things live in the Calendar). Open items, an inline "Aggiungi…" row, "In attesa" visible,
     /// completed items hidden. A shopping list adds the cart and "Compra di nuovo".
     private var checklist: some View {
-        let open = rows("todo")
-        let waiting = orderedWaiting(rows("waiting"))
-        let completed = rows("done")
+        let snapshot = NativeTaskList.Snapshot(view == "Da fare" ? store.tasks : [], category: category)
+        let open = snapshot.open.map { DisplayRecord($0) }
+        let waiting = orderedWaiting(snapshot.waiting.map { DisplayRecord($0) })
+        let completed = snapshot.done.map { DisplayRecord($0) }
         let shopping = isShopping(category)
         let cart = shopping ? completed.filter { inCart($0) } : []
         let again = shopping ? buyAgain(completed, open: open + waiting) : []
         return List {
-            Section { header }
+            Section { header(snapshot.counts) }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
             if view == "Abitudini" {
                 habits
@@ -108,12 +109,6 @@ struct TasksScreen: View {
         all[category] = ids
         if let data = try? JSONEncoder().encode(all), let text = String(data: data, encoding: .utf8) { waitingOrder = text }
     }
-    private func rows(_ status: String) -> [DisplayRecord] {
-        NativeTaskList.rows(store.tasks, category: category, section: status, today: "9999-12-31").map { DisplayRecord($0) }
-    }
-    private func openCount(_ key: String) -> Int {
-        NativeTaskList.rows(store.tasks, category: key, section: "todo", today: "9999-12-31").count
-    }
     /// A list for the supermarket, recognised by its name.
     private func isShopping(_ key: String) -> Bool {
         let name = label(key).lowercased()
@@ -187,7 +182,15 @@ struct TasksScreen: View {
         guard !title.isEmpty else { adding = false; return }
         newTitle = ""
         adding = true
-        Task { await store.run("saveTask", ["id": .int(0), "title": .string(title), "list_kind": .string(category), "notes": .string(""), "due_date": .null, "scheduled_date": .null, "scheduled_time": .null]) }
+        let list = category
+        Task {
+            do {
+                try await store.perform("saveTask", ["id": .int(0), "title": .string(title), "list_kind": .string(list), "notes": .string(""), "due_date": .null, "scheduled_date": .null, "scheduled_time": .null])
+            } catch {
+                if category == list && newTitle.isEmpty && !NativeFailure.uncertain(error) { newTitle = title }
+                store.error = NativeFailure.message(error, writing: true)
+            }
+        }
     }
     /// Heading with the number of items, same look as the foldable ones but always open.
     private func countHeading(_ title: String, count: Int) -> some View {
@@ -224,15 +227,20 @@ struct TasksScreen: View {
     }
 
     /// Da fare / Abitudini, then the lists as one row of chips with their open count and «…» to manage them.
-    private var header: some View {
+    private func header(_ counts: [String: Int]) -> some View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
-            LOSegmented(options: [("Da fare", "todo"), ("Abitudini", "habits")], selection: $view, identifierPrefix: "activity-view-")
+            Picker("Attività", selection: $view) {
+                Text("Da fare").tag("Da fare")
+                Text("Abitudini").tag("Abitudini")
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("activity-view")
             if view == "Da fare" {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NativeDesign.Space.small) {
                         ForEach(store.categories.map { DisplayRecord($0, key: "key") }) { item in
                             let key = item.value.text("key")
-                            categoryChip(item.value.text("label"), key: key, count: openCount(key), identifier: "task-category-" + key)
+                            categoryChip(item.value.text("label"), key: key, count: counts[key, default: 0], identifier: "task-category-" + key)
                         }
                         Button { router.sheet = .categories } label: {
                             Image(systemName: "ellipsis").font(.subheadline.weight(.semibold))
