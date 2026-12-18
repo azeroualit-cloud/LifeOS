@@ -386,6 +386,10 @@ struct MovementEditor: View {
     @State private var counterpart = "Trade Republic"
     @State private var months = 1
     @State private var treatment = "ordinary"
+    @State private var refundDestination = "ordinary"
+    private var isRefund: Bool {
+        type == "Rimborso" || (type == "Entrata" && ["rimborso", "rimborsi"].contains(category.lowercased()))
+    }
     @State private var split = NativeExpenseSplit()
     @ScaledMetric(relativeTo: .largeTitle) private var amountHeroSize = NativeDesign.Layout.budgetAmount
     @State private var recovery = ""
@@ -513,6 +517,18 @@ struct MovementEditor: View {
                     }
                 }
             }.listRowBackground(NativeDesign.surface).disabled(linkedPayment)
+            if isRefund {
+                Section {
+                    Picker("Destinazione rimborso", selection: $refundDestination) {
+                        Text("Budget mensile").tag("ordinary")
+                        Text("Risparmi").tag("savings")
+                    }.pickerStyle(.segmented).accessibilityIdentifier("refund-destination")
+                } header: {
+                    Text("Dove va il rimborso?")
+                } footer: {
+                    Text(refundDestination == "savings" ? "Il saldo aumenta. Il budget mensile resta invariato." : "Il rimborso aumenta il budget del mese di accredito.")
+                }
+            }
             if !editing && type == "Spesa" {
                 NativeExpenseRouteSection(category: category, day: CivilDate.day(date), amount: Input.cents(amount) ?? 0, selected: $destination, competenceMonths: $months, ready: $routeReady, quotedAvailable: $quotedAvailable, bill: $bill, split: $split, restore110: record["restoreID110"] == nil ? nil : MovementReview110.restoredSplit(record))
                 if routeReady, !destination.isEmpty, !hideMoney110, let cents = Input.cents(amount), store.summary["monthlyRemaining"] != nil {
@@ -616,6 +632,10 @@ struct MovementEditor: View {
         date = CivilDate.date(r.text("actual_date", fallback: r.text("date", fallback: CivilDate.day())))
         note = r.text("notes", fallback: r.text("note")); months = NativeExpenseRouting.coveredMonths(r)
         if !r.text("planPreset").isEmpty { destination = r.text("planPreset") } // FINANCE-ENTRY-SIMPLIFY: from «Paga con Nuova spesa»
+        let mode = r.text("budgetTreatment", fallback: "auto")
+        let legacySavings = type == "Rimborso" && mode == "auto" &&
+            ["Assicurazione", "Bollo", "Manutenzione auto", "Dentista", "Straordinarie"].contains(category)
+        refundDestination = mode == "savings" || legacySavings ? "savings" : "ordinary"
         treatment = editing ? r.text("budgetTreatment", fallback: "auto") : "ordinary"; recovery = r.text("recoveryMonths")
         recOriginal = recovery.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.sorted()
         recStart = recOriginal.first ?? String(CivilDate.day(CivilDate.date(r.text("actual_date", fallback: r.text("date", fallback: CivilDate.day())))).prefix(7)); recCount = max(1, recOriginal.count)
@@ -630,7 +650,7 @@ struct MovementEditor: View {
         saving = true; defer { saving = false }
         var payload: Record = ["requestId": .string(requestID), "row": .int(record.integer("row")), "name": .string(name), "amount": .number(Double(cents) / 100), "type": .string(type),
             "account": .string(editing ? account : type == "Trasferimento" ? "Revolut" : "Trade Republic"), "category": .string(category), "date": .string(CivilDate.day(date)), "months": .int(months), "note": .string(note),
-            "counterpart": .string(counterpart), "includedInSnapshot": .bool(included), "budgetTreatment": .string(type == "Spesa" ? treatment : "auto")]
+            "counterpart": .string(counterpart), "includedInSnapshot": .bool(included), "budgetTreatment": .string(isRefund ? refundDestination : (type == "Spesa" ? treatment : "auto"))]
         if !editing && type == "Spesa" {
             guard routeReady && !destination.isEmpty else { error = "Verifica la destinazione prima di salvare."; return }
             payload.merge(NativeExpenseRouting.destination(destination)) { _, new in new }
@@ -667,7 +687,7 @@ struct MovementEditor: View {
                    destination != NativeExpenseRouting.ordinary || original != split {
                     throw Message(text: "Ripristina prima le quote originali. Potrai cambiarle dopo il recupero.")
                 }
-                if record.text("budgetTreatment") == "savings", destination != NativeExpenseRouting.savings {
+                if record.text("budgetTreatment") == "savings", (isRefund ? refundDestination != "savings" : destination != NativeExpenseRouting.savings) {
                     throw Message(text: "Seleziona Risparmi per ripristinare questa spesa.")
                 }
             }

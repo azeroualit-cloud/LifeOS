@@ -751,3 +751,6 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - DYNAMIC-1217 ACTIVE (17/12/2026, utente, parafrasi). Ripresa iPhone, ottimizzazione sito e app, Wrapped dinamico, pausa e navigazione, personalizzazione senza reinstallazione dove possibile. Pubblicazione web dopo test. Nessuna IPA. Conferma diretta "Sì, procedi su entrambi e pubblica il sito". Supera WEB-ONLY-20261217, eccezione web a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216.
 - INTERACTION-1217 ACTIVE (17/12/2026, utente, parafrasi). iPhone. Riepiloghi interattivi in apertura e fine giornata in base ai turni, ironia facoltativa, microanimazioni, Nutrizione senza cambio struttura, feedback copia e conferme di eliminazione stabili. Orari e soglie da valutare. Nessuna IPA.
+
+- REFUND-1218 ACTIVE (18/12/2026). Sito e iPhone, scelta tra risparmi e budget mensile anche per Entrata nella categoria Rimborsi. Utente, 18 dicembre: io per il rimborso voglio poter decidere se mandarlo a risparmi oppure al budget mensile
+- REFUND-LIVE-1218 ACTIVE, conferma diretta utente, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Pubblicare sito e servizio iPhone dopo test e rettificare solo destinazione del rimborso segnalato, senza IPA. Proposta operativa, parafrasi

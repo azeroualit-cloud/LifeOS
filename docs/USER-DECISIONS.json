@@ -1,4 +1,20 @@
 {
+  "refund1218": {
+    "id": "REFUND-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Sito e iPhone, scelta tra risparmi e budget mensile anche per Entrata nella categoria Rimborsi.",
+    "provenance": "Utente, 18 dicembre: io per il rimborso voglio poter decidere se mandarlo a risparmi oppure al budget mensile",
+    "status": "ACTIVE"
+  },
+  "refundLive1218": {
+    "id": "REFUND-LIVE-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Pubblicare sito e servizio iPhone dopo test e rettificare solo destinazione del rimborso segnalato, senza IPA.",
+    "provenance": "Proposta operativa, parafrasi",
+    "status": "ACTIVE",
+    "confirmation_source": "Utente 18/12/2026: Sì, pubblica e correggi il rimborso (parafrasi senza importo)",
+    "conflict": "FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
+  },
   "schema_version": 1,
   "project": "LifeOS",
   "updated_on": "2026-12-16",
