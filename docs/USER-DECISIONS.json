@@ -1,4 +1,11 @@
 {
+  "delivery111": {
+    "id": "DELIVERY-111-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Produrre e consegnare una IPA 111 non firmata dopo i controlli mirati, senza deploy. Prova fisica Siri successiva come concordato.",
+    "provenance": "Utente in chat: producila e dammi una stima di tempo",
+    "status": "ACTIVE"
+  },
   "siriDevice111": {
     "id": "SIRI-DEVICE-111",
     "status": "ACTIVE",

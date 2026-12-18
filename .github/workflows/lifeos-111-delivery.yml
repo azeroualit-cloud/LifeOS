@@ -1,0 +1,86 @@
+name: LifeOS 111 iPhone delivery
+on:
+  push:
+    branches: [codex/lifeos-109-integration]
+    paths: ['.github/workflows/lifeos-111-delivery.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Require exact green preflight and unused tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50312647120 | jq -e ' .conclusion=="success" and .head_sha=="7d788fd109ea31724b6cb19d313839af27f607de" and .path==".github/workflows/lifeos-wrapped-check.yml"'
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50316312955 | jq -e ' .conclusion=="success" and .head_sha=="9c115db4400f81ad63fe94cc3bbfb60034665cc2" and .path==".github/workflows/lifeos-wrapped-check.yml"'
+          gh api repos/$GITHUB_REPOSITORY/git/matching-refs/tags/build-111 | jq -e 'map(select(.ref=="refs/tags/build-111"))|length==0'
+  package:
+    needs: preflight
+    runs-on: macos-15
+    timeout-minutes: 100
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 9c115db4400f81ad63fe94cc3bbfb60034665cc2
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: package
+      - name: Archive and verify the unsigned iPhone IPA
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild archive -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -configuration Release -destination 'generic/platform=iOS' -archivePath build/LifeOS.xcarchive CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=0.10.48 CURRENT_PROJECT_VERSION=111 > build/archive111.log 2>&1 || { grep -E 'error:' build/archive111.log | head -n 60; tail -n 60 build/archive111.log; exit 1; }
+          mkdir -p build/Payload download
+          cp -R build/LifeOS.xcarchive/Products/Applications/LifeOSProbe.app build/Payload/
+          (cd build && zip -qr ../download/LifeOS-111.ipa Payload)
+          python3 ../scripts/verify-native-package.py download/LifeOS-111.ipa --version 0.10.48 --build 111
+          python3 ../scripts/verify-startup-imports.py download/LifeOS-111.ipa
+          (cd .. && python3 scripts/verify-ipa101-absent.py app/download/LifeOS-111.ipa)
+          (cd .. && python3 scripts/verify-candidate99.py ipa --ipa app/download/LifeOS-111.ipa)
+          python3 - <<'PY'
+          import zipfile, pathlib, json
+          with zipfile.ZipFile("download/LifeOS-111.ipa") as z:
+              root = "Payload/LifeOSProbe.app/"
+              assert root + "PlugIns/LifeOSShare.appex/Info.plist" in z.namelist()
+              assert json.loads(z.read(root+"portions110.json")) == json.loads(pathlib.Path("Resources/portions110.json").read_bytes())
+              assert not any(n.endswith((".p12",".mobileprovision",".sqlite",".env")) for n in z.namelist())
+          PY
+          (cd download && shasum -a 256 LifeOS-111.ipa > SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-111-9c115db4400f81ad63fe94cc3bbfb60034665cc2
+          if-no-files-found: error
+          path: app/download/
+
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LifeOS-111-9c115db4400f81ad63fe94cc3bbfb60034665cc2
+      - name: Publish once and verify downloaded bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256.txt
+          gh api repos/$GITHUB_REPOSITORY/git/matching-refs/tags/build-111 | jq -e 'map(select(.ref=="refs/tags/build-111"))|length==0'
+          gh release create build-111 LifeOS-111.ipa SHA256.txt --target 9c115db4400f81ad63fe94cc3bbfb60034665cc2 --repo "$GITHUB_REPOSITORY" --title "LifeOS 0.10.48 • 111" --notes "IPA non firmata per iPhone. Liste e abitudini, riepiloghi giornalieri, diario alimentare, Wrapped e analisi finanziaria aggiornati. Collaudo mirato al simulatore. Siri e sincronizzazione da verificare su dispositivo."
+          mkdir verify
+          gh release download build-111 --repo "$GITHUB_REPOSITORY" --pattern LifeOS-111.ipa --dir verify
+          (cd verify && sha256sum -c ../SHA256.txt)
+          cat SHA256.txt
