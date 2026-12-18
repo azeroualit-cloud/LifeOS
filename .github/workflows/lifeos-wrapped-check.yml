@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild build-for-testing -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-compile.log 2>&1 || { grep -m 18 "error:" build/focused-compile.log || tail -n 15 build/focused-compile.log; exit 1; }
-      - name: Verify current cash and closed-month rhythm
+      - name: Verify task navigation, nutrition, spoken input and failure handling
         working-directory: app
         run: |
           set -euo pipefail
@@ -32,15 +32,24 @@ jobs:
           xcrun simctl install "$MAIN_DEVICE" simulator-build/Build/Products/Debug-iphonesimulator/LifeOSProbe.app
           xcrun simctl privacy "$MAIN_DEVICE" revoke location com.nas.lifeos.probe
           tests=(
-            -only-testing:LifeOSProbeTests/NativeFinance93Tests/testCashIncludesCurrentReceiptsAndReconciliationOnlyOnce
-            -only-testing:LifeOSProbeTests/NativeFinance93Tests/testRhythmNormAndPaceUseCompleteMonthsOnly
+            -only-testing:LifeOSProbeTests/NativeTaskListTests
+            -only-testing:LifeOSProbeTests/NativeSiriIntentsTests
+            -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testSystemActivityPickerSwitchesBackToSameList
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testActivityAgendaShowsOnlyRelevantItemsAndFoldsCompleted
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testReducedMotionKeepsChecklistAndFinanceActionsFunctional
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testTaskSwipeConfirmationStaysOnScreen
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testLongTaskOpensAfterScrollingWithoutTriggeringCompletion
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testSavingsBreakdownAndDirectTaskReorder
+            -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testStandardizedHealthAndCompactShiftPalette
           )
-          export EXPECTED=2
+          export EXPECTED=20
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             tests=(-only-testing:LifeOSProbeTests/NativeWrappedTests -only-testing:LifeOSProbeUITests/NativeWrapped109ShotsUITests/testPlaybackControls -only-testing:LifeOSProbeTests/NativeFoodDiarySyncTests -only-testing:LifeOSProbeTests/NativeFinance93Tests/testWeeklySummaryText -only-testing:LifeOSProbeTests/NativeFinance93Tests/testDailySpendingCountsOutflowsOfTheMonth -only-testing:LifeOSProbeTests/NativeStats100Tests -only-testing:LifeOSProbeTests/NativeDailyBriefTests -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testTaskSwipeConfirmationStaysOnScreen -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testSelectedDayPreviewDeleteAndGroupedHistoryPreserveOtherDays)
             export EXPECTED=34
           fi
           xcodebuild test-without-building -derivedDataPath simulator-build -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -destination "platform=iOS Simulator,id=$MAIN_DEVICE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 360 -maximum-test-execution-time-allowance 660 "${tests[@]}" -resultBundlePath build/Focused.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > build/focused-test.log 2>&1 || { grep -E "error:|Test Case .* (passed|failed)|timed out" build/focused-test.log || tail -n 25 build/focused-test.log; exit 1; }
+          grep LIST_MEDIAN_MS build/focused-test.log || true
           xcrun xcresulttool get test-results summary --path build/Focused.xcresult > build/focused-summary.json
           python3 - <<'PY'
           import json, os
