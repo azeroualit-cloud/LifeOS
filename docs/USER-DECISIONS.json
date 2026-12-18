@@ -1,4 +1,20 @@
 {
+  "habitDay1218": {
+    "id": "HABIT-DAY-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Cambio globale di tutte le abitudini alle 05 anche riposo e ferie, alle 07 dopo notte. Statistiche abitudini e turni e ricerca universale rinviate fino a richiesta. Mockup Attivita 111 respinto. Proporre alternativa minimale con meno tocchi.",
+    "provenance": "Utente in chat, parafrasi e citazione: i want it to be super minimal and require as less clicks as possible",
+    "status": "ACTIVE"
+  },
+  "habitLive1218": {
+    "id": "HABIT-LIVE-1218",
+    "recorded_on": "2026-12-18",
+    "scope": "Pubblicare solo supporto giorno abitudini su sito e servizio iPhone dopo test. Nessuna IPA.",
+    "provenance": "Proposta operativa",
+    "status": "ACTIVE",
+    "confirmation_source": "18/12/2026, utente: Sì, pubblica dopo i test",
+    "conflict": "FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
+  },
   "dailyClarification1218": {
     "id": "DAILY-CLARIFICATION-1218",
     "recorded_on": "2026-12-18",

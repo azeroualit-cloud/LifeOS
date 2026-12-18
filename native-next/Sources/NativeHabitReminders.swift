@@ -31,19 +31,22 @@ enum NativeHabitReminders {
         return String(format: "%02d:%02d", c.hour ?? 20, c.minute ?? 0)
     }
 
-    static func plan(routines: [Record], reminders: [Int: String] = all(), now: Date = Date(), days: Int = 7) -> [LifeReminder] {
+    static func plan(routines: [Record], reminders: [Int: String] = all(), now: Date = Date(), days: Int = 7, shifts: [Record] = [], snapshot: String? = nil) -> [LifeReminder] {
         guard !reminders.isEmpty else { return [] }
         let today = CivilDate.day(now)
+        let active = NativeHabitDay.day(now, shifts: shifts)
         var result: [LifeReminder] = []
         for routine in routines {
             let id = routine.integer("id")
             guard let time = reminders[id], let (hour, minute) = parts(time) else { continue }
             for offset in 0..<days {
-                let day = CivilDate.adding(offset, to: today)
-                guard NativeRoutineSchedule.due(routine, day: day), !(day == today && routine.flag("checked")),
-                      let date = CivilDate.calendar.date(bySettingHour: hour, minute: minute, second: 0, of: CivilDate.date(day)), date > now else { continue }
+                let civil = CivilDate.adding(offset, to: today)
+                guard let date = CivilDate.calendar.date(bySettingHour: hour, minute: minute, second: 0, of: CivilDate.date(civil)), date > now else { continue }
+                let day = NativeHabitDay.day(date, shifts: shifts)
+                let field = NativeHabitDay.field(day, snapshot: snapshot ?? today)
+                guard NativeRoutineSchedule.due(routine, day: day), field.map({ !routine.flag($0) }) ?? true else { continue }
                 result.append(LifeReminder(id: "habit-\(id)-" + day, title: routine.text("title", fallback: "Abitudine"),
-                                           body: day == today ? "Oggi non l’hai ancora fatta." : "Abitudine di oggi: ricordati di farla.", date: date, route: "dashboard"))
+                                           body: day == active ? "Da spuntare per " + CivilDate.label(day) : "Promemoria per " + CivilDate.label(day), date: date, route: "dashboard"))
             }
         }
         return result

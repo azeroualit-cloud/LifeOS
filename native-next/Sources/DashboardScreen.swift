@@ -398,7 +398,7 @@ struct DashboardScreen: View {
         Task {
             defer { routineBusy = nil }
             do {
-                try await store.perform("setRoutineCheck", ["id": .int(record.integer("id")), "day": .string(CivilDate.day()), "checked": .bool(!record.flag("checked"))])
+                try await store.perform("setRoutineCheck", ["id": .int(record.integer("id")), "day": .string(record.text("habitDay")), "checked": .bool(!record.flag("checked"))])
                 routineFeedback.toggle()
             } catch { store.error = error.localizedDescription }
         }

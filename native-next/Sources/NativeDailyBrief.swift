@@ -10,11 +10,12 @@ struct DailyBrief: Identifiable, Equatable {
         let calendar = CivilDate.calendar
         let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
         let day = CivilDate.day(now)
-        if previous == .night && minute < 420 {
+        let habitDay = NativeHabitDay.day(now, previous: previous)
+        if previous == .night && habitDay != day {
             guard minute >= nightEnd else { return nil }
-            return DailyBrief(day: CivilDate.adding(-1, to: day), closing: true)
+            return DailyBrief(day: habitDay, closing: true)
         }
-        if minute < 300 { return DailyBrief(day: CivilDate.adding(-1, to: day), closing: true) }
+        if habitDay != day { return DailyBrief(day: habitDay, closing: true) }
         if previous == .night && minute < 720 { return nil }
         let end: Int
         switch shift {
@@ -157,7 +158,7 @@ private struct DailyBriefSheet: View {
                 rows.append(Entry(record: task, method: "setTaskStatus", subtitle: "Attività"))
             }
         }
-        if item.day == CivilDate.day() {
+        if item.day == store.habitDay {
             for habit in store.todayRoutines where !habit.flag("checked") {
                 rows.append(Entry(record: habit, method: "setRoutineCheck", subtitle: "Abitudine"))
             }

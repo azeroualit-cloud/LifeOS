@@ -155,11 +155,11 @@ enum DemoActions {
             replace("routines", rows)
         case "deleteRoutine": replace("routines", state.life.records("routines").filter { $0.integer("id") != Int(scalar) })
         case "setRoutineCheck":
-            guard payload.text("day") == CivilDate.day() else { throw Message(text: "È iniziato un nuovo giorno. Aggiorna le routine.") }
+            guard let field = NativeHabitDay.field(payload.text("day"), snapshot: state.life.text("today")) else { throw Message(text: "È iniziato un nuovo giorno. Aggiorna le routine.") }
             var rows = state.life.records("routines")
             guard let i = rows.firstIndex(where: { $0.integer("id") == id }) else { throw Message(text: "Abitudine non trovata.") }
-            guard !payload.flag("checked") || NativeRoutineSchedule.due(rows[i]) else { throw Message(text: "Questa abitudine non è prevista per oggi.") }
-            rows[i]["checked"] = .int(payload.flag("checked") ? 1 : 0)
+            guard !payload.flag("checked") || NativeRoutineSchedule.due(rows[i], day: payload.text("day")) else { throw Message(text: "Questa abitudine non è prevista per oggi.") }
+            rows[i][field] = .int(payload.flag("checked") ? 1 : 0)
             replace("routines", rows)
         case "paintShift":
             var rows = state.life.records("shifts").filter { $0.text("day") != payload.text("day") }

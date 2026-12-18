@@ -7,6 +7,8 @@ import WidgetKit
         let today = CivilDate.day(now)
         let routines = life.records("routines"), tasks = life.records("tasks")
         let shifts = life.records("shifts")
+        let habitDay = NativeHabitDay.day(now, shifts: shifts)
+        let active = NativeHabitDay.rows(life, day: habitDay)
         let base = life.records("events")
         let expanded = demo ? base.flatMap { event -> [Record] in
             CivilDate.occurrenceDays(start: event.text("day"), frequency: event.text("frequency"), until: event.text("until_day"), low: today, high: CivilDate.adding(14, to: today)).map { day in
@@ -18,7 +20,7 @@ import WidgetKit
         let clock = String(format: "%02d:%02d", CivilDate.calendar.component(.hour, from: now), CivilDate.calendar.component(.minute, from: now))
         let days: [LifeOSWidgetDay] = (0..<14).map { offset in
             let day = CivilDate.adding(offset, to: today)
-            let due = routines.filter { NativeRoutineSchedule.due($0, day: day) }
+            let due = (offset == 0 ? active : routines).filter { NativeRoutineSchedule.due($0, day: offset == 0 ? habitDay : day) }
             var seen = Set<String>()
             let events = sources.filter {
                 let status = occurrences.text("\($0.integer("id")):\(day)", fallback: $0.text("occurrence_status", fallback: "open"))
@@ -33,7 +35,7 @@ import WidgetKit
                 return planned == day || deadline == day
             }
             return LifeOSWidgetDay(day: day, shift: shifts.first { $0.text("day") == day }?.text("kind"), routines: due.count,
-                checked: offset == 0 && life.text("today") == today ? due.filter { $0.flag("checked") }.count : 0,
+                checked: offset == 0 ? due.filter { $0.flag("checked") }.count : 0,
                 tasks: todo.count, events: events.count, nextTitle: events.first.map { String($0.text("title").prefix(80)) })
         }
         return LifeOSWidgetSnapshot(generatedAt: now, demo: demo, days: days, ready: demo || life["upcomingEvents"] != nil, updatedAt: demo ? now : updatedAt)

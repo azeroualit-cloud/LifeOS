@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+18 dicembre 2026 - HABIT-DAY-1218. Implementazione iOS della data unica delle abitudini in Europe/Rome alle 05, alle 07 dopo Notte. Spunte distinte di ieri e oggi, promemoria e riepilogo serale. Controlli Windows OK. Prove iOS e servizi in corso. Mockup precedente respinto, nessun restyling applicato. Ricerca universale e statistiche abitudini per turno ferme fino a richiesta.
+
 18 dicembre 2026 - DAILY-CLARIFICATION-1218. Entrambi i riepiloghi confermati. Nel sorgente dopo la 110 sono opzionali e spenti inizialmente. Dopo mezzanotte la chiusura del giorno precedente omette le abitudini, le spunte usano ancora la data civile. Orari da definire, statistiche rinviate. docs/previews/attivita-111.html solo proposta con dati di esempio. Nessuna modifica applicativa.
 
 18 dicembre 2026 - SALARY-LIVE-1218. Calcolo Budget pubblicato e verificato al 100% sul sito 82e3abfa-91c0-4d0a-8110-dd09c703902c e servizio iPhone 92e5d991-5e87-459d-b127-432ba12b708e. Unica integrazione nella riconciliazione dopo conferma del mese, giorno convenzionale, cedolini e movimenti originali invariati. Rilettura DB e 16 finestre su tutti e tre i moduli verificate. Nessun cambio a UX, Analisi o IPA.

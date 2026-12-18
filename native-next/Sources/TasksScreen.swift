@@ -283,10 +283,10 @@ struct TasksScreen: View {
                     .modifier(NativeChecklistListRow(first: true, last: false))
             }
             ForEach(Array(routines.enumerated()), id: \.offset) { index, routine in
-                let due = NativeRoutineSchedule.due(routine)
+                let due = NativeRoutineSchedule.due(routine, day: routine.text("habitDay"))
                 let summary = (try? NativeRoutineSchedule(routine["schedule"]).summary) ?? ""
                 NativeChecklistRow(title: routine.text("title"),
-                    subtitle: [summary, NativeRoutineSchedule.nextLabel(routine)].filter { !$0.isEmpty }.joined(separator: " · "),
+                    subtitle: [summary, NativeRoutineSchedule.nextLabel(routine, today: routine.text("habitDay"))].filter { !$0.isEmpty }.joined(separator: " · "),
                     checked: due && routine.flag("checked"), showsDisclosure: true,
                     completionIdentifier: "habit-check-\(routine.integer("id"))",
                     openIdentifier: "habit-open-\(routine.integer("id"))",
@@ -314,7 +314,7 @@ struct TasksScreen: View {
 
     private func checkRoutine(_ record: Record) {
         Task {
-            await store.run("setRoutineCheck", ["id": .int(record.integer("id")), "day": .string(CivilDate.day()), "checked": .bool(!record.flag("checked"))])
+            await store.run("setRoutineCheck", ["id": .int(record.integer("id")), "day": .string(record.text("habitDay")), "checked": .bool(!record.flag("checked"))])
         }
     }
 
@@ -485,7 +485,7 @@ struct RoutinesEditor: View {
                             VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                                 Text(item.value.text("title")).foregroundStyle(Color.primary)
                                 Text((try? NativeRoutineSchedule(item.value["schedule"]).summary) ?? "Programmazione non valida").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                                Text(NativeRoutineSchedule.nextLabel(item.value)).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                                Text(NativeRoutineSchedule.nextLabel(item.value, today: item.value.text("habitDay"))).font(.footnote).foregroundStyle(NativeDesign.secondary)
                                     .accessibilityIdentifier("routine-next-\(id)")
                             }
                             Spacer(minLength: 0)

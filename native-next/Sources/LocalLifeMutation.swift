@@ -29,9 +29,9 @@ enum LocalLifeMutation {
         case "setRoutineCheck":
             guard p.integer("id") > 0, validDay(p.text("day")) else { throw Message(text: "Abitudine o data non valida.") }
             // An old pending check still syncs to its own day, never to today's UI.
-            if p.text("day") == CivilDate.day() {
+            if let field = NativeHabitDay.field(p.text("day"), snapshot: life.text("today", fallback: CivilDate.day())) {
                 var rows = life.records("routines")
-                if let i = rows.firstIndex(where: { $0.integer("id") == p.integer("id") }) { rows[i]["checked"] = .int(p.flag("checked") ? 1 : 0) }
+                if let i = rows.firstIndex(where: { $0.integer("id") == p.integer("id") }) { rows[i][field] = .int(p.flag("checked") ? 1 : 0) }
                 life["routines"] = .array(rows.map(JSONValue.object))
             }
         case "paintShift":

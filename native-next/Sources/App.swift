@@ -139,6 +139,7 @@ struct NativeRoot: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("native-theme") private var theme = "system"
     @State private var currentDay = CivilDate.day()
+    @State private var lastHabitDay = ""
     @State private var returnedFromBackground = false
     @State private var presentingSignIn = false
     @State private var signInWaiting = false
@@ -221,6 +222,11 @@ struct NativeRoot: View {
         }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
             let day = CivilDate.day()
+            let habit = store.habitDay
+            if habit != lastHabitDay {
+                lastHabitDay = habit
+                store.objectWillChange.send()
+            }
             if day != currentDay {
                 currentDay = day; store.rollover()
                 Task { await store.sync(automatic: true) }

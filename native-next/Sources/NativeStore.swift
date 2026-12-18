@@ -75,10 +75,15 @@ import SwiftUI
         derivedCategories = rows
         return rows
     }
-    var routines: [Record] { life.records("routines").map { record in
-        var r = record; if life.text("today") != CivilDate.day() { r["checked"] = .bool(false) }; return r
-    } }
-    var todayRoutines: [Record] { routines.filter { NativeRoutineSchedule.due($0) } }
+    var habitDay: String {
+        let now = Date()
+        return NativeHabitDay.day(now, previous: shift(CivilDate.adding(-1, to: CivilDate.day(now))))
+    }
+    var routines: [Record] { NativeHabitDay.rows(life, day: habitDay) }
+    var todayRoutines: [Record] {
+        let day = habitDay
+        return NativeHabitDay.rows(life, day: day).filter { NativeRoutineSchedule.due($0, day: day) }
+    }
     var transactions: [Record] {
         if let cached = derivedTransactions, cached.month == financeMonth { return cached.rows }
         let rows = NativeMovementOrder.sorted(finance.records("transactions").filter { !isDemo || $0.text("date").hasPrefix(financeMonth) })
@@ -298,7 +303,13 @@ import SwiftUI
         guard previousDay != today else { return }
         var next = state
         next.routineDay = today; next.life["today"] = .string(today)
-        next.life["routines"] = .array(routines.map { var r = $0; r["checked"] = .int(0); return .object(r) })
+        let consecutive = previousDay == CivilDate.adding(-1, to: today)
+        next.life["routines"] = .array(life.records("routines").map {
+            var r = $0
+            r["previousChecked"] = .bool(consecutive && r.flag("checked"))
+            r["checked"] = .int(0)
+            return .object(r)
+        })
         do {
             for write in next.pending where write.method == "setRoutineCheck" {
                 try LocalLifeMutation.apply(write.method, write.payload, to: &next.life)
@@ -806,6 +817,14 @@ import SwiftUI
     }
     func perform(_ method: String, _ payload: Record = [:], args: [JSONValue]? = nil) async throws {
         error = nil
+        var payload = payload
+        if method == "setRoutineCheck" {
+            let instant = Date()
+            guard payload.text("day") == NativeHabitDay.day(instant, shifts: life.records("shifts")) else {
+                throw Message(text: "Giornata cambiata. Riapri le abitudini.")
+            }
+            payload["habitAt"] = .number(instant.timeIntervalSince1970)
+        }
         if method == "saveTask", isDemo || life.record("capabilities").integer("unifiedActivities") >= 1 {
             let old = tasks.first { $0.integer("id") == payload.integer("id") } ?? [:]
             var p = old.merging(payload) { _, value in value }
