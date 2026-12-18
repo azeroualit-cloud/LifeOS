@@ -11,7 +11,8 @@
     "recorded_on": "2026-12-18",
     "scope": "Pubblicare la sola correzione di calcolo sui due servizi dopo test. Riconciliare la quota documentata solo previa conferma della data di accredito, senza cambiare movimenti o cedolini.",
     "provenance": "Proposta operativa",
-    "status": "PENDING_CONFIRMATION",
+    "status": "ACTIVE",
+    "confirmation_source": "18/12/2026, utente: confermato il mese di accredito (parafrasi senza dati personali). Sì, pubblica la correzione dopo i test",
     "conflict": "FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
   },
   "refund1218": {
