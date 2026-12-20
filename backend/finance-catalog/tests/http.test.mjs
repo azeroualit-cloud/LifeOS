@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {startStage} from "./stage-server.mjs";
 import {createCatalogRPC} from "../rpc.mjs";
+import {shippedFinanceCatalog} from "../shipped.mjs";
 
 const rename=[{op:"rename",id:"grocery",label:"Spesa"}];
 const archive=[{op:"archive",id:"people"}];
@@ -24,7 +25,7 @@ test("HTTP staging: authenticated read, impact, concurrent first commit, restart
   t.after(()=>stage.close());
   const read=await request(stage,["read"]);assert.equal(read.status,200);
   assert.match(read.headers.get("cache-control"),/no-store/);
-  assert.equal((await read.json()).data.revision,0);
+  assert.deepEqual((await read.json()).data,{revision:0,doc:shippedFinanceCatalog(),canUndo:false});
   const p=await request(stage,["preview",0,rename]);assert.equal((await p.json()).data.rewrittenMovements,0);
   const both=await Promise.all([request(stage,["commit",0,rename]),request(stage,["commit",0,archive])]);
   assert.deepEqual(both.map(x=>x.status).sort(),[200,409]);

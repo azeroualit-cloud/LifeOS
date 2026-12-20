@@ -7,6 +7,7 @@ const { chromium }=require(process.env.LIFEOS_PLAYWRIGHT || "playwright");
 const html=fs.readFileSync(process.argv[2]||"lifeos-finance-catalog/web-qa.html","utf8");
 (async()=>{
   const {startStage}=await import("./stage-server.mjs");
+  const {testSeed}=await import("./fixtures.mjs");
   const browser=await chromium.launch({executablePath:process.env.LIFEOS_CHROMIUM,args:["--no-sandbox"]});
   try {
     for(const width of [1440,375]){
@@ -22,7 +23,7 @@ const html=fs.readFileSync(process.argv[2]||"lifeos-finance-catalog/web-qa.html"
         localStorage.setItem("lo-weekly-seen",d.getUTCFullYear()+"-W"+String(Math.ceil(((d-first)/864e5+1)/7)).padStart(2,"0"));
       });
       const directory=await mkdtemp(join(tmpdir(),"lifeos-fc-browser-"));
-      const server=await startStage({directory,html});
+      const server=await startStage({directory,html,seed:testSeed()});
       try{
       await page.context().addCookies([{name:"lifeos_stage",value:server.secret,url:server.origin,httpOnly:true,sameSite:"Strict"}]);
       await page.route("**/*",route=>{
@@ -79,26 +80,25 @@ const html=fs.readFileSync(process.argv[2]||"lifeos-finance-catalog/web-qa.html"
       await page.getByRole("button",{name:"Nuova spesa",exact:true}).click();
       const f=page.locator("#entry-form"),sel=f.locator('select[name="category"]'), merchant=f.locator('input[name="name"]');
       await f.waitFor();
+      await f.locator(".ff-cats").waitFor({state:"attached"});
       assert.equal(await sel.inputValue(),"");
       assert.equal(await sel.locator('option[value="Persone"]').count(),0);
-      await merchant.fill("Conad");
-      assert.equal(await sel.inputValue(),"Alimentari");
+      const typeAndWait=async(text,value)=>{
+        await merchant.fill(text);
+        await page.waitForFunction(expected=>document.querySelector('#entry-form select[name="category"]')?.value===expected,value);
+      };
+      await typeAndWait("Conad","Alimentari");
       assert.equal(await sel.locator('option[value="Alimentari"]').innerText(),"Spesa");
       assert.equal(await sel.locator('option[value="Alimentari"]').evaluate(o=>o.parentElement.label),"Altro");
-      await merchant.fill("regalo");
-      assert.equal(await sel.inputValue(),"");
+      await typeAndWait("regalo","");
       assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('select[name=category] option')].map(o=>o.value)),["","Alimentari","Altro","Treno prova"]);
       assert.deepEqual(await page.evaluate(()=>{const h=document.createElement("select");h.innerHTML=shortCategoryOptionsHtml("Persone");return [h.value,h.selectedOptions[0].parentElement===h,h.selectedOptions[0].dataset.area];}),["Persone",true,"Storico"]);
-      await merchant.fill("Coop");
-      assert.equal(await sel.inputValue(),"Alimentari");
-      await merchant.fill("Trenitalia");
-      assert.equal(await sel.inputValue(),"Treno prova");
-      await merchant.fill("Conad");
-      assert.equal(await sel.inputValue(),"Alimentari");
+      await typeAndWait("Coop","Alimentari");
+      await typeAndWait("Trenitalia","Treno prova");
+      await typeAndWait("Conad","Alimentari");
       const manual=f.locator('.lo-subpills .ff-pill[data-v="Altro"]');
       await manual.click();
-      await merchant.fill("Conad supermercato");
-      assert.equal(await sel.inputValue(),"Altro");
+      await typeAndWait("Conad supermercato","Altro");
       assert.deepEqual(errors,[]);
       assert(intercepted.every(host=>host==="api.open-meteo.com"));
       }finally{await page.close();await server.close();await rm(directory,{force:true,recursive:true});}

@@ -5,10 +5,11 @@ import {DatabaseSync} from "node:sqlite";
 import {mkdir,readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createCatalogRPC} from "../rpc.mjs";
-import {testSeed,dbAdapter} from "./fixtures.mjs";
+import {dbAdapter} from "./fixtures.mjs";
+import {shippedFinanceCatalog} from "../shipped.mjs";
 
 /** Loopback-only test server. Fresh synthetic files only; never accepts a URL or real DB path. */
-export async function startStage({directory,html=null,enabled=true,secret=randomUUID()}){
+export async function startStage({directory,html=null,enabled=true,secret=randomUUID(),seed=shippedFinanceCatalog()}){
   await mkdir(directory,{recursive:true});
   // Fixed filename under a temporary harness-owned directory, used for restart verification.
   const path=join(directory,"synthetic-finance-catalog.sqlite");
@@ -19,7 +20,7 @@ export async function startStage({directory,html=null,enabled=true,secret=random
     const incoming=(req.headers.get("cookie")||"").split(/;\s*/).find(x=>x.startsWith("lifeos_stage="))||"";
     return Buffer.byteLength(incoming)===Buffer.byteLength(session)&&timingSafeEqual(Buffer.from(incoming),Buffer.from(session));
   };
-  const rpc=createCatalogRPC({catalogDB:dbAdapter(sql),seed:testSeed(),auth,enabled});
+  const rpc=createCatalogRPC({catalogDB:dbAdapter(sql),seed,auth,enabled});
   const boot=await readFile(new URL("../web-http.js",import.meta.url),"utf8");
   const stageHtml=html?.replace(/<\/body>(?![\s\S]*<\/body>)/i,'<script src="/catalog-stage.js"></script></body>');
   let origin;
