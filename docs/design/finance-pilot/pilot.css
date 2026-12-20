@@ -1,0 +1,66 @@
+/* Reusable patterns piloted in a single section: header/action, disclosure. */
+.lo-pattern-header {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+  gap:var(--lo-space-m); min-inline-size:0;
+}
+.lo-pattern-primary {
+  display:inline-flex; align-items:center; gap:var(--lo-space-s);
+  padding-inline:calc(var(--lo-space-m) + var(--lo-edge));
+  min-block-size:var(--lo-control); white-space:nowrap;
+}
+.lo-pattern-primary>span { display:grid;place-items:center;inline-size:1lh; }
+.lo-pattern-disclosure { border-block-start:1px solid var(--line); }
+.lo-pattern-disclosure>summary {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--lo-space-s);
+  text-align:start; min-block-size:var(--lo-control); font-weight:550; color:var(--ink-2);
+}
+.lo-pattern-disclosure>summary::before { content:none; }
+.lo-pattern-disclosure>summary::after {
+  content:""; flex:none; inline-size:.45em; block-size:.45em; margin-inline-end:.25em;
+  border-style:solid; border-width:0 2px 2px 0; transform:rotate(-45deg);
+}
+.lo-pattern-disclosure[open]>summary::after { transform:rotate(45deg); }
+.lo-pattern-disclosure:not([open])>:not(summary) { display:none; }
+.lo-pattern-disclosure>summary:focus-visible { outline:2px solid var(--ink);outline-offset:2px; }
+
+/* Pilot layout, not a site-wide change. */
+#overview .fo2>.lo-pilot-trend { grid-column:1/-1; }
+.lo-pilot-trend .lo-pattern-header h2 { font-size:clamp(1.25rem,2cqi,1.7rem); }
+.lo-pilot-trend .lo-trend-filters label { flex:0 1 17rem; }
+.lo-pilot-trend .lo-trend-filters select { inline-size:100%;font-size:max(16px,1rem); }
+.lo-pilot-content {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:start;
+  gap:var(--lo-space-l);
+}
+.lo-pilot-secondary { display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:var(--lo-space-s) var(--lo-space-l);min-inline-size:0; }
+.lo-pilot-secondary [data-lo-trend-summary] { min-inline-size:0; }
+.lo-pilot-changes > :not(summary) { margin-block-end:var(--lo-space-s); }
+.lo-pilot-secondary .lo-trend-legacy[open] { margin-block-end:var(--lo-space-s); }
+.lo-pilot-stat { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--lo-space-s); }
+.lo-pilot-stat>b { font-size:clamp(1.45rem,3cqi,2rem);font-variant-numeric:tabular-nums; }
+.lo-pilot-stat>span { color:var(--ink-2); }
+.lo-pilot-trend .lo-trend-chart h3 { font-size:1rem;font-weight:600; }
+.lo-pilot-trend .lo-trend-chart { gap:var(--lo-space-s); }
+.lo-pilot-trend .lo-trend-meter { inline-size:min(75%,4rem); }
+.lo-pilot-trend .lo-trend-values .lo-trend-note { margin-block:var(--lo-space-xs); }
+@container fin (min-width:50rem) {
+  .lo-pilot-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+#overview .lo-pilot-trend .lo-pattern-header h2 {
+  font-size:clamp(1.2rem,2cqi,1.55rem);
+  font-weight:650;
+  color:var(--ink);
+  line-height:1.2;
+}
+.lo-pilot-stat .lo-pilot-delta { color:var(--ink-2); }
+.lo-pilot-delta strong { color:var(--ink); }
+.lo-pilot-trend .lo-trend-meter { inline-size:min(78%,7rem); }
+.lo-pilot-bar-value {
+  display:none;
+  font-size:.8rem;
+  color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+@container fin (min-width:50rem) {
+  .lo-pilot-trend .lo-pilot-bar-value { display:block; }
+}
