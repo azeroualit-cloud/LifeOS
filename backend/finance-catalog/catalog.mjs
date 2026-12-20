@@ -56,11 +56,15 @@ export function catalogChoices(doc,kind){
 export function destination(doc,id){
   const c=at(doc.categories,id);return c?.active?c:c?.redirectTo?at(doc.categories,c.redirectTo):null;
 }
-export function suggestCategory(doc,text,{manual=false}={}){
+export function suggestCategory(doc,text,{manual=false,legacySuggestion=null}={}){
   if(manual)return {status:"manual"};
   const words=" "+phraseKey(text)+" ";
   const hits=doc.rules.filter(r=>words.includes(" "+phraseKey(r.phrase)+" "));
-  if(!hits.length)return {status:"review"};
+  if(!hits.length){
+    const legacy=legacySuggestion?historicalCategory(doc,legacySuggestion,"expense"):null;
+    const target=legacy?destination(doc,legacy.id):null;
+    return target?{status:"suggest",categoryId:target.id}:{status:"review"};
+  }
   // Most specific phrase first by word count (e.g. «amazon prime» ahead of «amazon»). Equal matches only resolve if they agree.
   const length=Math.max(...hits.map(r=>phraseKey(r.phrase).split(" ").length));
   const targets=hits.filter(r=>phraseKey(r.phrase).split(" ").length===length).map(r=>destination(doc,r.categoryId)?.id??null);

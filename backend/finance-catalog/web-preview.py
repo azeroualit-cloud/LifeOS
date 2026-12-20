@@ -30,7 +30,8 @@ def transform(source):
         return [...(type === "Entrata" ? financeIncomeCategories : financeManualCategories)];''')
     source = once(source, 'const hit = LO_GUESS.find(([re]) => re.test(inp.value)); if (!hit || ![...sel.options].some((o) => o.value === hit[1]) || sel.value === hit[1]) return;',
         '''if (sel.querySelector("option[data-fc-preview]")) {
-          const target=window.lifeOSSharedFinancePreview.suggest(inp.value);
+          const fallback=LO_GUESS.find(([re]) => re.test(inp.value))?.[1];
+          const target=window.lifeOSSharedFinancePreview.suggest(inp.value,fallback);
           // Keep the user's choice; drop a stale automatic selection when the new text is ambiguous.
           if (!target && !sel.dataset.loAuto) return;
           const val=target||"";

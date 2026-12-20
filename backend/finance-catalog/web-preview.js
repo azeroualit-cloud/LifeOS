@@ -22,8 +22,8 @@ window.lifeOSSharedFinancePreview=Object.freeze({
   },
   ready:()=>!!snapshot,
   values:()=>catalogChoices(snapshot.doc,"expense").flatMap(g=>g.items.map(c=>c.legacy)),
-  suggest(text){
-    const c=suggestCategory(snapshot.doc,text);
+  suggest(text,legacySuggestion){
+    const c=suggestCategory(snapshot.doc,text,{legacySuggestion});
     return c.status==="suggest"?destination(snapshot.doc,c.categoryId)?.legacy:null;
   },
   options(value,esc){

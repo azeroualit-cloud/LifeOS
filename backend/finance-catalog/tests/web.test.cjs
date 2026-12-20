@@ -89,6 +89,8 @@ const html=fs.readFileSync(process.argv[2]||"lifeos-finance-catalog/web-qa.html"
       assert.equal(await sel.inputValue(),"");
       assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('select[name=category] option')].map(o=>o.value)),["","Alimentari","Altro","Treno prova"]);
       assert.deepEqual(await page.evaluate(()=>{const h=document.createElement("select");h.innerHTML=shortCategoryOptionsHtml("Persone");return [h.value,h.selectedOptions[0].parentElement===h,h.selectedOptions[0].dataset.area];}),["Persone",true,"Storico"]);
+      await merchant.fill("Coop");
+      assert.equal(await sel.inputValue(),"Alimentari");
       await merchant.fill("Trenitalia");
       assert.equal(await sel.inputValue(),"Treno prova");
       await merchant.fill("Conad");
