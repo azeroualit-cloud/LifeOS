@@ -1,0 +1,162 @@
+<!-- Insert this markup/script before </body>; place the style block in the head if the local convention requires it. Dispatch the lifeos:ready event only after the actual dashboard data loads, on the dashboard and outside existing editors. -->
+<style>
+/* Release notes use the same surfaces and controls as the app. */
+.os-release {--release-panel:var(--rp-overlay,var(--os-panel,#242426));width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:20px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--os-border,#454548);border-radius:var(--card-radius,24px);background:var(--release-panel);color:var(--os-text,inherit);}
+.os-release::backdrop {background:#0009;}
+.os-release-head,.os-release-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.os-release-head h2 {margin:0;}
+.os-release-head button,.os-release-actions button {min-width:44px;min-height:44px;}
+.os-release-slide {margin-block:12px;touch-action:pan-y;}
+.os-release-slide h3 {margin:12px 0 6px;}
+.os-release-slide p {margin:0;color:var(--muted,inherit);}
+.os-release-demo {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;min-height:80px;padding:12px;border:1px solid var(--os-border,#454548);border-radius:16px;background:var(--os-bg,#0b0b0b);text-align:center;font-size:.92rem;}
+.os-release-demo span {padding:6px 10px;border-radius:10px;background:var(--os-panel-2,#272729);}
+.os-release-demo strong {font-variant-numeric:tabular-nums;}
+.os-release-dots {display:flex;justify-content:center;margin-block:4px;}
+.os-release-dots button {display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--muted,inherit);}
+.os-release-dots button::after {content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%;}
+.os-release-dots button[aria-current="true"] {color:var(--os-accent,Highlight);}
+.os-release-dots button[aria-current="true"]::after {background:currentColor;}
+.os-release-count {text-align:center;color:var(--muted,inherit);font-size:.8rem;margin:0;}
+.os-release-actions {margin-top:8px;}
+.os-release-actions button {padding-inline:12px;}
+@media (max-width:360px) {
+  .os-release {padding:14px;}
+  .os-release-demo {min-height:64px;}
+}
+@media (forced-colors:active) {
+  .os-release-dots button[aria-current="true"]::after {background:Highlight;forced-color-adjust:none;}
+}
+</style>
+    <dialog class="os-release" id="os-release" aria-labelledby="os-release-title" aria-roledescription="carosello">
+      <div class="os-release-head">
+        <h2 id="os-release-title" tabindex="-1" autofocus>Novità di LifeOS</h2>
+        <button type="button" class="os-icon-button" data-release-close aria-label="Chiudi novità">×</button>
+      </div>
+      <section class="os-release-slide" aria-labelledby="os-release-slide-title">
+        <div class="os-release-demo" aria-hidden="true"></div>
+        <h3 id="os-release-slide-title"></h3>
+        <p data-release-copy></p>
+      </section>
+      <p class="os-release-count" role="status" aria-atomic="true"></p>
+      <div class="os-release-dots" role="group" aria-label="Schede del carosello"></div>
+      <div class="os-release-actions">
+        <button type="button" class="os-button" data-release-prev>Indietro</button>
+        <button type="button" class="os-button primary" data-release-next>Avanti</button>
+      </div>
+    </dialog>
+    <script>
+      (() => {
+        const releaseId = "web-ui-2026-12-20";
+        const storageKey = "lifeos:release-notes:" + releaseId;
+        const notes = [
+          {
+            title: "Dashboard più leggibile",
+            copy: "Cerca ha un’icona leggibile. Le schede hanno la stessa partenza e, quando cambia il Budget residuo, scorrono solo le cifre che cambiano.",
+            demo: ["⌕ Cerca", "Budget residuo: 124,50 €", "→", "125,70 €"],
+          },
+          {
+            title: "Attività più rapide",
+            copy: "Scorri a sinistra per vedere l’azione, oppure trascina dalla maniglia: le altre righe fanno spazio. Le spunte delle abitudini si disegnano dopo il salvataggio.",
+            demo: ["↕ Riordina", "← Scorri", "In attesa"],
+          },
+          {
+            title: "Calendario e moduli più pratici",
+            copy: "Scegli subito il mese. Nei moduli, gli errori restano vicino al campo; su schermi piccoli, Salva rimane in basso nelle finestre.",
+            demo: ["Mese: dicembre ▾", "Campo da correggere", "Salva"],
+          },
+          {
+            title: "Conferme più chiare",
+            copy: "Prima di eliminare, vedi cosa verrà rimosso. In tema scuro, le finestre si distinguono meglio dallo sfondo.",
+            demo: ["Eliminare l’attività?", "Annulla", "Elimina attività"],
+          },
+        ];
+        const dialog = document.getElementById("os-release");
+        const slide = dialog.querySelector(".os-release-slide");
+        const dots = dialog.querySelector(".os-release-dots");
+        const prev = dialog.querySelector("[data-release-prev]");
+        const next = dialog.querySelector("[data-release-next]");
+        const status = dialog.querySelector('[role="status"]');
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        let index = 0, presented = false, focusBefore, touchStart, animation;
+
+        function seen() {
+          try { if (localStorage.getItem(storageKey)) return true; } catch {}
+          try { return Boolean(sessionStorage.getItem(storageKey)); } catch { return false; }
+        }
+        function remember() {
+          try { localStorage.setItem(storageKey, "1"); return; } catch {}
+          try { sessionStorage.setItem(storageKey, "1"); } catch {}
+        }
+        function select(page, animate = true) {
+          const note = notes[page];
+          if (!note || (animate && page === index)) return;
+          const direction = page < index ? -1 : 1;
+          index = page;
+          slide.querySelector("h3").textContent = note.title;
+          slide.querySelector("[data-release-copy]").textContent = note.copy;
+          slide.querySelector(".os-release-demo").replaceChildren(...note.demo.map((item) => {
+            const chip = document.createElement(/\d/.test(item) ? "strong" : "span");
+            chip.textContent = item;
+            return chip;
+          }));
+          [...dots.children].forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
+          if (index === 0 && document.activeElement === prev) next.focus({preventScroll:true});
+          prev.disabled = index === 0;
+          next.textContent = index === notes.length - 1 ? "Inizia" : "Avanti";
+          status.textContent = `${index + 1} di ${notes.length}: ${note.title}`;
+          animation?.cancel();
+          if (animate && !reduced.matches && slide.animate) {
+            animation = slide.animate(
+              [{opacity:.55,transform:`translateX(${direction * 8}px)`},{opacity:1,transform:"none"}],
+              {duration:170,easing:"ease-out"},
+            );
+          }
+        }
+        notes.forEach((note, i) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.setAttribute("aria-label", `Scheda ${i + 1}: ${note.title}`);
+          button.addEventListener("click", () => select(i));
+          dots.append(button);
+        });
+        prev.addEventListener("click", () => select(index - 1));
+        next.addEventListener("click", () => index === notes.length - 1 ? dialog.close() : select(index + 1));
+        dialog.querySelector("[data-release-close]").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("close", () => {
+          animation?.cancel();
+          if (focusBefore?.isConnected && focusBefore !== document.body) focusBefore.focus({preventScroll:true});
+          else document.querySelector(".nav button.active")?.focus({preventScroll:true});
+        });
+        dialog.addEventListener("keydown", (event) => {
+          if (!["ArrowLeft","ArrowRight"].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+          event.preventDefault();
+          select(index + (event.key === "ArrowRight" ? 1 : -1));
+        });
+        slide.addEventListener("touchstart", (event) => {
+          touchStart = event.touches.length === 1 ? event.touches[0] : null;
+        }, {passive:true});
+        slide.addEventListener("touchend", (event) => {
+          if (!touchStart) return;
+          const end = event.changedTouches[0], dx = end.clientX - touchStart.clientX, dy = end.clientY - touchStart.clientY;
+          touchStart = null;
+          if (Math.abs(dx) >= 45 && Math.abs(dx) > 1.7 * Math.abs(dy)) select(index + (dx < 0 ? 1 : -1));
+        }, {passive:true});
+        slide.addEventListener("touchcancel", () => { touchStart = null; });
+        reduced.addEventListener("change", (event) => { if (event.matches) animation?.cancel(); });
+
+        // Never interrupt an editor. If loading finishes inside one, wait for
+        // a reload instead of surprising the user when they later close it.
+        function present() {
+          if (presented || seen() || document.visibilityState === "hidden" ||
+              document.querySelector(".modal-wrap:not(.hidden),dialog[open],#os-event-editor")) return;
+          if (typeof dialog.showModal !== "function") return;
+          focusBefore = document.activeElement;
+          select(0, false);
+          dialog.showModal();
+          presented = true;
+          remember();
+        }
+        document.addEventListener("lifeos:ready", present);
+      })();
+    </script>
