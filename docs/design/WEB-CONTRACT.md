@@ -1,0 +1,21 @@
+# LifeOS web: design contract for the next migration
+
+Scope: existing site, not a reskin or a new stack. Keep data, navigation, budget calculations, and entry behavior unless a separate change authorizes otherwise. Work against a verified production snapshot, not an earlier offline ZIP. Compare with synthetic data; never commit production HTML dumps, screenshots with account data, or PDF attachments.
+
+| Source principle | Implement once | Observable check |
+|---|---|---|
+| Shared invisible rails / modular spacing | Shell, section, cell and action tray own semantic gutters and gaps. Use intrinsic grids and align labels, numbers and icons on the same rails. Use the existing spacing scale where it helps; Fibonacci is a reference, not a breakpoint algorithm. | Same section/card edge within a screen; aligned equivalent actions across screens; long values and zoom do not clip. On desktop inspect unused reserved lanes, not only horizontal overflow. |
+| Optical centering of pills | One button/chip family: plain, icon only, icon left or right. Use optical inset relative to cap geometry where it improves centering. | Compare all four variants with short/long labels and ordinary/large text; focus is visible and labels stay centered without per-page offsets. |
+| Hierarchy and levels of light | Write each screen's primary question and action before styling. Main answer/action first, supporting content second, optional content revealed. Canvas, content and overlay use distinct levels. Reserve color for meaning, not decoration. | The primary answer/action still wins. Overlay is legible in both themes; no redundant glow, card-in-card or duplicated badges. |
+| Stable numbers | Value/range roles, right-aligned amounts and tabular digits only where values compare. | Change 111 to 888 with same character count; aligned columns don't jump. Dates, signed amounts, currency and controls stay readable; precise inputs remain precise. |
+| Mobile fields and explicit confirms | One labeled field/error pattern and one confirmation dialog. Make consequences explicit and cancel easy. | Keyboard open on mobile, first error announced, values preserved, Save reachable. Confirm changes only its intended item; cancellation changes nothing and restores focus. |
+| Intentional pointer and gestures | Hover corridor only for a nested menu where pointer diagonal travel is a demonstrated issue. Swipe reveals actions, not a silent write. Drag uses a comfortable handle/target and a visible insertion position. | Same action can be completed via keyboard/touch without hover or drag. Escape cancels. Vertical scroll is not captured unintentionally. |
+| Useful motion | Add feedback only on an actual change: save confirmed, number updates, selected tab, drag lift, optional separator/indicator. One coherent duration/curve family; respect Reduce Motion. | Compare initial load, unrelated refresh, action success, failure and reduce-motion. On failure there's no checkmark; behavior stays usable without animation. |
+
+## Vertical pilot: Finanza
+
+Trace one flow, not one card: open Analisi and answer “quali spese sono cambiate?”, change category, open Nuova spesa, recover from an invalid field, cancel and retry with synthetic data. Use current action names and real fixtures for empty, loaded, partial-month, long category and accessibility states. Preserve existing dates, roles and totals.
+
+Compare exact current page with prototype side by side near 1792 CSS px and 375 CSS px, light/dark, keyboard and reduced motion. Before publishing, verify that a person finds the primary answer, category selector, and Add action without hunting. Then migrate Shell, Button, Cell, Field and Overlay to one other area at a time; remove old local styles only after parity. Do not layer another per-page specificity override to make a review screenshot pass.
+
+Use pkms:app-development for audit, flow and wireframe, then pkms:coder for primitives and test-first migration. Playwright checks geometry (reflow and rail alignment), input/focus/reversible flow, reduced motion and screenshot regressions with synthetic fixtures. A human comparison is a separate gate for priority and density that passing geometry cannot prove. This is the web reference; it does not replace the iOS design system.
