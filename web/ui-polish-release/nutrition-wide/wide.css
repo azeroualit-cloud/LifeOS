@@ -1,0 +1,30 @@
+/* Don't constrain the entire surface to keep a pair of summaries readable.
+   At desktop widths each kind of content has its own rail. Controls align
+   with the page header and columns fill the usable area inside the gutters. */
+@container n98 (min-width:79rem) {
+  #nutrition .lo-nut-today .lo-nut-main {
+    --lo-nut-progress-rail:clamp(13.5rem,16.5cqi,20rem);
+    --lo-nut-detail-rail:clamp(19.5rem,31cqi,35rem);
+    grid-template-columns:minmax(0,1fr) var(--lo-nut-detail-rail);
+  }
+  #nutrition .lo-nut-today .lo-nut-primary {
+    grid-template-columns:var(--lo-nut-progress-rail) minmax(0,1fr);
+    align-items:start;
+  }
+  #nutrition .lo-nut-today .lo-nut-overview {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-content:start;
+  }
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-overview .n98-macs {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+/* Short diaries can use a second rail too. Fit up to four lanes of food rows
+   without making any active lane too narrow or leaving phantom empty tracks. */
+#nutrition .lo-nut-today .lo-nut-diary .n98-items {
+  --lo-nut-item-gap:var(--lo-space-l,16px);
+  display:grid;
+  column-gap:var(--lo-nut-item-gap);
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,max(20rem,calc((100% - 3 * var(--lo-nut-item-gap)) / 4))),1fr));
+}
