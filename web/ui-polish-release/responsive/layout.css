@@ -1,0 +1,125 @@
+/*
+ * LifeOS alignment primitives.
+ * Fibonacci intervals are shared; a control/container's available inline space
+ * decides the layout. No absolute heading offsets or JS layout measurements.
+ */
+:root{
+ --lo-space-xs:.3125rem;--lo-space-s:.5rem;--lo-space-m:.8125rem;
+ --lo-space-l:1.3125rem;--lo-space-xl:2.125rem;
+ --lo-control: max(44px, calc(1.35em + var(--lo-space-m) * 2));
+ --lo-icon:1.25em;
+ --lo-pad:var(--lo-space-s);
+ --lo-pill-radius:calc(var(--lo-control)/2);
+ /* For a concentric pill the radius/pill ratio is 1. This is the area
+    correction in the reference: r × (1 − π/4) × r/pill. */
+ --lo-pi:3.141592653589793;
+ --lo-edge:calc(var(--lo-pill-radius) * (1 - var(--lo-pi)/4));
+ --lo-gutter:clamp(var(--lo-space-m),calc(var(--lo-space-s) + 1.6vw),var(--lo-space-xl));
+ --lo-tile-min:14rem;
+}
+@supports(height:1lh){:root{--lo-control:max(44px,calc(1lh + var(--lo-space-m) * 2))}}
+@supports(width:calc(pi * 1px)){:root{--lo-pi:pi}}
+.shell>main{padding-inline:var(--lo-gutter)}
+.shell>main :is(section.view,.top,.header-meta,.card-title){min-inline-size:0}
+.shell>main :is(.card-title,.os-topline,.modal-top){column-gap:var(--lo-space-m);row-gap:var(--lo-space-s)}
+.shell>main :is(.card-title,.os-topline,.modal-top)>:is(h2,h3){min-inline-size:0;overflow-wrap:anywhere}
+
+/* Common intrinsic card grid; each section chooses only its minimum useful width. */
+#today .loSummary,
+#tasks .t99-board,
+#admin #cat95 .cat-grid,
+#nutrition .n98-stats,
+#alerts .hub-rules,
+#analysis :is(.fc-cards,.fc-salary,.budget-flow .cat-groups),
+.sankey .sc-chips{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--lo-tile-min)),1fr));
+ gap:var(--lo-space-m);
+ min-inline-size:0;
+}
+#today .loSummary{--lo-tile-min:8.25rem;margin-block:var(--lo-space-m) var(--lo-space-l)}
+#today .loSummary>button{padding-inline:var(--lo-space-m);padding-block:var(--lo-space-m);gap:var(--lo-space-xs)}
+#today .home100 :is(.d-cols,.d-left,.d-right,.d-pair){gap:var(--lo-space-m)}
+#tasks .t99-board{--lo-tile-min:17rem}
+#nutrition .n98-stats{--lo-tile-min:7rem}
+#analysis .fc-cards{--lo-tile-min:8rem}
+#analysis .budget-flow .cat-groups{--lo-tile-min:20rem}
+#alerts .hub-rules{--lo-tile-min:16rem}
+#tasks .t99-board>*,
+#nutrition :is(.n98-stats,.n98-qrow)>*,
+#analysis :is(.fc-cards,.fc-salary,.cat-groups)>*,
+#alerts .hub-rules>*{min-inline-size:0}
+
+/* Only actual text pills use this inset; icon-only buttons keep equal edges. */
+:is([data-lo-pill], .d-habit,.os-routine-check,.os-category-tabs button,
+ .b99-seg button,.b100-search button,.hub-origin,.n98-chip:not(select),
+ #calendar .os-palette button[data-life-tool],.os-paint-people button){
+  gap:var(--lo-space-s);
+  padding-inline:calc(var(--lo-pad) + var(--lo-edge))!important;
+  padding-block:var(--lo-space-xs);
+  min-inline-size:0;
+  max-inline-size:100%;
+  line-height:1.25;
+}
+:is([data-lo-pill], .d-habit,.os-routine-check,.os-category-tabs button,
+ .b99-seg button,.hub-origin,#calendar .os-palette button[data-life-tool])>svg{
+ inline-size:var(--lo-icon);block-size:var(--lo-icon);flex:none;
+}
+:is(.nav button[data-view],.nav #admin-link)>.nav-symbol{
+ inline-size:var(--lo-icon);block-size:var(--lo-icon);flex:none;
+}
+:is(.nav button[data-view],.nav #admin-link){column-gap:var(--lo-space-s)}
+#calendar :is(.os-palette,.os-paint-chips){gap:var(--lo-space-s)}
+#tasks :is(.t99-top,.t99-head){row-gap:var(--lo-space-xs);column-gap:var(--lo-space-s)}
+#tasks .t99-top .actions{display:flex;flex-wrap:wrap;gap:var(--lo-space-s)}
+#tasks .t99-col :is(.os-task-title,.t99-head h2){min-inline-size:0;overflow-wrap:anywhere}
+#nutrition :is(.n98-qrow,.n3-bar),#bloom :is(.b100-tags,.b99-seg),#admin :is(.hub-facts,.et101-add){gap:var(--lo-space-s)}
+#stats :is(.s1-body,.s1-main,.s1-tiles),#alerts :is(.al9,.al9-main){gap:var(--lo-space-m)}
+
+/* Salary breakdown: dot, label, amount, percentage. Header/card share
+   one inset; controls wrap as a group rather than moving to fixed offsets. */
+.sankey .card-title{flex-wrap:wrap;justify-content:space-between;margin-block-end:var(--lo-space-m)}
+.sankey .card-title>h2{flex:1 1 11em}
+.sankey .lo-salary-controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lo-space-s);min-inline-size:0}
+.sankey .lo-salary-controls>.sc-mode{margin:0;padding:var(--lo-space-xs);gap:var(--lo-space-xs);order:0}
+.sankey .lo-salary-controls>.sk-total{white-space:nowrap;font-variant-numeric:tabular-nums}
+html body:not(#a):not(#b) .sankey .lo-salary-controls>.sc-mode button{
+ height:auto;min-block-size:max(36px,calc(1.25em + var(--lo-space-s)));
+ padding-inline:calc(var(--lo-space-s) + var(--lo-edge));padding-block:var(--lo-space-xs);
+}
+.sankey .sc-chips{
+ --lo-tile-min:17rem;
+ grid-auto-flow:row;grid-template-rows:none;align-items:stretch;
+ margin-block:0 var(--lo-space-m);
+}
+.sankey .sc-chips>.sc-chip{
+ display:grid;grid-template-columns:var(--lo-space-s) minmax(0,1fr) max-content minmax(3ch,max-content);
+ align-items:center;gap:var(--lo-space-xs) var(--lo-space-s);margin:0;
+ padding-inline:var(--lo-space-m);padding-block:var(--lo-space-s);
+ min-inline-size:0;text-align:start;
+}
+.sankey .sc-chip .sc-dot{inline-size:var(--lo-space-s);block-size:var(--lo-space-s)}
+.sankey .sc-chip .sc-nm{min-inline-size:0;overflow-wrap:anywhere}
+.sankey .sc-chip>.sc-nm b{white-space:normal}
+.sankey .sc-chip>:is(strong,em){font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
+.sankey .sc-chip>em{min-inline-size:3ch}
+.sankey .sc-tm{inline-size:100%;min-inline-size:0}
+@supports(padding:1cqi){
+ .sankey .sc-in{padding-inline:clamp(var(--lo-space-xs),7cqi,var(--lo-space-m));padding-block:clamp(2px,6cqb,var(--lo-space-s))}
+}
+/* Compact headers and paired controls must let their content wrap too. */
+#stats :is(.s1,.s1-head,.s1-period,.s1-seg,.s1-body,.s1-main),
+#alerts :is(.al9,.al9-cols,.al9-col,.al9-card,.al9-seg,.al9-pair){min-inline-size:0;max-inline-size:100%}
+#stats .s1-seg{flex-wrap:wrap;gap:var(--lo-space-xs)}
+#stats .s1-seg button{min-inline-size:0;white-space:normal;padding-inline:calc(var(--lo-pad) + var(--lo-edge))}
+#alerts :is(.al9-ct,.al9-kv){flex-wrap:wrap;gap:var(--lo-space-s)}
+#alerts .al9-pair{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lo-space-xs);align-items:center}
+#alerts .al9-pair input{min-inline-size:0;inline-size:100%;padding-inline:var(--lo-space-xs);font-variant-numeric:tabular-nums}
+#alerts .al9-pair em{display:none}
+/* Alerts: content and history together; settings and diagnostics on the secondary rail. */
+#alerts .al9{max-inline-size:none}
+#alerts .al9-cols{display:flex;flex-wrap:wrap;gap:var(--lo-space-m);align-items:flex-start}
+#alerts .lo-alert-primary{flex:1.6 1 min(100%,32rem)}
+#alerts .lo-alert-settings{flex:1 1 min(100%,22rem)}
+#alerts .al9-col{gap:var(--lo-space-m)}
+#alerts .al9-card{padding:clamp(var(--lo-space-m),calc(var(--lo-space-s) + 1vw),var(--lo-space-l))}
+#alerts .al9-log{align-items:baseline}

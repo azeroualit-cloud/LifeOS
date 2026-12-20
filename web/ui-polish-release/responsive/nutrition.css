@@ -1,0 +1,115 @@
+/* Oggi: primary actions, compact totals, diary, optional detail. */
+html body #nutrition .lo-nut-today {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-flow:row;
+  align-items:start;
+  gap:var(--lo-space-l,16px)!important;
+}
+#nutrition .lo-nut-actions,#nutrition .lo-nut-overview,#nutrition .lo-nut-main,#nutrition .lo-nut-diary,#nutrition .lo-nut-side,#nutrition .lo-nut-secondary{min-inline-size:0}
+#nutrition .lo-nut-actions {
+  display:flex;
+  align-items:center;
+  gap:var(--lo-space-s,8px);
+  flex-wrap:wrap;
+}
+#nutrition .lo-nut-today .lo-nut-actions button {
+  min-block-size:var(--lo-control,44px);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--lo-space-s,8px);
+  padding-inline:var(--lo-space-l,16px);
+  text-align:center;
+}
+#nutrition .lo-nut-today .lo-nut-actions .lo-nut-add {
+  background:var(--ink);color:var(--surface);border-color:transparent;font-weight:700;
+}
+#nutrition .lo-nut-today .lo-nut-actions .lo-nut-add:hover {
+  background:color-mix(in srgb,var(--ink) 90%,var(--surface));color:var(--surface);
+}
+#nutrition .lo-nut-add>span{inline-size:var(--lo-icon,1em);font-size:1.3em;line-height:1;text-align:center}
+#nutrition .lo-nut-today .lo-nut-actions .lo-nut-sup{background:transparent;color:var(--ink);border-color:var(--line)}
+#nutrition .lo-nut-main,#nutrition .lo-nut-overview {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--lo-space-l,16px);
+}
+#nutrition .lo-nut-diary,#nutrition .lo-nut-side {
+  display:grid;gap:var(--lo-space-m,12px);align-content:start;
+}
+#nutrition .lo-nut-today .n98-c{grid-column:auto;min-inline-size:0;padding:var(--lo-space-l,16px);gap:var(--lo-space-m,12px)}
+#nutrition .lo-nut-today .lo-nut-calories {
+  border-color:color-mix(in srgb,var(--sec-nutrition) 38%,var(--line));
+  gap:var(--lo-space-l,16px);
+  font-variant-numeric:tabular-nums;
+}
+#nutrition .lo-nut-today .n98-ring{--nut-ring:clamp(72px,13cqi,106px);width:var(--nut-ring);height:var(--nut-ring)}
+#nutrition .lo-nut-today .n98-ring>div{width:calc(var(--nut-ring)*.85);height:calc(var(--nut-ring)*.85)}
+#nutrition .lo-nut-today .n98-ring b,#nutrition .lo-nut-today .n98-kt b{font-size:clamp(.95rem,3.8cqi,1.4rem)}
+#nutrition .lo-nut-today .n98-macs{gap:var(--lo-space-m,12px) var(--lo-space-l,16px)}
+#nutrition .lo-nut-today .n98-m{gap:var(--lo-space-xs,4px)}
+#nutrition .lo-nut-main .n98-ch b{white-space:normal;overflow-wrap:anywhere}
+#nutrition .lo-nut-diary .n98-mm{margin:0;gap:var(--lo-space-m,12px);flex-wrap:wrap}
+#nutrition .lo-nut-diary .n98-items.two {column-gap:var(--lo-space-l,16px)}
+#nutrition .lo-nut-diary .n98-row{grid-template-columns:4ch minmax(0,1fr) auto minmax(4ch,auto);gap:var(--lo-space-s,8px)}
+#nutrition .lo-nut-diary .n98-name{white-space:normal;overflow-wrap:anywhere}
+#nutrition .lo-nut-main .n98-tm,#nutrition .lo-nut-main .n98-hint,#nutrition .lo-nut-main .n3-pill>small,
+#nutrition .lo-nut-detailnote{color:var(--ink-2)}
+#nutrition .lo-nut-microcard .n98-ch{align-items:center}
+#nutrition .lo-nut-microcard .n98-link{min-block-size:var(--lo-control,44px);color:var(--ink)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-microcard .n3-strip {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));gap:var(--lo-space-s,8px);overflow:visible}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-microcard .n3-strip .n3-pill{width:auto;min-inline-size:0;padding:var(--lo-space-s,8px);background:var(--surface-2)}
+#nutrition .lo-nut-microcard .n3-pill>small{overflow-wrap:anywhere}
+#nutrition .lo-nut-today details>summary {
+  display:flex;align-items:center;gap:var(--lo-space-s,8px);cursor:pointer;color:var(--ink);
+  min-block-size:var(--lo-control,44px);font-size:.875rem;font-weight:650;list-style:none;
+}
+#nutrition .lo-nut-today details>summary::-webkit-details-marker{display:none}
+#nutrition .lo-nut-today :is(button,summary,[role=button]):focus-visible{outline:2px solid var(--sec-nutrition);outline-offset:2px}
+#nutrition .lo-nut-all{border-top:1px solid var(--line)}
+#nutrition .lo-nut-detailnote{margin:0 0 var(--lo-space-s,8px);font-size:.8rem}
+#nutrition .lo-nut-microlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));gap:var(--lo-space-xs,4px) var(--lo-space-m,12px)}
+#nutrition .lo-nut-today .lo-nut-microrow {
+  border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;
+  text-align:start;gap:0 var(--lo-space-s,8px);min-height:var(--lo-control,44px);
+  padding:var(--lo-space-xs,4px);font-size:.8rem;
+}
+#nutrition .lo-nut-microrow span{overflow-wrap:anywhere}
+#nutrition .lo-nut-microrow b{font-weight:550;font-variant-numeric:tabular-nums}
+#nutrition .lo-nut-microrow small{color:var(--ink-2);grid-column:2;text-align:end}
+#nutrition .lo-nut-today button.lo-nut-microrow:hover{background:var(--surface-2)}
+#nutrition .lo-nut-more{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md,.75rem);padding-inline:calc(var(--lo-space-m,12px) + var(--lo-edge,4px))}
+#nutrition .lo-nut-secondary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:var(--lo-space-m,12px);padding-bottom:var(--lo-space-l,16px)}
+#nutrition .lo-nut-secondary .n98-c{background:var(--surface-2)}
+#nutrition .lo-nut-secondary .n98-week{height:clamp(70px,12cqi,110px)}
+#nutrition .lo-nut-secondary .n98-c .n98-go{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+@container n98 (min-width:40rem) {
+  #nutrition .lo-nut-overview{grid-template-columns:minmax(16rem,2fr) minmax(0,3fr)}
+}
+@container n98 (min-width:52rem) {
+  #nutrition .lo-nut-main{grid-template-columns:minmax(0,3fr) minmax(19rem,2fr)}
+  #nutrition .lo-nut-today .n98-macs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#nutrition .lo-nut-today details:not([open])>:not(summary){display:none}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-secondary .n98-week.nu-week {
+  gap:var(--lo-space-xs,4px)!important;
+}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-secondary .nu-week .nu-v{font-size:clamp(.65rem,1.8cqi,.8rem);min-inline-size:0;font-variant-numeric:tabular-nums}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today details>summary {
+  justify-content:flex-start!important;
+}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today details>summary::before{content:none!important}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today details>summary::after {
+  content:""!important;flex:none;width:.45em;height:.45em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(-45deg);margin-inline-start:auto;margin-inline-end:var(--lo-space-xs,4px);
+}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today details[open]>summary::after{transform:rotate(45deg)}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today .lo-nut-microrow {
+  align-items:center;
+  text-align:start;
+}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today .lo-nut-microvalue {
+  display:grid;justify-items:end;text-align:end;gap:0;line-height:1.3;
+}
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-today .lo-nut-microvalue small {
+  font-size:.72rem;font-weight:450;
+}
