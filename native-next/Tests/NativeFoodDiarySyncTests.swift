@@ -3,9 +3,16 @@ import XCTest
 
 @MainActor private final class DiaryWriter: NativeNutritionWriting {
     var writes: [NativeNutritionEntry] = []
+    var failNextWrite = false
     var deletions: [UUID] = []
     func authorize(includeFibre: Bool) async throws {}
-    func write(_ entry: NativeNutritionEntry) async throws { writes.append(entry) }
+    func write(_ entry: NativeNutritionEntry) async throws {
+        if failNextWrite {
+            failNextWrite = false
+            throw NSError(domain: "DiaryWriter", code: 1)
+        }
+        writes.append(entry)
+    }
     func delete(_ entry: NativeNutritionEntry) async throws { deletions.append(entry.id) }
 }
 
@@ -143,6 +150,35 @@ import XCTest
         try await sync.sync(read)
         XCTAssertTrue(store.entries.isEmpty)
         XCTAssertEqual(writer.deletions, [entry.id])
+    }
+
+    func testWebSupplementRetriesUnconfirmedRemoteRevisionWithoutDuplicatingTheEntry() async throws {
+        let (sync, store, writer, server, read) = setup()
+        var supplement = meal("Integratore di prova")
+        supplement.supplementQuantity = 2
+        supplement.supplementUnit = "capsule"
+        supplement.nutrientValues = ["magnesium": .init(amount: 70, estimateSource: nil)]
+        supplement.modifiedAt = Date(timeIntervalSince1970: 1_795_300_100)
+        server.rows[supplement.id.uuidString] = try NativeFoodDiarySync.row(supplement)
+        writer.failNextWrite = true
+
+        try await sync.sync(read)
+        XCTAssertEqual(store.entries.count, 1)
+        XCTAssertEqual(store.entries.first?.confirmed, false)
+        XCTAssertTrue(writer.writes.isEmpty)
+
+        try await sync.sync(read)
+        let recovered = try XCTUnwrap(store.entries.first)
+        XCTAssertEqual(recovered.id, supplement.id)
+        XCTAssertTrue(recovered.confirmed)
+        XCTAssertEqual(recovered.supplementQuantity, 2)
+        XCTAssertEqual(recovered.supplementUnit, "capsule")
+        XCTAssertEqual(recovered.nutrientValues?["magnesium"]?.amount, 70)
+        XCTAssertTrue(sync.pending.isEmpty, "A remote retry must not queue a fresh upload")
+
+        try await sync.sync(read)
+        XCTAssertEqual(store.entries.count, 1)
+        XCTAssertEqual(writer.writes.map(\.id), [supplement.id])
     }
 
     func testOlderServerCopyNeverOverwritesALocalChangeAndOldWorkerChangesNothing() async throws {

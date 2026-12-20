@@ -180,7 +180,15 @@ import Foundation
             guard let id = UUID(uuidString: row.text("id")) else { cursor = max(cursor, row.amount("modified")); continue }
             let local = store.entries.first { $0.id == id }
             let localModified = local.map { Self.millis($0.modifiedAt ?? $0.date) } ?? 0
-            if row.amount("modified") <= localModified { cursor = max(cursor, row.amount("modified")); continue }
+            let remoteModified = row.amount("modified")
+            // applyRemote persists the row as unconfirmed before writing to HealthKit.
+            // If that write fails, the same server revision must still be retried.
+            let retryPendingRemote = remoteModified == localModified && !row.flag("deleted")
+                && local.map { !$0.confirmed && $0.deletionPending != true } == true
+            if remoteModified <= localModified && !retryPendingRemote {
+                cursor = max(cursor, remoteModified)
+                continue
+            }
             let applied: Bool
             if row.flag("deleted") { applied = await store.applyRemoteDeletion(id) }
             else if let entry = Self.entry(row) { applied = await store.applyRemote(entry) }
