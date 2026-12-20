@@ -40,7 +40,7 @@ if __name__ == '__main__':
         deploy=importlib.util.module_from_spec(spec);spec.loader.exec_module(deploy)
         deploy.DEPLOY_BASE='e1273cdf-4262-4d6f-8bbd-690c140b5b7c'
         deploy.HTML_BASE='73c3b9a980fc3f8442616dd19467244532d9847bae44738d9ecd61a973f531ef'
-        deploy.REVISION='lifeos-nutrition-diary-compact-20261220'
+        deploy.REVISION='lifeos-nutrition-date-compact'
         deploy.transform=transform
         try:
             deploy.main()
