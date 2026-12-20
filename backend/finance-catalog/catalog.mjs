@@ -107,7 +107,11 @@ export function previewCatalogOps(base,ops){
     return !old || c.label!==old.label || c.groupId!==old.groupId || c.active!==old.active || c.redirectTo!==old.redirectTo
       ? [{id:c.id,before:old??null,after:c,ruleCount:next.rules.filter(r=>r.categoryId===c.id).length}]:[];
   });
-  return {next,changes,rewrittenMovements:0};
+  const delta=(before,after)=>[...new Set([...before,...after].map(x=>x.id))].flatMap(id=>{
+    const a=at(before,id)??null,b=at(after,id)??null;
+    return JSON.stringify(a)===JSON.stringify(b)?[]:[{id,before:a,after:b}];
+  });
+  return {next,changes,groupChanges:delta(base.groups,next.groups),ruleChanges:delta(base.rules,next.rules),rewrittenMovements:0};
 }
 
 /** Undo the configuration, keeping new identities resolvable for any movements written since. */

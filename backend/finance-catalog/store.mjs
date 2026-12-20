@@ -25,8 +25,8 @@ export function createCatalogStore(db,seed) {
   };
   return {
     async read(){const {revision,doc,previous}=await read();return {revision,doc,canUndo:!!previous};},
-    async preview(expected,ops){const s=await checked(expected);const {changes,rewrittenMovements}=previewCatalogOps(s.doc,ops);return {revision:s.revision,changes,rewrittenMovements};},
+    async preview(expected,ops){const s=await checked(expected);const {next,...impact}=previewCatalogOps(s.doc,ops);return {revision:s.revision,...impact};},
     async commit(expected,ops){const s=await checked(expected);return write(s,previewCatalogOps(s.doc,ops).next);},
-    async undo(expected){const s=await checked(expected);if(!s.previous)throw Error("Nessuna versione precedente.");return write(s,restoreCatalog(s.previous,s.doc));}
+    async undo(expected){const s=await checked(expected);if(!s.previous)throw Object.assign(new Error("Nessuna versione precedente."),{code:"undo_unavailable"});return write(s,restoreCatalog(s.previous,s.doc));}
   };
 }
