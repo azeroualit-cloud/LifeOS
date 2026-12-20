@@ -21,3 +21,5 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LIFEOS_TESTED_HTML_SHA: 'bab9807bf51ba616598b9172b09cadfe2412e220018cb3446e9fad7615e0867e'
         run: python3 web/ui-polish-release/nutrition-date/compact.py
+
+# Release guard matches the marker in the unchanged browser-tested payload.
