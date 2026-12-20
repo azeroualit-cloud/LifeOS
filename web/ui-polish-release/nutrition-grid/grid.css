@@ -1,0 +1,72 @@
+/* Diario has two independent content lanes. On narrow containers the DOM order
+   is the reading order, with calories, macros and the food diary up front. */
+#nutrition .n98:has(> .lo-nut-today) {
+  /* Limit reading length across both lanes together. Room beyond this is a
+     balanced page gutter, not a vacant slot inside the top row. */
+  inline-size:100%;
+  max-inline-size:calc(55rem + 35rem + var(--lo-space-l,16px));
+  margin-inline:auto;
+}
+#nutrition .lo-nut-today .lo-nut-main {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+}
+#nutrition .lo-nut-today :is(.lo-nut-primary,.lo-nut-side) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  min-inline-size:0;
+  gap:var(--lo-space-l,16px);
+}
+#nutrition .lo-nut-today .lo-nut-overview {
+  /* Scope to the primary lane, not the page. A calorie card can wrap instead of
+     squeezing the macro values, and neither starts an empty grid column. */
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  inline-size:100%;
+}
+#nutrition .lo-nut-overview > .lo-nut-calories { flex:1 1 13rem; }
+#nutrition .lo-nut-overview > .lo-nut-macros { flex:2 1 17rem;container-type:inline-size; }
+html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-overview .n98-macs {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:var(--lo-space-m) var(--lo-space-l)!important;
+}
+@container (min-width:24rem) {
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-overview .n98-macs {
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+}
+@container n98 (min-width:55rem) {
+  #nutrition .lo-nut-today .lo-nut-main {
+    grid-template-columns:minmax(0,11fr) minmax(0,7fr);
+  }
+}
+#nutrition .lo-nut-today .lo-nut-side .n98-mm { margin:0;gap:var(--lo-space-m,12px);flex-wrap:wrap; }
+#nutrition .lo-nut-today .lo-nut-side .n98-row { grid-template-columns:4ch minmax(0,1fr) auto minmax(4ch,auto);gap:var(--lo-space-s,8px); }
+#nutrition .lo-nut-today .lo-nut-side .n98-name { white-space:normal;overflow-wrap:anywhere; }
+#nutrition .lo-nut-side .lo-nut-more > summary { white-space:normal; }
+/* Numerical summary and diary keep the main card surface. The side lane is
+   useful, but not a second primary dashboard: quieter panels and a plain row. */
+#nutrition .lo-nut-today .lo-nut-side .n98-c {
+  background:color-mix(in srgb,var(--surface) 44%,transparent);
+  gap:var(--lo-space-s,8px);
+  padding-block:var(--lo-space-m,12px);
+}
+#nutrition .lo-nut-today .lo-nut-side .n98-ch b { font-size:.9375rem; }
+#nutrition .lo-nut-today .lo-nut-side .lo-nut-more {
+  background:transparent;
+}
+#nutrition .lo-nut-side .lo-nut-more > summary { color:var(--ink-2); }
+/* Fit the ring and labels to the calorie card itself, not the wide dashboard
+   container. Long totals/labels retain a line-break opportunity. */
+#nutrition .lo-nut-today .lo-nut-calories {
+  container-type:inline-size;
+  gap:min(var(--lo-space-l,16px),7%);
+}
+#nutrition .lo-nut-today .lo-nut-calories .n98-ring { --nut-ring:clamp(72px,42cqi,106px); }
+#nutrition .lo-nut-today .lo-nut-calories :is(.n98-ring,.n98-kt) b {
+  font-size:clamp(.95rem,8.5cqi,1.4rem);
+  overflow-wrap:anywhere;
+}
