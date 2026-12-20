@@ -1,0 +1,71 @@
+/* One surface, one inset palette and matching field rails for the task sheet. */
+#life-dialog .lo-task-sheet.os-dialog:has(form[data-kind=task]){
+  --te-panel:#202123;--te-field:#17181a;--te-line:#3b3d42;
+  --te-ink:#f2f3f5;--te-secondary:#b6bac1;--te-danger:#ffa3a7;
+  --te-ring:#c3cef1;--te-button:#f1f3f6;--te-on-button:#15171a;
+  width:min(580px,calc(100% - 32px));max-height:calc(100dvh - 32px);
+  padding:24px;border:1px solid var(--te-line)!important;border-radius:24px!important;
+  background:var(--te-panel)!important;color:var(--te-ink);box-shadow:none!important;
+}
+html[data-theme=light] #life-dialog .lo-task-sheet.os-dialog:has(form[data-kind=task]){
+  --te-panel:#fff;--te-field:#f4f5f7;--te-line:#cfd3db;
+  --te-ink:#22262c;--te-secondary:#484e59;--te-danger:#962d3e;
+  --te-ring:#315997;--te-button:#252932;--te-on-button:#fff;
+}
+#life-dialog .lo-task-sheet .os-topline{margin:0 0 16px;gap:12px}
+#life-dialog .lo-task-sheet.os-dialog:has(form[data-kind=task]) .os-topline h2{color:var(--te-ink);font-size:20px;line-height:1.25;font-weight:650}
+#life-dialog .lo-task-sheet .os-topline [data-life-close]{
+  display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;
+  background:transparent;border:1px solid var(--te-line);color:var(--te-ink);border-radius:12px;
+}
+#life-dialog .lo-task-sheet .os-topline svg{width:18px;height:18px;display:block}
+#life-dialog .lo-task-sheet form[data-kind=task]{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#life-dialog .lo-task-sheet form[data-kind=task]>label{min-width:0;margin:0;gap:4px}
+#life-dialog .lo-task-sheet .lo-task-well{
+  position:relative;display:grid;align-content:stretch;min-width:0;
+  background:var(--te-field);border:1px solid var(--te-line);border-radius:12px;
+  overflow:hidden;color:var(--te-ink);
+}
+#life-dialog .lo-task-sheet .lo-task-well:focus-within{border-color:var(--te-ring);outline:1px solid var(--te-ring);outline-offset:-1px}
+#life-dialog .lo-task-sheet .lo-task-well:has([aria-invalid=true]){border-color:var(--te-danger)}
+#life-dialog .lo-task-sheet .lo-task-caption{
+  position:absolute;top:7px;inset-inline-start:12px;line-height:1.25;font-size:12px;font-weight:600;
+  color:var(--te-secondary);pointer-events:none;
+}
+#life-dialog .lo-task-sheet :is(input,select,textarea):not([type=hidden]){
+  display:block;min-width:0;width:100%;height:auto!important;min-height:56px!important;padding:24px 12px 8px!important;
+  border:0!important;border-radius:0!important;color:var(--te-ink)!important;
+  background:transparent!important;box-shadow:none!important;outline:none;
+  font-family:inherit;font-size:16px!important;line-height:1.25;
+}
+#life-dialog .lo-task-sheet .lo-task-notes textarea{min-height:72px!important;resize:vertical}
+#life-dialog .lo-task-sheet .lo-task-choice select{appearance:none;padding-inline-end:39px!important}
+#life-dialog .lo-task-sheet :is(.lo-task-date,.lo-task-choice)>svg{
+  position:absolute;inset-inline-end:12px;top:25px;width:18px;height:18px;display:block;
+  color:var(--te-secondary);pointer-events:none;
+}
+#life-dialog .lo-task-sheet .lo-task-date>svg{display:none}
+@supports selector(input::-webkit-calendar-picker-indicator){
+  #life-dialog .lo-task-sheet .lo-task-date>svg{display:block}
+  #life-dialog .lo-task-sheet .lo-task-date input::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
+}
+#life-dialog .lo-task-sheet form[data-kind=task] .os-form-actions{
+  gap:8px;margin:4px 0 0;padding:12px 0 0;background:var(--te-panel);border-top:1px solid var(--te-line);
+}
+#life-dialog .lo-task-sheet form[data-kind=task] .os-form-actions .os-button{
+  min-height:44px;min-width:0;max-width:100%;padding:8px 12px;border:1px solid var(--te-line);
+  border-radius:12px;background:transparent;color:var(--te-ink);font-size:14px;line-height:1.2;
+}
+#life-dialog .lo-task-sheet form[data-kind=task] .os-form-actions .os-button.danger{
+  color:var(--te-danger);border-color:color-mix(in srgb,var(--te-danger) 36%,var(--te-line));margin-inline-end:0;
+}
+html #life-dialog .lo-task-sheet form[data-kind=task] .os-form-actions .os-button.primary{
+  color:var(--te-on-button)!important;background:var(--te-button)!important;border-color:transparent;padding-inline:20px;
+}
+#life-dialog .lo-task-sheet :is(.os-button,button[data-life-close]):hover:not(:disabled){filter:brightness(.93)}
+#life-dialog .lo-task-sheet button:focus-visible{outline:2px solid var(--te-ring);outline-offset:2px}
+@media(max-width:760px){
+  #life-dialog .lo-task-sheet.os-dialog:has(form[data-kind=task]){width:100%;max-height:calc(100dvh - 12px - var(--safe-top));padding:16px 16px calc(16px + var(--safe-bottom));border-radius:22px 22px 0 0!important}
+  #life-dialog .lo-task-sheet .os-topline{margin-bottom:12px}
+}
+@media(max-width:360px){#life-dialog .lo-task-sheet form[data-kind=task]{grid-template-columns:minmax(0,1fr)!important}}

@@ -1,0 +1,23 @@
+name: LifeOS - Publish visual correction
+on:
+  push:
+    branches: ['release/web-ui-polish-20261220']
+    paths: ['.github/workflows/lifeos-web-visual-hotfix-20261220.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-production-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Stage and activate the tested UI only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIFEOS_TESTED_HTML_SHA: '9f270aea72b2fd82057e01be7e5c30ddfd6cdfcbef1fc7a245b56b6e8525c44f'
+        run: python3 web/ui-polish-release/visual/visual.py

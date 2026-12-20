@@ -1,0 +1,20 @@
+/* Only the five standard shift brushes mirror their calendar categories. */
+#calendar .os-palette [data-life-tool="morning"]{--lo-shift-hue:var(--st-morning,#639bcf)}
+#calendar .os-palette [data-life-tool="afternoon"]{--lo-shift-hue:var(--st-afternoon,#6caf7a)}
+#calendar .os-palette [data-life-tool="night"]{--lo-shift-hue:var(--st-night,#adb2bc)}
+#calendar .os-palette [data-life-tool="holiday"]{--lo-shift-hue:var(--st-holiday,#dec34e)}
+#calendar .os-palette [data-life-tool="rest"]{--lo-shift-hue:var(--st-rest,#df986d)}
+html body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #calendar .os-palette [data-life-tool]:is([data-life-tool="morning"],[data-life-tool="afternoon"],[data-life-tool="night"],[data-life-tool="holiday"],[data-life-tool="rest"]){
+  background:color-mix(in srgb,var(--lo-shift-hue) 22%,var(--surface-2))!important;
+  color:color-mix(in srgb,var(--lo-shift-hue) 35%,var(--ink))!important;
+  border:1px solid color-mix(in srgb,var(--lo-shift-hue) 48%,var(--surface-2))!important;
+  box-shadow:none!important;
+}
+html body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #calendar .os-palette [data-life-tool]:is([data-life-tool="morning"],[data-life-tool="afternoon"],[data-life-tool="night"],[data-life-tool="holiday"],[data-life-tool="rest"])[aria-pressed=true]{
+  background:color-mix(in srgb,var(--lo-shift-hue) 36%,var(--surface-2))!important;
+  border-color:var(--lo-shift-hue)!important;
+  box-shadow:inset 0 0 0 1px var(--lo-shift-hue)!important;
+}
+@media (forced-colors:active){
+ #calendar .os-palette [data-life-tool][aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+}
