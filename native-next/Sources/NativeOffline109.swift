@@ -19,7 +19,7 @@ enum NativeOfflinePolicy {
     /// Reads kept on the phone for offline use. Status checks are left out: an old answer there would be wrong.
     static func cacheable(_ method: String) -> Bool {
         guard method.hasPrefix("get") || method.hasPrefix("list") || method == "healthSyncSummary" else { return false }
-        return !["getMovementIdentity110", "getRevisions110", "getExpenseRequestStatus", "getShiftCalendar", "getExpenseRouting"].contains(method)
+        return !["getFoodDiaryRecoveryRows", "getMovementIdentity110", "getRevisions110", "getExpenseRequestStatus", "getShiftCalendar", "getExpenseRouting"].contains(method)
     }
     /// Changes that used to need the network and now wait on the phone when it is missing.
     static let deferrable: Set<String> = ["deleteTask", "deleteEvent", "deleteRoutine", "saveRoutine", "reorderTasks", "reorderCategories",

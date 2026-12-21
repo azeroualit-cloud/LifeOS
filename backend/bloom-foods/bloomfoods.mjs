@@ -125,9 +125,24 @@ async function listFoodChanges(env, since) {
     const stamp = [results[0]?.m || "", tomb.results[0]?.m || ""].sort().pop() || new Date(0).toISOString();
     return { full: true, foods: all.foods, deleted: [], stamp };
   }
+  // The client uses one time cursor for both streams. End each page at
+  // a shared timestamp, including the complete equal-timestamp cohort.
+  const pageSize = 2000;
+  const edge = await env.DB.prepare(`
+    SELECT stamp FROM (
+      SELECT updated_at AS stamp FROM web_foods WHERE updated_at > ?
+      UNION ALL
+      SELECT at AS stamp FROM web_food_tombstones WHERE at > ?
+    ) ORDER BY stamp LIMIT 1 OFFSET ?
+  `).bind(from, from, pageSize - 1).first();
+  const through = edge?.stamp;
+  const page = (table, fields, column) => {
+    const source = `SELECT ${fields} FROM ${table} WHERE ${column} > ?`;
+    const sql = source + (through ? ` AND ${column} <= ?` : "") + ` ORDER BY ${column}, id`;
+    return env.DB.prepare(sql).bind(...(through ? [from, through] : [from])).all();
+  };
   const [{ results: rows }, { results: gone }] = await Promise.all([
-    env.DB.prepare("SELECT * FROM web_foods WHERE updated_at > ? ORDER BY updated_at LIMIT 2000").bind(from).all(),
-    env.DB.prepare("SELECT id, at FROM web_food_tombstones WHERE at > ? ORDER BY at LIMIT 2000").bind(from).all()]);
+    page("web_foods", "*", "updated_at"), page("web_food_tombstones", "id, at", "at")]);
   let extras = new Map();
   if (rows.length) {
     const ids = rows.map((r) => r.id);
@@ -339,6 +354,20 @@ async function listFoodDiary(env, since) {
   const from = Number(since) > 0 ? Number(since) : 0;
   const { results } = await env.DB.prepare("SELECT * FROM web_food_diary WHERE modified > ? ORDER BY modified LIMIT 5000").bind(from).all();
   return { version: 1, now: Date.now(), entries: results.map(ndRow) };
+}
+/** Exact, bounded diary recovery lookup. Include tombstones so missing is never a live row. */
+async function getFoodDiaryRecoveryRows(env, ids) {
+  const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if (!Array.isArray(ids) || ids.length > 32 || !ids.every(id => typeof id === "string" && valid.test(id))) {
+    throw Error("Identificativi del diario non validi.");
+  }
+  if (!ids.length) return { version: 1, entries: [] };
+  // Swift UUIDs are uppercase; browser-generated UUIDs are lowercase. Seek
+  // both exact keys with the existing PK index, and return both on ambiguity.
+  const keys = [...new Set(ids.flatMap(id => [id, id.toLowerCase(), id.toUpperCase()]))];
+  await nbTables(env);
+  const { results } = await env.DB.prepare("SELECT * FROM web_food_diary WHERE id IN (" + keys.map(() => "?").join(",") + ")").bind(...keys).all();
+  return { version: 1, entries: results.map(ndRow) };
 }
 async function listFoodDiaryDays(env, fromDay, toDay) {
   await nbTables(env);
@@ -704,6 +733,7 @@ const BLOOM_FOODS_METHODS = {
   deleteBloomCollection: (env, a) => deleteBloomCollection(env, a[0]),
   importBloom: (env, a) => importBloom(env, a[0]),
   listFoodDiary: (env, a) => listFoodDiary(env, a[0]),
+  getFoodDiaryRecoveryRows: (env, a) => getFoodDiaryRecoveryRows(env, a[0]),
   listFoodDiaryDays: (env, a) => listFoodDiaryDays(env, a[0], a[1]),
   saveFoodDiaryEntry: (env, a) => saveFoodDiaryEntry(env, a[0]),
   deleteFoodDiaryEntry: (env, a) => deleteFoodDiaryEntry(env, a[0], a[1]),

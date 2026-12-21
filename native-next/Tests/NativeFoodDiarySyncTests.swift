@@ -24,6 +24,7 @@ import XCTest
         var offers = true
         var rows: [String: Record] = [:]
         var calls: [String] = []
+        var offersRecovery = true
         func handle(_ method: String, _ args: [JSONValue]) throws -> JSONValue {
             calls.append(method)
             guard offers else { throw NativeRequestRejected(status: 400, message: "Operazione non disponibile.") }
@@ -31,6 +32,10 @@ import XCTest
             case "listFoodDiary":
                 let since = args.first?.number ?? 0
                 return .object(["version": .int(1), "entries": .array(rows.values.filter { $0.amount("modified") > since }.map(JSONValue.object))])
+            case "getFoodDiaryRecoveryRows":
+                guard offersRecovery else { throw NativeRequestRejected(status: 400, message: "Operazione non disponibile.") }
+                let ids = Set((args.first?.array ?? []).map { $0.string.lowercased() })
+                return .object(["version": .int(1), "entries": .array(rows.values.filter { ids.contains($0.text("id").lowercased()) }.map(JSONValue.object))])
             case "importFoodDiary":
                 for value in args[0].array { _ = save(value.object) }
                 return .object([:])
@@ -51,8 +56,8 @@ import XCTest
         }
     }
 
-    private func setup() -> (NativeFoodDiarySync, NativeNutritionStore, DiaryWriter, Server, NativeFoodDiarySync.Reader) {
-        let defaults = UserDefaults(suiteName: "diary-" + UUID().uuidString)!
+    private func setup(using testDefaults: UserDefaults? = nil) -> (NativeFoodDiarySync, NativeNutritionStore, DiaryWriter, Server, NativeFoodDiarySync.Reader) {
+        let defaults = testDefaults ?? UserDefaults(suiteName: "diary-" + UUID().uuidString)!
         let writer = DiaryWriter()
         let store = NativeNutritionStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), writer: writer)
         let sync = NativeFoodDiarySync(defaults: defaults, store: store)
@@ -179,6 +184,84 @@ import XCTest
         try await sync.sync(read)
         XCTAssertEqual(store.entries.count, 1)
         XCTAssertEqual(writer.writes.map(\.id), [supplement.id])
+    }
+
+    func testPassedCursorRepairsOnlyTheMatchingUnconfirmedRemoteMirror() async throws {
+        for scenario in ["same", "tombstone", "gone", "older", "newer", "modifiedBody", "ambiguous", "olderWorker"] {
+            let defaults = UserDefaults(suiteName: "past-cursor-" + UUID().uuidString)!
+            let (sync, store, writer, server, read) = setup(using: defaults)
+            defaults.set(true, forKey: NativeFoodDiarySync.transferredKey)
+            defaults.set(true, forKey: NativeFoodDiarySync.reconciledKey)
+
+            var food = meal("Integratore sintetico")
+            food.modifiedAt = Date(timeIntervalSince1970: 1_795_300_100)
+            food.supplementQuantity = 2; food.supplementUnit = "capsule"
+            food.nutrientValues = ["magnesium": .init(amount: 70, estimateSource: nil)]
+            let id = food.id.uuidString
+            var row = try NativeFoodDiarySync.row(food)
+            row["deleted"] = .bool(false)
+            let previous = try XCTUnwrap(NativeFoodDiarySync.entry(row))
+            writer.failNextWrite = true
+            let applied = await store.applyRemote(previous)
+            XCTAssertFalse(applied)
+            XCTAssertFalse(try XCTUnwrap(store.entries.first).confirmed)
+            let cursor = row.amount("modified") + 10_000
+            defaults.set(cursor, forKey: NativeFoodDiarySync.cursorKey)
+            switch scenario {
+            case "tombstone": row["deleted"] = .bool(true)
+            case "older": row["modified"] = .number(row.amount("modified") - 1000)
+            case "newer": row["modified"] = .number(row.amount("modified") + 1000)
+            case "modifiedBody": row["name"] = .string("Altro testo con stessa versione")
+            case "olderWorker": server.offersRecovery = false
+            default: break
+            }
+            if scenario != "gone" { server.rows[id] = row }
+            if scenario == "ambiguous" {
+                var other = row; other["id"] = .string(id.lowercased())
+                server.rows[id.lowercased()] = other
+            }
+
+            try await sync.sync(read)
+            let result = try XCTUnwrap(store.entries.first)
+            XCTAssertEqual(result.confirmed, scenario == "same", scenario)
+            XCTAssertEqual(result.supplementQuantity, 2, scenario)
+            XCTAssertEqual(result.nutrientValues?["magnesium"]?.amount, 70, scenario)
+            XCTAssertTrue(writer.deletions.isEmpty, scenario)
+            XCTAssertEqual(writer.writes.count, scenario == "same" ? 1 : 0, scenario)
+            XCTAssertEqual(defaults.double(forKey: NativeFoodDiarySync.cursorKey), cursor, scenario)
+            XCTAssertTrue(sync.pending.isEmpty)
+            XCTAssertFalse(server.calls.contains("saveFoodDiaryEntry"))
+            if scenario == "same" {
+                let priorReads = server.calls.filter { $0 == "getFoodDiaryRecoveryRows" }.count
+                try await sync.sync(read)
+                XCTAssertEqual(writer.writes.count, 1)
+                XCTAssertEqual(server.calls.filter { $0 == "getFoodDiaryRecoveryRows" }.count, priorReads)
+            }
+        }
+    }
+
+    func testPassedCursorRecoveryDoesNotTouchAChangedLocalRowWhileWaitingForServer() async throws {
+        let defaults = UserDefaults(suiteName: "past-cursor-race-" + UUID().uuidString)!
+        let (sync, store, writer, server, read) = setup(using: defaults)
+        defaults.set(true, forKey: NativeFoodDiarySync.transferredKey)
+        defaults.set(true, forKey: NativeFoodDiarySync.reconciledKey)
+        var row = try NativeFoodDiarySync.row(meal())
+        row["deleted"] = .bool(false)
+        let remote = try XCTUnwrap(NativeFoodDiarySync.entry(row))
+        writer.failNextWrite = true
+        let applied = await store.applyRemote(remote)
+        XCTAssertFalse(applied)
+        server.rows[remote.id.uuidString] = row
+        defaults.set(row.amount("modified") + 10_000, forKey: NativeFoodDiarySync.cursorKey)
+        try await sync.sync { method, args in
+            if method == "getFoodDiaryRecoveryRows" {
+                sync.enqueue(.init(id: remote.id.uuidString, deleted: true, modified: row.amount("modified") + 15_000))
+            }
+            return try await read(method, args)
+        }
+        XCTAssertFalse(try XCTUnwrap(store.entries.first).confirmed)
+        XCTAssertTrue(writer.writes.isEmpty)
+        XCTAssertEqual(sync.pending.first?.deleted, true)
     }
 
     func testOlderServerCopyNeverOverwritesALocalChangeAndOldWorkerChangesNothing() async throws {

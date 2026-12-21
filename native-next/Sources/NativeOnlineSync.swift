@@ -393,8 +393,23 @@ import Foundation
             let stamp = row.amount("modifiedAt")
             if let mine = local[id], modified[id] == stamp { items.append(mine); continue }
             var full = row
-            if row.integer("bodyLength") > 300 || row.text("notes").count >= 300 {
-                full = (try? await read("getBloomItem", [.string(id)]).object) ?? row
+            // The list intentionally trims these fields. A failed or stale detail must
+            // not replace a complete local copy or acknowledge a revision never read.
+            if row.integer("bodyLength") > 300 || row.text("notes").utf16.count >= 300 {
+                do {
+                    let detail = try await read("getBloomItem", [.string(id)]).object
+                    guard detail.text("id") == id, detail.amount("modifiedAt") == stamp,
+                          detail.text("body").utf16.count == detail.integer("bodyLength") else {
+                        if let mine = local[id] { items.append(mine) }
+                        continue
+                    }
+                    full = detail
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    if let mine = local[id] { items.append(mine) }
+                    continue
+                }
             }
             items.append(Self.note(full, local: local[id]))
             modified[id] = stamp

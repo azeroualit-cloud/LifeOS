@@ -131,6 +131,46 @@ import Foundation
         pending = pending.filter { !changes.contains($0) }
     }
 
+    /// Reconcile only an already-seen row that is still in the local archive as
+    /// unconfirmed. Verify it against a fresh server lookup; never rewind the
+    /// delta cursor, infer provenance from the name, or restore a deleted row.
+    private func recoverPassedRemote(through cursor: Double, via read: Reader) async throws {
+        guard cursor > 0 else { return }
+        let candidates = store.entries.filter { local in
+            guard !local.confirmed, local.deletionPending != true, let modified = local.modifiedAt else { return false }
+            return Self.millis(modified) <= cursor
+        }
+        let queued = Set(pending.compactMap { UUID(uuidString: $0.id) })
+        let eligible = candidates.filter { !queued.contains($0.id) }
+        for start in stride(from: 0, to: eligible.count, by: 32) {
+            try Task.checkCancellation()
+            let batch = eligible[start..<min(start + 32, eligible.count)]
+            let value: JSONValue
+            do { value = try await read("getFoodDiaryRecoveryRows", [.array(batch.map { .string($0.id.uuidString) })]) }
+            catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") { return }
+            let response = value.object
+            guard response.integer("version") == 1, case .array(let rows)? = response["entries"] else { return }
+            let byID = Dictionary(grouping: rows.map(\.object)) { UUID(uuidString: $0.text("id")) }
+            for previous in batch {
+                try Task.checkCancellation()
+                // The user may edit or queue a change while the fresh read is suspended.
+                guard !pending.contains(where: { UUID(uuidString: $0.id) == previous.id }),
+                      let local = store.entries.first(where: { $0.id == previous.id }), local == previous,
+                      let matches = byID[previous.id], matches.count == 1, let row = matches.first,
+                      row["deleted"] == .bool(false), let modified = local.modifiedAt,
+                      row.amount("modified") == Self.millis(modified), row.integer("revision") <= local.revision,
+                      let remote = Self.entry(row) else { continue }
+                // Mirror attempts can increase the local HealthKit revision and keep
+                // device authorization keys even when the shared content is unchanged.
+                var comparable = remote
+                comparable.revision = local.revision
+                comparable.sharedNutrientKeys = local.sharedNutrientKeys
+                guard comparable == local else { continue }
+                _ = await store.applyRemote(remote)
+            }
+        }
+    }
+
     /// Sends local changes, then applies the server's newer ones. A Worker without the diary
     /// methods leaves everything on the phone unchanged.
     func sync(_ read: Reader) async throws {
@@ -197,5 +237,6 @@ import Foundation
             cursor = max(cursor, row.amount("modified"))
         }
         defaults.set(cursor, forKey: Self.cursorKey)
+        try await recoverPassedRemote(through: since, via: read)
     }
 }

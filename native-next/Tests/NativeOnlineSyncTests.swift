@@ -165,6 +165,53 @@ import XCTest
         XCTAssertNoThrow(try bloom.save(edit))
     }
 
+    func testUnavailableBloomDetailDoesNotReplaceCompleteNoteOrAcknowledgeRevision() async throws {
+        let (sync, bloom, server, _, root) = try setup()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let existingID = "site-note-long"
+        let newID = "site-note-new"
+        let original = String(repeating: "a", count: 650)
+        let updated = String(repeating: "b", count: 710)
+        func remote(_ id: String, _ body: String, _ stamp: Int) -> Record {
+            ["id": .string(id), "kind": .string("note"), "title": .string("Nota sintetica"),
+             "body": .string(body), "bodyLength": .int(body.utf16.count), "modifiedAt": .int(stamp)]
+        }
+        server.items[existingID] = remote(existingID, original, 2_100_000_000)
+        var detailsUnavailable = false
+        sync.connect { method, args in
+            if method == "getBloom" {
+                var response = try server.handle(method, args).object
+                response["items"] = .array(response.records("items").map { row in
+                    var preview = row
+                    preview["body"] = .string(String(row.text("body").prefix(300)))
+                    return .object(preview)
+                })
+                return .object(response)
+            }
+            if method == "getBloomItem", detailsUnavailable { throw URLError(.timedOut) }
+            return try server.handle(method, args)
+        }
+
+        await sync.run()
+        XCTAssertEqual(bloom.archive.items.first?.text("text"), original)
+        XCTAssertEqual(bloom.archive.lifeosServerModified?[existingID], 2_100_000_000)
+        server.items[existingID] = remote(existingID, updated, 2_100_000_001)
+        server.items[newID] = remote(newID, updated, 2_100_000_002)
+        detailsUnavailable = true
+        await sync.refreshBloom()
+        XCTAssertEqual(bloom.archive.items.count, 1)
+        XCTAssertEqual(bloom.archive.items.first?.text("text"), original)
+        XCTAssertEqual(bloom.archive.lifeosServerModified?[existingID], 2_100_000_000)
+        XCTAssertNil(bloom.archive.lifeosServerModified?[newID])
+
+        detailsUnavailable = false
+        await sync.refreshBloom()
+        XCTAssertEqual(bloom.archive.items.count, 2)
+        XCTAssertTrue(bloom.archive.items.allSatisfy { $0.text("text") == updated })
+        XCTAssertEqual(bloom.archive.lifeosServerModified?[existingID], 2_100_000_001)
+        XCTAssertEqual(bloom.archive.lifeosServerModified?[newID], 2_100_000_002)
+    }
+
     /// APP-LAG-2026-11-26: without local changes the Bloom library is not read again before the interval.
     func testBloomIsNotReadAgainBeforeTheIntervalWithoutChanges() async throws {
         let (sync, bloom, server, _, root) = try setup()
