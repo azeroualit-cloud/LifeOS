@@ -3032,9 +3032,9 @@
   ],
   "historical_inventory": "decision-history/2026-11-04-inventory.json",
   "limitations": "Registro versionato e sincronizzato nel repository LifeOS. Le nuove sessioni devono leggere AGENTS.md; nessuna memoria globale o sincronizzazione a agente inattivo è garantita.",
-  "remote_sync_policy": {
+  "remote_sync_policy_previous": {
     "id": "META-02",
-    "status": "ACTIVE",
+    "status": "SUPERSEDED",
     "recorded_on": "2026-11-04",
     "scope": "Repository GitHub azeroualit-cloud/LifeOS",
     "original_quotes": [
@@ -3049,7 +3049,35 @@
     "evidence": "Non riusare risultati della build precedente come prova di codice cambiato; registrare pending/failed/not-run quando appropriato. Non presentare una build come pronta se i difetti o il rifiuto dell’utente restano aperti.",
     "no_background_guarantee": "Questa è una procedura delle sessioni che lavorano nel repository, non un servizio di sincronizzazione in background mentre nessun agente è attivo.",
     "clarification_quote": "ma deve essere una cosa che aggiorni continuamente come le regole e non solo ora che te l'ho deatto",
-    "automatic_maintenance": "Obbligo permanente, senza promemoria: controllare ogni nuovo input e aggiornare automaticamente i documenti pertinenti durante il lavoro. Prima di ogni risposta finale o passaggio di sessione, verificare lo stato documentale e la sincronizzazione remota; fare commit/push se ci sono cambiamenti. Non generare commit vuoti e non dichiarare sincronizzato un remoto non verificato."
+    "automatic_maintenance": "Obbligo permanente, senza promemoria: controllare ogni nuovo input e aggiornare automaticamente i documenti pertinenti durante il lavoro. Prima di ogni risposta finale o passaggio di sessione, verificare lo stato documentale e la sincronizzazione remota; fare commit/push se ci sono cambiamenti. Non generare commit vuoti e non dichiarare sincronizzato un remoto non verificato.",
+    "superseded_on": "2026-12-21"
+  },
+  "remote_sync_policy": {
+    "id": "META-02",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-21",
+    "scope": "Repository GitHub azeroualit-cloud/LifeOS",
+    "original_quotes": [
+      "inoltre devia aggiungere una regola che aggiorna il github remoto con lo stato attuale della build sempre, così se voglio posso far leggere a un altra qualasiasi IA il repo, e già sapr",
+      "saprò come ccomporarsi e lavoraci, integrando il report con regole, elenchi, flussi e tecnlogie, tutto up to date"
+    ],
+    "rule": "Mantenere aggiornati i report locali. Pubblicare su GitHub solo con autorizzazione esplicita.",
+    "checkpoints": "Aggiornare documenti e commit locali. Sempre, push solo su autorizzazione. Solo dopo push autorizzato confrontare SHA locale e remoto.",
+    "source_of_truth": "README.md e AGENTS.md nel ramo predefinito devono rendere rintracciabile lo stato corrente. Distinguere ramo di lavoro, commit del codice, ultimo artefatto, commit verificato e accettazione per produzione.",
+    "scope_guard": "Solo il progetto LifeOS. Non includere segreti, backup personali, database, dati sanitari/finanziari, log privati o modifiche estranee.",
+    "safety": "Fetch prima del push, preservare lavoro concorrente, niente force push. Ispezionare trigger CI prima di aggiornare rami. Un push documentale non autorizza deploy backend o nuova distribuzione IPA.",
+    "evidence": "Non riusare risultati della build precedente come prova di codice cambiato; registrare pending/failed/not-run quando appropriato. Non presentare una build come pronta se i difetti o il rifiuto dell’utente restano aperti.",
+    "no_background_guarantee": "Questa è una procedura delle sessioni che lavorano nel repository, non un servizio di sincronizzazione in background mentre nessun agente è attivo.",
+    "clarification_quote": "ma deve essere una cosa che aggiorni continuamente come le regole e non solo ora che te l'ho deatto",
+    "automatic_maintenance": "Obbligo permanente, senza promemoria: controllare ogni nuovo input e aggiornare automaticamente i documenti pertinenti durante il lavoro. Prima di ogni risposta finale o passaggio di sessione, verificare lo stato documentale e la sincronizzazione remota; fare commit/push se ci sono cambiamenti. Non generare commit vuoti e non dichiarare sincronizzato un remoto non verificato.",
+    "confirmation_source": "Utente, conferma esplicita META-01 del 21 dicembre 2026: Sempre, push solo su autorizzazione"
+  },
+  "parity1221": {
+    "id": "PARITY-1221",
+    "status": "ACTIVE",
+    "scope": "Una tantum. Parità diario sito e iPhone, regressione 2-3 capsule Mg/K, Finanza, componenti e applicazione PDF design al sito con agenti. Solo locale, niente deploy o IPA.",
+    "provenance": "Utente 21 dicembre, parafrasi",
+    "recorded_on": "2026-12-21"
   },
   "operating_context": {
     "recorded_on": "2026-11-04",

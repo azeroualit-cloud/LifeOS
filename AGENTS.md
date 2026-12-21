@@ -29,7 +29,7 @@ I sorgenti canonici dell’app sono `native-next/`. Il salvataggio delle decisio
 
 ## META-02 — sincronizzazione e report per altre IA
 
-Seguire la procedura di avvio sopra. Mantenere aggiornati GitHub e i documenti di stato dopo incrementi significativi, decisioni e verifiche, e prima della consegna: commit e push del solo progetto LifeOS, poi confronto SHA locale/remoto. Fare fetch e preservare il lavoro concorrente; non forzare il push.
+Seguire la procedura di avvio sopra. Mantenere aggiornati i documenti di stato dopo incrementi significativi, decisioni e verifiche, e prima della consegna: commit locale del solo progetto LifeOS. Sempre, push solo su autorizzazione esplicita (conferma permanente del 21 dicembre 2026), poi confronto SHA locale/remoto. Fare fetch e preservare il lavoro concorrente; non forzare il push.
 
 Aggiornare `docs/BUILD-STATE.json` quando cambia lo stato della build e `docs/OPEN-ISSUES.md` quando cambia un difetto o la sua prova. Il README del ramo predefinito deve indicare lo stato e l’eventuale ramo corrente. Regole, elenchi, flussi, tecnologie e limiti devono essere leggibili anche da una IA diversa da Codex.
 
@@ -40,8 +40,8 @@ Distinguere risultato tecnico dei test e accettazione del prodotto. La build 78 
 META-01 e META-02 sono obblighi permanenti di ogni sessione LifeOS, non task da eseguire una volta sola. Non aspettare che l’utente chieda di nuovo «salva», «aggiorna il report» o «aggiorna GitHub».
 
 - A ogni nuovo input: rileggere le decisioni pertinenti, distinguere domanda/task/decisione e controllare i conflitti. Salvare automaticamente decisioni, richieste pendenti e conferme; un conflitto resta sospeso fino alla risposta richiesta da META-01.
-- Durante il lavoro: aggiornare i documenti interessati quando cambiano codice, difetti, flussi, tecnologie, esiti dei controlli o stato della build. Pubblicare i checkpoint significativi senza accumulare tutto fino all’ultima consegna.
-- Prima di ogni risposta finale o passaggio di sessione: verificare che regole, report e repository descrivano lo stato attuale; se ci sono cambiamenti da conservare, eseguire commit/push e confrontare lo SHA remoto. Se nulla è cambiato, non creare commit vuoti.
+- Durante il lavoro: aggiornare i documenti interessati quando cambiano codice, difetti, flussi, tecnologie, esiti dei controlli o stato della build. Registrare localmente i checkpoint significativi senza accumulare tutto fino all’ultima consegna.
+- Prima di ogni risposta finale o passaggio di sessione: verificare che regole, report e repository descrivano lo stato attuale; se ci sono cambiamenti da conservare, eseguire commit locale. Solo con autorizzazione esplicita fare push e confrontare lo SHA remoto. Se nulla è cambiato, non creare commit vuoti.
 - Se la sincronizzazione fallisce, registrare e dichiarare il mancato aggiornamento; non affermare che GitHub sia sincronizzato. Preservare il lavoro e non forzare il push.
 - La procedura opera mentre un agente lavora su LifeOS. Non promettere aggiornamenti spontanei quando nessun agente è in esecuzione.
 

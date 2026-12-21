@@ -54,7 +54,7 @@ Ad ogni incremento significativo o nuova decisione, e prima del passaggio di ses
 
 1. Aggiornare codice e documenti pertinenti: stato build, regole, correzioni, flussi e tecnologie.
 2. Registrare fonte, ramo, commit verificato, risultato dei controlli, artefatto e limiti effettivi.
-3. Fare fetch, preservare lavoro concorrente, commit e push nel solo repository LifeOS; verificare lo SHA remoto. Niente force push.
+3. Fare fetch, preservare lavoro concorrente, commit locale nel solo repository LifeOS. Sempre, push solo su autorizzazione esplicita (conferma permanente 21 dicembre 2026), poi verificare lo SHA remoto. Niente force push.
 4. Rendere lo stato corrente raggiungibile dal README del ramo predefinito, indicando il ramo di lavoro quando diverso.
 5. Non pubblicare segreti, dati personali o backup. Ispezionare la CI per evitare deploy involontari.
 6. Un aggiornamento del repository non equivale a una nuova build o a un deploy. Non cambiare il valore dei risultati di QA per far apparire pronto il prodotto.
@@ -67,8 +67,8 @@ Questa regola si aggiunge a META-01; un futuro conflitto di prodotto richiede co
 META-01 e META-02 sono obblighi permanenti di ogni sessione LifeOS, non task da eseguire una volta sola. Non aspettare che l’utente chieda di nuovo «salva», «aggiorna il report» o «aggiorna GitHub».
 
 - A ogni nuovo input: rileggere le decisioni pertinenti, distinguere domanda/task/decisione e controllare i conflitti. Salvare automaticamente decisioni, richieste pendenti e conferme; un conflitto resta sospeso fino alla risposta richiesta da META-01.
-- Durante il lavoro: aggiornare i documenti interessati quando cambiano codice, difetti, flussi, tecnologie, esiti dei controlli o stato della build. Pubblicare i checkpoint significativi senza accumulare tutto fino all’ultima consegna.
-- Prima di ogni risposta finale o passaggio di sessione: verificare che regole, report e repository descrivano lo stato attuale; se ci sono cambiamenti da conservare, eseguire commit/push e confrontare lo SHA remoto. Se nulla è cambiato, non creare commit vuoti.
+- Durante il lavoro: aggiornare i documenti interessati quando cambiano codice, difetti, flussi, tecnologie, esiti dei controlli o stato della build. Registrare localmente i checkpoint significativi senza accumulare tutto fino all’ultima consegna.
+- Prima di ogni risposta finale o passaggio di sessione: verificare che regole, report e repository descrivano lo stato attuale; se ci sono cambiamenti da conservare, eseguire commit locale. Solo con autorizzazione esplicita fare push e confrontare lo SHA remoto. Se nulla è cambiato, non creare commit vuoti.
 - Se la sincronizzazione fallisce, registrare e dichiarare il mancato aggiornamento; non affermare che GitHub sia sincronizzato. Preservare il lavoro e non forzare il push.
 - La procedura opera mentre un agente lavora su LifeOS. Non promettere aggiornamenti spontanei quando nessun agente è in esecuzione.
 
@@ -776,3 +776,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - HABIT-LIVE-1218 ACTIVE, conferma diretta dopo test, eccezione a FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Pubblicare solo supporto giorno abitudini su sito e servizio iPhone dopo test. Nessuna IPA. Proposta operativa
 
 - ANALYSIS-RECEIPTS-1218 ACTIVE, conferma diretta utente, eccezione a SALARY-NET-1218, FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Analisi: competenza separata da cassa. Mostrare mese corrente in Entrate e uscite, distinguere aggiuntive e base ancora da ricevere. Budget e regole del ritmo invariati. Pubblicazione solo calcolo dopo test, nessuna IPA. Utente in chat, parafrasi e proposta operativa
+
+- PARITY-1221 ACTIVE, 21 dicembre 2026. Task locale, parità Mg/K, Finanza, componenti e PDF design sito. Nessun deploy o IPA. META-02 precedente SUPERSEDED dopo conferma esplicita «Sempre, push solo su autorizzazione».
