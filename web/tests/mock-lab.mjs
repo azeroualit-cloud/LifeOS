@@ -7,7 +7,7 @@ try{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
-  await page.goto(new URL('../mock/index.html',import.meta.url).href);
+  await page.goto(new URL('../mock/gallery.html',import.meta.url).href);
   await page.locator('[data-edit=dose]').click({timeout:2000});
   await page.locator('[name=amount]').fill('3');
   await page.locator('[name=amount]').press('Enter');

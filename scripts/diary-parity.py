@@ -27,6 +27,12 @@ function fdMicroValue(e, k) {""")
     change('if (fdServerTargets !== undefined || fd.targetsLoading', 'if ((fdServerTargets !== undefined && fd.microGoals !== undefined) || fd.targetsLoading')
     change('fd.fibreGoal = Number(goals?.doc?.fibre)', 'fd.microGoals = goals?.doc?.micro || {};\n    fd.fibreGoal = Number(goals?.doc?.fibre)')
     change('const goals = (typeof hub !== "undefined" && hub.goals?.doc?.micro) || {};','const goals = (typeof hub !== "undefined" && hub.goals?.doc?.micro) || fd.microGoals || {};',2)
+    if 'const goals = () => (typeof hub' in page:
+        change('const goals = () => (typeof hub !== "undefined" && hub.goals?.doc?.micro) || {};',
+               'const goals = () => (typeof hub !== "undefined" && hub.goals?.doc?.micro) || fd.microGoals || {};')
+    if 'return Number(hub?.goals?.doc?.micro?.[id])' in page:
+        change('return Number(hub?.goals?.doc?.micro?.[id]) || FD_MICRO_REF[id]',
+               'return Number(hub?.goals?.doc?.micro?.[id] ?? fd.microGoals?.[id]) || FD_MICRO_REF[id]')
     return page
 
 if __name__ == '__main__':

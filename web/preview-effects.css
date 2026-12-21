@@ -1,0 +1,21 @@
+#preview-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;color:var(--ink-2);font-size:12px}
+#preview-tools :is(select,a){font:inherit;color:inherit;width:auto;max-width:100%;min-height:32px;display:inline-flex;align-items:center}
+#preview-tools select{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:4px 8px}
+#preview-size{position:fixed;z-index:99999;background:#1761ce;color:white;padding:6px;border-radius:4px;font:11px monospace;pointer-events:none}
+#preview-size:empty{display:none}
+[data-preview="1"] .view.active :is(.os-card,.card,.loSummary button){box-shadow:none!important;border-color:transparent!important}
+[data-preview="1"] .card-title h2{font-size:17px!important}
+[data-preview="2"] .view.active :is(.hint,small,.d-sub,.loSummary span){color:var(--ink)!important}
+:is([data-preview="3"],[data-preview="18"]) .view.active :is(.os-card,.card,button):hover{outline:1px dashed #568fff!important}
+[data-preview="4"] .view.active button{border-radius:7px!important;border:1px solid var(--line)!important}
+[data-preview="5"] .view.active :is(.os-card,.loSummary button):hover{background-image:radial-gradient(circle at var(--px) var(--py),#7fafff36,transparent 180px)!important}
+[data-preview="6"] .view.active :is(.os-card,.loSummary button){background:linear-gradient(130deg,#99bfff23,#cad8ff09)!important;box-shadow:inset 0 1px 1px #ffffff35!important;backdrop-filter:blur(16px)}
+[data-preview="7"] .view.active :is(.os-card,.card,.loSummary button){border-radius:14px 9px 16px 8px!important;box-shadow:2px 3px 0 #c5975e55!important;background-image:repeating-linear-gradient(0deg,transparent 0 21px,#d2b07711 21px 22px)!important}
+[data-preview="9"] .w9-ban b:has(tegaki-renderer){font-size:0!important}
+[data-preview="9"] tegaki-renderer{font-size:25px;display:block}
+@media(prefers-reduced-motion:no-preference){[data-preview="10"] .loSummary button:hover{transform:perspective(500px) rotateY(var(--rotate))!important}}
+.loSummary button:has(.preview-art)>svg{visibility:hidden}
+.loSummary .preview-art{position:absolute;inset:0 0 0 auto;width:42%;height:100%;opacity:.4;pointer-events:none;mask-image:linear-gradient(90deg,transparent,black)}
+[data-preview="13"] .loSummary button :is(strong,svg){color:var(--mix)!important}
+[data-preview="18"] .view.active :is(.os-card,.loSummary button){outline:1px dotted #668ccd!important;outline-offset:-6px}
+@media(max-width:600px){#preview-tools{gap:6px}#preview-tools small{font-size:10px;display:block;width:100%}#preview-tools select{max-width:58%}}

@@ -779,3 +779,4 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 
 - PARITY-1221 ACTIVE, 21 dicembre 2026. Task locale, parità Mg/K, Finanza, componenti e PDF design sito. Nessun deploy o IPA. META-02 precedente SUPERSEDED dopo conferma esplicita «Sempre, push solo su autorizzazione».
 - LAB-1221 ACTIVE, 21 dicembre 2026. Task locale una tantum del cliente, parafrasi. Mock separato con 19 riferimenti di design da provare, senza pubblicazione.
+- SITE-COPY-1221 ACTIVE, 21 dicembre 2026. Precisazione utente di LAB-1221, parafrasi. Adattare una copia del sito attuale. Il prototipo autonomo non soddisfa la richiesta.

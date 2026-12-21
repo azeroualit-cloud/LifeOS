@@ -15,10 +15,10 @@ def patch_page(page):
                     for name in ['layout', 'motion', 'controls'])
     js = '\n;\n'.join((WEB / f'design-{name}.js').read_text(encoding='utf8')
                       for name in ['layout', 'motion'])
-    if page.count('</head>') != 1 or page.count('</body>') != 1:
+    if page.count('</head>') != 1 or '</body>' not in page:
         raise ValueError('Unexpected page structure')
-    return page.replace('</head>', f'<style id="life-design-1221">{css}</style></head>').replace(
-        '</body>', f'<script id="life-design-js">{js}</script></body>')
+    before, _, after = page.rpartition('</body>')
+    return before + f'<style id="life-design-1221">{css}</style><script id="life-design-js">{js}</script></body>' + after
 
 if __name__ == '__main__':
     source, target = map(Path, sys.argv[1:])

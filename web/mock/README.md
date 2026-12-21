@@ -1,6 +1,6 @@
 # LifeOS locale
 
-Apri index.html in Chrome. Tutti i dati sono fittizi e rimangono in memoria fino al ricaricamento. Il pulsante Ripristina dati azzera anche le spese di prova. Il mock non accede al server, a HealthKit o alle notifiche.
+Apri gallery.html in Chrome. Tutti i dati sono fittizi e rimangono in memoria fino al ricaricamento. Il pulsante Ripristina dati azzera anche le spese di prova. Il mock non accede al server, a HealthKit o alle notifiche.
 
 In Nutrizione cambia Mg + K da due a tre capsule. La dose contiene 76 mg di Mg e 620 mg di K. Gli alimenti di esempio non hanno valori dichiarati per questi minerali. Con obiettivi di 400 e 3000 mg il risultato passa da 38% e 41% a 57% e 62%.
 

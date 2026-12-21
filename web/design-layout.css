@@ -71,3 +71,9 @@
   }
   @keyframes life-grid-reveal {from {opacity:0;transform:translateY(-4px)}}
 }
+
+/* Contain the category strip within the mobile Bloom card. */
+@media(max-width:760px){
+  #bloom .b100-side { min-inline-size:0; max-inline-size:100%; inline-size:100%; overflow-x:auto; }
+  #bloom .b100-rows { min-inline-size:0; max-inline-size:100%; overflow-x:auto; }
+}

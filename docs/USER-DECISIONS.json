@@ -3614,5 +3614,13 @@
     "scope": "Task una tantum. Mock locale del sito con agenti e 19 riferimenti design da provare separatamente. Nessuna approvazione di sostituzione del sito.",
     "provenance": "Richiesta utente del 21 dicembre, parafrasi",
     "original_quote": "another sub agent to try to give me a mock local version of the site to try test all of these repos applied"
+  },
+  "siteCopy1221": {
+    "id": "SITE-COPY-1221",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-21",
+    "scope": "Precisazione LAB-1221, mock locale. Usare il sito attuale come base. Le schede indipendenti precedenti sono solo materiale di confronto.",
+    "provenance": "Utente, correzione in chat",
+    "original_quote": "Il moka locale in realtà dovrebbe essere letteralmente una copia del nostro sito attuale adattato con le accortezze per le cose che ti ho mandato e non farlo da capo."
   }
 }

@@ -60,3 +60,7 @@ span.due-badge {
     transition: none;
   }
 }
+
+/* The compact sidebar hides its text with font-size:0. em-based icons must
+   retain their own font size when the label is collapsed. */
+.sidebar .nav button[data-view] > svg.nav-symbol { font-size: 1rem; }
