@@ -76,10 +76,10 @@ import XCTest
         }
     }
 
-    private func setup() throws -> (NativeOnlineSync, NativeBloomStore, FakeServer, UserDefaults, URL) {
+    private func setup(writeBloom: ((Data, URL) throws -> Void)? = nil) throws -> (NativeOnlineSync, NativeBloomStore, FakeServer, UserDefaults, URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "online-sync-" + UUID().uuidString))
-        let bloom = NativeBloomStore(directory: root)
+        let bloom = NativeBloomStore(directory: root, writeFile: writeBloom)
         let sync = NativeOnlineSync(defaults: defaults, bloom: bloom)
         let server = FakeServer()
         sync.connect { method, args in try server.handle(method, args) }
@@ -214,12 +214,18 @@ import XCTest
 
     /// APP-LAG-2026-11-26: without local changes the Bloom library is not read again before the interval.
     func testBloomIsNotReadAgainBeforeTheIntervalWithoutChanges() async throws {
-        let (sync, bloom, server, _, root) = try setup()
+        var indexWrites = 0
+        let (sync, bloom, server, _, root) = try setup { bytes, url in
+            indexWrites += 1
+            try bytes.write(to: url, options: .atomic)
+        }
         defer { try? FileManager.default.removeItem(at: root) }
         try bloom.save(note("Prima"))
         await sync.run()
         server.calls = []
+        let before = indexWrites
         await sync.run()
+        XCTAssertEqual(indexWrites, before, "no local change: do not rewrite the on-disk Bloom index")
         XCTAssertFalse(server.calls.contains("getBloom"), "no local change: no full read 30 s later")
         var edit = try XCTUnwrap(bloom.archive.items.first); edit["title"] = .string("Cambiata"); try bloom.save(edit)
         await sync.run()

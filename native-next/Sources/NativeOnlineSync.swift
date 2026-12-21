@@ -302,7 +302,8 @@ import Foundation
         let current = bloom.archive
         let hadChanges = [current.lifeosPendingItems, current.lifeosDeletedItems, current.lifeosPendingCollections, current.lifeosDeletedCollections]
             .contains { !($0 ?? []).isEmpty }
-        try await sendBloomChanges(read)
+        if hadChanges { try await sendBloomChanges(read) }
+        else if bloomProblem != nil { bloomProblem = nil }
         guard hadChanges || Date().timeIntervalSince(lastBloomRead) >= bloomReadInterval else { return }
         try await readBloom(read)
         lastBloomRead = Date()
@@ -310,6 +311,8 @@ import Foundation
 
     private func sendBloomChanges(_ read: Reader) async throws {
         let snapshot = bloom.archive
+        let snapshotByID = Dictionary(snapshot.items.map { ($0.text("id"), $0) },
+                                      uniquingKeysWith: { first, _ in first })
         var modified = snapshot.lifeosServerModified ?? [:]
         var failedItems = Set<String>(), failedDeletes = Set<String>(), failedCollections = Set<String>(), failedCollectionDeletes = Set<String>()
         var conflicts: [Record] = []
@@ -326,7 +329,7 @@ import Foundation
             try await attempt({ _ = try await read("saveBloomCollection", [.object(c)]) }, failed: { failedCollections.insert(id) })
         }
         for id in snapshot.lifeosPendingItems ?? [] {
-            guard let item = snapshot.items.first(where: { $0.text("id") == id }) else { continue }
+            guard let item = snapshotByID[id] else { continue }
             var body = Self.payload(item)
             if let known = modified[id] { body["expectModifiedAt"] = .number(known) }
             try await attempt({
@@ -358,7 +361,10 @@ import Foundation
             let sentSet = Set(sent ?? [])
             return (current ?? []).filter { !sentSet.contains($0) || failed.contains($0) }
         }
-        let changedWhileSending = Set(next.items.filter { item in snapshot.items.first { $0.text("id") == item.text("id") } != item }.map { $0.text("id") })
+        let changedWhileSending = Set(next.items.compactMap { item -> String? in
+            let id = item.text("id")
+            return snapshotByID[id] != item ? id : nil
+        })
         next.lifeosPendingItems = keep(next.lifeosPendingItems, snapshot.lifeosPendingItems, failedItems.union(changedWhileSending))
         next.lifeosDeletedItems = keep(next.lifeosDeletedItems, snapshot.lifeosDeletedItems, failedDeletes)
         next.lifeosPendingCollections = keep(next.lifeosPendingCollections, snapshot.lifeosPendingCollections, failedCollections)

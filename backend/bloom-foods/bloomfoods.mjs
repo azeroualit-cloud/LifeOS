@@ -67,10 +67,6 @@ function nbExtras(input, canonical) {
   return text.length > 16000 ? "{}" : text;
 }
 const nbExtrasStatement = (env, table, id, text) => env.DB.prepare("INSERT INTO " + table + "(id,app) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET app=excluded.app").bind(id, text);
-async function nbExtrasMap(env, table) {
-  const { results } = await env.DB.prepare("SELECT id,app FROM " + table + " LIMIT 10000").all();
-  return new Map(results.map((r) => [r.id, nbJson(r.app, {})]));
-}
 const nbJson = (text, fallback) => { try { const v = JSON.parse(text); return v ?? fallback; } catch { return fallback; } };
 
 /* ---------- Alimenti ---------- */
@@ -110,8 +106,13 @@ function nbFoodStatement(env, f) {
 }
 async function listFoods(env) {
   await nbTables(env);
-  const [{ results }, extras] = await Promise.all([env.DB.prepare("SELECT * FROM web_foods ORDER BY name COLLATE NOCASE LIMIT 5000").all(), nbExtrasMap(env, "web_foods_app")]);
-  return { foods: results.map((r) => ({ ...nbFoodRow(r), app: extras.get(r.id) || {} })) };
+  const { results } = await env.DB.prepare(`
+    SELECT food.*, extra.app AS app_metadata
+    FROM (SELECT * FROM web_foods ORDER BY name COLLATE NOCASE LIMIT 5000) AS food
+    LEFT JOIN web_foods_app AS extra ON extra.id = food.id
+    ORDER BY food.name COLLATE NOCASE
+  `).all();
+  return { foods: results.map((r) => ({ ...nbFoodRow(r), app: nbJson(r.app_metadata, {}) })) };
 }
 /** FOOD-SYNC-DELTA-2026-11-25: senza «since» tutto l'elenco; con «since» solo le righe cambiate e gli id cancellati
  *  dopo quel momento (letture su indice: nessuna modifica = nessuna riga letta). «stamp» è il prossimo «since». */
@@ -246,12 +247,16 @@ function nbCleanCollection(input) {
 }
 async function getBloom(env) {
   await nbTables(env);
-  const [c, i, extras] = await Promise.all([
+  const [c, i] = await Promise.all([
     env.DB.prepare("SELECT * FROM web_bloom_collections ORDER BY name COLLATE NOCASE LIMIT 500").all(),
-    env.DB.prepare("SELECT * FROM web_bloom_items ORDER BY modified_at DESC LIMIT 5000").all(),
-    nbExtrasMap(env, "web_bloom_app"),
+    env.DB.prepare(`
+      SELECT item.*, extra.app AS app_metadata
+      FROM (SELECT * FROM web_bloom_items ORDER BY modified_at DESC LIMIT 5000) AS item
+      LEFT JOIN web_bloom_app AS extra ON extra.id = item.id
+      ORDER BY item.modified_at DESC
+    `).all(),
   ]);
-  return { collections: c.results.map((r) => ({ id: r.id, name: r.name, doc: nbJson(r.doc, {}) })), items: i.results.map((r) => ({ ...nbItemRow(r, false), app: extras.get(r.id) || {} })) };
+  return { collections: c.results.map((r) => ({ id: r.id, name: r.name, doc: nbJson(r.doc, {}) })), items: i.results.map((r) => ({ ...nbItemRow(r, false), app: nbJson(r.app_metadata, {}) })) };
 }
 async function getBloomItem(env, id) {
   await nbTables(env);
