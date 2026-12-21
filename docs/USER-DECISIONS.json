@@ -3606,5 +3606,13 @@
     "scope": "Ripresa iPhone, ottimizzazione sito e app, Wrapped dinamico, pausa e navigazione, personalizzazione senza reinstallazione dove possibile. Pubblicazione web dopo test. Nessuna IPA.",
     "provenance": "Richiesta vocale utente, parafrasi",
     "conflict": "WEB-ONLY-20261217, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
+  },
+  "lab1221": {
+    "id": "LAB-1221",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-21",
+    "scope": "Task una tantum. Mock locale del sito con agenti e 19 riferimenti design da provare separatamente. Nessuna approvazione di sostituzione del sito.",
+    "provenance": "Richiesta utente del 21 dicembre, parafrasi",
+    "original_quote": "another sub agent to try to give me a mock local version of the site to try test all of these repos applied"
   }
 }

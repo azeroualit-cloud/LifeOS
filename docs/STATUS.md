@@ -1,5 +1,11 @@
 # LifeOS — stato corrente
 
+21 dicembre 2026 — PARITY-1221 e LAB-1221. Solo locale, codex/lifeos-109-integration, base pulita d39a925, codice 0531736. META-02 ora richiede autorizzazione esplicita per ogni push. Build 111 invariata. Nessun deploy, IPA o dato reale.
+
+Il checkout contiene una vecchia web/app.html. Per n98 usare python scripts/site-preview1221.py INPUT.html OUTPUT.html su copia separata. Provato in sola lettura con Documents/LifeOS/.worktrees/sito/web/app.html. Applicati trasformazione diario e componenti web dal PDF, senza sostituire la pagina. Con LIFEOS_PAGE impostata sull’output, node --test backend/bloom-foods/tests/*.test.mjs ha superato 16/16. Senza variabile parity.test.mjs usa funzioni estratte. Chrome offline con CHROME_PATH e npm ci in web, node web/tests/diary-browser.mjs OUTPUT.html, design-controls, design-motion e design-layout superati. Interfaccia storica su tre viewport e test:tasks superati. Il test browser usa le funzioni reali di salvataggio e modifica con trasporto locale e ricarica simulata. Nessuna prova del servizio pubblicato.
+
+web/mock/index.html è un prototipo separato. Chrome 390 e 1280 px, 19 schede con interazioni, dati sintetici, nessuna richiesta HTTP. Vedi web/mock/README.md. Windows senza Swift/Xcode, sette file Swift analizzati con tree-sitter senza errori sintattici, check-design-system superato. XCTest preparati, compilazione, dispositivo e accettazione aperti.
+
 18 dicembre 2026 - DELIVERY-111-1218. [IPA 111 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-111/LifeOS-111.ipa) 0.10.48 pubblicata. Run 50327924572 superato, tag build-111 su 9c115db. Download pubblico e verifica app/widget Windows OK, 4499829 byte SHA256 446f6c4138a722d07ac3ff80855072ad732270777f845d72e0c1e25225a3fbb3. Prove mirate, nessun deploy. Siri peso e pasto da verificare su iPhone, accettazione aperta.
 
 18 dicembre 2026 - DELIVERY-111-1218. Richiesta esplicita IPA 111 (0.10.48). Sorgente 9c115db, controlli mirati 50312647120 e 50316312955. Consegna avviata, nessun deploy.

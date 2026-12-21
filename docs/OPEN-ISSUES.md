@@ -1,5 +1,9 @@
 # LifeOS — correzioni e difetti aperti
 
+21 dicembre 2026 — PARITY-1221 aperto. Scarto reale sito Mg 36% K 46% e telefono 57% 62% non attribuito. Su dati sintetici prima della patch Mg resta 152 anziché 228 mg e il catalogo perde il formato numerico. Con calorie già caricate, obiettivi ignorati e percentuali 65/53 anziché 57/62. Dopo patch Chrome e SQLite mostrano un ID, 3 capsule, 228/400 mg e 1860/3000 mg. Lettura inversa provata con payload simulato. Il decoder precedente poteva scartare tutto app su errore e perdere dose e tipo. XCTest per sync, archivio, formato misto, obiettivi e giorno Roma ancora da eseguire. Nessuna riclassificazione o riscrittura retroattiva. Verificare su iPhone autorizzazioni HealthKit, ricezione e resa dati, aggiornamento obiettivi e fuso.
+
+Finanza e controlli iOS in verifica. Soglia per categoria limitata a una pianificazione mensile per regola, dedotta da orario trascorso, senza ricevuta di consegna. Verificare rinnovo mese, categorie dinamiche e notifiche esterne, animazioni, testo grande e padding su dispositivo. PDF applicato selettivamente al sito. Prove mirate, non tutti i flussi di conferma o la tastiera iOS.
+
 18 dicembre 2026 - DELIVERY-111-1218. [IPA 111 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-111/LifeOS-111.ipa) 0.10.48 pubblicata. Run 50327924572 superato, tag build-111 su 9c115db. Download pubblico e verifica app/widget Windows OK, 4499829 byte SHA256 446f6c4138a722d07ac3ff80855072ad732270777f845d72e0c1e25225a3fbb3. Prove mirate, nessun deploy. Siri peso e pasto da verificare su iPhone, accettazione aperta.
 
 18 dicembre 2026 - DELIVERY-111-1218. Richiesta esplicita IPA 111 (0.10.48). Sorgente 9c115db, controlli mirati 50312647120 e 50316312955. Consegna avviata, nessun deploy.

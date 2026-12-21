@@ -778,3 +778,4 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - ANALYSIS-RECEIPTS-1218 ACTIVE, conferma diretta utente, eccezione a SALARY-NET-1218, FINAL-CANDIDATE-2026-11-12 e DELIVERY-109-20261216 (18/12/2026). Analisi: competenza separata da cassa. Mostrare mese corrente in Entrate e uscite, distinguere aggiuntive e base ancora da ricevere. Budget e regole del ritmo invariati. Pubblicazione solo calcolo dopo test, nessuna IPA. Utente in chat, parafrasi e proposta operativa
 
 - PARITY-1221 ACTIVE, 21 dicembre 2026. Task locale, parità Mg/K, Finanza, componenti e PDF design sito. Nessun deploy o IPA. META-02 precedente SUPERSEDED dopo conferma esplicita «Sempre, push solo su autorizzazione».
+- LAB-1221 ACTIVE, 21 dicembre 2026. Task locale una tantum del cliente, parafrasi. Mock separato con 19 riferimenti di design da provare, senza pubblicazione.
