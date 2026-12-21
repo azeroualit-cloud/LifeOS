@@ -1,0 +1,21 @@
+/* A compact initial answer and the existing plot; only the secondary data folds. */
+.lo-signals-content{gap:var(--lo-space-l,16px);min-inline-size:0}
+.lo-signals-content>*{min-inline-size:0}
+.lo-signals-title{font-size:1rem;font-weight:650;margin:0 0 var(--lo-space-xs,4px)}
+.lo-signals-list .lo-trend-note{margin-block:0 var(--lo-space-s,8px)}
+.lo-signals-list .lo-trend-notices{grid-template-columns:minmax(0,1fr);gap:0}
+.lo-signals-list .lo-trend-notice{margin:0;border-block-start:1px solid var(--line)}
+.lo-signals-list .lo-trend-notice button{
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;text-align:start;
+  inline-size:100%;min-block-size:max(44px,2.75rem);padding:var(--lo-space-xs,4px) var(--lo-space-s,8px);
+  gap:var(--lo-space-s,8px);border:0;border-radius:var(--r-md,10px);box-shadow:none;background:transparent;
+}
+.lo-signals-list .lo-trend-notice button[aria-pressed=true]{background:var(--surface-2)}
+.lo-signals-list .lo-trend-notice button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.lo-signals-list .lo-trend-notice strong{overflow-wrap:anywhere}
+.lo-signals-list .lo-trend-notice small{display:none}
+.lo-signals-list .lo-trend-notice b{white-space:nowrap;font-variant-numeric:tabular-nums}
+@container fin (min-width:55rem){
+  .lo-signals-content{grid-template-columns:minmax(16rem,1fr) minmax(0,2fr)}
+  .lo-signals-plot{border-inline-start:1px solid var(--line);padding-inline-start:var(--lo-space-l,16px)}
+}

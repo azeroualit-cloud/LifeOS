@@ -1,0 +1,53 @@
+/* One action-rail geometry for open, wait, done and event rows.
+   Two leading target slots are reserved only where these actions need alignment. */
+#tasks .t99-list{
+  --lo-row-hit:max(44px,2.75rem);
+  --lo-row-icon:1.25rem;
+  --lo-row-gap:var(--lo-space-xs,4px);
+}
+#tasks .t99-list .os-task{
+  grid-template-columns:var(--lo-row-hit) var(--lo-row-hit) minmax(0,1fr) minmax(var(--lo-row-hit),max-content);
+  gap:var(--lo-row-gap);
+  min-block-size:var(--lo-row-hit);
+  padding-block:var(--lo-row-gap);
+  padding-inline:0;
+  align-items:center;
+}
+#tasks .t99-list .os-task>:is(.os-drag-handle,.os-check,.os-wait,.os-task-delete){
+  display:grid;
+  place-items:center;
+  inline-size:var(--lo-row-hit);
+  min-inline-size:var(--lo-row-hit);
+  min-block-size:var(--lo-row-hit);
+  block-size:auto;
+  padding:0;
+  border-radius:var(--r-md,10px);
+}
+#tasks .t99-list .os-task>.os-drag-handle{grid-column:1;grid-row:1;opacity:1;color:var(--ink-2)}
+#tasks .t99-list .os-task>.os-check{grid-column:2;grid-row:1;position:relative;isolation:isolate;border-color:transparent!important;background:transparent!important}
+#tasks .t99-list .os-task>.os-check::before{
+  content:"";
+  position:absolute;
+  inline-size:var(--lo-row-icon);
+  block-size:var(--lo-row-icon);
+  border:1.5px solid var(--ink-2);
+  border-radius:50%;
+  z-index:-1;
+  pointer-events:none;
+}
+#tasks .t99-list .os-task:has(.due-overdue)>.os-check::before{border-color:var(--u-bad,var(--neg-t))}
+#tasks .t99-list .os-task>.os-check.checked::before{background:var(--accent);border-color:var(--accent)}
+#tasks .t99-list .os-task>.os-task-title{grid-column:3;grid-row:1;white-space:normal;overflow-wrap:anywhere;min-inline-size:0}
+#tasks .t99-list .os-task.os-task-event>.os-task-title{grid-column:3/-1}
+#tasks .t99-list .os-task>:is(.os-wait,.os-task-delete){grid-column:4;grid-row:1;color:var(--ink-2)}
+#tasks .t99-list .os-task>.os-task-delete{color:var(--neg-t)}
+#tasks .t99-list .os-task.rp-swipe-open>.os-wait{
+  display:flex;
+  justify-content:center;
+  inline-size:auto;
+  padding-inline:var(--lo-row-gap);
+}
+#tasks .t99-list :is(.os-task>button,.t99-fold>summary):focus-visible{
+  outline:2px solid var(--ink)!important;
+  outline-offset:-2px!important;
+}
