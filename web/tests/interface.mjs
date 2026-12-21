@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import fs from 'node:fs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',headless:true,args:['--no-sandbox']});
@@ -49,7 +50,7 @@ for(const width of [320,375,1280]) {
  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Tasks overflow '+width);
 }
 await page.setViewportSize({width:375,height:812});
-await page.screenshot({path:new URL('../previews/attivita.png',import.meta.url).pathname,fullPage:true});
+await page.screenshot({path:process.env.LIFEOS_SCREENSHOT || fileURLToPath(new URL('../previews/attivita.png',import.meta.url)),fullPage:true});
 await page.emulateMedia({reducedMotion:'reduce'});
 if(await page.locator('.theme-toggle').evaluate(e=>getComputedStyle(e).transitionDuration)!=='0s')throw Error('Reduced motion');
 console.log(JSON.stringify({viewports:3,errors}));await browser.close();if(errors.length)process.exitCode=1;

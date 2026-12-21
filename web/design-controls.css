@@ -1,0 +1,62 @@
+/* Optical edge = radius × (1 − π/4), rounded to CSS pixels.
+   For a 44px pill, the 24px icon sits 10px from the curved edge. */
+.finance-actions button,
+.view:not(#nutrition) button.save {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+.finance-actions button:has(> span[aria-hidden="true"]:first-child) {
+  padding-inline-start: 10px;
+  gap: 10px;
+}
+.finance-actions button > span[aria-hidden="true"]:first-child {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 24px;
+}
+span.due-badge {
+  padding-inline: calc(var(--s2, 8px) + 2px);
+  height: auto;
+  min-height: 20px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* The bottom navigation has its own layout at 760px and below. */
+@media (min-width: 761px) {
+  .sidebar .brand, .sidebar .nav button[data-view]:not([hidden]) {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: var(--s2, 8px);
+    padding-inline: var(--s3, 12px);
+    text-align: start;
+  }
+  .sidebar .nav button[data-view]:not([hidden]) {
+    border-inline-width: 0;
+    min-height: 44px;
+  }
+  .sidebar .brand .mark { justify-self: center; }
+  .sidebar .nav .nav-symbol { justify-self: center; }
+  .sidebar .sidebar-foot > span {
+    padding-inline-start: calc(var(--s3, 12px) + 26px + var(--s2, 8px));
+    overflow-wrap: anywhere;
+  }
+}
+.sidebar .nav-more-sheet button:focus-visible, .sidebar .nav button:focus-visible, .finance-actions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidebar .nav button:not(:disabled):not(.active):hover {
+    color: var(--ink);
+    background-color: var(--surface-2);
+  }
+  .sidebar .nav button[data-view] svg { transition: transform var(--t-fast); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .nav button[data-view]:hover:not(.active) svg {
+    transform: none;
+    transition: none;
+  }
+}

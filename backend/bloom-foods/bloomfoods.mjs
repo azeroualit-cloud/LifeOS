@@ -173,7 +173,7 @@ function nbFoodFromApp(a) {
   const nv = a?.nutrientValues && typeof a.nutrientValues === "object" ? a.nutrientValues : {};
   const micro = {};
   for (const [key, v] of Object.entries(nv)) {
-    const amount = Number(v?.amount);
+    const amount = typeof v === "number" ? v : Number(v?.amount);
     if (Number.isFinite(amount) && /^[A-Za-z0-9]{1,24}$/.test(key)) micro[key === "folateMass" ? "folate" : key] = amount;
   }
   return { id: a?.id, name: a?.name, brand: a?.brand, family: a?.family, basis: a?.measurementBasis === "ml" ? "ml" : "g", kcal: Number(a?.calories), protein: Number(a?.protein), carbs: Number(a?.carbohydrate), fat: Number(a?.fat), fibre: a?.fibre == null ? null : Number(a.fibre), notDeclared: a?.nutritionNotDeclared === true, micro, aliases: a?.aliases || [], note: a?.dataNote || "" };

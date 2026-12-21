@@ -1,0 +1,29 @@
+.life-confirm {
+  width: min(26rem, calc(100vw - 26px));
+  max-height: calc(100dvh - 42px);
+  margin: auto;
+  padding: 21px;
+  color: CanvasText;
+  background: Canvas;
+  border: 0;
+  border-radius: 21px;
+  box-shadow: 0 13px 40px #0003;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.life-confirm::backdrop { background: rgb(10 15 24 / 46%); }
+.life-confirm header, .life-confirm footer { display: flex; gap: 8px; align-items: center; }
+.life-confirm header { justify-content: space-between; }
+.life-confirm footer { justify-content: end; flex-wrap: wrap; margin-top: 21px; }
+.life-confirm h2 { font-size: 1.15rem; margin: 0; }
+.life-confirm p { margin: 8px 0; line-height: 1.45; }
+.life-confirm button { border-radius: 13px; padding: 8px 13px; min-height: 44px; min-width: 44px; color: inherit; background: transparent; border: 1px solid currentColor; }
+.life-confirm header button { font-size: 1.4rem; border: none; }
+.life-confirm button.life-danger { background: #b51a27; color: white; border-color: transparent; }
+.life-confirm button:focus-visible { outline: 2px solid Highlight; outline-offset: 3px; }
+[data-odometer], .os-home-metric b, .fd-totals b, .s1-big, input[type=number] { font-variant-numeric: tabular-nums; }
+.life-digit { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .view.active, .life-confirm[open] { animation: life-enter 160ms ease-out; }
+  @keyframes life-enter { from { opacity: .55; } to { opacity: 1; } }
+}

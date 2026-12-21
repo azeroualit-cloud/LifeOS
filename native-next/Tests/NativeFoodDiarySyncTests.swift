@@ -212,3 +212,57 @@ import XCTest
         XCTAssertEqual(entry.protein, 30)
     }
 }
+
+extension NativeFoodDiarySyncTests {
+    func testRomeMixedLegacyCapsulesRoundTrip() async throws {
+        let id = UUID()
+        let at = "2026-12-20T23:15:00.000Z"
+        let date = try XCTUnwrap(NativeFoodDiarySync.date(at))
+        let app: Record = [
+            "id": .string(id.uuidString), "revision": .int(0), "date": .number(date.timeIntervalSinceReferenceDate),
+            "confirmed": .bool(false), "protein": .int(0), "carbohydrate": .int(0), "fat": .int(0),
+            "foodID": .string("personal-mg"), "supplementUnit": .string("capsule"), "supplementQuantity": .int(2),
+            "nutrientValues": .object(["magnesium": .int(152),
+                "potassium": .object(["amount": .int(1240), "estimateSource": .string("label")])])
+        ]
+        let row: Record = ["id": .string(id.uuidString), "at": .string(at), "name": .string("Test"),
+                           "grams": .null, "ml": .null, "app": .object(app)]
+        let (sync, store, _, server, read) = setup()
+        var remote = row
+        remote["modified"] = .number(1000)
+        server.rows[id.uuidString] = remote
+        try await sync.sync(read)
+        let two = try XCTUnwrap(store.entries.first)
+        XCTAssertTrue(two.confirmed)
+        XCTAssertEqual(two.quantityDescription, "2 capsule")
+        XCTAssertEqual(two.foodID, "personal-mg")
+        let updated = try XCTUnwrap(two.edited(quantity: 3, date: date))
+        let saved = await store.save(updated)
+        XCTAssertTrue(saved)
+        try await sync.sync(read)
+        XCTAssertEqual(store.entries.count, 1)
+        XCTAssertEqual(server.rows.count, 1)
+        let wire = try XCTUnwrap(server.rows[id.uuidString])
+        XCTAssertEqual(wire.text("id"), id.uuidString)
+        XCTAssertEqual(wire.text("at"), at)
+        XCTAssertEqual(wire["grams"], .null)
+        XCTAssertEqual(wire["ml"], .null)
+        XCTAssertEqual(wire.record("app").record("nutrientValues").record("magnesium").amount("amount"), 228)
+        let three = try XCTUnwrap(NativeFoodDiarySync.entry(wire))
+        XCTAssertEqual(three.quantityDescription, "3 capsule")
+        XCTAssertEqual(three.nutrientValues?["potassium"]?.estimateSource, "label")
+        XCTAssertEqual(CivilDate.day(three.date), "2026-12-21")
+        XCTAssertTrue(try XCTUnwrap(store.entries.first).confirmed)
+        let noon = try XCTUnwrap(NativeFoodDiarySync.date("2026-12-21T11:00:00Z"))
+        let days = NativeNutrientPeriod.recordedDays(store.entries, count: 1, now: noon)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(["magnesium": 400, "potassium": 3000], forKey: NativeTrackedNutrient.goalsKey)
+        for (nutrient, total, pct) in [(NativeTrackedNutrient.magnesium, 228, 57), (.potassium, 1860, 62)] {
+            let period = NativeNutrientPeriod(nutrient, days: days)
+            XCTAssertEqual(period.amount, Decimal(total))
+            XCTAssertEqual(Int((period.progress(toward: nutrient.reference(in: defaults)) * 100).rounded()), pct)
+        }
+    }
+}

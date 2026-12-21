@@ -5,6 +5,19 @@ struct NativeNutrientAmount: Codable, Equatable {
     let estimateSource: String?
 }
 
+// Legacy diary rows store a bare number. Encode all new writes as keyed amounts.
+extension NativeNutrientAmount {
+    init(from decoder: Decoder) throws {
+        if let n = try? decoder.singleValueContainer().decode(Decimal.self) {
+            self.init(amount: n, estimateSource: nil)
+            return
+        }
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(amount: try fields.decode(Decimal.self, forKey: .amount),
+                  estimateSource: try fields.decodeIfPresent(String.self, forKey: .estimateSource))
+    }
+}
+
 enum NativeTrackedNutrient: String, CaseIterable, Identifiable {
     case vitaminC, zinc, vitaminA, vitaminD, vitaminE, vitaminK, vitaminK1, vitaminK2
     case vitaminB1, vitaminB2, vitaminB3, vitaminB5, vitaminB6, folate, vitaminB12
@@ -55,7 +68,19 @@ enum NativeTrackedNutrient: String, CaseIterable, Identifiable {
     }
     // SINU LARN V, adult men 18–64. EFSA for potassium and EPA + DHA.
     // The B1 reference uses the LARN 0.4 mg/1000 kcal at a 2500 kcal baseline.
-    var dailyReference: Decimal {
+    static let goalsKey = "native-micro-goals-1221"
+
+    var dailyReference: Decimal { reference(in: .standard) }
+
+    func reference(in defaults: UserDefaults) -> Decimal {
+        if let value = defaults.dictionary(forKey: Self.goalsKey)?[rawValue] as? NSNumber,
+           value.doubleValue.isFinite, value.doubleValue > 0 {
+            return value.decimalValue
+        }
+        return defaultReference
+    }
+
+    private var defaultReference: Decimal {
         switch self {
         case .vitaminC: 105
         case .zinc: 12
@@ -127,7 +152,7 @@ struct NativeNutrientPeriod {
     let estimated: Bool
 
     static func recordedDays(_ entries: [NativeNutritionEntry], count: Int, now: Date = .now) -> [[NativeNutritionEntry]] {
-        let calendar = Calendar.current
+        let calendar = CivilDate.calendar
         let today = calendar.startOfDay(for: now)
         let confirmed = entries.filter { $0.confirmed && $0.deletionPending != true }
         let grouped = Dictionary(grouping: confirmed) { calendar.startOfDay(for: $0.date) }

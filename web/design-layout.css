@@ -1,0 +1,73 @@
+/* Elevation through existing theme tokens. */
+@media (forced-colors:none) {
+  html:not([data-theme=light]) #nutrition .n98-c {
+    background-color:var(--surface);
+    box-shadow:none;
+  }
+  html:not([data-theme=light]) #nb-dialog > .modal:has(> :is([data-nb-form=food], #fd-form)) {
+    background-color:var(--surface-3);
+    box-shadow:none;
+  }
+}
+#nb-dialog .nb-form :is(.nb-nums,.nb-micro-grid) > label {
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+#nb-dialog .nb-form .nb-micro > summary {
+  min-block-size:44px;
+  cursor:pointer;
+  text-underline-offset:.22em;
+}
+#nb-dialog .nb-form .nb-micro > summary:is(:hover,:focus-visible) {
+  text-decoration:underline;
+}
+@media (max-width:640px), (pointer:coarse) {
+  #nb-dialog .nb-form :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea) {
+    font-size:max(16px,1rem) !important;
+    min-inline-size:0;
+    max-inline-size:100%;
+    min-block-size:44px;
+    scroll-margin-block:5rem;
+  }
+  #nb-dialog .nb-form .nb-check {min-block-size:44px}
+  #nb-dialog .nb-form .life-floating {position:relative;display:block}
+  #nb-dialog .nb-form .life-floating > input {
+    width:100%;
+    box-sizing:border-box;
+    height:auto;
+    padding:1.55em .75em .4em;
+    line-height:1.4;
+  }
+  #nb-dialog .nb-form .life-floating > span {
+    position:absolute;
+    inset-inline-start:.75em;
+    top:50%;
+    transform-origin:left center;
+    transform:translateY(-105%) scale(.8);
+    font-size:max(16px,1rem);
+    line-height:1.25;
+    pointer-events:none;
+    color:var(--ink-2);
+  }
+  #nb-dialog .nb-form .life-floating:has(input:placeholder-shown:not(:focus)) > span {
+    transform:translateY(-50%);
+  }
+  #nb-dialog .nb-form .life-floating input:not(:focus)::placeholder {color:transparent}
+  #nb-dialog .nb-form:is([data-nb-form=food],#fd-form) > .form-actions {
+    position:sticky;
+    bottom:0;
+    z-index:1;
+    flex-wrap:wrap;
+    padding-block:.6rem calc(.6rem + env(safe-area-inset-bottom));
+    background:var(--surface-3);
+    border-top:1px solid var(--ink-2);
+  }
+  #nb-dialog .nb-form .os-form-error:not(:empty) {scroll-margin-bottom:7rem;overflow-wrap:anywhere}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #nb-dialog .nb-form .life-floating > span {transition:transform 150ms ease-out}
+  #nb-dialog .nb-form details.nb-micro[open] > .nb-micro-grid {
+    animation:life-grid-reveal 160ms ease-out;
+  }
+  @keyframes life-grid-reveal {from {opacity:0;transform:translateY(-4px)}}
+}

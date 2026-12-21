@@ -1,0 +1,91 @@
+// Extracted from the patched n98 page. Set LIFEOS_PAGE to test a complete page.
+function fdScaleMicros(app, factor) {
+  const values = app.nutrientValues || {};
+  for (const [key, value] of Object.entries(values)) {
+    const n = typeof value === "number" ? value : value?.amount;
+    if (Number.isFinite(n)) values[key] = {
+      ...(typeof value === "object" ? value : {}), amount: Math.round(n * factor * 10000) / 10000
+    };
+  }
+}
+function fdRomeIso(day, time) {
+  const [y, m, d] = day.split("-").map(Number), [hh, mm] = (time || "12:00").split(":").map(Number);
+  let guess = Date.UTC(y, m - 1, d, hh, mm);
+  for (let i = 0; i < 2; i++) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess)).map((p) => [p.type, p.value]));
+    const shown = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour) % 24, Number(parts.minute));
+    guess += Date.UTC(y, m - 1, d, hh, mm) - shown;
+  }
+  return new Date(guess).toISOString();
+}
+function fdAppEntry(food, grams, nums, previous) {
+  const k = grams / 100, round = (v) => Math.round(v * 10000) / 10000;
+  const nutrientValues = {};
+  for (const [key, value] of Object.entries(food.micro || {})) {
+    const n = Number(value);
+    if (Number.isFinite(n) && n >= 0) nutrientValues[key] = { amount: round(n * k), estimateSource: null };
+  }
+  const base = previous && typeof previous === "object" ? previous : {};
+  return { ...base, nutrientValues, foodID: food.id, foodName: food.name, ...(food.basis === "ml" ? { portionMillilitres: grams } : { portionGrams: grams }) };
+}
+function fdMicroValue(e, k) {
+  const v = e.app?.nutrientValues || {}, x = v[k] || (k === "folate" ? v.folateMass : null);
+  const n = Number(x && typeof x === "object" ? x.amount : x);
+  return Number.isFinite(n) && n > 0 ? { amount: n, estimated: !!(x && x.estimateSource) } : null;
+}
+function n98Amount(f, qty, unit) {
+  const piece = (f.app?.pieces || []).find((p) => p.name === unit);
+  const base = piece ? qty * Number(piece.grams) : qty;
+  const k = base / 100, r = (v) => v == null ? null : Math.round(Number(v) * k * 10) / 10;
+  return { base, kcal: r(f.kcal), protein: r(f.protein), carbs: r(f.carbs), fat: r(f.fat), fibre: r(f.fibre) };
+}
+async function n98SaveEntry(f, qty, unit, time) {
+  const sup = n98IsSup(f), a = n98Amount(f, qty, unit);
+  const nums = { kcal: a.kcal, protein: a.protein, carbs: a.carbs, fat: a.fat, fibre: a.fibre };
+  const id = crypto.randomUUID().toUpperCase(), at = fdRomeIso(fd.day || fdRomeDay(), time);
+  let app = fdAppEntry(f, a.base, nums, {});
+  if (sup) {
+    delete app.portionGrams; delete app.portionMillilitres;
+    const su = unit === "g" ? "gram" : unit === "ml" ? "millilitre" : unit;
+    app.supplementQuantity = qty; app.supplementUnit = su;
+  }
+  const grams = sup ? (unit === "gram" || unit === "g" ? qty : null) : f.basis === "ml" ? null : a.base;
+  const ml = !sup && f.basis === "ml" ? a.base : sup && (unit === "millilitre" || unit === "ml") ? qty : null;
+  app = { ...app, id, revision: 0, date: Date.parse(at) / 1000 - 978307200, confirmed: false, protein: nums.protein || 0, carbohydrate: nums.carbs || 0, fat: nums.fat || 0,
+    ...(nums.fibre != null ? { fibre: nums.fibre } : {}), ...(nums.kcal != null ? { labelCalories: nums.kcal } : {}) };
+  const entry = { id, at, name: f.name, grams, ml, ...nums, revision: 0, modified: Date.now(), app };
+  const res = await workerRequest("saveFoodDiaryEntry", [entry]);
+  return { ...(res || {}), id };
+}
+async function n98Rescale(e, qty) {
+  const old = Number(e.grams ?? e.ml ?? e.app?.supplementQuantity);
+  if (!(qty > 0) || !(old > 0) || qty === old) { n98.editQty = null; return renderNutrition(); }
+  const k = qty / old, r = (v) => v == null ? null : Math.round(Number(v) * k * 1000) / 1000;
+  const app = JSON.parse(JSON.stringify(e.app || {}));
+  fdScaleMicros(app, k);
+  if (app.portionGrams) app.portionGrams = qty; if (app.portionMillilitres) app.portionMillilitres = qty; if (app.supplementQuantity) app.supplementQuantity = qty;
+  for (const [a, b] of [["protein", "protein"], ["carbohydrate", "carbs"], ["fat", "fat"], ["fibre", "fibre"], ["labelCalories", "kcal"]]) if (typeof app[a] === "number") app[a] = r(e[b]);
+  const entry = { ...e, grams: e.grams != null ? qty : null, ml: e.ml != null ? qty : null, kcal: r(e.kcal), protein: r(e.protein), carbs: r(e.carbs), fat: r(e.fat), fibre: r(e.fibre), modified: Date.now(), app };
+  n98.editQty = null;
+  try { const res = await workerRequest("saveFoodDiaryEntry", [entry]); if (!res.saved) n98.msg = "La voce è cambiata su un altro dispositivo: ricarico."; } catch (x) { n98.msg = String(x.message || x); }
+  fd.entries = null; fdLoad();
+}
+function n98MicroPct(list) {
+  const goals = (typeof hub !== "undefined" && hub.goals?.doc?.micro) || fd.microGoals || {};
+  return N98_MICRO_KEYS.map(([k, l]) => {
+    const total = list.reduce((n, e) => n + (k === "epaDha" ? (fdMicroValue(e, "epa")?.amount || 0) + (fdMicroValue(e, "dha")?.amount || 0) : fdMicroValue(e, k)?.amount || 0), 0);
+    const ref = Number(goals[k]) || FD_MICRO_REF[k] || 1;
+    return { k, l, total, p: Math.round(total / ref * 100) };
+  });
+}
+const n98IsSup = (f) => f?.family === "supplement";
+const N98_MICRO_KEYS = [["vitaminC", "Vit. C"], ["vitaminD", "Vit. D"], ["iron", "Ferro"], ["calcium", "Calcio"], ["zinc", "Zinco"], ["magnesium", "Magnesio"], ["potassium", "Potassio"], ["epaDha", "Omega-3"]];
+const FD_MICRO_REF = { vitaminC: 105, zinc: 12, vitaminA: 750, vitaminD: 15, vitaminE: 13, vitaminK: 135, vitaminB1: 1, vitaminB2: 1.6, vitaminB3: 18, vitaminB5: 5,
+  vitaminB6: 1.6, folate: 330, vitaminB12: 4, calcium: 950, chloride: 2300, copper: 1.4, iron: 10, iodine: 150, magnesium: 350, manganese: 2.5, phosphorus: 550,
+  potassium: 3500, selenium: 55, sodium: 1500, ala: 1250, epaDha: 250 };
+const N98_UNITS = { capsule: ["capsula", "capsule"], tablet: ["compressa", "compresse"], gram: ["g", "g"], millilitre: ["ml", "ml"], legacyServing: ["dose", "dosi"] };
+const fdNum = (v, digits = 0) => v == null || !Number.isFinite(Number(v)) ? "—" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: digits });
+const n98Qty = (e) => {
+  if (e.app?.supplementQuantity) { const u = N98_UNITS[e.app.supplementUnit] || N98_UNITS.legacyServing, q = Number(e.app.supplementQuantity); return fdNum(q, 2) + " " + (q === 1 ? u[0] : u[1]); }
+  return e.ml != null ? fdNum(e.ml) + " ml" : e.grams != null ? fdNum(e.grams) + " g" : "";
+};

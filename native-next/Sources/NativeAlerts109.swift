@@ -91,7 +91,7 @@ struct NativeAlertType {
     static let nutrients: [(String, String)] = [("protein", "Proteine"), ("kcal", "Calorie"), ("fibre", "Fibre")]
     static let all: [NativeAlertType] = [
         .init(key: "budgetBelow", label: "Budget sotto una soglia", area: .finance, symbol: "creditcard", timed: true, fields: [.init(key: "amount", label: "Soglia", kind: .number(unit: "€"), initial: .number(50))]) { "Ti restano " + String(Int(max(0, $0.amount("amount") - 12))) + " € per 9 giorni." },
-        .init(key: "categoryOver", label: "Categoria oltre una cifra", area: .finance, symbol: "tag", timed: true, fields: [.init(key: "category", label: "Categoria", kind: .text, initial: .string("Benzina")), .init(key: "amount", label: "Oltre", kind: .number(unit: "€ nel mese"), initial: .number(150))]) { $0.text("category", fallback: "Categoria") + ": " + String(Int($0.amount("amount") + 13)) + " € questo mese, oltre " + String(Int($0.amount("amount"))) + " €." },
+        .init(key: "categoryOver", label: "Categoria oltre una cifra", area: .finance, symbol: "tag", timed: true, fields: [.init(key: "category", label: "Categoria", kind: .text, initial: .string("")), .init(key: "amount", label: "Oltre", kind: .number(unit: "€ nel mese"), initial: .number(150))]) { $0.text("category", fallback: "Categoria") + ": " + String(Int($0.amount("amount") + 13)) + " € questo mese, oltre " + String(Int($0.amount("amount"))) + " €." },
         .init(key: "dailyBudget", label: "Quanto spendere oggi", area: .finance, symbol: "eurosign", timed: true, fields: []) { _ in "Oggi puoi spendere 38 €." },
         .init(key: "paceAbove", label: "Ritmo sopra la norma", area: .finance, symbol: "chart.line.uptrend.xyaxis", timed: false, fields: [.init(key: "percent", label: "Oltre la norma di", kind: .number(unit: "%"), initial: .number(10)), .init(key: "frequency", label: "Al massimo", kind: .choice(frequencies), initial: .number(1))]) { "Negli ultimi 3 mesi stai spendendo il " + String(Int($0.amount("percent") + 2)) + "% sopra la tua norma." },
         .init(key: "recurringOver", label: "Spese ricorrenti fuori norma", area: .finance, symbol: "arrow.triangle.2.circlepath", timed: false, fields: [.init(key: "percent", label: "Oltre la norma di", kind: .number(unit: "%"), initial: .number(25)), .init(key: "euro", label: "E almeno", kind: .number(unit: "€"), initial: .number(15)), .init(key: "frequency", label: "Al massimo", kind: .choice(frequencies), initial: .number(1))]) { "Luce: 96 €, il " + String(Int($0.amount("percent") + 8)) + "% sopra la norma (70 €)." },
@@ -463,6 +463,7 @@ struct NativeAlertEditor: View {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.accessibilityIdentifier("alert-cancel") }
                 ToolbarItem(placement: .confirmationAction) {
                     NativeSheetConfirm(title: isNew ? "Aggiungi" : "Salva") { saveAndClose() }.fontWeight(.semibold).accessibilityIdentifier("alert-save")
+                        .disabled(type.key == "categoryOver" && preview.text("category").isEmpty)
                 }
             }
             .confirmationDialog("Eliminare «" + name.wrappedValue + "»?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -488,9 +489,18 @@ struct NativeAlertEditor: View {
                 }
             }.accessibilityIdentifier("alert-field-" + field.key)
         case .text:
-            LabeledContent(field.label) {
-                TextField(field.label, text: Binding(get: { value(field).string }, set: { set(field.key, .string($0)) })).multilineTextAlignment(.trailing)
-            }.accessibilityIdentifier("alert-field-" + field.key)
+            if type.key == "categoryOver" && field.key == "category" {
+                let current = value(field).string
+                let choices = NativeCategoryCatalog.choices(type: "Uscita", current: current)
+                Picker(field.label, selection: Binding(get: { current }, set: { set(field.key, .string($0)) })) {
+                    Text("Scegli categoria").tag("")
+                    ForEach(choices.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
+                }.accessibilityIdentifier("alert-field-category")
+            } else {
+                LabeledContent(field.label) {
+                    TextField(field.label, text: Binding(get: { value(field).string }, set: { set(field.key, .string($0)) })).multilineTextAlignment(.trailing)
+                }.accessibilityIdentifier("alert-field-" + field.key)
+            }
         case .choice(let options):
             Picker(field.label, selection: Binding(get: { value(field).number != 0 || field.key == "frequency" ? String(Int(value(field).number)) : value(field).string },
                                                    set: { set(field.key, field.key == "frequency" ? .number(Double($0) ?? 1) : .string($0)) })) {
