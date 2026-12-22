@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+23 dicembre 2026 - CALENDAR-PERSONAL-WRAP. Regressione Chrome con applyEventOps/getSettings SQLite: nome valido di 30 caratteri a 320px espandeva il documento a 378px e nascondeva il comando Togli. Griglia personale minmax(0,1fr), min-inline-size, overflow-wrap:anywhere sul nome, comando non comprimibile. 18 casi (12/30/60 caratteri, 320/375/1792, chiaro/scuro) ora senza overflow, nome completo, hit-test e focus; badge e calendario regressioni verdi. Candidata 533d1786; nessun deploy.
+
 22 dicembre 2026 - DIARY-WEB-STACK-RETRY-1222: Chrome/SQLite stack Mg/K con D saltata, commit+risposta persa dava 5 righe da 2; candidato ora 2 righe/2 scritture, riprova solo non confermati con tentativi per voce, skip preservato e chiusura esplicita senza scritture/eliminazioni. Worker storico/queue/cambio selezione/giorno, catalogo mancante e modifica concorrente verificati. 27 web + 40 backend Node e regressioni browser verdi; nessuna persistenza al reload, D1/Safari/relay non verificati. Vedi web/features/nutrition/STACK-RETRY-1222.md. Nessun deploy.
 
 22 dicembre 2026 - DIARY-WEB-RETRY-1222: Chrome/SQLite rosso (commit + risposta persa, retry Add produce due UUID), candidato isolato ora Add/Quick mantiene identita e payload, verifica lettura fresca o endpoint create-only, non ripete su Worker vecchio. 40 backend, 2 unit e browser regressioni verdi; nessuna coda persistente diario, restano reload/stack/editor manuale, D1 e relay da verificare. Vedere backend/bloom-foods/DIARY-WEB-RETRY-1222.md. Nessun deploy.
