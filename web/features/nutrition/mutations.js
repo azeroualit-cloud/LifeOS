@@ -39,7 +39,7 @@ function exactCreation(attempt,row) {
 
 // Retry within the current page/session only. Do not infer absence from a stale
 // cache, or resend an old payload via the legacy UPSERT endpoint.
-export function createSingleDiaryAdder() {
+export function createSingleDiaryAdder({retainRejected=false}={}) {
   let pending = null, inFlight = false;
   async function submit(key, day, makeEntry, request) {
     if (pending && pending.key !== key) throw Error("Creazione precedente non confermata: seleziona di nuovo la stessa voce per verificarla.");
@@ -59,14 +59,14 @@ export function createSingleDiaryAdder() {
       }
     } else result=await request("saveFoodDiaryEntry",[attempt]);
     if (result?.saved===false && !result?.queued && (!retry || result?.entry)) {
-      pending=null;
+      if (!retainRejected) pending=null;
       throw Error("Creazione rifiutata dal server. Controlla il diario; nessuna ripetizione automatica.");
     }
     requireDiaryAcknowledgement(result,"saved");
     const undo=exactCreation(attempt,result?.entry)?diaryUndoToken(attempt,result):null;
     if (!undo) {
       // A genuine matching UUID with another revision is not our unchanged creation.
-      if (typeof result?.entry?.id==="string" && result.entry.id.toLowerCase()===attempt.id.toLowerCase() && result.entry.revision>0) pending=null;
+      if (!retainRejected && typeof result?.entry?.id==="string" && result.entry.id.toLowerCase()===attempt.id.toLowerCase() && result.entry.revision>0) pending=null;
       throw Error("La voce precedente è cambiata o la conferma è incompleta. Controlla il diario.");
     }
     pending=null;
