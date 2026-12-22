@@ -6,7 +6,7 @@
 
 ## Ultimo snapshot coordinato
 
-Leggere prima DOT-COMBINED-LATEST-1222.md: merge e3b8c12, sorgente congelato (checkpoint 4e0351f), 77 Node, 7 Python, 35 browser verdi. Native-next esattamente uguale al test isolato Xcode 26.3: 86 passati, 0 falliti/saltati, run 51171266858. Push test-only autorizzato, nessun rilascio. Gate D1/relay, Safari, iPhone fisico/HealthKit ancora aperti; checklist DOT-RELEASE-DEVICE-CHECKLIST-1223.
+Leggere prima DOT-COMBINED-LATEST-1222.md: fonte finale 34fe783 (precedente e3b8c12 conservato), 77 Node, 7 Python, 36 browser al secondo giro completi; prima transizione boundingBox diario fallita e registrata. Native-next esattamente uguale al test isolato Xcode 26.3: 86 passati, 0 falliti/saltati, run 51171266858. Push test-only autorizzato, nessun rilascio. Gate D1/relay, Safari, iPhone fisico/HealthKit ancora aperti; checklist DOT-RELEASE-DEVICE-CHECKLIST-1223.
 
 ## Snapshot coordinato separato
 
