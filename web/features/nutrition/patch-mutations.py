@@ -50,7 +50,7 @@ document.addEventListener("change", (e) => {''')
     change('''async function n98SaveEntry(f, qty, unit, time) {
   const amount = n98Amount(f, qty, unit);
   const at = fdRomeIso(fd.day || fdRomeDay(), time);
-  const entry = LifeCore.createDiaryRow(f, qty, unit, at, amount, fdAppEntry(f, amount.base, amount, {}));''','''const n98SingleCreate = LifeCore.createSingleDiaryAdder();
+  const entry = LifeCore.createDiaryRow(f, qty, unit, at, amount, fdAppEntry(f, amount.base, amount, {}));''','''const n98SingleCreate = LifeCore.createReloadDiaryAdder(sessionStorage);
 function n98CreateDiaryAttempt(f,qty,unit,day,time) {
   const amount=n98Amount(f,qty,unit), at=fdRomeIso(day,time);
   return LifeCore.createDiaryRow(f,qty,unit,at,amount,fdAppEntry(f,amount.base,amount,{}));
@@ -65,6 +65,8 @@ async function n98SaveEntry(f, qty, unit, time, single=false) {
     start=page.index('async function n98LogStack(id, time) {')
     end=page.index('/** Inline quantity change of a diary row:',start)
     page=page[:start]+'''const n98StackLogger=LifeCore.createStackLogger();
+function n98SinglePendingNotice(){return n98SingleCreate.hasPending()?`<p class="n98-msg" role="status">Tentativo alimentare non confermato. Controlla il diario. <button type="button" class="n98-link" data-n98-single-close ${n98.busy?"disabled":""}>Chiudi tentativo</button></p>`:"";}
+async function n98CloseSingle(trigger){if(n98.busy||!await loConfirmAction(trigger,{title:"Chiudere il tentativo?",detail:"Le voci eventualmente ricevute restano nel diario. Nessun invio o annullamento. Controlla prima il diario per evitare doppioni.",action:"Chiudi tentativo",danger:false}))return;if(n98SingleCreate.close())renderNutrition();}
 function n98StackPendingNotice() {
   const p=n98StackLogger.pending();
   return p?`<p class="n98-msg" role="status">${nbE(p.name)} · ${p.confirmed}/${p.total} confermati · ${nbE(p.day)}. <button type="button" class="n98-link" data-n98-stack-close ${n98.busy?"disabled":""}>Chiudi tentativo</button></p>`:"";
@@ -97,7 +99,7 @@ async function n98LogStack(id, time, all=false) {
     change('if ((x = d("[data-n98-stackgo]"))) { n98.skip = {}; return n98LogStack(x.dataset.n98Stackgo, fd.day === fdRomeDay() ? n98Now() : "08:00"); }','if ((x = d("[data-n98-stackgo]"))) return n98LogStack(x.dataset.n98Stackgo, fd.day === fdRomeDay() ? n98Now() : "08:00",true);')
     change('${done ? "Registra di nuovo" : "Registra la stack"}','${n98StackLogger.pending()?.id===s.id&&n98StackLogger.pending()?.day===fd.day?"Riprova non confermati":done ? "Registra di nuovo" : "Registra la stack"}')
     change('Registra ${on} ${on === 1 ? "integratore" : "integratori"}</button></div>','${n98StackLogger.pending()?.id===s.id&&n98StackLogger.pending()?.day===fd.day?"Riprova non confermati":`Registra ${on} ${on === 1 ? "integratore" : "integratori"}`}</button></div>')
-    change('if (d("[data-n98-undo]")) return n98Undo();','if ((x=d("[data-n98-stack-close]"))) return n98CloseStack(x);\n  if (d("[data-n98-undo]")) return n98Undo();')
-    change('${n98Top()}${nb.error','${n98Top()}${n98StackPendingNotice()}${nb.error')
-    change('${msg}${n98Aggiungi(list)}</div>','${msg}${n98StackPendingNotice()}${n98Aggiungi(list)}</div>')
+    change('if (d("[data-n98-undo]")) return n98Undo();','if ((x=d("[data-n98-single-close]"))) return n98CloseSingle(x);\n  if ((x=d("[data-n98-stack-close]"))) return n98CloseStack(x);\n  if (d("[data-n98-undo]")) return n98Undo();')
+    change('${n98Top()}${nb.error','${n98Top()}${n98SinglePendingNotice()}${n98StackPendingNotice()}${nb.error')
+    change('${msg}${n98Aggiungi(list)}</div>','${msg}${n98SinglePendingNotice()}${n98StackPendingNotice()}${n98Aggiungi(list)}</div>')
     return page

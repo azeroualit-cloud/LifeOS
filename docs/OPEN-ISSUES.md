@@ -450,3 +450,5 @@ QA-001/002: correzione implementata e verificata su 122 contenuti sintetici nel 
 ## Pianificazione Salute per bodybuilding
 
 HEALTH-UX-01 / HEALTH-PLAN-01 aggiungono l’obiettivo al backlog, non chiudono QA-005 o QA-006. Layout, azioni e catalogo alimentare locale sono proposte non vincolanti da valutare con Astra; nessun nuovo inserimento/database da implementare ora. Leggere [brief](HEALTH-BODYBUILDING-BRIEF.md) e [checklist unificata](PROJECT-CHECKLIST.md). Quick add esistente conservato; eventuali conflitti G05–G13 richiedono conferma prima di attuarli. Ultimi tentativi Mac 41871989512 e 41873100610 terminati senza runner, nessuno step eseguito; verifica finale quick add ancora mancante.
+
+23 dicembre 2026 - DOT-WEB-DIARY-RELOAD-1223: Add/Quick reload risolto nella candidata locale per ricevuta esatta e scope verificato. Assenza ricevuta, scope legacy/cambiato e stack reload richiedono verifica; nessuna ripetizione del write dopo reload. Route produttiva non verificata. [Prova](DOT-WEB-DIARY-RELOAD-1223.md).
