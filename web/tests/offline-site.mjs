@@ -42,6 +42,30 @@ try{
     const detail=await p.evaluate(()=>[state.view,document.documentElement.scrollWidth,document.querySelector('.view.active')?.innerText?.slice(0,40)]);
     assert.equal(detail[0],name);assert.equal(detail[1],width,name);assert.ok(detail[2],name);
   }
+  await p.locator('#preview-tools a[href*="prova=capsule"]').click();
+  await p.waitForURL(/prova=capsule/);
+  await dose.first().waitFor();
+  assert.deepEqual(await values(),['20%','15%']);
+  const initialId=await p.evaluate(()=>fd.entries[0].id);
+  const checkTarget=async locator=>{
+    const box=await locator.boundingBox();
+    console.log(width,'dose control',box.width,box.height);
+    assert.ok(box.height>=44 && box.width>=44);
+    assert.ok(box.x>=0 && box.x+box.width<=width);
+  };
+  await checkTarget(dose.first());
+  await dose.first().click();
+  await checkTarget(p.locator('[data-n98-qin]'));
+  await p.locator('[data-n98-qin]').fill('3');
+  await p.locator('[data-n98-qin]').press('Enter');
+  await p.waitForSelector('[data-n98-qedit]:has-text("3 capsule")');
+  assert.deepEqual(await values(),['30%','23%']);
+  assert.deepEqual(await p.evaluate(()=>fd.entries.map(({id,grams,ml,app})=>[
+    id,grams,ml,app.nutrientValues.magnesium.amount,app.nutrientValues.potassium.amount
+  ])),[[initialId,null,null,105,315]]);
+  await p.evaluate(()=>document.querySelector('[data-n98-qedit]').scrollIntoView({block:'center',behavior:'instant'}));
+  await p.waitForTimeout(550);
+  await p.screenshot({path:'web/local-preview/capsule-'+width+'.png',animations:'disabled'});
   await p.goto(new URL('original.html',folder).href);
   await p.waitForSelector('.loSummary button');
   await p.screenshot({path:'web/local-preview/original-'+width+'.png'});

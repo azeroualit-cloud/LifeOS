@@ -145,6 +145,20 @@ import XCTest
         XCTAssertEqual(writer.deletions, [entry.id])
     }
 
+    func testMissingResponsePreservesCustomPotassiumUntilValidReset() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let k = NativeTrackedNutrient.potassium
+        NativeTrackedNutrient.cacheGoalDocument(["doc": .object(["micro": .object(["potassium": .int(1400)])])], in: defaults)
+        XCTAssertEqual(k.reference(in: defaults), 1400)
+        NativeTrackedNutrient.cacheGoalDocument([:], in: defaults)
+        NativeTrackedNutrient.cacheGoalDocument(["doc": .object(["micro": .array([])])], in: defaults)
+        XCTAssertEqual(k.reference(in: defaults), 1400)
+        NativeTrackedNutrient.cacheGoalDocument(["doc": .object(["fibre": .int(35)])], in: defaults)
+        XCTAssertEqual(k.reference(in: defaults), 3500)
+    }
+
     func testDeletionRequiresConsistentIdentityBeforeCallingHealthWriter() async throws {
         let (sync, store, writer, server, read) = setup()
         let entry = meal()
@@ -345,6 +359,24 @@ extension NativeFoodDiarySyncTests {
             NativeTrackedNutrient.cacheGoals(["magnesium": .int(350), "potassium": .int(1400)], in: defaults)
             XCTAssertEqual(mg.percentage(of: NativeTrackedNutrient.magnesium.reference(in: defaults)), 30)
             XCTAssertEqual(k.percentage(of: NativeTrackedNutrient.potassium.reference(in: defaults)), 23)
+            var other = meal()
+            other.confirmed = true
+            for count in [7, 30] {
+                var history = Array(repeating: [NativeNutritionEntry](), count: count)
+                history[0] = diary
+                history[1] = [other]
+                let magnesium = NativeNutrientPeriod(.magnesium, days: history)
+                let potassium = NativeNutrientPeriod(.potassium, days: history)
+                XCTAssertEqual(magnesium.daysWithEntries, 2)
+                XCTAssertEqual(magnesium.daysWithValues, 1)
+                XCTAssertEqual(magnesium.percentage(of: 350), 30)
+                XCTAssertEqual(potassium.percentage(of: 1400), 23)
+                var zero = other
+                zero.nutrientValues = ["magnesium": .init(amount: 0, estimateSource: nil)]
+                history[1] = [zero]
+                XCTAssertEqual(NativeNutrientPeriod(.magnesium, days: history).percentage(of: 350), 15)
+                XCTAssertEqual(NativeNutrientPeriod(.potassium, days: history).percentage(of: 1400), 23)
+            }
             NativeTrackedNutrient.cacheGoals(["magnesium": .int(-1), "potassium": .int(1400)], in: defaults)
             XCTAssertEqual(mg.percentage(of: NativeTrackedNutrient.magnesium.reference(in: defaults)), 30)
             XCTAssertEqual(k.percentage(of: NativeTrackedNutrient.potassium.reference(in: defaults)), 23)

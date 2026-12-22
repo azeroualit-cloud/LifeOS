@@ -15,6 +15,7 @@ export function navigate(view, state, life, actions) {
   const finance = view === 'overview' || financeTabs.has(view);
   const el = document.getElementById(view);
   if (changed) {
+    if (state.view === 'today') document.dispatchEvent(new Event('lifeos:leave-dashboard'));
     ++state.loadRevision;
     document.getElementById('loading').classList.add('hidden');
     if (el) {

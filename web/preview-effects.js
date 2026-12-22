@@ -4,6 +4,14 @@
   const bar=document.createElement('div');
   bar.id='preview-tools';
   bar.innerHTML='<small>Locale · dati simulati</small><select aria-label="Variante grafica"></select><a href="original.html">Confronta originale</a>';
+  const demo=document.createElement('a');
+  demo.href=window.previewCapsules?'index.html':'index.html?prova=capsule';
+  demo.textContent=window.previewCapsules?'Esci dalla prova':'Prova 2 → 3 capsule';
+  bar.append(demo);
+  if(window.previewCapsules){
+    bar.querySelector('small').textContent='Test locale · Mg 350 mg · K 1.400 mg';
+    window.addEventListener('load',()=>setView('nutrition'),{once:true});
+  }
   const select=bar.querySelector('select');
   names.forEach((name,i)=>select.add(new Option(name,String(i))));
   const status=document.querySelector('#platform-local-status');

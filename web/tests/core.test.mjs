@@ -103,3 +103,26 @@ test('retry only after cooldown, preserve successful goals and accept an explici
   await retry();
   assert.equal(calls,4);
 });
+test('only UUID identity tolerates changes in letter case',()=>{
+  const edited=(id,embedded)=>rescaleRow({...legacy,id,app:{...legacy.app,id:embedded}},3);
+  assert.throws(()=>edited('Personal-A','personal-a'),/discordante/);
+  assert.equal(edited('Personal-A','Personal-A').app.id,'Personal-A');
+  const uuid='a0000000-0000-4000-8000-00000000000b';
+  assert.equal(edited(uuid,uuid.toUpperCase()).app.id,uuid);
+});
+
+test('missing settings response keeps cached goals, valid empty document resets them', async()=>{
+  const diary={microGoals:{potassium:1400}};
+  const refresh=(response)=>readTargets(diary, async (_, [key])=>
+    key==='nutrition-goals' ? response : {doc:{}},false,()=>{},()=>{});
+  await refresh(null);
+  assert.deepEqual(diary.microGoals,{potassium:1400});
+  assert.ok(diary.targetsRetryAt>Date.now());
+  diary.targetsRetryAt=0;
+  await refresh({doc:{micro:[]}});
+  assert.deepEqual(diary.microGoals,{potassium:1400});
+  diary.targetsRetryAt=0;
+  await refresh({doc:{fibre:35}});
+  assert.deepEqual(diary.microGoals,{});
+  assert.equal(diary.fibreGoal,35);
+});

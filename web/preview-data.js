@@ -5,6 +5,15 @@ window.previewData = (() => {
   const id=crypto.randomUUID().toUpperCase(), at=new Date().toISOString();
   const diary=new Map([[id,{id,day:day(at),at,name:food.name,grams:null,ml:null,kcal:0,protein:0,carbs:0,fat:0,fibre:0,revision:1,modified:Date.now(),app:{id,foodID:food.id,foodName:food.name,date:Date.parse(at)/1000-978307200,confirmed:false,revision:1,protein:0,carbohydrate:0,fat:0,supplementQuantity:2,supplementUnit:'capsule',nutrientValues:{magnesium:152,potassium:{amount:1240}}}}]]);
   const settings={alerts:{version:2,weekly:{enabled:false},rules:[]},'nutrition-goals':{micro:{magnesium:400,potassium:3000},fibre:30},'nutrition-targets':{calories:2000,protein:110,carbohydrate:250,fat:60}};
+  // The simulator tests and this local demo use the same incomplete Worker row.
+  // Shift only its date for the current diary, never patch the stored fixture.
+  if (window.previewCapsules) {
+    const row=window.previewCapsules;
+    diary.clear();
+    diary.set(row.id,{...row,at,day:day(at),modified:Date.now()});
+    Object.assign(food,{id:row.app.foodID,name:row.name,micro:{magnesium:3500,potassium:10500}});
+    settings['nutrition-goals'].micro={magnesium:350,potassium:1400};
+  }
   return (method,args)=>{
     const [a,b]=args;
     switch(method){

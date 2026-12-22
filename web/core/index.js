@@ -6,3 +6,6 @@ export {expenseGroups,duplicateThreshold} from '../features/finance/categories.j
 export {createDiaryReader,readTargets} from '../features/nutrition/reader.js';
 export {dailyReferences,dailyGoal,nutrientValue} from '../features/nutrition/micronutrients.js';
 export {renderTaskBoard} from '../features/tasks/board.js';
+export {summary} from '../features/dashboard/summary.js';
+export {calendarGrid} from '../features/calendar/grid.js';
+export {nutrientPeriod,createPeriodReader} from '../features/nutrition/period.js';

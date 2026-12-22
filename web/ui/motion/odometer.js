@@ -4,18 +4,24 @@
   // Keys survive the dashboard's innerHTML replacement. Only numeric display strings are cached.
   const values = new Map();
   const local = new WeakMap();
+  document.addEventListener("lifeos:leave-dashboard", () => {
+    for (const key of values.keys()) if (key.startsWith("dashboard-")) values.delete(key);
+  });
   function update(el) {
     const key = el.dataset.odometer || el;
     const value = el.textContent;
     const cache = typeof key === "string" ? values : local;
-    const old = cache.get(key);
+    const previous = cache.get(key);
+    const month = el.dataset.rpMonth;
+    const old = previous?.month === month ? previous?.value : undefined;
     if (value === old) return;
-    if (!/^[\d\s.,:+−%€-]+$/.test(value) || !/\d/.test(value)) {
+    if (!/^[\d\s.,:/+−%€-]+$/.test(value) || !/\d/.test(value)) {
       cache.delete(key);
       return;
     }
-    cache.set(key, value);
+    cache.set(key, {month, value});
     if (!old || reduced.matches || !el.animate) return;
+    if (month && old.replace(/\d/g,'0') !== value.replace(/\d/g,'0')) return;
     const fragment = document.createDocumentFragment();
     let plain = "";
     const digits = old.match(/\d/g).reverse();
@@ -46,6 +52,10 @@
     update(el);
   };
   const selector = "[data-odometer]";
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) document.querySelectorAll(".life-digit").forEach(digit =>
+      digit.getAnimations?.().forEach(animation => animation.cancel()));
+  });
   function start() {
     const roots = document.querySelectorAll("#today, #nutrition");
     const observer = new MutationObserver(records => {

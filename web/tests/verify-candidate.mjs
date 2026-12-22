@@ -16,14 +16,16 @@ const run = (...args) => execFileSync(process.execPath,args,{stdio:'inherit'});
 const backend = 'backend/bloom-foods/tests/';
 run('--test',...readdirSync(backend).filter(f=>f.endsWith('.test.mjs')).map(f=>backend+f),'web/tests/core.test.mjs');
 for(const [name,...args] of [
+  ['rome-dates',source,page], ['diary-web110',page], ['task-retention'],
   ['offline-site'], ['diary-worker',page], ['diary-browser',page],
   ['finance-controls',resolve('web/local-preview/original.html'),page],
   ['finance-categories-local',page], ['food-portions110',page],
-  ['tasks-board',source,page], ['shared-ui',source,page], ['design-controls',page],
+  ['dashboard',source,page], ['calendar',resolve('web/local-preview/original.html'),page],
+  ['tasks-browser',page], ['tasks-board',source,page], ['shared-ui',source,page], ['design-controls',page],
   ['design-layout',page], ['design-motion',page,source]
 ]){
   console.log(name);
-  run('web/tests/'+name+'.mjs',...args);
+  run('web/tests/'+name+(name==='rome-dates'?'.cjs':'.mjs'),...args);
   assert.equal(hash(),candidate);
 }
 console.log('Verified SHA256',candidate);

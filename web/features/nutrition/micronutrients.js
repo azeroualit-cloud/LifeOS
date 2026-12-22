@@ -12,8 +12,10 @@ export function dailyGoal(key, custom, fallback = null) {
 // Older records store the amount directly, newer ones include provenance.
 export function nutrientValue(entry, key) {
   const values = entry.app?.nutrientValues || {};
-  const raw = values[key] || (key === 'folate' ? values.folateMass : null);
-  const amount = Number(raw && typeof raw === 'object' ? raw.amount : raw);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const raw = values[key] ?? (key === 'folate' ? values.folateMass : null);
+  const value = typeof raw === 'object' ? raw?.amount : raw;
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) return null;
   return {amount, estimated: Boolean(raw?.estimateSource)};
 }

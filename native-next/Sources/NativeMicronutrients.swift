@@ -70,6 +70,18 @@ enum NativeTrackedNutrient: String, CaseIterable, Identifiable {
     // The B1 reference uses the LARN 0.4 mg/1000 kcal at a 2500 kcal baseline.
     static let goalsKey = "native-micro-goals-1221"
 
+    // A valid settings document without custom goals restores the defaults.
+    // Malformed responses cannot clear the last valid cache.
+    static func cacheGoalDocument(_ response: Record, in defaults: UserDefaults) {
+        guard case .object(let doc)? = response["doc"] else { return }
+        guard let field = doc["micro"] else {
+            cacheGoals([:], in: defaults)
+            return
+        }
+        guard case .object(let values) = field else { return }
+        cacheGoals(values, in: defaults)
+    }
+
     static func cacheGoals(_ values: Record, in defaults: UserDefaults) {
         let goals = values.compactMapValues { value -> Double? in
             guard case .number(let n) = value, n.isFinite, n > 0 else { return nil }

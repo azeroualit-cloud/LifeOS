@@ -8,6 +8,9 @@ La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/
 - `ui/controls.css` raccoglie pulsanti e badge. `ui/patch.py` rimuove le dichiarazioni migrate e inserisce gli stili. `ui/motion/` separa conferme e odometer, inclusi focus e movimento ridotto.
 - `features/nutrition/reader.js` isola le letture per giorno e il recupero degli obiettivi dopo errori. `micronutrients.js` centralizza riferimenti, validazione e lettura dei due formati.
 - `features/nutrition/diary.js` crea e ridimensiona le voci e calcola le percentuali. `form.js` e `form.css` gestiscono il modulo. `features/bloom/categories.css` resta specifico di Bloom.
+- `features/dashboard/summary.js` riusa solo i tracciati SVG del giorno. I valori vengono ricalcolati e passati all’odometer condiviso.
+- `features/calendar/grid.js` raggruppa appuntamenti, eventi personali e attività e genera le celle senza ricostruire il DOM due volte.
+- `features/nutrition/period.js` calcola le medie per nutriente sui giorni con valori, distinguendo lo zero dai dati assenti. Gestisce anche le risposte fuori ordine.
 - `features/tasks/board.js` raggruppa le attività e unisce gli eventi di Roma. `board.css` e `layout.css` conservano la posizione nella cascata tramite `patch.py`.
 - `features/finance/movements.css` mantiene il layout dei filtri Movimenti.
 - `features/finance/categories.js` tratta catalogo e confronto regole. `patch.py` nello stesso percorso collega i controlli alla pagina esistente.
@@ -24,12 +27,19 @@ node web/tests/verify-candidate.mjs
 python scripts/check-design-system.py
 ```
 
+Per aggiornare anche lo ZIP locale dopo la generazione della pagina, eseguire `python -X utf8 scripts/package-offline-site.py`. Questo comando esegue il runner, verifica le protezioni offline e confronta gli HTML archiviati con quelli provati. Lo ZIP contiene solo le due pagine, le licenze e le istruzioni.
+
+Aprire la copia locale e scegliere “Prova 2 → 3 capsule”. Il test usa la prima voce di `diary-capsules.json` riportata a oggi. In Integratori modificare la dose da 2 a 3. Con gli obiettivi 350 e 1.400 mg, Mg passa da 20% a 30% e K da 15% a 23%. “Esci dalla prova” torna ai dati demo generici con obiettivi diversi. Nessun dato personale viene letto o sincronizzato.
+
 Il runner imposta LIFEOS_PAGE e verifica lo SHA-256 dopo ogni suite browser. Aprire `local-preview/index.html` e usare “Confronta originale” per il confronto manuale.
 
 | Test | Copertura |
 | --- | --- |
 | backend/bloom-foods/tests e core.test.mjs | SQLite isolato, identità, date, trasporto e calcoli |
 | diary-worker.mjs, diary-browser.mjs, food-portions110.mjs | Chrome, dosi e obiettivi, risposta inversa simulata |
+| rome-dates.cjs, diary-web110.mjs | confronto di 3.000 istanti, cambio settimana, anno e giorno bisestile |
+| dashboard.mjs, calendar.mjs | confronto grafica e contenuti con il sito, benchmark HTML, giorno selezionato e Movimento ridotto |
+| tasks-browser.mjs, task-retention.mjs | creazione, completamento e riapertura in Chrome, conservazione su SQLite isolato del Worker storico |
 | tasks-board.mjs | HTML e riordino con 80 attività, eventi e ora legale |
 | finance-controls.mjs | ritorno, filtri e annullamento sui due temi |
 | finance-categories-local.mjs | catalogo, storico e regole |

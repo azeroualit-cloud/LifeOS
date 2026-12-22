@@ -79,16 +79,74 @@ try {
   assert.equal(three.app.nutrientValues.potassium.amount,315);
   assert.equal(three.app.nutrientValues.potassium.estimateSource,'label');
   assert.deepEqual(await values(),['30%','23%']);
-  // Phone-shaped response, explicitly simulated. The XCTest runs the actual encoder.
+  // Reload two capsules before applying the simulated phone edit. Replaying
+  // three over three would let stale browser state pass this assertion.
+  const reset=await request('saveFoodDiaryEntry',[{...legacy,id,modified:three.modified+5}]);
+  assert.equal(reset.saved,true);
+  await page.evaluate(()=>fdLoad());
+  assert.deepEqual(await values(),['20%','15%']);
+  assert.match(await dose.textContent(),/2 capsule/);
   const phone={...three,modified:three.modified+10,app:{...modern.app,id,confirmed:true,date:three.app.date}};
-  await request('saveFoodDiaryEntry',[phone]);
+  const result=await request('saveFoodDiaryEntry',[phone]);
+  assert.equal(result.saved,true);
   await page.evaluate(()=>fdLoad());
   assert.equal(await page.locator('[data-n98-qedit]').count(),1);
+  assert.match(await dose.textContent(),/3 capsule/);
+  const rows=await sync();
+  assert.equal(rows.length,1);
+  assert.deepEqual([rows[0].id,rows[0].app.id,rows[0].day,rows[0].at,rows[0].grams,rows[0].ml],
+    [id,id,legacy.day,legacy.at,null,null]);
+  assert.equal(await page.evaluate(()=>n98EntryIsSup(fd.entries[0])),true);
   assert.deepEqual(await values(),['30%','23%']);
   await page.evaluate(()=>{fd.microGoals={};renderNutrition()});
   assert.deepEqual(await values(),['30%','9%']);
   await page.evaluate(()=>{fd.microGoals={magnesium:-1,potassium:1400};renderNutrition()});
   assert.deepEqual(await values(),['30%','23%']);
+  // One logged day without Mg or K is not a measured zero.
+  const yesterday = new Date(Date.parse(legacy.at)-86400000).toISOString();
+  await request('saveFoodDiaryEntry',[{id:'00000000-0000-4000-8000-000000000099',
+    at:yesterday,name:'Pasto senza dati',grams:100,modified:phone.modified+1,app:{}}]);
+  await page.evaluate(()=>{fd.microGoals={magnesium:350,potassium:1400};n98.view='micro';renderNutrition()});
+  for (const days of [7,30]) {
+    const choice=page.locator('[data-mc-p="'+days+'"]:visible').first();
+    const box=await choice.boundingBox();
+    assert.ok(box.height>=44 && box.x>=0 && box.x+box.width<=390);
+    await choice.click();
+    const row=key=>page.locator('[data-mc-k="'+key+'"]');
+    await row('magnesium').waitFor();
+    assert.deepEqual(await Promise.all(['magnesium','potassium'].map(k=>row(k).locator('.mc-v small').textContent())),
+      ['media al giorno · 30%','media al giorno · 23%']);
+    assert.match(await row('magnesium').locator('.mc-d').textContent(),/1 su 1/);
+  }
+  // An explicit numeric zero counts only for the nutrient actually supplied.
+  const explicitZero=await page.evaluate(()=>{
+    const known=fd.entries[0];
+    const yesterday=new Date(Date.parse(known.at)-86400000).toISOString();
+    const rows=window.lifeosMicro100.compute([known,
+      {at:yesterday,app:{nutrientValues:{magnesium:0,potassium:{amount:null}}}}],7).rows;
+    return ['magnesium','potassium'].map(key=>{
+      const row=rows.find(r=>r.k===key);
+      return [row.daysWithValues,row.pct];
+    });
+  });
+  assert.deepEqual(explicitZero,[[2,15],[1,23]]);
+  // Switching the interval twice must not let the oldest request win.
+  const finalInterval=await page.evaluate(async () => {
+    const local=workerRequest;
+    const pending=[];
+    workerRequest=(method,args,...rest)=>method==='listFoodDiaryDays'
+      ? new Promise(resolve=>pending.push(resolve)) : local(method,args,...rest);
+    document.querySelector('#nutrition [data-mc-p="7"]').click();
+    document.querySelector('#nutrition [data-mc-p="30"]').click();
+    const mic=window.lifeosMicro100.mic;
+    pending[1]({entries:fd.entries});
+    await new Promise(resolve=>setTimeout(resolve,10));
+    pending[0]({entries:[]});
+    await new Promise(resolve=>setTimeout(resolve,10));
+    workerRequest=local;
+    return [mic.period,mic.days.length];
+  });
+  assert.deepEqual(finalInterval,['30',1]);
   // A slow response for yesterday must never replace today's rows.
   const interrupted = await page.evaluate(async () => {
     state.view = 'home';

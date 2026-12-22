@@ -51,6 +51,15 @@
   .modal :is(.form-actions, .os-form-actions) button:active:not(:disabled) { transform:scale(.97) }
 }
 
+#nutrition :is(.n98-qty, .n98-qin, .mc-seg button) {
+  min-height: var(--ui-target);
+  min-width: var(--ui-target);
+}
+#nutrition :is(.n98-qty, .n98-qin, .mc-seg button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 /* Interactive filters share geometry. Preserve each section's selection colors. */
 .cat-chip, .n98-chip {
   min-height: var(--ui-target);

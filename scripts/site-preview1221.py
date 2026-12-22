@@ -25,6 +25,32 @@ def migrate(page):
                   '      window.google =', '''      async function workerRequest(method, args, deskTag=null, deskFields={}) {
         return LifeCore.request(method,args,deskTag,deskFields,lifeOSContract);
       }''')
+    # Build month cells once instead of serializing a disposable grid and
+    # parsing it again in the calendar101 decorator.
+    replace_block('        const [year, month] = life.month.split("-").map(Number),',
+                  '        return `<div class="os-card"><div class="os-month-header">', """        const {cells,weeks,year,month,events,tasks,shift} =
+          LifeCore.calendarGrid(life, osPrivate.doc?.entries, {
+            holidays:osIslamicEvents, type:etType, people:etPeople, color:etColor,
+            icons:ET_ICONS, icon:etIcon, date:osDate, shifts:osShift, abbr:osShiftAbbr,
+            escape:value=>osSafe(String(value ?? ""))
+          });
+        document.body.style.setProperty("--calendar-rows", weeks);""")
+    replace_block('  function items(day) {\n    const out = [];\n    for (const t of osIslamicEvents(day)',
+                  '  // Aprire un evento dal calendario:', '')
+    replace_block('function deskSummary({amount,done,total,events,tasks,day}) {',
+                  '(()=>{\n  const ds=globalThis.lifeDesk;', """function deskSummary(values) {
+  return LifeCore.summary(values);
+}
+""")
+    # Keep the existing release gate and navigation independent of number changes.
+    replace_block('  let previous = new Map(), frame = 0, releaseOpened = false;',
+                  '    if (!releaseOpened && life.data', """  let frame = 0, releaseOpened = false;
+  function refresh() {
+    frame = 0;
+    if (state.view !== "today") return;""")
+    replace_block('.rp-odo-exact{position:absolute;', '.rp-draw svg{', '')
+    page = page.replace('.rp-draw path,.rp-odo-track{', '.rp-draw path{')
+    page = page.replace('    for(const node of today.querySelectorAll(".rp-odo-exact")) node.parentElement.textContent=node.textContent;', '')
     replace_block('      const state = {','      const euroFormatter','      const state = LifeCore.createState(now);')
     replace_block('      function setView(view) {','      /** Render finanziario', '''      function setView(view) {
         LifeCore.navigate(view,state,life,{
@@ -63,6 +89,23 @@ const FD_MICRO_REF = LifeCore.dailyReferences;''')
         page = page.replace(replace,f'LifeCore.dailyGoal(k, {goals}[k], {fallback})')
     page = page.replace('Number(hub?.goals?.doc?.micro?.[id] ?? fd.microGoals?.[id]) || FD_MICRO_REF[id] || null',
                         'LifeCore.dailyGoal(id, hub?.goals?.doc?.micro?.[id] ?? fd.microGoals?.[id])')
+    replace_block('  function compute(entries, n) {', '  const tone = (p) => p >= 100', """  function compute(entries, n) {
+    return LifeCore.nutrientPeriod(entries,n,keys(),goals(),{
+      localDay:fdRomeDay, value:val, hasMicro
+    });
+  }
+  const readPeriod = LifeCore.createPeriodReader();
+  function load() {
+    return readPeriod(mic,span(),workerRequest,()=>{
+      if (state.view === "nutrition" && n98.view === "micro") renderNutrition();
+    });
+  }""")
+    page = page.replace('gli alimenti senza dati micro contano zero;', 'la media usa i giorni con dati per il singolo nutriente.')
+    page = page.replace('${r.below} su ${mic.res.logged} giorni sotto', '${r.below} su ${r.daysWithValues} sotto obiettivo')
+    page = page.replace('media su ${res.logged} ${res.logged === 1 ? "giorno" : "giorni"} con diario su ${n}',
+                        'Diario compilato in ${res.logged} ${res.logged === 1 ? "giorno" : "giorni"} su ${n}')
+    page = page.replace('Gli alimenti senza dati contano zero: dove il dato manca, il valore reale è più alto di quello mostrato.',
+                        'La media di ciascun nutriente include solo i giorni con dati disponibili.')
     replace_block('async function n98SaveEntry(f, qty, unit, time) {','async function n98Add()', '''async function n98SaveEntry(f, qty, unit, time) {
   const amount = n98Amount(f, qty, unit);
   const at = fdRomeIso(fd.day || fdRomeDay(), time);

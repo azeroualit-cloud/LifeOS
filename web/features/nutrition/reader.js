@@ -40,7 +40,16 @@ export async function readTargets(diary, request, hasTargets, setTargets, render
   diary.targetsLoading = true;
   try {
     const [targets, goals] = await Promise.allSettled(
-      ['nutrition-targets', 'nutrition-goals'].map(async key => request('getSettings', [key]))
+      ['nutrition-targets', 'nutrition-goals'].map(async key => {
+        const response = await request('getSettings', [key]);
+        const doc = response?.doc;
+        if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw Error('Documento assente');
+        if (key === 'nutrition-goals' && Object.hasOwn(doc,'micro') &&
+            (!doc.micro || typeof doc.micro !== 'object' || Array.isArray(doc.micro))) {
+          throw Error('Obiettivi non validi');
+        }
+        return response;
+      })
     );
     if (targets.status === 'fulfilled') setTargets(phoneTargets(targets.value?.doc));
     if (goals.status === 'fulfilled') {

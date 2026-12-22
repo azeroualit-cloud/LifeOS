@@ -32,6 +32,9 @@ def _migrate(match):
                       ".finance-tabs button{background:transparent;color:var(--section,var(--ink));padding:0 var(--s2) 0 0;font-weight:650}")
     css = re.sub(r"(?m)^#movements \.mv-seg(?: button[^{}]*)?\{[^{}]*\}\n?", "", css)
     css = re.sub(r"(?m)^@media\(max-width:700px\)\{#movements \.mv-seg\{[^{}]*\}#movements \.mv-seg::-webkit-scrollbar\{[^{}]*\}\}", "", css)
+    css = css.replace(".n98-qty{min-height:0;", ".n98-qty{")
+    css = css.replace(".mc-seg button{white-space:nowrap;border:0;background:none;color:var(--ink-2);padding:8px 16px;min-height:36px;font:inherit;cursor:pointer}",
+                      ".mc-seg button{white-space:nowrap;border:0;background:none;color:var(--ink-2);padding:8px 16px;font:inherit;cursor:pointer}")
     for selector in RETIRED:
         css = re.sub(r"(?m)(^|(?<=\}))" + re.escape(selector) + r"\{[^{}]*\}", "", css)
     css = css.replace("--lo-toolbar-target:max(var(--lo-control,var(--tap,2.75rem)),44px)",

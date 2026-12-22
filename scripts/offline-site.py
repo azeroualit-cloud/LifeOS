@@ -1,5 +1,6 @@
 """Build only from a local UI extraction. No Worker code, bindings or database."""
 import runpy
+import json
 from pathlib import Path
 web=Path(__file__).resolve().parents[1]/'web'
 folder=web/'local-preview'
@@ -12,6 +13,11 @@ def once(html,old,new):
 for filename,html in [('index.html',patch(page)),('original.html',page)]:
     security="""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">"""
     adapter=(web/'preview-data.js').read_text(encoding='utf8')
+    if filename=='index.html':
+        fixture=web.parent/'native-next/Tests/Fixtures/diary-capsules.json'
+        legacy=json.loads(fixture.read_text(encoding='utf8'))['entries'][0]
+        payload=json.dumps(legacy,ensure_ascii=True).replace('<',r'\u003c')
+        adapter='if (new URLSearchParams(location.search).get("prova")==="capsule") window.previewCapsules='+payload+';\n'+adapter
     html=once(html,'<head>','<head>'+security+'<script>'+adapter+'</script>')
     html=once(html,'const key = "lifeos-web-local-v2", transport = workerRequest;', 'const key = "preview-1221", transport = workerRequest;')
     html=once(html,'if (raw) restore(raw);\n    } catch {','mode = "demo"; model = new LocalModel(demoArchive(todayIso()), todayIso(), persist);\n    } catch {')
