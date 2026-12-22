@@ -116,3 +116,5 @@ Backend del file allegato, esclusa la costante APP_HTML: SHA-256 `b2608965c3838a
 Anteprima Markdown Bloom opzionale: `features/bloom/markdown.js` crea nodi DOM testuali, link HTTP(S) espliciti, nessuna immagine; persistenza testo originale non cambia. Test `node web/tests/bloom-markdown.mjs web/local-preview/site-test.html`.
 
 Azioni principali mobile in `ui/controls.css`: unico token `--ui-target`, focus, densita desktop invariata; navigazione data Diario in gruppo intrinseco. Il test `node web/tests/shared-action-targets.mjs web/local-preview/site-test.html` apre 5 viste reali in quattro viewport, verifica propagazione, sovrapposizione, hit e focus.
+
+Nutrizione dettaglio: `features/nutrition/hierarchy.css` rialloca larghezza solo quando aperto Tutti i micronutrienti; chiusura restituisce layout. Test `node web/tests/nutrition-hierarchy.mjs web/local-preview/site-test.html` 4 viewport, testi lunghi e distinzione valori.

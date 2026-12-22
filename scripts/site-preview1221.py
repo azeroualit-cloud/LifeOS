@@ -139,7 +139,8 @@ async function fdLoad() {
     css=(WEB/'features/bloom/editor.css').read_text(encoding='utf8')
     before,closing,after=page.rpartition('</body>')
     if not closing or not after.strip().startswith('</html>'): raise ValueError('Bloom editor styles anchor')
-    page=before+'<style id="life-bloom-editor">'+css+'</style>'+closing+after
+    hierarchy_css=(WEB/'features/nutrition/hierarchy.css').read_text(encoding='utf8')
+    page=before+'<style id="life-bloom-editor">'+css+'</style><style id="life-nutrition-expanded">'+hierarchy_css+'</style>'+closing+after
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
     replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {
