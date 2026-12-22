@@ -88,3 +88,44 @@ final class NativeNutritionHistoryUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts.matching(identifier: "Pasto di prova").count, 1, "edited, not duplicated")
     }
 }
+
+extension NativeNutritionHistoryUITests {
+    func testWorkerCapsulesShowInSupplementsAndUpdateBothGoals() throws {
+        continueAfterFailure = false
+        let url = try XCTUnwrap(Bundle(for: NativeNutritionHistoryUITests.self)
+            .url(forResource: "diary-capsules", withExtension: "json"))
+        let app = XCUIApplication()
+        app.launchEnvironment["LIFEOS_DIARY_FIXTURE_JSON"] = try String(contentsOf: url, encoding: .utf8)
+        app.launchArguments = ["--visual-test", "--busy-home", "--health-week-review",
+                               "-lifeos-stats-metrics", "magnesium,potassium",
+                               "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        XCTAssertTrue(app.mainTabBar.buttons["Salute"].waitForExistence(timeout: 20))
+        app.mainTabBar.buttons["Salute"].tap()
+        let scroll = app.scrollViews["health-detail-scroll"]
+        XCTAssertTrue(scroll.waitForExistence(timeout: 10))
+        let supplements = app.descendants(matching: .any)["health-diary-supplements"]
+        let item = supplements.staticTexts["Mg + K"]
+        let bar = app.buttons["health-add-nutrition"]
+        for _ in 0..<10 where !item.isHittable || (bar.exists && item.frame.maxY > bar.frame.minY - 4) {
+            scroll.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(item.isHittable)
+        XCTAssertFalse(app.descendants(matching: .any)["health-diary"].staticTexts["Mg + K"].exists)
+        item.tap()
+        let quantity = app.textFields["food-edit-quantity"]
+        XCTAssertTrue(quantity.waitForExistence(timeout: 8))
+        XCTAssertEqual(quantity.value as? String, "2")
+        app.buttons["food-edit-step-plus-1"].tap()
+        XCTAssertEqual(quantity.value as? String, "3")
+        app.buttons["food-edit-save"].tap()
+        expectation(for: NSPredicate(format:"exists == false"), evaluatedWith: quantity)
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual(supplements.staticTexts.matching(identifier: "Mg + K").count, 1)
+        let mg = app.buttons["health-progress-magnesium"]
+        for _ in 0..<8 where !mg.isHittable { scroll.swipeDown(velocity: .slow) }
+        XCTAssertTrue(mg.waitForExistence(timeout: 6))
+        XCTAssertTrue(mg.label.contains("30 per cento"))
+        XCTAssertTrue(app.buttons["health-progress-potassium"].label.contains("23 per cento"))
+    }
+}

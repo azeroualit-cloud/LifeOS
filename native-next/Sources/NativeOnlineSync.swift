@@ -121,7 +121,7 @@ import Foundation
     }
 
     /// FOOD-SYNC-DELTA-2026-11-25: the phone keeps its copy and asks only for what changed since the
-    /// last stamp (site or app edits and deletions). With no change the server reads no rows. The check
+    /// last stamp (site or app edits and deletions). The server checks the last timestamp for ties and sends no unchanged batch. The check
     /// runs at most every few minutes unless this phone has edits to send; it never blocks the app.
     static let foodsStampKey = "lifeos-online-foods-stamp-95"
     private static let foodsCheckedKey = "lifeos-online-foods-checked-95"

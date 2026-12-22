@@ -163,6 +163,16 @@ final class NativeFinance93Tests: XCTestCase {
         XCTAssertEqual(NativeFinanceAnalysis93.shortMonth("2026-07"), "lug")
     }
 
+    func testRepeatedFuelEstimateProducesOneCandidateAndIdentifiesTheEstimate() {
+        let estimate: Record = ["name": .string("Benzina"), "estimate": .number(100)]
+        let movement: Record = ["date": .string("2026-11-10"), "amount": .number(-160), "category": .string("Benzina")]
+        let candidates = NativeFinanceAlertRules.candidates(
+            finance: ["recurring": .array([.object(estimate), .object(estimate)])],
+            transactions: [movement], settings: NativeFinanceAlertSettings(), month: "2026-11")
+        XCTAssertEqual(candidates.map(\.key), ["recurring-Benzina"])
+        XCTAssertTrue(candidates.first?.body.contains("stima mensile") == true)
+    }
+
     func testAlertsRespectThresholdsAndSwitches() {
         var settings = NativeFinanceAlertSettings()
         let gas: Record = ["date": .string("2026-11-10"), "amount": .number(-58), "category": .string("Gas")]
@@ -207,5 +217,34 @@ final class NativeFinance93Tests: XCTestCase {
         let text = NativeFinanceAlertRules.weekly(transactions: rows, today: "2026-11-21")
         XCTAssertTrue(text.hasPrefix("Spesi " + 214.0.euro), text)
         XCTAssertTrue(text.contains("Spesa la voce più alta"), text)
+    }
+}
+
+
+extension NativeFinance93Tests {
+    @MainActor func testDuplicateFuelThresholdsShareMonthlySlotAcrossRuleIDs() throws {
+        func threshold(_ id: String, _ amount: Double, time: String = "10:00", delivery: String = "sound", enabled: Bool = true) -> JSONValue {
+            .object(["id": .string(id), "type": .string("categoryOver"), "time": .string(time),
+                     "delivery": .string(delivery), "enabled": .bool(enabled),
+                     "params": .object(["category": .string("Benzina"), "amount": .number(amount)])])
+        }
+        let context = NativeHubContext(remaining: 40, daily: 8, daysLeft: 5, categorySpend: ["Benzina": 160],
+                                       weekSpend: 0, eventsByDay: [:], shiftByDay: [:], intake: [:], goals: [:])
+        let now = try XCTUnwrap(NativeHubPlan.moment("2026-11-23", "07:00"))
+        var explicit = threshold("all", 150).object
+        explicit["days"] = .array((1...7).map { .int($0) })
+        let legacy = threshold("a", 150).object
+        XCTAssertTrue(NativeHubPlan.duplicateThreshold(explicit, in: [legacy]))
+        XCTAssertFalse(NativeHubPlan.duplicateThreshold(legacy, in: [legacy]))
+        XCTAssertFalse(NativeHubPlan.duplicateThreshold(explicit, in: [threshold("off", 150, enabled: false).object]))
+        let rules: [JSONValue] = [.object(explicit), threshold("a", 150), threshold("b", 150), threshold("other", 155),
+                                  threshold("later", 150, time: "15:00"), threshold("quiet", 150, delivery: "quiet"),
+                                  threshold("exact", 160), threshold("off", 100, enabled: false)]
+        let doc: Record = ["rules": .array(rules)]
+        let plan = NativeHubPlan.make(doc: doc, now: now, context: context)
+        XCTAssertEqual(plan.map(\.rule).sorted(), ["all", "later", "other", "quiet"])
+        let elapsed = try XCTUnwrap(NativeHubPlan.moment("2026-11-22", "10:00"))
+        let refreshed = NativeHubPlan.make(doc: doc, now: now, context: context, scheduled: ["b": elapsed])
+        XCTAssertEqual(refreshed.map(\.rule).sorted(), ["later", "other", "quiet"])
     }
 }

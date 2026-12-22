@@ -85,6 +85,7 @@ import UserNotifications
         let remoteModified = remote.amount("modified")
         let localModified = defaults.double(forKey: Self.goalsModifiedKey)
         let doc = remote.record("doc")
+        NativeTrackedNutrient.cacheGoalDocument(remote, in: defaults)
         if doc["fibre"]?.number != nil { defaults.set(doc.amount("fibre"), forKey: Self.fibreGoalKey) }
         let preferences = NativeHealthPreferences.shared
         if remoteModified > localModified, let goals = Self.goals(from: doc, base: preferences.goals) {
@@ -154,11 +155,17 @@ import UserNotifications
         let served = NativeHubInbox.messages(doc: doc, now: now).map {
             NativeHubPlan.Item(id: Self.prefix + $0.id, rule: $0.rule, date: $0.date, title: $0.title, body: $0.body, delivery: $0.delivery)
         }
-        let plan = Array((NativeHubPlan.make(doc: doc, now: now, context: NativeHubContext(store: store, health: health)) + served).sorted { $0.date < $1.date }.prefix(60))
+        let logKey = "lifeos.categoryOver.scheduled"
+        let previous = defaults.dictionary(forKey: logKey) as? [String: Date] ?? [:]
+        let categoryRules = Set(doc.records("rules").filter { $0.text("type") == "categoryOver" }.map { $0.text("id") })
+        let plan = Array((NativeHubPlan.make(doc: doc, now: now, context: NativeHubContext(store: store, health: health), scheduled: previous) + served).sorted { $0.date < $1.date }.prefix(60))
         Task {
             let center = UNUserNotificationCenter.current()
             let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
             center.removePendingNotificationRequests(withIdentifiers: pending)
+            // Future requests were just cancelled. Keep only elapsed slots for this month.
+            var log = previous.filter { $0.value <= now && CivilDate.calendar.isDate($0.value, equalTo: now, toGranularity: .month) }
+            defaults.set(log, forKey: logKey)
             guard !plan.isEmpty else { return }
             let settings = await center.notificationSettings()
             if settings.authorizationStatus == .notDetermined {
@@ -176,7 +183,13 @@ import UserNotifications
                 content.threadIdentifier = item.rule
                 let parts = CivilDate.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
                 let request = UNNotificationRequest(identifier: item.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
-                try? await center.add(request)
+                do {
+                    try await center.add(request)
+                    if categoryRules.contains(item.rule) {
+                        log[item.rule] = item.date
+                        defaults.set(log, forKey: logKey)
+                    }
+                } catch { continue }
             }
         }
     }
@@ -241,7 +254,42 @@ enum NativeHubPlan {
     static let prayerKeys = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
     static let prayerNames = ["fajr": "Fajr", "sunrise": "Sorgere del sole", "dhuhr": "Dhuhr", "asr": "Asr", "maghrib": "Maghrib", "isha": "Isha"]
 
-    static func make(doc: Record, now: Date, context: NativeHubContext, days: Int = 2) -> [Item] {
+    // Match the web editor's duplicateThreshold without rewriting legacy rules or their log IDs.
+    private struct Threshold: Hashable {
+        let category: String
+        let amount: Double
+        let time: String
+        let delivery: String
+        let weekdays: Set<Int>
+
+        init(_ rule: Record) {
+            let params = rule.record("params")
+            category = params.text("category")
+            amount = params.amount("amount")
+            time = rule.text("time", fallback: "09:00")
+            delivery = rule.text("delivery", fallback: "sound")
+            let days = rule["days"]?.array ?? []
+            weekdays = days.isEmpty ? Set(1...7) : Set(days.map { Int($0.number) })
+        }
+    }
+
+    static func duplicateThreshold(_ rule: Record, in rules: [Record]) -> Bool {
+        guard rule.text("type") == "categoryOver", rule["enabled"]?.bool != false else { return false }
+        let target = Threshold(rule)
+        return rules.contains {
+            $0.text("id") != rule.text("id") && $0.text("type") == "categoryOver"
+                && $0["enabled"]?.bool != false && Threshold($0) == target
+        }
+    }
+
+    static func make(doc: Record, now: Date, context: NativeHubContext, days: Int = 2, scheduled: [String: Date] = [:]) -> [Item] {
+        var queued = Set(scheduled.compactMap { id, date in
+            date <= now && CivilDate.calendar.isDate(date, equalTo: now, toGranularity: .month) ? id : nil
+        })
+        let rules = doc.records("rules")
+        var thresholds = Set(rules.filter {
+            $0.text("type") == "categoryOver" && queued.contains($0.text("id"))
+        }.map(Threshold.init))
         var items: [Item] = []
         let today = CivilDate.day(now)
         let quiet = doc.record("quiet")
@@ -249,11 +297,16 @@ enum NativeHubPlan {
         for offset in 0..<days {
             let day = CivilDate.adding(offset, to: today)
             var count = 0
-            for rule in doc.records("rules") where rule["enabled"]?.bool != false {
+            for rule in rules where rule["enabled"]?.bool != false {
                 let time = rule.text("time", fallback: "09:00")
                 guard let date = moment(day, time), date > now, weekdayAllowed(rule, day: day),
                       !inQuiet(time, from: quiet.text("from"), to: quiet.text("to")), count < maxPerDay,
                       let text = content(rule, day: day, context: context) else { continue }
+                if rule.text("type") == "categoryOver" {
+                    guard day.prefix(7) == today.prefix(7), !queued.contains(rule.text("id")),
+                          thresholds.insert(Threshold(rule)).inserted else { continue }
+                    queued.insert(rule.text("id"))
+                }
                 count += 1
                 items.append(Item(id: NativeHub95.prefix + rule.text("id") + "-" + day, rule: rule.text("id"), date: date, title: text.title, body: text.body,
                                   delivery: rule.text("delivery", fallback: "sound")))

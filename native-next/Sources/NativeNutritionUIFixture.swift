@@ -11,6 +11,22 @@ import Foundation
         #if DEBUG
         guard ProcessInfo.processInfo.arguments.contains("--health-week-review"), !didSeedReview else { return }
         didSeedReview = true
+        // UI tests only: use a throwaway store and the fake writer below.
+        // Move the fixture to today solely for display. Sync tests use the exact instants.
+        if ProcessInfo.processInfo.arguments.contains("--visual-test"),
+           let json = ProcessInfo.processInfo.environment["LIFEOS_DIARY_FIXTURE_JSON"] {
+            guard let response = try? JSONDecoder().decode(JSONValue.self, from: Data(json.utf8)),
+                  let row = response.object.records("entries").first,
+                  var entry = NativeFoodDiarySync.entry(row) else { return }
+            let defaults = UserDefaults.standard
+            var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            arguments[NativeTrackedNutrient.goalsKey] = ["magnesium": 350, "potassium": 1400]
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+            entry.date = .now
+            _ = await fixture.applyRemote(entry)
+            return
+        }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         for offset in -14...0 {

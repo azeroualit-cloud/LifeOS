@@ -91,10 +91,10 @@ struct NativeAlertType {
     static let nutrients: [(String, String)] = [("protein", "Proteine"), ("kcal", "Calorie"), ("fibre", "Fibre")]
     static let all: [NativeAlertType] = [
         .init(key: "budgetBelow", label: "Budget sotto una soglia", area: .finance, symbol: "creditcard", timed: true, fields: [.init(key: "amount", label: "Soglia", kind: .number(unit: "€"), initial: .number(50))]) { "Ti restano " + String(Int(max(0, $0.amount("amount") - 12))) + " € per 9 giorni." },
-        .init(key: "categoryOver", label: "Categoria oltre una cifra", area: .finance, symbol: "tag", timed: true, fields: [.init(key: "category", label: "Categoria", kind: .text, initial: .string("Benzina")), .init(key: "amount", label: "Oltre", kind: .number(unit: "€ nel mese"), initial: .number(150))]) { $0.text("category", fallback: "Categoria") + ": " + String(Int($0.amount("amount") + 13)) + " € questo mese, oltre " + String(Int($0.amount("amount"))) + " €." },
+        .init(key: "categoryOver", label: "Soglia fissa mensile per categoria", area: .finance, symbol: "tag", timed: true, fields: [.init(key: "category", label: "Categoria", kind: .text, initial: .string("")), .init(key: "amount", label: "Oltre", kind: .number(unit: "€ nel mese"), initial: .number(150))]) { $0.text("category", fallback: "Categoria") + ": " + String(Int($0.amount("amount") + 13)) + " € questo mese, oltre " + String(Int($0.amount("amount"))) + " €." },
         .init(key: "dailyBudget", label: "Quanto spendere oggi", area: .finance, symbol: "eurosign", timed: true, fields: []) { _ in "Oggi puoi spendere 38 €." },
-        .init(key: "paceAbove", label: "Ritmo sopra la norma", area: .finance, symbol: "chart.line.uptrend.xyaxis", timed: false, fields: [.init(key: "percent", label: "Oltre la norma di", kind: .number(unit: "%"), initial: .number(10)), .init(key: "frequency", label: "Al massimo", kind: .choice(frequencies), initial: .number(1))]) { "Negli ultimi 3 mesi stai spendendo il " + String(Int($0.amount("percent") + 2)) + "% sopra la tua norma." },
-        .init(key: "recurringOver", label: "Spese ricorrenti fuori norma", area: .finance, symbol: "arrow.triangle.2.circlepath", timed: false, fields: [.init(key: "percent", label: "Oltre la norma di", kind: .number(unit: "%"), initial: .number(25)), .init(key: "euro", label: "E almeno", kind: .number(unit: "€"), initial: .number(15)), .init(key: "frequency", label: "Al massimo", kind: .choice(frequencies), initial: .number(1))]) { "Luce: 96 €, il " + String(Int($0.amount("percent") + 8)) + "% sopra la norma (70 €)." },
+        .init(key: "paceAbove", label: "Tendenza di spesa degli ultimi 3 mesi", area: .finance, symbol: "chart.line.uptrend.xyaxis", timed: false, fields: [.init(key: "percent", label: "Oltre la norma di", kind: .number(unit: "%"), initial: .number(10)), .init(key: "frequency", label: "Al massimo", kind: .choice(frequencies), initial: .number(1))]) { "Negli ultimi 3 mesi stai spendendo il " + String(Int($0.amount("percent") + 2)) + "% sopra la tua norma." },
+        .init(key: "recurringOver", label: "Ricorrenti sopra la stima", area: .finance, symbol: "arrow.triangle.2.circlepath", timed: false, fields: [.init(key: "percent", label: "Oltre la norma di", kind: .number(unit: "%"), initial: .number(25)), .init(key: "euro", label: "E almeno", kind: .number(unit: "€"), initial: .number(15)), .init(key: "frequency", label: "Al massimo", kind: .choice(frequencies), initial: .number(1))]) { "Luce: 96 €, il " + String(Int($0.amount("percent") + 8)) + "% sopra la norma (70 €)." },
         .init(key: "nutritionBelow", label: "Nutrizione sotto l'obiettivo", area: .nutrition, symbol: "leaf", timed: true, fields: [.init(key: "nutrient", label: "Cosa", kind: .choice(nutrients), initial: .string("protein")), .init(key: "percent", label: "Sotto il", kind: .number(unit: "% dell'obiettivo"), initial: .number(70))]) { ["kcal": "Calorie: 1.240 / 2.400 kcal.", "fibre": "Fibre: 12 / 30 g."][$0.text("nutrient")] ?? "Proteine: 92 / 160 g." },
         .init(key: "micronutrientBelow", label: "Micronutrienti bassi", area: .nutrition, symbol: "pills", timed: true, fields: [.init(key: "percent", label: "Sotto il", kind: .number(unit: "% del riferimento"), initial: .number(50)), .init(key: "days", label: "Per giorni di fila", kind: .number(unit: "giorni"), initial: .number(5))]) { "Negli ultimi " + String(Int($0.amount("days") == 0 ? 5 : $0.amount("days"))) + " giorni con diario: Vit. D 31%, Potassio 44% del riferimento." },
         .init(key: "shiftTomorrow", label: "Turno di domani", area: .calendar, symbol: "clock", timed: true, fields: []) { _ in "Domani: Mattina." },
@@ -178,6 +178,10 @@ struct NativeAlertType {
         await NativeHub95.shared.refresh(store: store, health: NativeServices.health)
     }
     func upsert(_ store: NativeStore, _ rule: Record) async {
+        if NativeHubPlan.duplicateThreshold(rule, in: rules) {
+            error = "Esiste già una soglia attiva per questa categoria, cifra, orario, giorni e modalità di consegna."
+            return
+        }
         await save(store) { doc in
             var rules = doc.records("rules")
             if let index = rules.firstIndex(where: { $0.text("id") == rule.text("id") }) { rules[index] = rule } else { rules.append(rule) }
@@ -198,9 +202,11 @@ struct NativeAlertsScreen: View {
 
     private func binding(_ id: String) -> Binding<Bool> {
         Binding(get: { center.rules.first { $0.text("id") == id }?["enabled"]?.bool != false },
-                set: { on in Task { await center.save(store) { doc in
-                    doc["rules"] = .array(doc.records("rules").map { rule in var rule = rule; if rule.text("id") == id { rule["enabled"] = .bool(on) }; return .object(rule) })
-                } } })
+                set: { on in Task {
+                    guard var rule = center.rules.first(where: { $0.text("id") == id }) else { return }
+                    rule["enabled"] = .bool(on)
+                    await center.upsert(store, rule)
+                } })
     }
     private var weekly: Binding<Bool> {
         Binding(get: { center.doc.record("weekly")["enabled"]?.bool != false },
@@ -463,6 +469,7 @@ struct NativeAlertEditor: View {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.accessibilityIdentifier("alert-cancel") }
                 ToolbarItem(placement: .confirmationAction) {
                     NativeSheetConfirm(title: isNew ? "Aggiungi" : "Salva") { saveAndClose() }.fontWeight(.semibold).accessibilityIdentifier("alert-save")
+                        .disabled(type.key == "categoryOver" && preview.text("category").isEmpty)
                 }
             }
             .confirmationDialog("Eliminare «" + name.wrappedValue + "»?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -488,9 +495,18 @@ struct NativeAlertEditor: View {
                 }
             }.accessibilityIdentifier("alert-field-" + field.key)
         case .text:
-            LabeledContent(field.label) {
-                TextField(field.label, text: Binding(get: { value(field).string }, set: { set(field.key, .string($0)) })).multilineTextAlignment(.trailing)
-            }.accessibilityIdentifier("alert-field-" + field.key)
+            if type.key == "categoryOver" && field.key == "category" {
+                let current = value(field).string
+                let choices = NativeCategoryCatalog.choices(type: "Uscita", current: current)
+                Picker(field.label, selection: Binding(get: { current }, set: { set(field.key, .string($0)) })) {
+                    Text("Scegli categoria").tag("")
+                    ForEach(choices.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
+                }.accessibilityIdentifier("alert-field-category")
+            } else {
+                LabeledContent(field.label) {
+                    TextField(field.label, text: Binding(get: { value(field).string }, set: { set(field.key, .string($0)) })).multilineTextAlignment(.trailing)
+                }.accessibilityIdentifier("alert-field-" + field.key)
+            }
         case .choice(let options):
             Picker(field.label, selection: Binding(get: { value(field).number != 0 || field.key == "frequency" ? String(Int(value(field).number)) : value(field).string },
                                                    set: { set(field.key, field.key == "frequency" ? .number(Double($0) ?? 1) : .string($0)) })) {
