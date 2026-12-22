@@ -3667,6 +3667,14 @@
       "Sì, GSAP e Looseleaf"
     ]
   },
+  "dotCoordination1222": {
+    "id": "DOT-COORD-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "Coordinamento locale. Codex segue iPhone e protocollo nativo, Dot segue web, Finanza/Auto e verifiche offline. Delta separato. Nessuna pubblicazione.",
+    "provenance": "Richiesta di Nas riferita via delega Dot, parafrasi",
+    "original_quotes": ["Nas ha chiesto esplicitamente al Dot e a Codex di lavorare coordinati durante la notte, proseguendo in autonomia senza duplicazioni, nei limiti della quota disponibile."]
+  },
   "resume1222": {
     "id": "RESUME-1222",
     "status": "ACTIVE",

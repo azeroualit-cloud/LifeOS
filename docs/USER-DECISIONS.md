@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+DOT-COORD-1222 ACTIVE, 22 dicembre 2026. Delega del Dot per Nas, parafrasi. Codex segue parità iPhone, protocollo nativo e XCTest. Dot segue web, UI, refactoring e Finanza/Auto su ramo separato. Ripresa oraria coordinata. Nessun reset, push, deploy, workflow remoto, dati reali o IPA.
+
 RESUME-1222 ACTIVE, 22 dicembre 2026. Chat utente, parafrasi. Proseguire la roadmap locale e consentire la ripresa senza nuovo prompt dopo il rinnovo della quota. Frequenza oraria scelta dall’assistente. Restano i vincoli di pubblicazione.
 
 SITE-RELEASE-1222 ACTIVE, 22 dicembre 2026. Chat utente, parafrasi. Deploy puntuale sul sito delle modifiche web concordate e verificate. Proseguire la roadmap in locale. Restano separati GitHub, app e IPA.

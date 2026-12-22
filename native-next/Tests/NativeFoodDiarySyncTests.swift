@@ -3,9 +3,16 @@ import XCTest
 
 @MainActor private final class DiaryWriter: NativeNutritionWriting {
     var writes: [NativeNutritionEntry] = []
+    var failNextWrite = false
     var deletions: [UUID] = []
     func authorize(includeFibre: Bool) async throws {}
-    func write(_ entry: NativeNutritionEntry) async throws { writes.append(entry) }
+    func write(_ entry: NativeNutritionEntry) async throws {
+        if failNextWrite {
+            failNextWrite = false
+            throw NSError(domain: "DiaryWriter", code: 1)
+        }
+        writes.append(entry)
+    }
     func delete(_ entry: NativeNutritionEntry) async throws { deletions.append(entry.id) }
 }
 
@@ -25,27 +32,41 @@ import XCTest
                 let since = args.first?.number ?? 0
                 return .object(["version": .int(1), "entries": .array(rows.values.filter { $0.amount("modified") > since }.map(JSONValue.object))])
             case "importFoodDiary":
-                for value in args[0].array { _ = save(value.object) }
-                return .object([:])
+                let batch = args[0].array
+                let saved = batch.filter { save($0.object).flag("saved") }.count
+                return .object(["saved": .int(saved), "skipped": .int(batch.count - saved)])
             case "saveFoodDiaryEntry":
                 return .object(save(args[0].object))
             case "deleteFoodDiaryEntry":
                 let id = args[0].string
-                guard var row = rows[id], row.amount("modified") <= args[1].number else { return .object(["deleted": .bool(false)]) }
+                guard var row = rows[id] else { return .object(["deleted": .bool(false)]) }
+                guard row.amount("modified") <= args[1].number,
+                      args.count < 3 || args[2] == row["revision"] else {
+                    return .object(["deleted": .bool(false), "entry": .object(row)])
+                }
+                row["revision"] = .int(row.integer("revision") + 1)
                 row["deleted"] = .bool(true); row["modified"] = args[1]; rows[id] = row
                 return .object(["deleted": .bool(true)])
             default: throw NativeRequestRejected(status: 400, message: "Operazione non disponibile.")
             }
         }
         private func save(_ row: Record) -> Record {
-            if let old = rows[row.text("id")], old.amount("modified") > row.amount("modified") { return ["saved": .bool(false), "entry": .object(old)] }
-            var stored = row; stored["deleted"] = .bool(false); rows[row.text("id")] = stored
+            let old = rows[row.text("id")]
+            if let old, old.amount("modified") > row.amount("modified") ||
+                (row["expectRevision"] != nil && row["expectRevision"] != old["revision"]) {
+                return ["saved": .bool(false), "entry": .object(old)]
+            }
+            if old == nil && row["expectRevision"] != nil { return ["saved": .bool(false)] }
+            var stored = row
+            stored["expectRevision"] = nil
+            stored["revision"] = .int(max(row.integer("revision"), (old?.integer("revision") ?? -1) + 1))
+            stored["deleted"] = .bool(false); rows[row.text("id")] = stored
             return ["saved": .bool(true), "entry": .object(stored)]
         }
     }
 
-    private func setup() -> (NativeFoodDiarySync, NativeNutritionStore, DiaryWriter, Server, NativeFoodDiarySync.Reader) {
-        let defaults = UserDefaults(suiteName: "diary-" + UUID().uuidString)!
+    private func setup(using testDefaults: UserDefaults? = nil) -> (NativeFoodDiarySync, NativeNutritionStore, DiaryWriter, Server, NativeFoodDiarySync.Reader) {
+        let defaults = testDefaults ?? UserDefaults(suiteName: "diary-" + UUID().uuidString)!
         let writer = DiaryWriter()
         let store = NativeNutritionStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), writer: writer)
         let sync = NativeFoodDiarySync(defaults: defaults, store: store)
@@ -103,6 +124,21 @@ import XCTest
         XCTAssertTrue(deleted)
         try await sync.sync(read)
         XCTAssertEqual(server.rows[second.id.uuidString]?.flag("deleted"), true, "the deletion reaches the server")
+    }
+
+    func testPartialImportDoesNotAcknowledgeAnUnresolvedEdit() async throws {
+        let (sync, store, _, _, read) = setup()
+        let saved = await store.save(meal())
+        XCTAssertTrue(saved)
+        let queued = try XCTUnwrap(sync.pending.first)
+        try await sync.sync { method, args in
+            if method == "importFoodDiary" { return .object(["saved": .int(0), "skipped": .int(1)]) }
+            if method == "saveFoodDiaryEntry" { return .object([:]) }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(sync.pending, [queued])
+        try await sync.sync(read)
+        XCTAssertTrue(sync.pending.isEmpty)
     }
 
     func testEditsQueuedDuringUploadSurviveAcknowledgement() async throws {
@@ -400,5 +436,188 @@ extension NativeFoodDiarySyncTests {
         XCTAssertEqual(NativeNutrientPeriod.percent(29, of: 200), 15)
         XCTAssertEqual(NativeNutrientPeriod.percent(29, of: 20), 145)
         XCTAssertNil(NativeNutrientPeriod.percent(29, of: 0))
+    }
+    func testRejectedDeleteRestoresNewerSupplementBehindCursorAndRetriesMirror() async throws {
+        for failMirror in [false, true] {
+            let defaults = UserDefaults(suiteName: "delete-conflict-" + UUID().uuidString)!
+            let (sync, store, writer, server, read) = setup(using: defaults)
+            var supplement = meal("Capsule")
+            supplement.portionGrams = nil
+            supplement.supplementQuantity = 2
+            supplement.supplementUnit = "capsule"
+            supplement.nutrientValues = ["magnesium": .init(amount: 70, estimateSource: nil)]
+            let saved = await store.save(supplement)
+            XCTAssertTrue(saved)
+            try await sync.sync(read)
+            let deleted = await store.delete(supplement.id)
+            XCTAssertTrue(deleted)
+            let change = try XCTUnwrap(sync.pending.first)
+            XCTAssertTrue(change.deleted)
+            var row = try XCTUnwrap(server.rows[supplement.id.uuidString])
+            row["modified"] = .number(change.modified + 1000)
+            row["name"] = .string("Modifica recente")
+            server.rows[supplement.id.uuidString] = row
+            defaults.set(change.modified + 2000, forKey: NativeFoodDiarySync.cursorKey)
+            writer.writes = []
+            writer.failNextWrite = failMirror
+            try await sync.sync(read)
+            if failMirror {
+                XCTAssertEqual(sync.pending, [change])
+                XCTAssertEqual(store.entries.first?.confirmed, false)
+                try await sync.sync(read)
+            }
+            XCTAssertTrue(sync.pending.isEmpty)
+            let restored = try XCTUnwrap(store.entries.first)
+            XCTAssertEqual(store.entries.count, 1)
+            XCTAssertEqual(restored.id, supplement.id)
+            XCTAssertTrue(restored.confirmed)
+            XCTAssertEqual(restored.foodName, "Modifica recente")
+            XCTAssertEqual(restored.supplementUnit, "capsule")
+            XCTAssertEqual(restored.supplementQuantity, 2)
+            XCTAssertEqual(restored.nutrientValues?["magnesium"]?.amount, 70)
+            XCTAssertEqual(writer.writes.map(\.id), [supplement.id])
+            XCTAssertEqual(defaults.double(forKey: NativeFoodDiarySync.cursorKey), change.modified + 2000)
+        }
+    }
+
+    func testServerVersionSurvivesRestartAndConflictsBehindCursor() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let (initial, store, writer, server, read) = setup(using: defaults)
+        var row = try XCTUnwrap(workerRows().first)
+        let key = row.text("id")
+        row["revision"] = .int(73)
+        row["modified"] = .number(1000)
+        server.rows[key] = row
+        try await initial.sync(read)
+        let entry = try XCTUnwrap(store.entries.first)
+        XCTAssertEqual(entry.revision, 1)
+        let sync = NativeFoodDiarySync(defaults: defaults, store: store)
+        sync.connect {}
+        let edit = try XCTUnwrap(entry.edited(quantity: 3, date: entry.date))
+        let saved = await store.save(edit, expectedRevision: entry.revision)
+        XCTAssertTrue(saved)
+        let queued = sync.pending
+        XCTAssertEqual(queued.count, 1)
+        for reply: Record in [[:], ["saved": .bool(true)], ["saved": .bool(false)],
+                              ["saved": .bool(false), "entry": .object(["id": .string(UUID().uuidString)])]] {
+            try await sync.sync { method, args in
+                if method == "saveFoodDiaryEntry" { return .object(reply) }
+                return try await read(method, args)
+            }
+            XCTAssertEqual(sync.pending, queued)
+        }
+        row["revision"] = .int(74)
+        row["name"] = .string("Aggiornato sul sito")
+        server.rows[key] = row
+        writer.failNextWrite = true
+        try await sync.sync { method, args in
+            if method == "saveFoodDiaryEntry" {
+                XCTAssertEqual(args[0].object["expectRevision"], .int(73))
+                XCTAssertEqual(args[0].object["revision"], .int(0))
+            }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(sync.pending, queued)
+        XCTAssertEqual(store.entries.first?.confirmed, false)
+        try await sync.sync { method, args in
+            XCTAssertNotEqual(method, "saveFoodDiaryEntry")
+            return try await read(method, args)
+        }
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertEqual(store.entries.count, 1)
+        XCTAssertEqual(store.entries.first?.foodName, "Aggiornato sul sito")
+        XCTAssertEqual(store.entries.first?.supplementQuantity, 2)
+        XCTAssertEqual(store.entries.first?.confirmed, true)
+        let deleted = await store.delete(entry.id)
+        XCTAssertTrue(deleted)
+        row["revision"] = .int(75)
+        server.rows[key] = row
+        try await sync.sync { method, args in
+            if method == "deleteFoodDiaryEntry" { XCTAssertEqual(args.last, .int(74)) }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(store.entries.first?.id, entry.id)
+        XCTAssertTrue(sync.pending.isEmpty)
+    }
+
+    func testUnknownDeleteResponseKeepsPendingAndExplicitAbsenceCompletes() async throws {
+        let (sync, store, _, server, read) = setup()
+        let entry = meal()
+        let saved = await store.save(entry)
+        XCTAssertTrue(saved)
+        try await sync.sync(read)
+        let deleted = await store.delete(entry.id)
+        XCTAssertTrue(deleted)
+        let change = try XCTUnwrap(sync.pending.first)
+        let responses: [Record] = [[:], ["deleted": .number(1)], ["deleted": .bool(false), "entry": .object(["id": .string(UUID().uuidString)])]]
+        for response in responses {
+            try await sync.sync { method, args in
+                if method == "deleteFoodDiaryEntry" { return .object(response) }
+                return try await read(method, args)
+            }
+            XCTAssertEqual(sync.pending, [change])
+            XCTAssertTrue(store.entries.isEmpty)
+        }
+        try await sync.sync { method, args in
+            if method == "deleteFoodDiaryEntry" {
+                throw NativeRequestRejected(status: 400, message: "Invalid deletion")
+            }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(sync.pending, [change])
+        server.rows.removeValue(forKey: entry.id.uuidString)
+        try await sync.sync(read)
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertTrue(store.entries.isEmpty)
+    }
+
+    func testSupersededDeleteReplyDoesNotRestoreOverNewPendingLocalEdit() async throws {
+        let (sync, store, _, server, read) = setup()
+        var entry = meal()
+        let saved = await store.save(entry)
+        XCTAssertTrue(saved)
+        try await sync.sync(read)
+        let deleted = await store.delete(entry.id)
+        XCTAssertTrue(deleted)
+        let change = try XCTUnwrap(sync.pending.first)
+        var row = try XCTUnwrap(server.rows[entry.id.uuidString])
+        row["modified"] = .number(change.modified + 1000)
+        server.rows[entry.id.uuidString] = row
+        entry.foodName = "Nuova modifica locale"
+        try await sync.sync { method, args in
+            if method == "deleteFoodDiaryEntry" {
+                let savedNew = await store.save(entry)
+                XCTAssertTrue(savedNew)
+            }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(store.entries.first?.foodName, "Nuova modifica locale")
+        XCTAssertEqual(sync.pending.count, 1)
+        XCTAssertFalse(try XCTUnwrap(sync.pending.first).deleted)
+    }
+    func testFailedRestoreFollowedByServerTombstoneCompletesPendingDelete() async throws {
+        let (sync, store, writer, server, read) = setup()
+        let entry = meal()
+        let saved = await store.save(entry)
+        XCTAssertTrue(saved)
+        try await sync.sync(read)
+        let deleted = await store.delete(entry.id)
+        XCTAssertTrue(deleted)
+        let change = try XCTUnwrap(sync.pending.first)
+        var row = try XCTUnwrap(server.rows[entry.id.uuidString])
+        row["modified"] = .number(change.modified + 1000)
+        server.rows[entry.id.uuidString] = row
+        writer.failNextWrite = true
+        try await sync.sync(read)
+        XCTAssertEqual(store.entries.first?.confirmed, false)
+        XCTAssertEqual(sync.pending, [change])
+        row["deleted"] = .bool(true)
+        row["modified"] = .number(change.modified + 2000)
+        server.rows[entry.id.uuidString] = row
+        try await sync.sync(read)
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertTrue(store.entries.isEmpty)
     }
 }

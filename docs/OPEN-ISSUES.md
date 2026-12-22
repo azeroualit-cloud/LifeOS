@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — Protocollo nativo locale. La coda ignorava risposte di eliminazione respinte e poteva scartare modifiche senza conferma. Aggiunta riconciliazione con controllo degli ID. SQLite conferma il rifiuto di scritture con revisione superata anche con orologio iPhone avanti. Il Worker storico ignora expectRevision e i record privi di versione nota mantengono il comportamento temporale. Da provare su Xcode il ripristino dopo errore HealthKit e la concorrenza al primo import. Non stabilita la causa dello scarto Mg/K personale.
+
 22 dicembre 2026 - Finanza: ranking di default ripescava un mese obsoleto quando il mese chiuso precedente mancava e trattava mesi con lacune come baseline contigua. Test Chrome prima rosso e ora verde. Il ranking richiede il mese chiuso corretto e due mesi precedenti consecutivi con dati; importi storici e grafici invariati. Nessun nesso dimostrato con notifiche personali Benzina; nessun deploy.
 
 22 dicembre 2026 - INTEGRATED-DOT-1222. Web/Worker conflitti, dashboard e navigazione insieme verificati. 43 Node e prove browser selezionate passate. Il nuovo protocollo di revisione non protegge client o Worker precedenti. Revisione server distinta dalla revisione HealthKit, cancellazione e test reali iPhone/D1 restano aperti; nessun deploy.

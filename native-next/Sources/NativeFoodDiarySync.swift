@@ -76,7 +76,7 @@ import Foundation
             "carbs": number(entry.carbohydrate),
             "fat": number(entry.fat),
             "fibre": number(entry.fibre),
-            "revision": .int(entry.revision),
+            "revision": .int(0),
             "modified": .number(millis(entry.modifiedAt ?? entry.date)),
             "app": app,
         ]
@@ -123,7 +123,8 @@ import Foundation
         base.fat = decimal("fat") ?? base.fat
         base.fibre = decimal("fibre") ?? base.fibre
         if let kcal = decimal("kcal") { base.labelCalories = kcal }
-        base.revision = max(base.revision, row.integer("revision"))
+        // Only the local store advances the HealthKit sample version.
+        base.revision = 0
         base.modifiedAt = Date(timeIntervalSince1970: row.amount("modified") / 1000)
         base.confirmed = false
         base.deletionPending = nil
@@ -133,18 +134,88 @@ import Foundation
     // MARK: Sync
 
     /// Keep a stable snapshot, but encode only the batch being uploaded.
-    private func upload(_ entries: [NativeNutritionEntry], via read: Reader) async throws {
+    private func upload(_ entries: [NativeNutritionEntry], via read: Reader) async throws -> Bool {
         for start in stride(from: 0, to: entries.count, by: 200) {
             try Task.checkCancellation()
             let batch = try entries[start..<min(entries.count, start + 200)].map { JSONValue.object(try Self.row($0)) }
-            _ = try await read("importFoodDiary", [.array(batch)])
+            let result = try await read("importFoodDiary", [.array(batch)]).object
+            // Aggregate counts cannot identify which edit lost a conflict.
+            guard result["saved"] == .int(batch.count), result["skipped"] == .int(0) else { return false }
         }
+        return true
     }
 
     /// The main actor can receive a new edit while a network call is suspended.
     private func acknowledge(_ changes: Set<Change>) {
         guard !changes.isEmpty else { return }
         pending = pending.filter { !changes.contains($0) }
+    }
+
+    // A server version is valid only after the row has been mirrored locally.
+    // Keep it outside the HealthKit model, including across app restarts.
+    private func versionKey(_ id: String) -> String { "lifeos-diary-server-revision-" + id.uppercased() }
+    private func expected(_ id: String) -> JSONValue? {
+        guard let value = defaults.object(forKey: versionKey(id)) as? Int else { return nil }
+        return .int(value)
+    }
+    private func remember(_ row: Record, id: UUID) {
+        guard case .number(let value)? = row["revision"], let revision = Int(exactly: value),
+              revision >= 0 else { return }
+        defaults.set(revision, forKey: versionKey(id.uuidString))
+    }
+
+    private func restore(_ row: Record, id: UUID) async -> Bool {
+        guard Self.validatedID(row) == id, row.amount("modified").isFinite,
+              row.amount("modified") > 0 else { return false }
+        if row["deleted"] == .bool(true) {
+            guard await store.applyRemoteDeletion(id) else { return false }
+            defaults.removeObject(forKey: versionKey(id.uuidString))
+        } else {
+            guard row["deleted"] == .bool(false), let entry = Self.entry(row),
+                  await store.applyRemote(entry) else { return false }
+            remember(row, id: id)
+        }
+        return true
+    }
+
+    /// Reconcile an explicit deletion response even if the latest row is
+    /// already behind the pull cursor. Keep uncertain outcomes pending.
+    private func reconcileDeletion(_ change: Change, result: Record) async -> Bool {
+        guard pending.contains(change) else { return true } // superseded while awaiting reply
+        guard let id = UUID(uuidString: change.id) else { return false }
+        if result["deleted"] == .bool(true) {
+            // A previous rejected attempt may have partially restored this row.
+            return await store.applyRemoteDeletion(id)
+        }
+        guard result["deleted"] == .bool(false) else { return false }
+        // The Worker returns explicit false without entry only for an absent row.
+        guard let value = result["entry"] else { return await store.applyRemoteDeletion(id) }
+        guard case .object(let row) = value else { return false }
+        return await restore(row, id: id)
+    }
+
+    private func sendEdit(_ change: Change, via read: Reader) async throws -> Bool {
+        guard let id = UUID(uuidString: change.id),
+              let entry = store.entries.first(where: { $0.id == id }) else { return false }
+        if !entry.confirmed {
+            // A failed HealthKit mirror can leave the winning row unconfirmed.
+            // Never upload that intermediate copy as a new user edit.
+            let rows = try await read("listFoodDiary", [.number(0)]).object.records("entries")
+            guard pending.contains(change), let row = rows.first(where: { Self.validatedID($0) == id })
+            else { return false }
+            return await restore(row, id: id)
+        }
+        var payload = try Self.row(entry)
+        payload["expectRevision"] = expected(change.id)
+        let result = try await read("saveFoodDiaryEntry", [.object(payload)]).object
+        guard case .bool(let saved)? = result["saved"], case .object(let row)? = result["entry"],
+              Self.validatedID(row) == id else { return false }
+        if saved && row["modified"] == payload["modified"] && row["deleted"] == .bool(false) {
+            remember(row, id: id)
+            return true
+        }
+        guard pending.contains(change) else { return false }
+        return await restore(row, id: id)
     }
 
     /// Sends local changes, then applies the server's newer ones. A Worker without the diary
@@ -157,25 +228,29 @@ import Foundation
             let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
             let ids = Set(history.map { $0.id.uuidString })
             let sent = Set(pending.filter { !$0.deleted && ids.contains($0.id) })
-            try await upload(history, via: read)
-            acknowledge(sent)
+            if try await upload(history, via: read) { acknowledge(sent) }
             defaults.set(true, forKey: Self.transferredKey)
         }
 
         let snapshot = pending
-        var sent = Set(snapshot)
+        var sent = Set<Change>()
         for change in snapshot {
+            guard pending.contains(change) else { continue }
             do {
                 if change.deleted {
-                    _ = try await read("deleteFoodDiaryEntry", [.string(change.id), .number(change.modified)])
-                } else if let entry = store.entries.first(where: { $0.id.uuidString == change.id && $0.confirmed }) {
-                    let result = try await read("saveFoodDiaryEntry", [.object(try Self.row(entry))]).object
-                    // A newer copy on the server wins: it is applied below with the other changes.
-                    if !result.flag("saved") { defaults.set(0.0, forKey: Self.cursorKey) }
+                    var args: [JSONValue] = [.string(change.id), .number(change.modified)]
+                    if let revision = expected(change.id) { args.append(revision) }
+                    let result = try await read("deleteFoodDiaryEntry", args).object
+                    if await reconcileDeletion(change, result: result) {
+                        if result["entry"] == nil && pending.contains(change) {
+                            defaults.removeObject(forKey: versionKey(change.id))
+                        }
+                        sent.insert(change)
+                    }
+                } else if try await sendEdit(change, via: read) {
+                    sent.insert(change)
                 }
-            } catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") {
-                continue // a rejected change is dropped; the server copy is read back below
-            } catch { sent.remove(change) }
+            } catch { continue } // Uncertain outcomes remain queued.
         }
         acknowledge(sent)
         guard pending.isEmpty else { return } // keep unsent edits until they reach the server
@@ -185,7 +260,7 @@ import Foundation
         if !defaults.bool(forKey: Self.reconciledKey) {
             let known = Set(try await read("listFoodDiary", [.number(0)]).object.records("entries").map { $0.text("id").uppercased() })
             let missing = store.entries.filter { $0.confirmed && $0.deletionPending != true && !known.contains($0.id.uuidString.uppercased()) }
-            try await upload(missing, via: read)
+            guard try await upload(missing, via: read) else { return }
             defaults.set(true, forKey: Self.reconciledKey)
         }
 
@@ -194,14 +269,26 @@ import Foundation
         var cursor = since
         for row in response.records("entries").sorted(by: { $0.amount("modified") < $1.amount("modified") }) {
             guard let id = Self.validatedID(row) else { cursor = max(cursor, row.amount("modified")); continue }
+            guard !pending.contains(where: { $0.id == id.uuidString }) else { break }
             let local = store.entries.first { $0.id == id }
             let localModified = local.map { Self.millis($0.modifiedAt ?? $0.date) } ?? 0
-            if row.amount("modified") <= localModified { cursor = max(cursor, row.amount("modified")); continue }
+            let sameTime = row.amount("modified") == localModified
+            let changedVersion = expected(id.uuidString).map { $0 != row["revision"] } ?? false
+            if local?.confirmed != false && (row.amount("modified") < localModified ||
+                (sameTime && !changedVersion && !row.flag("deleted"))) {
+                if row.amount("modified") == localModified && !row.flag("deleted") { remember(row, id: id) }
+                cursor = max(cursor, row.amount("modified")); continue
+            }
             let applied: Bool
-            if row.flag("deleted") { applied = await store.applyRemoteDeletion(id) }
-            else if let entry = Self.entry(row) { applied = await store.applyRemote(entry) }
+            if row.flag("deleted") {
+                applied = await store.applyRemoteDeletion(id)
+                if applied { defaults.removeObject(forKey: versionKey(id.uuidString)) }
+            } else if let entry = Self.entry(row) {
+                applied = await store.applyRemote(entry)
+                if applied { remember(row, id: id) }
+            }
             else { applied = true }
-            guard applied else { break } // retry from here at the next sync
+            guard applied else { return } // retain the previous cursor, including timestamp ties
             cursor = max(cursor, row.amount("modified"))
         }
         defaults.set(cursor, forKey: Self.cursorKey)
