@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - INTEGRATED-DOT-1222. Web/Worker conflitti, dashboard e navigazione insieme verificati. 43 Node e prove browser selezionate passate. Il nuovo protocollo di revisione non protegge client o Worker precedenti. Revisione server distinta dalla revisione HealthKit, cancellazione e test reali iPhone/D1 restano aperti; nessun deploy.
+
 22 dicembre 2026 - DIARY-WEB-CONFLICTS-1222. La copia precedente salvava una bozza obsoleta dopo una modifica telefono simulata. Test Chrome SQLite riprodotto e ora verde: bozza visibile, dose/cancellazione/Undo rifiutati, Undo normale confermato, risposta incerta non dichiarata successo. Il protocollo precedente ignora expectRevision, quindi non pubblicare il web separatamente dal Worker versionato; la parita iPhone non e ancora certificata.
 
 22 dicembre 2026 - DIARY-CONFLICTS-1222. Riprodotti in SQLite interleaving lettura-scrittura, cancellazione concorrente, revisione persa, bozza/Undo con timestamp successivo ma revisione obsoleta. Fix server atomico locale e test con ricevute SQLite/D1 simulate; 28/28 test backend. Il client web non invia ancora expectRevision, il nativo ignora il rifiuto di cancellazione e resta da provare Xcode. Client precedenti hanno ancora solo criterio timestamp, non si dichiara parita completa ne causa dello scarto reale.
