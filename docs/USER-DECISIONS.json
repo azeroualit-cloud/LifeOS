@@ -3667,6 +3667,14 @@
       "Sì, GSAP e Looseleaf"
     ]
   },
+  "siteRelease1222": {
+    "id": "SITE-RELEASE-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "Deploy puntuale delle modifiche web già concordate e verificate. Proseguire la roadmap in locale.",
+    "provenance": "Chat utente, testo originale",
+    "original_quotes": ["tutto ciò che avevamo già detto pushabile al sito deployalo e intanto continua con il resto della roadmap"]
+  },
   "siteEffects1222": {
     "id": "SITE-EFFECTS-1222",
     "status": "ACTIVE",

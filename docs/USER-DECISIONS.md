@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+SITE-RELEASE-1222 ACTIVE, 22 dicembre 2026. Chat utente, parafrasi. Deploy puntuale sul sito delle modifiche web concordate e verificate. Proseguire la roadmap in locale. Restano separati GitHub, app e IPA.
+
 18 dicembre 2026 - DELIVERY-111-1218 ACTIVE. Utente in chat (parafrasi). Produrre e consegnare una IPA 111 non firmata dopo i controlli mirati, senza deploy. Prova fisica Siri successiva come concordato.
 
 18 dicembre 2026 - SIRI-DEVICE-111 ACTIVE. Spostare solo la prova fisica Siri peso e pasto alla 111 installata. Restano test automatici, altri punti GATE-111-1218 e IPA-GATE-01. Utente in chat: riproverò nella 111. Conferma META-01 in chat: Si, solo la prova su iPhone passa a dopo.

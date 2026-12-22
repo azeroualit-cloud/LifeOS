@@ -14,6 +14,19 @@ WEB=ROOT/'web'
 LOCAL=WEB/'local-preview'
 BASE='465536e3b61d5722906bff88e3778cc2f24468cf1d26f3c269ca8f91baaf785a'
 MARKER='life-floating-1222'
+LIVE='e6dee1defd8703f07a8071127149aaa5ca9d909ea631b5210b2b41cb6ba72f6c'
+VERIFIED='d1772b1884a714147a521edd92006c7409e48ca87a4c62a3257abe8d230a2559'
+
+def release_notes(page):
+    old='const releaseId = "web-ui-2026-12-20";'
+    if page.count(old)!=1:raise ValueError('Unexpected notes')
+    start=page.index('const notes = [',page.index(old))
+    end=page.index('const dialog = document.getElementById("os-release")',start)
+    notes=[
+        dict(title='Integratori nel diario',copy='Quando cambi il numero di capsule, il diario ricalcola anche i minerali delle vecchie voci. Le percentuali usano i tuoi obiettivi.',demo=['2 capsule','→','3 capsule']),
+        dict(title='Avvisi di spesa',copy='Scegli una categoria dal tuo elenco. Se attivi due soglie identiche, LifeOS ti avvisa. Puoi mantenere separato il confronto con l’andamento.',demo=['Benzina','Soglia fissa','Andamento']),
+        dict(title='Numeri più facili da seguire',copy='In dashboard scorrono solo le cifre che cambiano. Con Movimento ridotto i valori si aggiornano subito.',demo=['124,50 €','→','124,70 €'])]
+    return page[:start].replace(old,'const releaseId = "web-ui-2026-12-22";')+'const notes = '+json.dumps(notes,ensure_ascii=False)+';\n        '+page[end:]
 
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
@@ -50,14 +63,18 @@ def main():
     args=parser.parse_args()
     base=(LOCAL/'source.html').read_bytes().decode()
     if digest(base)!=BASE:raise ValueError('Different starting page')
-    result=patch(base)
-    if any(key in result for key in ['preview-tools','window.previewData','life-core','window.previewGuide']):
+    if digest(patch(base))!=LIVE:raise ValueError('Previous release changed')
+    migrate=runpy.run_path(str(ROOT/'scripts/site-preview1221.py'))['patch_page']
+    result=patch(migrate(base))
+    if digest(result)!=VERIFIED:raise ValueError('Unverified release')
+    result=release_notes(result)
+    if any(key in result for key in ['preview-tools','window.previewData','preview-1221','window.previewGuide']):
         raise ValueError('Preview code in production')
     if not args.publish:
         (LOCAL/'site-release.html').write_bytes(result.encode())
         original=(LOCAL/'original.html').read_text(encoding='utf8')
         if "connect-src 'none'" not in original:raise ValueError('Missing offline safeguards')
-        (LOCAL/'site-test.html').write_bytes(patch(original).encode())
+        (LOCAL/'site-test.html').write_bytes(release_notes(patch(migrate(original))).encode())
         print('Candidate',digest(result))
         return
     if digest(result)!=args.publish or (LOCAL/'site-release.html').read_bytes()!=result.encode():
@@ -75,7 +92,7 @@ def main():
     def transform(source):
         start,end,page=page_range(source)
         if page==result:return source
-        if digest(page)!=BASE:raise ValueError('Unreviewed live changes')
+        if digest(page)!=VERIFIED:raise ValueError('Unreviewed live changes')
         return source[:start]+json.dumps(result,ensure_ascii=True)+source[end:]
     deployment.transform=transform
     url='https://api.cloudflare.com/client/v4/accounts/'+deployment.helpers.ACCOUNT+'/workers/scripts/lifeos/'

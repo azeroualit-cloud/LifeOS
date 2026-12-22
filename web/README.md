@@ -1,5 +1,9 @@
 # LifeOS web · pilota locale del 22 dicembre 2026
 
+## Versione web 9fe1906c
+
+Il primo rilascio 87e52941 integra i moduli descritti sotto e conserva gli effetti b06bb7eb. Il secondo aggiorna solo il carousel. Ricostruzione dalla revisione del rilascio con `python -B scripts/site-effects1222.py`. Impostare CHROME_PATH e verificare con `node web/tests/release-notes.mjs` e `node web/tests/diary-worker.mjs web/local-preview/site-test.html`. Aggiungere `--previous-worker` per provare il backend storico d39a925 su SQLite. Il backend di sync locale e il selettore dei 19 esperimenti restano esclusi.
+
 ## Effetti pubblicati il 22 dicembre
 
 La versione Cloudflare b06bb7eb include da `ui/site-effects/` il contrasto, la rifrazione sui controlli flottanti, i pixel delle abitudini e Tegaki a 1,6×. Gli altri esperimenti restano locali. Conservare `local-preview/source.html` nella versione precedente al deploy. Dalla radice eseguire `python -B scripts/site-effects1222.py` per ricostruire site-release.html e site-test.html in local-preview, poi `node web/tests/site-effects.mjs` per la verifica Chrome offline. Su browser senza supporto alla rifrazione è previsto un effetto semplificato.

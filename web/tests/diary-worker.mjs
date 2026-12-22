@@ -2,7 +2,15 @@ import {chromium} from 'playwright';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {env} from '../../backend/bloom-foods/tests/sqlite-env.mjs';
-import {bloomFoodsAction} from '../../backend/bloom-foods/bloomfoods.mjs';
+import {execFileSync} from 'node:child_process';
+
+// Exercise the site without depending on unpublished sync changes.
+const backend = process.argv.includes('--previous-worker')
+  ? 'data:text/javascript;base64,' + execFileSync('git',[
+      'show','d39a925:backend/bloom-foods/bloomfoods.mjs'
+    ]).toString('base64')
+  : '../../backend/bloom-foods/bloomfoods.mjs';
+const {bloomFoodsAction}=await import(backend);
 
 const fixture = JSON.parse(readFileSync(new URL('../../native-next/Tests/Fixtures/diary-capsules.json',import.meta.url)));
 const db = env();
