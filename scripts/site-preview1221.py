@@ -112,6 +112,12 @@ async function fdLoad() {
     old='Servono almeno due mesi precedenti con dati per segnalare variazioni.'
     if page.count(old)!=1: raise ValueError('Finance trend evidence anchor')
     page=page.replace(old,'Servono almeno due mesi precedenti consecutivi con dati per segnalare variazioni.')
+    # Keep the diary date controls together rather than wrapping each arrow.
+    start='<button type="button" class="n98-round" data-fd-goto="${fdShift(d, -1)}"'
+    end='aria-label="Giorno successivo">›</button>${d !== today ?'
+    if page.count(start)!=1 or page.count(end)!=1: raise ValueError('Nutrition date navigator anchor')
+    page=page.replace(start,'<div class="n98-date-nav" role="group" aria-label="Data del diario">'+start)
+    page=page.replace(end,end.replace('</button>','</button></div>'))
     replace_block('function nbItemForm(i, full) {','async function nbSaveItem(form) {', '''function nbItemForm(i, full) {
   return LifeCore.bloomEditorForm(full,nb.bloom?.collections||[],nbE);
 }''')

@@ -168,3 +168,29 @@
 /* The compact sidebar hides its text with font-size:0. em-based icons must
    retain their own font size when the label is collapsed. */
 .sidebar .nav button[data-view] > svg.nav-symbol { font-size: 1rem; }
+
+/* Primary navigation and action targets, not compact status glyphs. The
+   legacy templates keep desktop density and section-specific color/layout.
+   Mobile minimum overrides their fixed sizes in a single shared rule. */
+:is(#nutrition .n98-seg button,#nutrition .n98-right .n3-btn,#nutrition .n98-right .n98-round,#nutrition .n98-right .n98-pill,
+    #calendar .os-month-header .os-times-month-open,#calendar .os-palette button,
+    #alerts .al9-ct .al9-btn,#alerts .al9-seg button,#alerts .al9-kv .al9-btn,
+    #bloom .b100-rows .b100-row,#bloom .b100-links button,#overview .sc-mode button):focus-visible {
+  outline:2px solid currentColor;outline-offset:-2px;
+}
+@media (max-width:760px), (pointer:coarse) {
+  :is(#nutrition .n98-seg button,#nutrition .n98-right .n3-btn,#nutrition .n98-right .n98-round,#nutrition .n98-right .n98-pill,
+      #calendar .os-month-header .os-times-month-open,#calendar .os-palette button,
+      #alerts .al9-ct .al9-btn,#alerts .al9-seg button,#alerts .al9-kv .al9-btn,
+      #bloom .b100-rows .b100-row,#bloom .b100-links button,#overview .sc-mode button) {
+    min-block-size:var(--ui-target)!important;
+    min-inline-size:var(--ui-target)!important;
+  }
+  #nutrition .n98-right .n98-round {flex:none;place-items:center;line-height:1}
+}
+
+#nutrition .n98-date-nav{display:inline-flex;align-items:center;gap:var(--s2);max-inline-size:100%}
+@media (max-width:760px), (pointer:coarse){
+  #nutrition .n98-date-nav .n98-date{min-inline-size:0;overflow-wrap:anywhere}
+  #nutrition .n98-right .n98-date-nav{justify-content:center;flex:1 1 auto}
+}

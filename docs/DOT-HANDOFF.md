@@ -3,6 +3,11 @@
 **Solo locale. Nessun push, deploy, workflow remoto o IPA.**
 
 
+## Incrementi dopo il checkpoint notte
+
+- `a1c4a05` Bloom: anteprima Markdown parziale, opzionale, costruita solo da DOM testuale; il testo originale, link e appunti restano distinti. `bloom-markdown.mjs` verde 4 viewport/2 temi, ostile HTML/JS/data/image inerte, readback SQLite. `a64d5e6` preflight mantiene la coppia di file precedente se build/validazione fallisce (7 Python). Sul candidato a64d5e6 HTML 33b666b995944a7e845ee979bb5361f86708a1046ec77082dc65fb6c6db24835: 57/57 Node, tutte 17 invocazioni browser/fixture e 7 Python verdi. Nessun deploy.
+- Incremento azioni condivise: 54b75adbd20441461b71fcf26d512b97b14d35a510e756738e641ec644b58d05 HTML. `shared-action-targets.mjs` verde 4 viewport/2 temi; 44->50 token, target reali, focus, frecce data allineate, desktop invariato. Riprovati dashboard-nutrition, diary-worker, alerts-browser, bloom-note-editor, design-controls, design-layout, finance-categories-local e tutti verdi. Prima integrazione finale, rilanciare suite completa sullo SHA esatto. Codex originale prosegue sul nativo. Nessuna modifica alle notifiche reali/HealthKit o deploy.
+
 ## Checkpoint notte 22 dicembre (sostituisce le indicazioni di ripresa sotto)
 
 - Ramo web indipendente `dot/web-night-1222`, worktree `C:/Users/anass/lifeos/LifeOS-dot-night-1222`, sorgente combinato `99ec65e` (base condivisa con Codex `308e034`). HTML SHA256 `872852d4766256a49a213f0edee0eb18d078729dc281287e65661432d0446b7c`. Include ricorrenti corretti, riferimento storico non attivato senza copertura, gruppi dinamici e editor Bloom; include il catalogo con guardia atomica e validazione del commit `a2517c5` (applicazione locale `99ec65e`).
