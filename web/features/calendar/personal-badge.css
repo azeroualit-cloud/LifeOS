@@ -13,3 +13,9 @@ html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar .p99-add .et-ic,
 html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar .os-day.c1 .c1-pi .et-ic,#calendar .p99-row .et-ic,#calendar .p99-add .et-ic,#calendar .os-paint-personal .et-ic,#dialog .os-private-modal .et-ic) path{
   color:inherit!important;fill:none!important;stroke:currentColor!important;stroke-width:2.2;
 }
+/* Personal-event names are user data (up to 60 chars per person).
+   Let the detail rail shrink and wrap without squeezing its remove control. */
+#calendar .p99,#calendar .p99-row{min-inline-size:0}
+#calendar .p99{grid-template-columns:minmax(0,1fr)}
+#calendar .p99-row>span:not(.et-ic){overflow-wrap:anywhere;min-inline-size:0}
+#calendar .p99-del{flex:none}
