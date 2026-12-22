@@ -416,6 +416,23 @@ async function saveFoodDiaryEntry(env, input) {
   const current = await env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(e.id).first();
   return current ? { saved: diaryWriteApplied(write), entry: ndRow(current) } : { saved: false };
 }
+// Only retry an already issued create intent. Never replace, resurrect or bump
+// an existing row; even a deleted or moved row reserves the UUID.
+async function retryFoodDiaryCreate(env, input) {
+  await nbTables(env);
+  if (!diaryUUID.test(input?.id || "") || input?.revision !== 0) throw Error("Creazione del diario non valida.");
+  const e = ndClean(input);
+  await env.DB.prepare("INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM web_food_diary WHERE id=? COLLATE NOCASE) ON CONFLICT(id) DO NOTHING")
+    .bind(e.id,e.day,e.at,e.name,e.grams,e.ml,e.kcal,e.protein,e.carbs,e.fat,e.fibre,e.revision,e.modified,e.app,e.id).run();
+  const {results}=await env.DB.prepare("SELECT * FROM web_food_diary WHERE id=? COLLATE NOCASE LIMIT 2").bind(e.id).all();
+  if (results.length !== 1) return {saved:false, retryOnly:1};
+  const row=results[0];
+  const app=JSON.parse(e.app), previous=ndRow(row).app;
+  const equivalentApp=app?.id && previous?.id && typeof app.id==="string" && typeof previous.id==="string" && app.id.toLowerCase()===previous.id.toLowerCase()
+    ? JSON.stringify({...previous,id:app.id})===e.app : row.app===e.app;
+  const same=row.deleted===0 && row.id.toLowerCase()===e.id.toLowerCase() && equivalentApp && Object.keys(e).filter(k=>k!=="id"&&k!=="app").every(k=>row[k]===e[k]);
+  return {saved:same,entry:ndRow(row),retryOnly:1};
+}
 async function deleteFoodDiaryEntry(env, id, modified, expectRevision) {
   await nbTables(env);
   const expected = diaryExpectedRevision(expectRevision);
@@ -795,6 +812,7 @@ const BLOOM_FOODS_METHODS = {
   listFoodDiary: (env, a) => listFoodDiary(env, a[0]),
   listFoodDiaryDays: (env, a) => listFoodDiaryDays(env, a[0], a[1]),
   saveFoodDiaryEntry: (env, a) => saveFoodDiaryEntry(env, a[0]),
+  retryFoodDiaryCreate: (env, a) => retryFoodDiaryCreate(env, a[0]),
   deleteFoodDiaryEntry: (env, a) => deleteFoodDiaryEntry(env, a[0], a[1], a[2]),
   importFoodDiary: (env, a) => importFoodDiary(env, a[0]),
   getSettings: (env, a) => getSettings(env, a[0]),

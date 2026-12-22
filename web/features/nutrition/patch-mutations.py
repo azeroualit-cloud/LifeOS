@@ -50,4 +50,10 @@ document.addEventListener("change", (e) => {''','''    catch (x) { err.textConte
   }
 });
 document.addEventListener("change", (e) => {''')
+    change('async function n98SaveEntry(f, qty, unit, time) {','const n98SingleCreate = LifeCore.createSingleDiaryAdder();\nasync function n98SaveEntry(f, qty, unit, time, single=false) {')
+    change('  const entry = LifeCore.createDiaryRow(f, qty, unit, at, amount, fdAppEntry(f, amount.base, amount, {}));','''  const makeEntry = () => LifeCore.createDiaryRow(f, qty, unit, at, amount, fdAppEntry(f, amount.base, amount, {}));
+  if (single) return n98SingleCreate(JSON.stringify([fd.day,f.id,qty,unit]),fd.day,makeEntry,workerRequest);
+  const entry = makeEntry();''')
+    change('n98SaveEntry(f, qty, n98.unit, n98DefaultTime())','n98SaveEntry(f, qty, n98.unit, n98DefaultTime(),true)')
+    change('n98SaveEntry(f, qty, unit, fd.day === fdRomeDay() ? n98Now() : "13:00")','n98SaveEntry(f, qty, unit, fd.day === fdRomeDay() ? n98Now() : "13:00",true)')
     return page
