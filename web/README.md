@@ -1,5 +1,7 @@
 # LifeOS web · pilota locale del 22 dicembre 2026
 
+- DIARY-WEB-CONFLICTS-1222: features/nutrition/mutations.js e patch-mutations.py proteggono modifica, dose, eliminazione e Undo con revisione effettiva del server. Test Chrome su candidata offline con node web/tests/diary-conflicts-browser.mjs web/local-preview/site-test.html e SQLite Worker locale. Non pubblicare senza backend atomico compatibile; Apple da integrare.
+
 ## Versione web 9fe1906c
 
 Il primo rilascio 87e52941 integra i moduli descritti sotto e conserva gli effetti b06bb7eb. Il secondo aggiorna solo il carousel. Ricostruzione dalla revisione del rilascio con `python -B scripts/site-effects1222.py`. Impostare CHROME_PATH e verificare con `node web/tests/release-notes.mjs` e `node web/tests/diary-worker.mjs web/local-preview/site-test.html`. Aggiungere `--previous-worker` per provare il backend storico d39a925 su SQLite. Il backend di sync locale e il selettore dei 19 esperimenti restano esclusi.

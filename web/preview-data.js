@@ -23,10 +23,19 @@ window.previewData = (() => {
       case 'listFoods':return {foods:[food]};
       case 'listFoodDiaryDays':return {entries:[...diary.values()].filter(e=>e.day>=a&&e.day<=b)};
       case 'saveFoodDiaryEntry':{
-        const entry={...a,day:day(a.at),revision:(diary.get(a.id)?.revision||0)+1};
+        const old=diary.get(a.id);
+        if ((a.expectRevision!==undefined && (!old || old.revision!==a.expectRevision)) || (old && old.modified>a.modified))
+          return old?{saved:false,entry:old}:{saved:false};
+        const entry={...a,day:day(a.at),revision:old?Math.max(old.revision+1,a.revision||0):a.revision||0,deleted:false};
+        delete entry.expectRevision;
         diary.set(entry.id,entry);return {entry,saved:true};
       }
-      case 'deleteFoodDiaryEntry':return {saved:diary.delete(a)};
+      case 'deleteFoodDiaryEntry':{
+        const old=diary.get(a), expected=args[2];
+        if (!old) return {deleted:false};
+        if (old.modified>b || (expected!==undefined && old.revision!==expected)) return {deleted:false,entry:old};
+        diary.delete(a);return {deleted:true};
+      }
       case 'getBloom':return {items:[],collections:[],tags:[]};
       case 'listHealthDays':return {days:[]};
     }

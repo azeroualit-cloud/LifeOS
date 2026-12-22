@@ -165,6 +165,7 @@ def patch_page(page):
     if 'function deskSummary(' in page:
         page=migrate(page)
         page=hook(WEB/'features/finance/patch.py')['patch'](page)
+        page=hook(WEB/'features/nutrition/patch-mutations.py')['patch'](page)
     page=hook(WEB/'ui/patch.py')['patch'](page)
     motion=hook(WEB/'patch-design-motion.py')
     page=motion['patch'](page)
