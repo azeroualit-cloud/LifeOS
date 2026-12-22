@@ -4,30 +4,33 @@
   // Keys survive the dashboard's innerHTML replacement. Only numeric display strings are cached.
   const values = new Map();
   const local = new WeakMap();
-  document.addEventListener("lifeos:leave-dashboard", () => {
-    for (const key of values.keys()) if (key.startsWith("dashboard-")) values.delete(key);
-  });
+  const clearKeys = predicate => {for(const key of values.keys())if(predicate(key))values.delete(key);};
+  const clearDashboard = () => clearKeys(key=>key.startsWith("dashboard-")||key==="month-remaining");
+  document.addEventListener("lifeos:leave-dashboard", clearDashboard);
+  document.addEventListener("lifeos:privacy-change", clearDashboard);
+  document.addEventListener("lifeos:leave-nutrition", () => clearKeys(key=>["nutrition-","food-","micro-"].some(prefix=>key.startsWith(prefix))));
   function update(el) {
     const key = el.dataset.odometer || el;
     const value = el.textContent;
     const cache = typeof key === "string" ? values : local;
+    const section=el.closest('.view');
+    if(section&&!section.classList.contains('active')){cache.delete(key);return;}
     const previous = cache.get(key);
-    const month = el.dataset.rpMonth;
-    const old = previous?.month === month ? previous?.value : undefined;
+    const context = el.dataset.odometerContext ?? el.dataset.rpMonth;
+    const old = previous?.context === context ? previous?.value : undefined;
     if (value === old) return;
     if (!/^[\d\s.,:/+−%€-]+$/.test(value) || !/\d/.test(value)) {
       cache.delete(key);
       return;
     }
-    cache.set(key, {month, value});
+    cache.set(key, {context, value});
     if (!old || reduced.matches || !el.animate) return;
-    if (month && old.replace(/\d/g,'0') !== value.replace(/\d/g,'0')) return;
+    if (old.replace(/\d/g,'0') !== value.replace(/\d/g,'0')) return;
     const fragment = document.createDocumentFragment();
     let plain = "";
-    const digits = old.match(/\d/g).reverse();
-    let index = (value.match(/\d/g) || []).length;
-    for (const char of value) {
-      if (!/\d/.test(char) || digits[--index] === char) {
+    for (let index=0;index<value.length;index++) {
+      const char=value[index];
+      if (!/\d/.test(char) || old[index] === char) {
         plain += char;
         continue;
       }

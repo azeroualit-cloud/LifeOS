@@ -128,3 +128,5 @@ Performance selezione Bloom: `features/bloom/patch-selection.py` limita observer
 Performance info Finanza: `features/finance/patch-info-observer.py` osserva solo Movimenti/Budget/Analisi con debounce locale. `node web/tests/finance-observer-scope.mjs web/local-preview/site-test.html` misura zero visite fuori Finanza e verifica espansione note e selettore categoria; `--audit` misura senza assert.
 
 Riepilogo settimanale Nutrizione: `features/nutrition/week.js` coalesca letture in-flight per settimana e scarta risposte obsolete, `patch-week.py` collega invalidazione e riprova. Test `node --test web/tests/nutrition-week.test.mjs` e `node web/tests/nutrition-week-reader.mjs web/local-preview/site-test.html` (flag `--audit` per misurare il comportamento precedente).
+
+Odometer riusato: `ui/motion/odometer.js` e `patch-design-motion.py` marcano calorie/macro giornalieri, con contesto e reset privacy/navigazione; `node web/tests/nutrition-odometer.mjs web/local-preview/site-test.html` verifica movimento cifra singola e guardie reali.
