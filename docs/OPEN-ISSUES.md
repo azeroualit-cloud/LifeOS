@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - Navigazione mobile Altro: confermata perdita di focus dopo selezione da tastiera. Corretta nella candidata locale, riprovati apertura, frecce/Home/End, Escape, toggle e passaggio al titolo della vista attiva. Non pubblicato; Safari reale ancora da verificare.
+
 22 dicembre 2026 - Dashboard: errore del diario presentato come 0 kcal e macro a zero, riprodotto in Chrome. Riuso del lettore validato, errore esplicito, un singolo tentativo per giorno e Riprova; obiettivi del telefono invalidi non sostituiscono il valore valido precedente. Verifiche locali superate; non pubblicato. Nessun legame con la discrepanza personale Mg/K dimostrato.
 
 22 dicembre 2026 — In locale un errore del periodo avviava una seconda lettura già al rendering e nascondeva Riprova. Il giorno mostrava zero kcal e nessun alimento anche con dati rifiutati. Ora il periodo attende un cambio o Riprova e le due viste giornaliere espongono lo stato di indisponibilità. Verifica Chrome con ID discordanti e recupero riuscito. Nessuna prova del legame con lo scarto personale.

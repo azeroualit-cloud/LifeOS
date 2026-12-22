@@ -16,6 +16,8 @@ La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/
 
 Dashboard e pagina Nutrizione condividono il lettore diario e gli obiettivi. Test locale: `node web/tests/dashboard-nutrition.mjs web/local-preview/site-test.html` con Chrome. L'errore non diventa un pasto vuoto, Riprova e cambio giorno funzionano. I valori del telefono non numerici o negativi non sostituiscono gli obiettivi validi. Nessun deploy.
 
+Il controllo mobile Altro e ora in `ui/navigation/more.js`, con test tastiera `node web/tests/mobile-navigation.mjs web/local-preview/site-test.html`. Il focus passa al titolo della pagina selezionata e il monitoraggio delle classi e limitato alle sezioni della navigazione.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

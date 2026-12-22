@@ -104,6 +104,8 @@ async function fdLoad() {
     if page.count(original)!=1: raise ValueError('Dashboard nutrition loading anchor')
     page=page.replace(original, '''    if(nut.error)return `<section class="os-card d-nut">${head}<p class="os-empty" role="alert">Diario non disponibile.</p><button class="ghost" type="button" data-home-nutrition-retry>Riprova</button></section>`;
     if(nut.loading||nut.entries===null||nut.day!==today)return ''',1)
+    more=(WEB/'ui/navigation/more.js').read_text(encoding='utf8')
+    replace_block('<script id="lifeos-navphone100">', '</script>\n<style id="lifeos-finance100-css">', '<script id="lifeos-navphone100">\n'+more)
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
     replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {
