@@ -72,6 +72,13 @@ async function fdLoad() {
   if (!fd.day) fd.day = fdRomeDay();
   return readDiaryDay(fd, workerRequest, renderActiveDiary);
 }''')
+    for view in ('n98Oggi', 'n98Micro'):
+        start='function '+view+'(list) {'
+        if page.count(start)!=1:raise ValueError('Unexpected diary view '+view)
+        page=page.replace(start,start+'''
+  const notice = LifeCore.diaryNotice(fd, nbE);
+  if (notice) return notice;''')
+    replace_block('  if (fd.loading && fd.entries === null) cards.push(', '  const listCard =', '')
     replace_block('function fdLoadTargets() {','function fdGoals()', '''function fdLoadTargets() {
   return LifeCore.readTargets(fd, workerRequest, fdServerTargets !== undefined,
     targets => { fdServerTargets = targets; }, renderActiveDiary);

@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+RESUME-1222 ACTIVE, 22 dicembre 2026. Chat utente, parafrasi. Proseguire la roadmap locale e consentire la ripresa senza nuovo prompt dopo il rinnovo della quota. Frequenza oraria scelta dall’assistente. Restano i vincoli di pubblicazione.
+
 SITE-RELEASE-1222 ACTIVE, 22 dicembre 2026. Chat utente, parafrasi. Deploy puntuale sul sito delle modifiche web concordate e verificate. Proseguire la roadmap in locale. Restano separati GitHub, app e IPA.
 
 18 dicembre 2026 - DELIVERY-111-1218 ACTIVE. Utente in chat (parafrasi). Produrre e consegnare una IPA 111 non firmata dopo i controlli mirati, senza deploy. Prova fisica Siri successiva come concordato.

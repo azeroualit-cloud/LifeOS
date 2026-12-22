@@ -4,6 +4,7 @@ export {navigate} from './navigation.js';
 export {createDiaryRow, rescaleRow, scaleMicros, percentage} from '../features/nutrition/diary.js';
 export {expenseGroups,duplicateThreshold} from '../features/finance/categories.js';
 export {createDiaryReader,readTargets} from '../features/nutrition/reader.js';
+export {diaryNotice} from '../features/nutrition/availability.js';
 export {dailyReferences,dailyGoal,nutrientValue} from '../features/nutrition/micronutrients.js';
 export {renderTaskBoard} from '../features/tasks/board.js';
 export {summary} from '../features/dashboard/summary.js';

@@ -37,7 +37,9 @@ export function createPeriodReader() {
   let latest = 0;
   return async function readPeriod(state, {from,to}, request, render) {
     const key = from + ':' + to;
-    if (state.key === key && (state.days || state.loading)) return;
+    // Error rendering re-enters this reader. Only Retry or a new interval
+    // invalidates the key, otherwise a persistent failure loops indefinitely.
+    if (state.key === key && (state.days || state.loading || state.error)) return;
     const generation = ++latest;
     Object.assign(state,{key,loading:true,error:'',days:null});
     let days = null, error = '';

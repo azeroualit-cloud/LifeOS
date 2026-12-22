@@ -14,6 +14,8 @@ La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/
 
 ## Sorgenti
 
+- `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.
+
 - `core/api.js`, `state.js` e `navigation.js` gestiscono trasporto, stato iniziale e cambio vista. `core/index.js` espone i moduli ES tramite `bundle.mjs` ed esbuild. Il codice preesistente usa il ponte LifeCore.
 - `ui/controls.css` raccoglie pulsanti e badge. `ui/patch.py` rimuove le dichiarazioni migrate e inserisce gli stili. `ui/motion/` separa conferme e odometer, inclusi focus e movimento ridotto.
 - `features/nutrition/reader.js` isola le letture per giorno e il recupero degli obiettivi dopo errori. `micronutrients.js` centralizza riferimenti, validazione e lettura dei due formati.

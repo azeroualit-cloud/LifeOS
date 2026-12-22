@@ -156,6 +156,39 @@ try {
     return [mic.period,mic.days.length];
   });
   assert.deepEqual(finalInterval,['30',1]);
+  // Rendering a rejected response must not start another fetch by itself.
+  const rejected=await page.evaluate(async()=>{
+    const local=workerRequest;
+    let reads=0;
+    workerRequest=(method,args,...rest)=>{
+      if(method!=='listFoodDiaryDays')return local(method,args,...rest);
+      if(++reads>1)return new Promise(()=>{});
+      return Promise.resolve({entries:[{id:'one',app:{id:'two'}}]});
+    };
+    document.querySelector('#nutrition [data-mc-p="7"]').click();
+    await new Promise(resolve=>setTimeout(resolve,30));
+    workerRequest=local;
+    return [reads,!!document.querySelector('#nutrition [data-mc-retry]')];
+  });
+  assert.deepEqual(rejected,[1,true]);
+  await page.locator('#nutrition [data-mc-retry]').click();
+  await page.locator('[data-mc-k="magnesium"]').waitFor({timeout:3000});
+  await page.locator('#nutrition [data-mc-p="oggi"]:visible').first().click();
+  const unavailable=await page.evaluate(async()=>{
+    const local=workerRequest;
+    workerRequest=async()=>({entries:[{id:'one',app:{id:'two'}}]});
+    await fdLoad();
+    workerRequest=local;
+    const root=document.querySelector('#nutrition');
+    const micro=!!root.querySelector('[data-fd-retry]');
+    n98.view='oggi';
+    renderNutrition();
+    return [micro,!!root.querySelector('[data-fd-retry]'),!!root.querySelector('.n98-kcal'),
+      root.innerText.includes('Nessun alimento registrato')];
+  });
+  assert.deepEqual(unavailable,[true,true,false,false]);
+  await page.locator('#nutrition [data-fd-retry]').click();
+  await page.waitForSelector('[data-n98-qedit]:has-text("3 capsule")',{timeout:3000});
   // A slow response for yesterday must never replace today's rows.
   const interrupted = await page.evaluate(async () => {
     state.view = 'home';

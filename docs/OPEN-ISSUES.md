@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — In locale un errore del periodo avviava una seconda lettura già al rendering e nascondeva Riprova. Il giorno mostrava zero kcal e nessun alimento anche con dati rifiutati. Ora il periodo attende un cambio o Riprova e le due viste giornaliere espongono lo stato di indisponibilità. Verifica Chrome con ID discordanti e recupero riuscito. Nessuna prova del legame con lo scarto personale.
+
 22 dicembre 2026 — ID discordanti in lettura. Due test fallivano su giorno e periodo. La candidata locale respinge la risposta incoerente con errore prima del calcolo, conserva il formato legacy senza app.id e accetta UUID con maiuscole diverse. Nessuna riscrittura. In produzione 9fe1906c il controllo web è ancora limitato alla modifica. Nessuna evidenza che il caso personale Mg/K derivi da ID incoerenti.
 
 22 dicembre 2026 — SITE-EFFECTS-1222. Ripristinata la dimensione delle icone di navigazione invisibili. Verificati in Chrome locale anche i pixel delle abitudini e la rifrazione su sfondo a righe. Restano da controllare la resa del vetro e il fallback su Safari iPhone.

@@ -3667,6 +3667,14 @@
       "Sì, GSAP e Looseleaf"
     ]
   },
+  "resume1222": {
+    "id": "RESUME-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "Prosecuzione locale della roadmap. Controllo orario scelto per la ripresa, fino a esaurimento dei lavori autonomi.",
+    "provenance": "Chat utente, testo originale",
+    "original_quotes": ["va bene continua dai, e riesci a continuare senza un mio prompt dopo che il limite di 5 ore finisce e ritorna?"]
+  },
   "siteRelease1222": {
     "id": "SITE-RELEASE-1222",
     "status": "ACTIVE",
