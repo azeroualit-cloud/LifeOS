@@ -71,10 +71,14 @@ def main():
     if any(key in result for key in ['preview-tools','window.previewData','preview-1221','window.previewGuide']):
         raise ValueError('Preview code in production')
     if not args.publish:
-        (LOCAL/'site-release.html').write_bytes(result.encode())
         original=(LOCAL/'original.html').read_text(encoding='utf8')
         if "connect-src 'none'" not in original:raise ValueError('Missing offline safeguards')
-        (LOCAL/'site-test.html').write_bytes(release_notes(patch(migrate(original))).encode())
+        offline_result=release_notes(patch(migrate(original)))
+        if "connect-src 'none'" not in offline_result:raise ValueError('Missing offline safeguards')
+        # Complete both builds and validations before replacing either last-good artifact.
+        release_bytes,test_bytes=result.encode(),offline_result.encode()
+        (LOCAL/'site-release.html').write_bytes(release_bytes)
+        (LOCAL/'site-test.html').write_bytes(test_bytes)
         print('Candidate',digest(result))
         return
     if digest(result)!=args.publish or (LOCAL/'site-release.html').read_bytes()!=result.encode():
