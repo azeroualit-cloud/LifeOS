@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+22 dicembre 2026 — Checkpoint locale 87ce9974. 28 test automatici e suite browser verdi. Attività ora in moduli con confronto su 80 attività. Finanza, ritorno e sei filtri a 44 px su 390 e 1366 in entrambi i temi. Catalogo SQLite verificato su cancellazione e reinserimento a parità di timestamp, lettura cursore ISO ed import 2001 elementi. Swift solo controllo sintattico. Preparati test per soglie Benzina equivalenti, cancellazioni con ID discordanti e cursore opaco. Nessun deploy.
+
 22 dicembre 2026 — Candidata locale 6ab682d2162023c53a5b1d7c8af8d8a1239d8c306c9582b96c2a196670488ba9. Filtri Nutrizione da 30 a 44 px, categorie Finanza da 40 a 44 px e badge Bloom condiviso. Test sui template a 390/1366 px, tema chiaro e scuro, confronto colori normali e selezionati e propagazione variabili CSS. Passati 26 test Node, suite Chrome e controllo design. ZIP verificato. Proseguire con le azioni sui movimenti e il collaudo nativo appena disponibile.
 
 22 dicembre 2026 — Candidata locale a1d0257d591edec96bda9cd20b07af43a859cdcc06ae7b39beee19903afeb5c4. 26 test Node e suite Chrome superati, ZIP rigenerato. Moduli di lettura diario e micronutrienti integrati. Aggiunto caso XCTest obiettivo negativo, verificata solo sintassi. Prossima verifica nativa su simulatore. In parallelo proseguire con i componenti condivisi delle sezioni residue.

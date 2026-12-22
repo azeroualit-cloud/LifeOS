@@ -28,6 +28,10 @@ def _migrate(match):
 
     css = re.sub(r"(?m)(?:^|(?<=\}))(#admin #cat95 \.cat-chip|\.cat-chip|\.n98-chip)\{([^{}]*)\}",
                  local_palette, css)
+    css = css.replace(".finance-tabs button{background:transparent;color:var(--section,var(--ink));padding:0 var(--s2) 0 0;font-weight:650;min-height:36px}",
+                      ".finance-tabs button{background:transparent;color:var(--section,var(--ink));padding:0 var(--s2) 0 0;font-weight:650}")
+    css = re.sub(r"(?m)^#movements \.mv-seg(?: button[^{}]*)?\{[^{}]*\}\n?", "", css)
+    css = re.sub(r"(?m)^@media\(max-width:700px\)\{#movements \.mv-seg\{[^{}]*\}#movements \.mv-seg::-webkit-scrollbar\{[^{}]*\}\}", "", css)
     for selector in RETIRED:
         css = re.sub(r"(?m)(^|(?<=\}))" + re.escape(selector) + r"\{[^{}]*\}", "", css)
     css = css.replace("--lo-toolbar-target:max(var(--lo-control,var(--tap,2.75rem)),44px)",
@@ -42,5 +46,5 @@ def patch(html):
     if "</head>" not in html:
         raise ValueError("Missing HTML head for shared controls")
     html = re.sub(r"<style\b[^>]*>.*?</style>", _migrate, html, flags=re.S | re.I)
-    css = "\n".join((HERE / name).read_text(encoding="utf-8") for name in ("controls.css", "../features/nutrition/form.css", "../features/bloom/categories.css"))
+    css = "\n".join((HERE / name).read_text(encoding="utf-8") for name in ("controls.css", "../features/finance/movements.css", "../features/nutrition/form.css", "../features/bloom/categories.css"))
     return html.replace("</head>", marker + "\n" + css + "\n</style>\n</head>", 1)

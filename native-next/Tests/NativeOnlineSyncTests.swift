@@ -14,6 +14,7 @@ import XCTest
         var collections: [String: Record] = [:]
         var clock = 2_000_000_000.0
         var delta = false // FOOD-SYNC-DELTA: offers listFoodChanges
+        var lastFoodCursor: String?
         var tick = 0
         var changedAt: [String: String] = [:]
         var tombstones: [String: String] = [:]
@@ -33,6 +34,7 @@ import XCTest
                 return .object(["imported": .int(list.count)])
             case "deleteFood": siteDeleteFood(args[0].string); return .object(["ok": .bool(true)])
             case "listFoodChanges" where delta:
+                lastFoodCursor = args.first?.string
                 let since = args.first?.string ?? ""
                 let rows = foods.filter { since.isEmpty || (changedAt[$0.key] ?? "") > since }.map(\.value)
                 let gone = since.isEmpty ? [] : tombstones.filter { $0.value > since }.map(\.key)
@@ -199,6 +201,19 @@ import XCTest
         await sync.run()
         XCTAssertEqual(names(), ["Avena del sito", "Riso del sito"])
         XCTAssertFalse(server.calls.contains("listFoods"), "never the whole list again")
+    }
+
+    func testCatalogCursorIsForwardedAsAnOpaqueString() async throws {
+        let (sync, _, server, defaults, root) = try setup()
+        defer { try? FileManager.default.removeItem(at: root) }
+        server.delta = true
+        await sync.run()
+        let cursor = "v2|2026-07-14T00:00:00.001Z|" + String(repeating: "a", count: 64)
+        defaults.set(cursor, forKey: NativeOnlineSync.foodsStampKey)
+        defaults.removeObject(forKey: "lifeos-online-foods-checked-95")
+        await sync.run()
+        XCTAssertEqual(server.lastFoodCursor, cursor)
+        XCTAssertEqual(defaults.string(forKey: NativeOnlineSync.foodsStampKey), cursor)
     }
 
     func testMergeKeepsUnsentPhoneEdits() throws {

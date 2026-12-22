@@ -1,0 +1,40 @@
+#movements .mv-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+#movements .mv-seg button {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: .8px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+#movements .mv-seg button:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+#movements .mv-seg button[aria-checked="true"] {
+  background: color-mix(in srgb,var(--acc,#878787) 16%,transparent);
+  border-color: var(--acc,#878787);
+  color: var(--acc,#878787);
+}
+#movements .mv-seg button:focus-visible {
+  outline: 2px solid var(--acc,#878787);
+  outline-offset: 1px;
+}
+@media (max-width: 700px) {
+  #movements .mv-seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -2px;
+    padding: 3px 2px;
+  }
+  #movements .mv-seg::-webkit-scrollbar { display: none; }
+}

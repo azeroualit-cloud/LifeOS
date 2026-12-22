@@ -82,16 +82,23 @@ import Foundation
         ]
     }
 
+    // A deletion can lack a meal payload. If it does carry an embedded ID,
+    // verify it before any action on the local store or Health writer.
+    nonisolated static func validatedID(_ row: Record) -> UUID? {
+        guard let id = UUID(uuidString: row.text("id")) else { return nil }
+        if let embedded = row.record("app")["id"] {
+            guard case .string(let raw) = embedded, UUID(uuidString: raw) == id else { return nil }
+        }
+        return id
+    }
+
     /// Server row → entry. The complete app entry is the base; the fields the site can edit
     /// (time, name, quantity, macros) come from the row. A meal added on the site has no app part.
     nonisolated static func entry(_ row: Record) -> NativeNutritionEntry? {
-        guard let id = UUID(uuidString: row.text("id")), let at = date(row.text("at")) else { return nil }
+        guard let id = validatedID(row), let at = date(row.text("at")) else { return nil }
         // A partial app payload is still meaningful. Supply only the required fields
         // missing from legacy rows. Do not silently downgrade an invalid payload to food.
         var app = row.record("app")
-        if let embedded = app["id"] {
-            guard case .string(let raw) = embedded, UUID(uuidString: raw) == id else { return nil }
-        }
         let required: Record = [
             "id": .string(id.uuidString), "revision": .int(0), "confirmed": .bool(false),
             "date": .number(at.timeIntervalSinceReferenceDate),
@@ -186,7 +193,7 @@ import Foundation
         let response = try await read("listFoodDiary", [.number(since)]).object
         var cursor = since
         for row in response.records("entries").sorted(by: { $0.amount("modified") < $1.amount("modified") }) {
-            guard let id = UUID(uuidString: row.text("id")) else { cursor = max(cursor, row.amount("modified")); continue }
+            guard let id = Self.validatedID(row) else { cursor = max(cursor, row.amount("modified")); continue }
             let local = store.entries.first { $0.id == id }
             let localModified = local.map { Self.millis($0.modifiedAt ?? $0.date) } ?? 0
             if row.amount("modified") <= localModified { cursor = max(cursor, row.amount("modified")); continue }

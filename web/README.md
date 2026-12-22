@@ -8,6 +8,8 @@ La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/
 - `ui/controls.css` raccoglie pulsanti e badge. `ui/patch.py` rimuove le dichiarazioni migrate e inserisce gli stili. `ui/motion/` separa conferme e odometer, inclusi focus e movimento ridotto.
 - `features/nutrition/reader.js` isola le letture per giorno e il recupero degli obiettivi dopo errori. `micronutrients.js` centralizza riferimenti, validazione e lettura dei due formati.
 - `features/nutrition/diary.js` crea e ridimensiona le voci e calcola le percentuali. `form.js` e `form.css` gestiscono il modulo. `features/bloom/categories.css` resta specifico di Bloom.
+- `features/tasks/board.js` raggruppa le attività e unisce gli eventi di Roma. `board.css` e `layout.css` conservano la posizione nella cascata tramite `patch.py`.
+- `features/finance/movements.css` mantiene il layout dei filtri Movimenti.
 - `features/finance/categories.js` tratta catalogo e confronto regole. `patch.py` nello stesso percorso collega i controlli alla pagina esistente.
 - `../scripts/site-preview1221.py` integra il pilota per ancore sul sorgente. `../scripts/offline-site.py` prepara originale e candidata con dati simulati. Il resto della pagina è ancora nel sorgente storico. Le 19 opzioni sono prove visive locali, senza garanzia di integrazione completa delle singole librerie.
 
@@ -28,6 +30,8 @@ Il runner imposta LIFEOS_PAGE e verifica lo SHA-256 dopo ogni suite browser. Apr
 | --- | --- |
 | backend/bloom-foods/tests e core.test.mjs | SQLite isolato, identità, date, trasporto e calcoli |
 | diary-worker.mjs, diary-browser.mjs, food-portions110.mjs | Chrome, dosi e obiettivi, risposta inversa simulata |
+| tasks-board.mjs | HTML e riordino con 80 attività, eventi e ora legale |
+| finance-controls.mjs | ritorno, filtri e annullamento sui due temi |
 | finance-categories-local.mjs | catalogo, storico e regole |
 | offline-site.mjs, shared-ui.mjs | viste e confronto a 390 e 1366 px, propagazione dei token |
 | design-controls.mjs, design-layout.mjs, design-motion.mjs | controlli, modulo mobile, focus, cifre e benchmark DOM |

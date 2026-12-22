@@ -256,10 +256,32 @@ enum NativeHubPlan {
     static let prayerKeys = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
     static let prayerNames = ["fajr": "Fajr", "sunrise": "Sorgere del sole", "dhuhr": "Dhuhr", "asr": "Asr", "maghrib": "Maghrib", "isha": "Isha"]
 
+    // Match the web editor's duplicateThreshold without rewriting legacy rules or their log IDs.
+    private struct Threshold: Hashable {
+        let category: String
+        let amount: Double
+        let time: String
+        let delivery: String
+        let weekdays: Set<Int>
+
+        init(_ rule: Record) {
+            let params = rule.record("params")
+            category = params.text("category")
+            amount = params.amount("amount")
+            time = rule.text("time", fallback: "09:00")
+            delivery = rule.text("delivery", fallback: "sound")
+            weekdays = Set((rule["days"]?.array ?? []).map { Int($0.number) })
+        }
+    }
+
     static func make(doc: Record, now: Date, context: NativeHubContext, days: Int = 2, scheduled: [String: Date] = [:]) -> [Item] {
         var queued = Set(scheduled.compactMap { id, date in
             date <= now && CivilDate.calendar.isDate(date, equalTo: now, toGranularity: .month) ? id : nil
         })
+        let rules = doc.records("rules")
+        var thresholds = Set(rules.filter {
+            $0.text("type") == "categoryOver" && queued.contains($0.text("id"))
+        }.map(Threshold.init))
         var items: [Item] = []
         let today = CivilDate.day(now)
         let quiet = doc.record("quiet")
@@ -267,13 +289,15 @@ enum NativeHubPlan {
         for offset in 0..<days {
             let day = CivilDate.adding(offset, to: today)
             var count = 0
-            for rule in doc.records("rules") where rule["enabled"]?.bool != false {
+            for rule in rules where rule["enabled"]?.bool != false {
                 let time = rule.text("time", fallback: "09:00")
                 guard let date = moment(day, time), date > now, weekdayAllowed(rule, day: day),
                       !inQuiet(time, from: quiet.text("from"), to: quiet.text("to")), count < maxPerDay,
                       let text = content(rule, day: day, context: context) else { continue }
                 if rule.text("type") == "categoryOver" {
-                    guard day.prefix(7) == today.prefix(7), queued.insert(rule.text("id")).inserted else { continue }
+                    guard day.prefix(7) == today.prefix(7), !queued.contains(rule.text("id")),
+                          thresholds.insert(Threshold(rule)).inserted else { continue }
+                    queued.insert(rule.text("id"))
                 }
                 count += 1
                 items.append(Item(id: NativeHub95.prefix + rule.text("id") + "-" + day, rule: rule.text("id"), date: date, title: text.title, body: text.body,

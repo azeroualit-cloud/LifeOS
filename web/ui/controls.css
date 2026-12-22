@@ -95,13 +95,19 @@
   color:var(--ink-3);
 }
 
-/* Optical edge = radius × (1 − π/4), rounded to CSS pixels.
-   For a 44px pill, the 24px icon sits 10px from the curved edge. */
+#movements .mv-seg button,
+#finance-tabs button,
 .finance-actions button,
 .view:not(#nutrition) button.save {
   min-height: var(--ui-target);
+}
+.finance-actions button,
+.view:not(#nutrition) button.save {
   padding-inline: var(--ui-edge);
 }
+
+/* Optical edge = radius × (1 − π/4), rounded to CSS pixels.
+   For a 44px pill, the 24px icon sits 10px from the curved edge. */
 .finance-actions button:has(> span[aria-hidden="true"]:first-child) {
   padding-inline-start: 10px;
   gap: 10px;

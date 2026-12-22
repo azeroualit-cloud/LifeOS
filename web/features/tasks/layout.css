@@ -1,0 +1,67 @@
+/* ATTIVITA-100: stessa grammatica della Dashboard-100 (schede a raggio 18, titoli nel colore di sezione, righe a 48px con
+   separatore sottile, pulsanti a pillola). Tutto sotto #tasks: nessuno stile condiviso viene toccato. */
+#tasks{--a-task:#b1b1b1;--a-cal:#b5b5b5;--a-wait:#b5b5b5;--acc:var(--a-task)}
+html[data-theme="light"] #tasks{--a-task:#565656;--a-cal:#6f6f6f;--a-wait:#6c6c6c}
+#tasks .t99{gap:10px;max-width:1320px}
+/* Barra in alto: ⓘ a sinistra, Riordina e Liste a pillola a destra */
+#tasks .t99-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0}
+#tasks .a100-help{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#tasks .a100-help p{margin:0;font-size:12px;color:var(--ink-3)}
+#tasks .a100-i{margin:0;flex:none}
+#tasks .t99-top .actions{margin-left:auto}
+#tasks .t99-top .actions button{width:auto;min-height:44px;padding:0 16px;border-radius:999px!important;border:.8px solid var(--line)!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;font-size:14px;font-weight:650}
+#tasks .t99-top .actions button[aria-pressed="true"]{background:color-mix(in srgb,var(--a-task) 20%,transparent)!important;border-color:color-mix(in srgb,var(--a-task) 50%,transparent)!important;color:var(--a-task)!important}
+/* Griglia: colonne alte quanto il contenuto, scorrimento interno solo su schermo largo */
+#tasks .t99-board{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#tasks .t99-col{gap:6px;padding:16px 16px!important;max-height:none}
+@media (min-width:900px){#tasks .t99-col{max-height:calc(100dvh - 190px)}}
+#tasks .t99-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px!important}
+#tasks .t99-head h2{margin:0;color:var(--a-task)!important}
+#tasks .t99-head small{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--a-task) 14%,transparent);color:var(--a-task)!important;font-size:12px!important;font-weight:650;font-variant-numeric:tabular-nums}
+/* Aggiungi: campo a pillola */
+#tasks .t99-add{margin:0 0 4px}
+#tasks .t99-add input{min-height:44px;padding:0 16px;border-radius:999px;border:.8px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:14px}
+#tasks .t99-add input:focus{outline:0;border-color:var(--a-task);box-shadow:0 0 0 3px color-mix(in srgb,var(--a-task) 22%,transparent)}
+/* Righe: spunta, titolo, mettere in attesa. La maniglia compare solo in Riordina o con la tastiera */
+#tasks .t99-list{gap:0}
+#tasks .t99-list .os-task{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) 40px;gap:10px;min-height:48px;padding:2px 0;border-bottom:.8px solid var(--line);border-top:0}
+#tasks .t99-list .os-task:last-child,#tasks .t99-list .os-task:has(+.t99-fold){border-bottom:0}
+#tasks .t99-list .os-task.os-task-event{grid-template-columns:26px minmax(0,1fr)}
+#tasks .t99-list .os-task>span[aria-hidden]{display:none}
+#tasks .t99-list .os-drag-handle{position:absolute;left:0;top:50%;transform:translateY(-50%);width:24px;min-width:24px;height:36px;opacity:0;pointer-events:none;color:var(--ink-3);background:transparent;border:0!important}
+#tasks .t99-list.is-reordering .os-task:has(.os-drag-handle){grid-template-columns:24px 26px minmax(0,1fr) 40px}
+#tasks .t99-list.is-reordering .os-drag-handle{position:static;transform:none;opacity:1;pointer-events:auto}
+#tasks .t99-list .os-drag-handle:focus-visible{opacity:1;pointer-events:auto;background:var(--surface-2)}
+#tasks .t99-list .os-check{width:22px;min-width:22px;height:22px;min-height:22px;border:1.5px solid var(--a-task);justify-self:center}
+#tasks .t99-list .os-check.checked{background:var(--a-task);border-color:var(--a-task);color:var(--surface)}
+#tasks .t99-list .os-task-title{font-size:14px;line-height:1.35;min-height:44px;padding:0;align-items:center;color:var(--ink)}
+#tasks .t99-list .os-task.done .os-task-title{color:var(--ink-3);text-decoration:line-through}
+#tasks .t99-list .os-wait{width:40px;min-width:40px;height:44px;min-height:44px;border-radius:10px;background:transparent!important;border:0!important;color:var(--ink-3)}
+#tasks .t99-list .os-wait svg{width:16px;height:16px}
+#tasks .t99-list .os-wait.waiting{color:var(--a-wait)}
+#tasks .t99-list .os-wait:hover{color:var(--a-wait)}
+#tasks .t99-list .os-task-delete{width:40px;min-height:44px;background:transparent;border:0}
+/* Impegni dal Calendario: orario nel colore del Calendario, come i «Prossimi giorni» della Dashboard */
+#tasks .t99-list .os-task-event .os-task-title{display:grid;gap:1px;align-content:center;justify-items:start;text-align:left}
+#tasks .t99-list .os-task-event .os-task-title small{font-size:12px;font-weight:650;color:var(--a-cal)}
+#tasks .t99-list .os-task-event .os-check{border-color:var(--a-cal)}
+#tasks .t99-list .os-task-empty{margin:4px 0;padding:6px 0;font-size:12px;color:var(--ink-3)}
+/* In attesa e Completate: righe ripiegate con il numero in un cerchietto, poco margine sopra */
+#tasks .t99-fold{margin:0;border-top:.8px solid var(--line)}
+#tasks .t99-list>.t99-fold:first-of-type:nth-child(1){border-top:0}
+#tasks .t99-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:0;color:var(--ink-2);font-size:12px;font-weight:650;list-style:none;cursor:pointer}
+#tasks .t99-fold>summary::-webkit-details-marker{display:none}
+#tasks .t99-fold>summary::after{content:"+";font-size:19px;font-weight:400;color:var(--ink-3)}
+#tasks .t99-fold[open]>summary::after{content:"–"}
+#tasks .t99-fold:not(.os-completed)>summary{color:var(--a-wait)}
+#tasks .t99-fold>.os-task:last-child{border-bottom:0}
+#tasks .os-completed{padding:0;border:0;border-top:.8px solid var(--line)}
+/* Con una data */
+#tasks .t99-later{padding:16px 16px!important;gap:6px}
+#tasks .t99-later h2{margin:0;font-size:16px;font-weight:650;color:var(--a-cal)!important}
+#tasks .t99-dated{min-height:44px;border-radius:16px;border:.8px solid var(--line);background:var(--surface-2);padding:6px 16px;font-size:14px}
+#tasks .t99-dated small{font-size:12px;font-weight:650;color:var(--a-cal)}
+@media (max-width:600px){
+  #tasks .t99-board{grid-template-columns:1fr;gap:10px}
+  #tasks .t99-col{padding:16px 16px!important}
+}

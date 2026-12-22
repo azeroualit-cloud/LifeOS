@@ -37,6 +37,7 @@ def migrate(page):
         });
       }
 ''')
+    page=hook(WEB/'features/tasks/patch.py')['patch'](page)
     replace_block('async function fdLoad() {','/* SITE-94: Fitia-like', '''const readDiaryDay = LifeCore.createDiaryReader();
 function renderActiveDiary() {
   if (state.view === "nutrition") renderNutrition();

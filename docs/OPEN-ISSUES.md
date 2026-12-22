@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — Catalogo. I test su SQLite hanno riprodotto e ora superano la perdita della cancellazione a parità di timestamp e il taglio di 2001 righe simultanee. Il cursore v2 controlla le righe dell’ultimo millisecondo, con possibile reinvio dei pari in grandi gruppi modificati. I vecchi cursori ISO rileggono il confine una volta. Nessuna migrazione. Da provare su D1 e nel client Apple. Il codice Swift controlla anche gli ID prima della cancellazione e raggruppa le soglie mensili equivalenti per Benzina. Consegna notifiche reali e scarto personale restano aperti.
+
 22 dicembre 2026 — Catalogo alimenti. Una prova delta SQLite non ha restituito la cancellazione attesa dopo 5 ms. Test aggiornato per attendere che gli orologi SQLite e JS superino il cursore. Riprodotto separatamente con timestamp imposto uguale al cursore, la query strettamente successiva esclude la cancellazione. Causa della prima esecuzione non confermata. Resta aperto il caso di scritture concorrenti nello stesso millisecondo. Nessuna modifica al protocollo o al Worker.
 
 22 dicembre 2026 — Riprodotti su Chrome cambio di giorno con risposte invertite, perdita obiettivo al fallimento di nutrition-goals e trattino per obiettivo negativo. Corretti nella copia locale. La richiesta più recente prevale, il valore noto resta in memoria e si ritenta al primo rendering dopo 15 secondi. Nessun nesso dimostrato con lo scarto personale. Parità Apple aperta.

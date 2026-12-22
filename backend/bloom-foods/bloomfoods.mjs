@@ -113,32 +113,62 @@ async function listFoods(env) {
   const [{ results }, extras] = await Promise.all([env.DB.prepare("SELECT * FROM web_foods ORDER BY name COLLATE NOCASE LIMIT 5000").all(), nbExtrasMap(env, "web_foods_app")]);
   return { foods: results.map((r) => ({ ...nbFoodRow(r), app: extras.get(r.id) || {} })) };
 }
-/** FOOD-SYNC-DELTA-2026-11-25: senza «since» tutto l'elenco; con «since» solo le righe cambiate e gli id cancellati
- *  dopo quel momento (letture su indice: nessuna modifica = nessuna riga letta). «stamp» è il prossimo «since». */
+// A phone persists stamp as an opaque string. The digest identifies the last
+// millisecond already delivered, including app-only edits and deletions.
+// ISO-only clients replay that boundary once. An older Worker sees a v2
+// cursor as a first sync, so rolling back cannot silently skip a change.
+async function nbFoodDigest(value) {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Keep stamps bounded even for bulk imports. A changed large boundary can
+// replay peers, which NativeOnlineSync.merge replaces by ID.
+async function nbFoodBoundary(rows, gone, time, previous = "") {
+  const items = rows.filter(r => r.updated_at === time).concat(gone.filter(r => r.at === time));
+  items.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const known = new Set(previous.split(","));
+  if (items.length > 16) {
+    const token = await nbFoodDigest(items);
+    return { token, skip: new Set(known.has(token) ? items : []) };
+  }
+  const hashes = await Promise.all(items.map(nbFoodDigest));
+  return { token: hashes.join(","), skip: new Set(items.filter((_, i) => known.has(hashes[i]))) };
+}
+
 async function listFoodChanges(env, since) {
   await nbTables(env);
-  const from = typeof since === "string" && /^\d{4}-\d\d-\d\dT/.test(since) ? since : "";
-  if (!from) {
-    const all = await listFoods(env);
-    const { results } = await env.DB.prepare("SELECT MAX(updated_at) AS m FROM web_foods").all();
-    const tomb = await env.DB.prepare("SELECT MAX(at) AS m FROM web_food_tombstones").all();
-    const stamp = [results[0]?.m || "", tomb.results[0]?.m || ""].sort().pop() || new Date(0).toISOString();
-    return { full: true, foods: all.foods, deleted: [], stamp };
-  }
-  const [{ results: rows }, { results: gone }] = await Promise.all([
-    env.DB.prepare("SELECT * FROM web_foods WHERE updated_at > ? ORDER BY updated_at LIMIT 2000").bind(from).all(),
-    env.DB.prepare("SELECT id, at FROM web_food_tombstones WHERE at > ? ORDER BY at LIMIT 2000").bind(from).all()]);
-  let extras = new Map();
-  if (rows.length) {
-    const ids = rows.map((r) => r.id);
-    for (let i = 0; i < ids.length; i += 90) {
-      const part = ids.slice(i, i + 90);
-      const { results } = await env.DB.prepare("SELECT id,app FROM web_foods_app WHERE id IN (" + part.map(() => "?").join(",") + ")").bind(...part).all();
-      for (const r of results) extras.set(r.id, nbJson(r.app, {}));
-    }
-  }
-  const stamp = [from, ...rows.map((r) => r.updated_at), ...gone.map((g) => g.at)].sort().pop();
-  return { full: false, foods: rows.map((r) => ({ ...nbFoodRow(r), app: extras.get(r.id) || {} })), deleted: gone.map((g) => g.id), stamp };
+  const raw = typeof since === "string" ? since : "";
+  const [, time, previous] = /^v2\|([^|]+)\|([a-f0-9,]{0,1039})$/.exec(raw) || [];
+  const start = time || raw;
+  const from = /^\d{4}-\d\d-\d\dT/.test(start) ? start : "";
+  const select = "SELECT f.*, a.app AS extra FROM web_foods f LEFT JOIN web_foods_app a ON a.id=f.id";
+  // A single D1 batch gives rows and tombstones the same snapshot. Choose
+  // a common upper bound for both streams and finish every tie at that time.
+  const range = `WITH edge AS (
+    SELECT COALESCE(MAX(t), ?1) AS last FROM (
+      SELECT updated_at AS t FROM web_foods WHERE updated_at > ?1
+      UNION ALL SELECT at AS t FROM web_food_tombstones WHERE at > ?1
+      ORDER BY t LIMIT 2000
+    )
+  ) `;
+  const [{results: rows}, {results: gone}] = await env.DB.batch(from ? [
+    env.DB.prepare(range + select + " WHERE f.updated_at BETWEEN ?1 AND (SELECT last FROM edge) ORDER BY f.updated_at, f.id").bind(from),
+    env.DB.prepare(range + "SELECT id, at FROM web_food_tombstones WHERE at BETWEEN ?1 AND (SELECT last FROM edge) ORDER BY at, id").bind(from)
+  ] : [
+    env.DB.prepare(select + " ORDER BY f.name COLLATE NOCASE"),
+    env.DB.prepare("SELECT id, at FROM web_food_tombstones WHERE at=(SELECT MAX(at) FROM web_food_tombstones)")
+  ]);
+  let last = from || new Date(0).toISOString();
+  for (const {updated_at} of rows) if (updated_at > last) last = updated_at;
+  for (const {at} of gone) if (at > last) last = at;
+  const boundary = await nbFoodBoundary(rows, gone, from, previous);
+  const next = last === from ? boundary : await nbFoodBoundary(rows, gone, last);
+  const foods = rows.filter(r => !boundary.skip.has(r))
+    .map(r => ({ ...nbFoodRow(r), app: nbJson(r.extra, {}) }));
+  const deleted = from ? gone.filter(r => !boundary.skip.has(r)).map(r => r.id) : [];
+  return { full: !from, foods, deleted, stamp: "v2|" + last + "|" + next.token };
 }
 /** FOOD-DB-RESET-2026-11-25: copia di sicurezza degli alimenti prima dell'azzeramento. Crea le tabelle di backup
  *  una sola volta (mai sovrascritte) e restituisce i conteggi. Non cancella nulla. */

@@ -123,7 +123,8 @@ test('food changes: only rows changed since the stamp, deletions from any worker
   // The delete trigger reads SQLite time, while saveFood reads JS time.
   // This case specifically exercises writes strictly after the cursor.
   const clock = e.sqlite.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now') AS at");
-  for (let i = 0; clock.get().at <= quiet.stamp || new Date().toISOString() <= quiet.stamp; i++) {
+  const timestamp = quiet.stamp.split('|')[1];
+  for (let i = 0; clock.get().at <= timestamp || new Date().toISOString() <= timestamp; i++) {
     assert.ok(i < 100, 'SQLite and JS must advance past the sync cursor');
     await new Promise(resolve => setTimeout(resolve, 2));
   }

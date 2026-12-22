@@ -3644,5 +3644,16 @@
     "original_quotes": [
       "Facciamo così, ogni volta che mi mandi un aggiornamento mi dici anche qual è la prossima parte del piano da fare, dato che ogni volta non me lo dici. Quindi io non so a che punto stiamo"
     ]
+  },
+  "localContinue1222": {
+    "id": "LOCAL-CONTINUE-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "Task LifeOS. Proseguire in autonomia dove possibile in locale. Restano i vincoli su push, workflow remoto, deploy, IPA e dati reali.",
+    "provenance": "Richiesta utente del 22 dicembre 2026, ambito parafrasato",
+    "original_quotes": [
+      "fino a quanto puoi arrivare senza un mio input?",
+      "fallo"
+    ]
   }
 }

@@ -145,6 +145,29 @@ import XCTest
         XCTAssertEqual(writer.deletions, [entry.id])
     }
 
+    func testDeletionRequiresConsistentIdentityBeforeCallingHealthWriter() async throws {
+        let (sync, store, writer, server, read) = setup()
+        let entry = meal()
+        _ = await store.save(entry)
+        try await sync.sync(read)
+        let key = entry.id.uuidString
+        var row = try XCTUnwrap(server.rows[key])
+        row["deleted"] = .bool(true)
+        row["modified"] = .number(row.amount("modified") + 60_000)
+        row["app"] = .object(["id": .string(UUID().uuidString)])
+        server.rows[key] = row
+        try await sync.sync(read)
+        XCTAssertEqual(store.entries.first?.id, entry.id)
+        XCTAssertTrue(writer.deletions.isEmpty)
+
+        row["modified"] = .number(row.amount("modified") + 1)
+        row["app"] = .object(["id": .string(key.lowercased())])
+        server.rows[key] = row
+        try await sync.sync(read)
+        XCTAssertEqual(writer.deletions, [entry.id])
+        XCTAssertTrue(store.entries.isEmpty)
+    }
+
     func testOlderServerCopyNeverOverwritesALocalChangeAndOldWorkerChangesNothing() async throws {
         let (sync, store, writer, server, read) = setup()
         let entry = meal()

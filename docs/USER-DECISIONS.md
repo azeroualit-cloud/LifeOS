@@ -783,3 +783,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - PARITY-PILOT-1221 ACTIVE, 21 dicembre 2026. Parafrasi utente. Parità web/iPhone aperta fino a prova simulatore, preservare dati e permessi. Pilota JS a moduli e CSS nativo per responsabilità, documentare e misurare, Finanza e UI. Nessun push, workflow remoto, deploy o IPA senza autorizzazione. Carousel una tantum soltanto dopo deploy verificato, limitato a ciò che è uscito.
 
 - PROGRESS-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. LifeOS. In ogni aggiornamento indicare il punto raggiunto, cosa resta aperto e il prossimo passo concreto del piano.
+
+- LOCAL-CONTINUE-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. Task LifeOS. Proseguire in autonomia dove possibile in locale. Restano i vincoli su push, workflow remoto, deploy, IPA e dati reali.

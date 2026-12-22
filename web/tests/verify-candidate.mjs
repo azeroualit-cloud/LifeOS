@@ -17,8 +17,9 @@ const backend = 'backend/bloom-foods/tests/';
 run('--test',...readdirSync(backend).filter(f=>f.endsWith('.test.mjs')).map(f=>backend+f),'web/tests/core.test.mjs');
 for(const [name,...args] of [
   ['offline-site'], ['diary-worker',page], ['diary-browser',page],
+  ['finance-controls',resolve('web/local-preview/original.html'),page],
   ['finance-categories-local',page], ['food-portions110',page],
-  ['shared-ui',source,page], ['design-controls',page],
+  ['tasks-board',source,page], ['shared-ui',source,page], ['design-controls',page],
   ['design-layout',page], ['design-motion',page,source]
 ]){
   console.log(name);
