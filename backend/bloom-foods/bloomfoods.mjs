@@ -322,9 +322,24 @@ const ndDay = (iso) => {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 };
 const ndRow = (r) => ({ id: r.id, day: r.day, at: r.at, name: r.name, grams: r.grams, ml: r.ml, kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat, fibre: r.fibre, revision: r.revision, modified: r.modified, deleted: r.deleted === 1, app: (() => { try { return JSON.parse(r.app || "{}"); } catch { return {}; } })() });
+const diaryUUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+// UUID.uuidString uses uppercase, while old browser UUIDs can be lowercase.
+// Keep the original primary key. Arbitrary legacy keys remain case-sensitive.
+async function previousDiaryRow(env, id) {
+  if (!diaryUUID.test(id)) {
+    return env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(id).first();
+  }
+  return env.DB.prepare("SELECT * FROM web_food_diary WHERE id IN (?,?,?) ORDER BY (id = ?) DESC, modified DESC LIMIT 1")
+    .bind(id, id.toLowerCase(), id.toUpperCase(), id).first();
+}
 function ndClean(input) {
   const v = input && typeof input === "object" ? input : {};
   const id = nbId(v.id, "diary-");
+  // Legacy entries may omit app.id. An explicitly supplied ID must match the row.
+  if (v.app && Object.hasOwn(v.app, "id") &&
+      (typeof v.app.id !== "string" || (v.app.id !== id && (!diaryUUID.test(id) || v.app.id.toLowerCase() !== id.toLowerCase())))) {
+    throw Error("Identificativo della voce discordante.");
+  }
   const at = new Date(v.at || "");
   if (!Number.isFinite(at.getTime())) throw Error("Data del pasto non valida.");
   const modified = Number(v.modified);
@@ -351,7 +366,8 @@ async function listFoodDiaryDays(env, fromDay, toDay) {
 async function saveFoodDiaryEntry(env, input) {
   await nbTables(env);
   const e = ndClean(input);
-  const old = await env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(e.id).first();
+  const old = await previousDiaryRow(env, e.id);
+  if (old) e.id = old.id;
   if (old && Number(old.modified) > e.modified) return { saved: false, entry: ndRow(old) };
   const revision = Math.max(e.revision, old ? Number(old.revision) + 1 : 0);
   await env.DB.prepare("INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET day=excluded.day,at=excluded.at,name=excluded.name,grams=excluded.grams,ml=excluded.ml,kcal=excluded.kcal,protein=excluded.protein,carbs=excluded.carbs,fat=excluded.fat,fibre=excluded.fibre,revision=excluded.revision,modified=excluded.modified,deleted=0,app=excluded.app")
@@ -362,10 +378,10 @@ async function deleteFoodDiaryEntry(env, id, modified) {
   await nbTables(env);
   const key = nbId(id, "diary-"), when = Number(modified);
   if (!Number.isFinite(when) || when <= 0) throw Error("Data di modifica non valida.");
-  const old = await env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(key).first();
+  const old = await previousDiaryRow(env, key);
   if (!old) return { deleted: false };
   if (Number(old.modified) > when) return { deleted: false, entry: ndRow(old) };
-  await env.DB.prepare("UPDATE web_food_diary SET deleted = 1, modified = ?, revision = revision + 1 WHERE id = ?").bind(when, key).run();
+  await env.DB.prepare("UPDATE web_food_diary SET deleted = 1, modified = ?, revision = revision + 1 WHERE id = ?").bind(when, old.id).run();
   return { deleted: true };
 }
 /** Trasferimento una tantum dello storico dell'app, ripetibile senza doppioni. */

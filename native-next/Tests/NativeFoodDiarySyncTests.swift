@@ -266,3 +266,81 @@ extension NativeFoodDiarySyncTests {
         }
     }
 }
+
+extension NativeFoodDiarySyncTests {
+    private func workerRows() throws -> [Record] {
+        let url = try XCTUnwrap(Bundle(for: NativeFoodDiarySyncTests.self)
+            .url(forResource: "diary-capsules", withExtension: "json"))
+        return try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)).object.records("entries")
+    }
+
+    func testWorkerPartialAndCurrentCapsulesInRomeDiary() async throws {
+        let rows = try workerRows()
+        XCTAssertEqual(rows.count, 2)
+        for row in rows {
+            let (sync, store, writer, server, read) = setup()
+            let id = row.text("id")
+            server.rows[id] = row
+            try await sync.sync(read)
+            let entry = try XCTUnwrap(store.entries.first)
+            XCTAssertTrue(entry.isDiarySupplement)
+            XCTAssertEqual(entry.id.uuidString, id)
+            XCTAssertEqual(entry.foodID, "personal-mg-k")
+            XCTAssertEqual(entry.supplementUnit, "capsule")
+            XCTAssertEqual(CivilDate.day(entry.date), row.text("day"))
+            let noon = try XCTUnwrap(NativeFoodDiarySync.date(row.text("day") + "T12:00:00Z"))
+            let dose = row.record("app").integer("supplementQuantity")
+            XCTAssertEqual(entry.quantityDescription, "\(dose) capsule")
+            XCTAssertEqual(entry.nutrientValues?["magnesium"]?.amount, Decimal(35*dose))
+            XCTAssertEqual(entry.nutrientValues?["potassium"]?.amount, Decimal(105*dose))
+            XCTAssertEqual(entry.nutrientValues?["potassium"]?.estimateSource, "label")
+            if dose == 2 {
+                let edit = try XCTUnwrap(entry.edited(quantity: 3, date: entry.date))
+                let saved = await store.save(edit, expectedRevision: entry.revision)
+                XCTAssertTrue(saved)
+                try await sync.sync(read)
+            }
+            let diary = NativeNutritionHistory.foods(on: noon, entries: store.entries)
+            XCTAssertEqual(diary.count, 1)
+            XCTAssertEqual(diary.first?.quantityDescription, "3 capsule")
+            XCTAssertEqual(server.rows.count, 1)
+            XCTAssertEqual(writer.writes.last?.id, entry.id)
+            let wire = try XCTUnwrap(server.rows[id])
+            XCTAssertEqual(wire["grams"], .null)
+            XCTAssertEqual(wire["ml"], .null)
+            XCTAssertEqual(wire.text("at"), row.text("at"))
+            let reread = try XCTUnwrap(NativeFoodDiarySync.entry(wire))
+            XCTAssertEqual(reread.nutrientValues?["magnesium"]?.amount, 105)
+            XCTAssertEqual(reread.nutrientValues?["potassium"]?.amount, 315)
+            let days = NativeNutrientPeriod.recordedDays(diary, count: 1, now: noon)
+            let suite = UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let mg = NativeNutrientPeriod(.magnesium, days: days)
+            let k = NativeNutrientPeriod(.potassium, days: days)
+            XCTAssertEqual(k.percentage(of: NativeTrackedNutrient.potassium.reference(in: defaults)), 9)
+            NativeTrackedNutrient.cacheGoals(["magnesium": .int(350), "potassium": .int(1400)], in: defaults)
+            XCTAssertEqual(mg.percentage(of: NativeTrackedNutrient.magnesium.reference(in: defaults)), 30)
+            XCTAssertEqual(k.percentage(of: NativeTrackedNutrient.potassium.reference(in: defaults)), 23)
+        }
+    }
+
+    func testDiaryRejectsConflictingIdentityAndMalformedDose() throws {
+        var row = try XCTUnwrap(workerRows().first)
+        var app = row.record("app")
+        for bad in [JSONValue.string(UUID().uuidString), .null, .int(1)] {
+            app["id"] = bad
+            row["app"] = .object(app)
+            XCTAssertNil(NativeFoodDiarySync.entry(row))
+        }
+        app["id"] = .string(row.text("id"))
+        app["supplementQuantity"] = .string("not a number")
+        row["app"] = .object(app)
+        XCTAssertNil(NativeFoodDiarySync.entry(row))
+        row["app"] = .object([:])
+        XCTAssertFalse(try XCTUnwrap(NativeFoodDiarySync.entry(row)).isDiarySupplement)
+        XCTAssertEqual(NativeNutrientPeriod.percent(29, of: 200), 15)
+        XCTAssertEqual(NativeNutrientPeriod.percent(29, of: 20), 145)
+        XCTAssertNil(NativeNutrientPeriod.percent(29, of: 0))
+    }
+}

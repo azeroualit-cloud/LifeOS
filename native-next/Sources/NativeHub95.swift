@@ -85,8 +85,8 @@ import UserNotifications
         let remoteModified = remote.amount("modified")
         let localModified = defaults.double(forKey: Self.goalsModifiedKey)
         let doc = remote.record("doc")
-        if doc["micro"]?.object != nil {
-            defaults.set(doc.record("micro").compactMapValues { $0.number }, forKey: NativeTrackedNutrient.goalsKey)
+        if case .object(let goals)? = doc["micro"] {
+            NativeTrackedNutrient.cacheGoals(goals, in: defaults)
         }
         if doc["fibre"]?.number != nil { defaults.set(doc.amount("fibre"), forKey: Self.fibreGoalKey) }
         let preferences = NativeHealthPreferences.shared

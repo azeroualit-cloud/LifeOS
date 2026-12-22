@@ -70,6 +70,14 @@ enum NativeTrackedNutrient: String, CaseIterable, Identifiable {
     // The B1 reference uses the LARN 0.4 mg/1000 kcal at a 2500 kcal baseline.
     static let goalsKey = "native-micro-goals-1221"
 
+    static func cacheGoals(_ values: Record, in defaults: UserDefaults) {
+        let goals = values.compactMapValues { value -> Double? in
+            guard case .number(let n) = value, n.isFinite, n > 0 else { return nil }
+            return n
+        }
+        defaults.set(goals, forKey: goalsKey)
+    }
+
     var dailyReference: Decimal { reference(in: .standard) }
 
     func reference(in defaults: UserDefaults) -> Decimal {
@@ -158,6 +166,19 @@ struct NativeNutrientPeriod {
         let grouped = Dictionary(grouping: confirmed) { calendar.startOfDay(for: $0.date) }
         return (0..<count).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
             .map { grouped[$0] ?? [] }
+    }
+
+    // A percentage is not capped like the progress bar. Round once, after summing.
+    static func percent(_ value: Decimal, of reference: Decimal) -> Int? {
+        guard reference > 0, value >= 0 else { return nil }
+        var raw = value * 100 / reference
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &raw, 0, .plain)
+        return NSDecimalNumber(decimal: rounded).intValue
+    }
+
+    func percentage(of reference: Decimal) -> Int? {
+        amount.flatMap { Self.percent($0, of: reference) }
     }
 
     func progress(toward reference: Decimal) -> Double {
@@ -271,6 +292,7 @@ struct NativeNutrientRing: View {
     let detail: String
     /// IPA-102: fibre keeps its macro colour (violet), like the site.
     var tint: Color? = nil
+    var percent: Int? = nil
     var body: some View {
         VStack(spacing: NativeDesign.Space.xxs) {
             ZStack {
@@ -278,7 +300,7 @@ struct NativeNutrientRing: View {
                 Circle().trim(from: 0, to: max(0, min(fraction, 1)))
                     .stroke(tint ?? (fraction >= 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder), style: StrokeStyle(lineWidth: NativeDesign.Space.xs, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(String(Int((min(fraction, 9.99) * 100).rounded())) + "%").font(.caption2.weight(.semibold)).monospacedDigit()
+                Text(String(percent ?? Int((min(fraction, 9.99) * 100).rounded())) + "%").font(.caption2.weight(.semibold)).monospacedDigit()
             }
             .frame(width: NativeDesign.Layout.touchTarget, height: NativeDesign.Layout.touchTarget)
             Text(title).font(.caption2).foregroundStyle(NativeDesign.secondary).lineLimit(1).minimumScaleFactor(0.7)
@@ -308,7 +330,8 @@ struct NativePinnedNutrientRings: View {
                 let period = NativeNutrientPeriod(nutrient, days: days)
                 Button { sources = nutrient } label: {
                     NativeNutrientRing(title: nutrient.title, fraction: period.progress(toward: nutrient.dailyReference),
-                                       detail: (period.amount.map { NSDecimalNumber(decimal: $0).doubleValue.formatted(.number.precision(.fractionLength(0...1))) } ?? "—") + " di " + NSDecimalNumber(decimal: nutrient.dailyReference).stringValue + " " + nutrient.unit)
+                                       detail: (period.amount.map { NSDecimalNumber(decimal: $0).doubleValue.formatted(.number.precision(.fractionLength(0...1))) } ?? "—") + " di " + NSDecimalNumber(decimal: nutrient.dailyReference).stringValue + " " + nutrient.unit,
+                                       percent: period.percentage(of: nutrient.dailyReference))
                 }
                 .buttonStyle(NativePressStyle())
                 .accessibilityHint("Mostra da quali alimenti arriva")
@@ -341,7 +364,7 @@ struct NativeMicronutrientScreen: View {
         let pinned = NativeNutrientOrdering.keys(favorites)
         let days = NativeHealthWeek.days(containing: selectedDate)
         let last = days.last ?? selectedDate
-        let weekHasEnded = last < Calendar.current.startOfDay(for: .now)
+        let weekHasEnded = last < CivilDate.calendar.startOfDay(for: .now)
         let weekDays = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 7, now: last)
         let dayDays = NativeNutrientPeriod.recordedDays(nutrition.entries, count: 1, now: selectedDate)
         let periods = Dictionary(uniqueKeysWithValues: NativeTrackedNutrient.tracked.map { ($0, NativeNutrientPeriod($0, days: weekly ? weekDays : dayDays)) })
@@ -386,7 +409,7 @@ struct NativeMicronutrientScreen: View {
                                 }
                                 .padding(.bottom, NativeDesign.Space.xs) // SPACING-SYSTEM-98
                                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.small), count: 3), spacing: NativeDesign.Space.medium) {
-                                    ForEach(pinned) { nutrient in ring(nutrient, title: nutrient.title, fraction: fractions[nutrient] ?? 0, large: true) }
+                                    ForEach(pinned) { nutrient in ring(nutrient, title: nutrient.title, fraction: fractions[nutrient] ?? 0, percent: periods[nutrient]?.percentage(of: nutrient.dailyReference) ?? 0, large: true) }
                                 }
                             }
                         }
@@ -415,7 +438,7 @@ struct NativeMicronutrientScreen: View {
                                 }
                                 .padding(.bottom, NativeDesign.Space.xs) // SPACING-SYSTEM-98
                                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.xs), count: 4), spacing: NativeDesign.Space.medium) {
-                                    ForEach(group.1) { nutrient in ring(nutrient, title: Self.shortTitle(nutrient), fraction: fractions[nutrient] ?? 0, large: false) }
+                                    ForEach(group.1) { nutrient in ring(nutrient, title: Self.shortTitle(nutrient), fraction: fractions[nutrient] ?? 0, percent: periods[nutrient]?.percentage(of: nutrient.dailyReference) ?? 0, large: false) }
                                 }
                             }
                         }
@@ -447,7 +470,7 @@ struct NativeMicronutrientScreen: View {
         return title.hasPrefix("Vitamina ") ? String(title.dropFirst(9)) : title
     }
 
-    private func ring(_ nutrient: NativeTrackedNutrient, title: String, fraction: Double, large: Bool) -> some View {
+    private func ring(_ nutrient: NativeTrackedNutrient, title: String, fraction: Double, percent: Int, large: Bool) -> some View {
         let width: CGFloat = large ? 7 : 5
         return Button { detail = nutrient } label: {
             VStack(spacing: NativeDesign.Space.xs) {
@@ -456,7 +479,7 @@ struct NativeMicronutrientScreen: View {
                     Circle().trim(from: 0, to: max(0, min(fraction, 1)))
                         .stroke(fraction < 0.4 ? NativeDesign.nutritionUnder : NativeDesign.nutritionFill, style: StrokeStyle(lineWidth: width, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Text(String(Int((min(fraction, 9.99) * 100).rounded())) + "%")
+                    Text(String(percent) + "%")
                         .font(large ? .subheadline.weight(.bold) : .caption2.weight(.bold)).monospacedDigit()
                         .minimumScaleFactor(0.7)
                 }
@@ -471,7 +494,7 @@ struct NativeMicronutrientScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton) // .ignore drops the button trait; UI tests and VoiceOver need it
         .accessibilityLabel(nutrient.title)
-        .accessibilityValue(String(Int((fraction * 100).rounded())) + " per cento")
+        .accessibilityValue(String(percent) + " per cento")
         .accessibilityHint("Mostra il dettaglio")
         .accessibilityIdentifier("micronutrient-" + nutrient.rawValue)
     }
@@ -485,21 +508,21 @@ struct NativeNutrientDetailSheet: View {
     let entries: [NativeNutritionEntry]
     let day: Date
 
-    private struct Bar: Identifiable { let id: Date; let value: Double? }
+    private struct Bar: Identifiable { let id: Date; let value: Double?; let percent: Int? }
 
     var body: some View {
         let reference = nutrient.dailyReference
         let today = NativeNutrientPeriod(nutrient, days: NativeNutrientPeriod.recordedDays(entries, count: 1, now: day))
         let week = NativeNutrientPeriod(nutrient, days: NativeNutrientPeriod.recordedDays(entries, count: 7, now: day))
-        let start = Calendar.current.startOfDay(for: day)
+        let start = CivilDate.calendar.startOfDay(for: day)
         let bars: [Bar] = (0..<7).reversed().compactMap { offset in
-            guard let date = Calendar.current.date(byAdding: .day, value: -offset, to: start) else { return nil }
+            guard let date = CivilDate.calendar.date(byAdding: .day, value: -offset, to: start) else { return nil }
             let period = NativeNutrientPeriod(nutrient, days: NativeNutrientPeriod.recordedDays(entries, count: 1, now: date))
-            return Bar(id: date, value: period.amount.map { NSDecimalNumber(decimal: $0 / reference).doubleValue })
+            return Bar(id: date, value: period.amount.map { NSDecimalNumber(decimal: $0 / reference).doubleValue }, percent: period.percentage(of: reference))
         }
         let rows = NativeNutrientSources.rows(nutrient, entries: entries, on: day)
         let fraction = today.amount.map { NSDecimalNumber(decimal: $0 / reference).doubleValue } ?? 0
-        let weekText = week.amount.map { String(Int((NSDecimalNumber(decimal: $0 / reference).doubleValue * 100).rounded())) + "%" } ?? "—"
+        let weekText = week.percentage(of: reference).map { String($0) + "%" } ?? "—"
         let pinned = NativeNutrientOrdering.keys(favorites).contains(nutrient)
         return NavigationStack {
             ScrollView {
@@ -540,7 +563,7 @@ struct NativeNutrientDetailSheet: View {
                         .stroke(Self.barColor(fraction), style: StrokeStyle(lineWidth: 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: NativeDesign.Space.none) {
-                        Text(String(Int((fraction * 100).rounded())) + "%").font(.title.weight(.bold)).monospacedDigit()
+                        Text(String(today.percentage(of: reference) ?? 0) + "%").font(.title.weight(.bold)).monospacedDigit()
                         Text("oggi").font(.caption2).foregroundStyle(NativeDesign.secondary)
                     }
                 }
@@ -572,7 +595,7 @@ struct NativeNutrientDetailSheet: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(bar.id.formatted(.dateTime.weekday(.wide)))
-                    .accessibilityValue(bar.value.map { String(Int(($0 * 100).rounded())) + " per cento" } ?? "nessun dato")
+                    .accessibilityValue(bar.percent.map { String($0) + " per cento" } ?? "nessun dato")
                 }
             }
             .frame(height: 124, alignment: .bottom)

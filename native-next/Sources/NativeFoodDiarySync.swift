@@ -86,14 +86,23 @@ import Foundation
     /// (time, name, quantity, macros) come from the row. A meal added on the site has no app part.
     nonisolated static func entry(_ row: Record) -> NativeNutritionEntry? {
         guard let id = UUID(uuidString: row.text("id")), let at = date(row.text("at")) else { return nil }
-        var base: NativeNutritionEntry
-        let app = row.record("app")
-        if !app.isEmpty, let data = try? JSONEncoder().encode(JSONValue.object(app)),
-           let decoded = try? JSONDecoder().decode(NativeNutritionEntry.self, from: data), decoded.id == id {
-            base = decoded
-        } else {
-            base = NativeNutritionEntry(id: id, revision: 0, date: at, protein: 0, carbohydrate: 0, fat: 0, confirmed: false)
+        // A partial app payload is still meaningful. Supply only the required fields
+        // missing from legacy rows. Do not silently downgrade an invalid payload to food.
+        var app = row.record("app")
+        if let embedded = app["id"] {
+            guard case .string(let raw) = embedded, UUID(uuidString: raw) == id else { return nil }
         }
+        let required: Record = [
+            "id": .string(id.uuidString), "revision": .int(0), "confirmed": .bool(false),
+            "date": .number(at.timeIntervalSinceReferenceDate),
+            "protein": .int(0), "carbohydrate": .int(0), "fat": .int(0)
+        ]
+        for (key, value) in required where app[key] == nil || app[key] == .null {
+            app[key] = value
+        }
+        guard let data = try? JSONEncoder().encode(JSONValue.object(app)),
+              var base = try? JSONDecoder().decode(NativeNutritionEntry.self, from: data),
+              base.id == id else { return nil }
         func decimal(_ key: String) -> Decimal? {
             guard case .number(let value)? = row[key], value.isFinite, value >= 0 else { return nil }
             return Decimal(string: String(format: "%.3f", value), locale: Locale(identifier: "en_US_POSIX"))

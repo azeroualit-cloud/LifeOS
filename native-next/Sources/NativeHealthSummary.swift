@@ -3,7 +3,7 @@ import HealthKit
 
 enum NativeHealthWeek {
     static var calendar: Calendar {
-        var calendar = Calendar.current
+        var calendar = CivilDate.calendar
         calendar.firstWeekday = 2
         return calendar
     }
@@ -54,7 +54,7 @@ struct NativeHealthDetail: View {
     @Environment(\.nativeReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var selectedDate = Calendar.current.startOfDay(for: .now)
+    @State private var selectedDate = CivilDate.calendar.startOfDay(for: .now)
     let demo: Bool
     @State private var addingWeight = false
     @State private var showingHistory = false
@@ -351,7 +351,7 @@ struct NativeHealthDetail: View {
                     }
                 }
                 // FOOD-QUICK-ADD-2026-11-23: copy yesterday's foods to this day in one tap.
-                let yesterday = NativeNutritionHistory.foods(on: Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate, entries: nutrition.entries).filter { $0.deletionPending != true }
+                let yesterday = NativeNutritionHistory.foods(on: CivilDate.calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate, entries: nutrition.entries).filter { $0.deletionPending != true }
                 if !yesterday.isEmpty {
                     Button { repeatFoods(yesterday) } label: {
                         LOListRow(isLast: rows.isEmpty) {
@@ -481,7 +481,7 @@ struct NativeHealthDetail: View {
         return (imported + local.map {
             DiaryRow(id: $0.id, name: $0.foodName ?? "Energia alimentare", date: $0.date,
                 source: "LifeOS", calories: $0.nutritionNotDeclared == true ? nil : NSDecimalNumber(decimal: $0.calories).doubleValue, grams: $0.boneInWeightGrams ?? $0.portionGrams,
-                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, local: $0, deletionPending: $0.deletionPending == true, isSupplement: $0.supplementQuantity != nil)
+                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, local: $0, deletionPending: $0.deletionPending == true, isSupplement: $0.isDiarySupplement)
         }).sorted { $0.date > $1.date }
     }
 
@@ -565,11 +565,7 @@ struct NativePinnedNutrientPill: View {
     let action: () -> Void
 
     private var fraction: Double { period.progress(toward: nutrient.dailyReference) }
-    private var percent: Int? {
-        guard let amount = period.amount, nutrient.dailyReference > 0 else { return nil }
-        let share: Double = NSDecimalNumber(decimal: amount / nutrient.dailyReference).doubleValue
-        return Int((share * 100).rounded())
-    }
+    private var percent: Int? { period.percentage(of: nutrient.dailyReference) }
 
     var body: some View {
         let label: String = percent.map { String($0) + "%" } ?? "—"

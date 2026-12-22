@@ -3622,5 +3622,17 @@
     "scope": "Precisazione LAB-1221, mock locale. Usare il sito attuale come base. Le schede indipendenti precedenti sono solo materiale di confronto.",
     "provenance": "Utente, correzione in chat",
     "original_quote": "Il moka locale in realtà dovrebbe essere letteralmente una copia del nostro sito attuale adattato con le accortezze per le cose che ti ho mandato e non farlo da capo."
+  },
+  "parityPilot1221": {
+    "id": "PARITY-PILOT-1221",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-21",
+    "scope": "LifeOS locale. Verificare separatamente classificazione, ID, orario Roma, dose, totali e obiettivi sul caso Dot sintetico 105/315 mg. Preservare dati e permessi Health. Parità aperta fino a verifica su simulatore. Pilota ESM e CSS nativo per responsabilità, misure prima/dopo, mappa README web, Finanza e componenti. Nessun push, workflow remoto, deploy o IPA senza autorizzazione.",
+    "provenance": "Richiesta utente del 21 dicembre, parafrasi e citazioni dirette",
+    "original_quotes": [
+      "Chiudi questa tappa solo se il percorso sul simulatore conferma stessi integratori, valori e percentuali su entrambi i client, senza duplicati.",
+      "Punta a 200–350 righe per sorgente, rivedi i file oltre 500 senza imporre divisioni artificiali.",
+      "Il carousel una tantum va mostrato solo dopo un deploy verificato e deve descrivere soltanto ciò che è uscito davvero."
+    ]
   }
 }
