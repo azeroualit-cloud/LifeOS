@@ -51,3 +51,5 @@ META-01 e META-02 sono obblighi permanenti di ogni sessione LifeOS, non task da 
 ## IPA-GATE-01 — nessuna IPA senza richiesta esplicita
 
 Non produrre, confezionare o distribuire nuove IPA finché l’utente non lo richiede esplicitamente. Le approvazioni di design, implementazione, test o prosecuzione non sono autorizzazione IPA. Consentite le verifiche al simulatore senza packaging. Fonte nel registro USER-DECISIONS.
+
+- PROGRESS-1222. LifeOS. In ogni aggiornamento indicare il punto raggiunto, cosa resta aperto e il prossimo passo concreto del piano.

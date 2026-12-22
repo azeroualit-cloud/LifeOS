@@ -3634,5 +3634,15 @@
       "Punta a 200–350 righe per sorgente, rivedi i file oltre 500 senza imporre divisioni artificiali.",
       "Il carousel una tantum va mostrato solo dopo un deploy verificato e deve descrivere soltanto ciò che è uscito davvero."
     ]
+  },
+  "progress1222": {
+    "id": "PROGRESS-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "LifeOS. In ogni aggiornamento indicare il punto raggiunto, cosa resta aperto e il prossimo passo concreto del piano.",
+    "provenance": "Richiesta diretta utente, 22 dicembre 2026",
+    "original_quotes": [
+      "Facciamo così, ogni volta che mi mandi un aggiornamento mi dici anche qual è la prossima parte del piano da fare, dato che ogni volta non me lo dici. Quindi io non so a che punto stiamo"
+    ]
   }
 }

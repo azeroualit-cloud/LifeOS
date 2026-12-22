@@ -781,3 +781,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - LAB-1221 ACTIVE, 21 dicembre 2026. Task locale una tantum del cliente, parafrasi. Mock separato con 19 riferimenti di design da provare, senza pubblicazione.
 - SITE-COPY-1221 ACTIVE, 21 dicembre 2026. Precisazione utente di LAB-1221, parafrasi. Adattare una copia del sito attuale. Il prototipo autonomo non soddisfa la richiesta.
 - PARITY-PILOT-1221 ACTIVE, 21 dicembre 2026. Parafrasi utente. Parità web/iPhone aperta fino a prova simulatore, preservare dati e permessi. Pilota JS a moduli e CSS nativo per responsabilità, documentare e misurare, Finanza e UI. Nessun push, workflow remoto, deploy o IPA senza autorizzazione. Carousel una tantum soltanto dopo deploy verificato, limitato a ciò che è uscito.
+
+- PROGRESS-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. LifeOS. In ogni aggiornamento indicare il punto raggiunto, cosa resta aperto e il prossimo passo concreto del piano.
