@@ -7,6 +7,36 @@ const id='ab000000-0000-4000-8000-000000000022';
 const token='10000000-0000-4000-8000-000000000001';
 const row={id,at:'2026-12-21T08:15:00Z',modified:1797840960000,revision:0,
   name:'Prima',app:{id,diaryImportEvent:token}};
+test('lost reply in second import batch recovers 201 distinct receipts across 80-ID reads',async()=>{
+  const db=env();
+  const call=(method,...args)=>bloomFoodsAction(db,method,args);
+  const entries=Array.from({length:201},(_,i)=>{
+    const key=id.slice(0,-12)+String(i).padStart(12,'0');
+    return {...row,id:key,app:{id:key,diaryImportEvent:token.slice(0,-12)+String(i).padStart(12,'0')}};
+  });
+  const options={missingOnly:true};
+  assert.equal((await call('importFoodDiary',entries.slice(0,200),options)).saved,200);
+  const batch=db.DB.batch.bind(db.DB);
+  db.DB.batch=async stmts=>{await batch(stmts);throw Error('interrupted second batch')};
+  await assert.rejects(call('importFoodDiary',entries.slice(200),options),/interrupted/);
+  db.DB.batch=batch;
+  const lookup=ids=>call('listFoodDiary',Number.MAX_VALUE,ids);
+  await assert.rejects(lookup(entries.slice(0,81).map(e=>e.id)),/Identificativi/);
+  const recovered=new Map();
+  for(let i=0;i<entries.length;i+=80){
+    const keys=entries.slice(i,i+80).map(e=>e.id.toUpperCase());
+    const page=await lookup(keys);
+    for(const entry of page.entries)recovered.set(entry.id,entry.app.diaryImportEvent);
+  }
+  assert.equal(recovered.size,201);
+  for(const entry of entries)assert.equal(recovered.get(entry.id),entry.app.diaryImportEvent);
+  const last=entries.at(-1);
+  assert.deepEqual(await call('deleteFoodDiaryEntry',last.id,last.modified+1,0),{deleted:true});
+  const retry=await call('importFoodDiary',[last],options);
+  assert.equal(retry.saved,0);
+  assert.equal(retry.conflicts[0].deleted,true);
+  assert.equal((await call('listFoodDiary',0)).entries.length,201);
+});
 test('lookup preserves newer web revisions and tombstones and rejects ambiguous requests',async()=>{
   const db=env();
   const call=(method,...args)=>bloomFoodsAction(db,method,args);
