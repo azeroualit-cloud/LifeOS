@@ -194,3 +194,21 @@
   #nutrition .n98-date-nav .n98-date{min-inline-size:0;overflow-wrap:anywhere}
   #nutrition .n98-right .n98-date-nav{justify-content:center;flex:1 1 auto}
 }
+/* Readable semantic text, distinct from decorative accent and border tokens.
+   Keep the four Dashboard artwork tints, but use ink-mixed light-mode labels.
+   Secondary data labels are not disabled or decorative content. */
+html:not([data-theme=light]) body{--ui-readable-secondary:#9298a0}
+html[data-theme=light] body{--ui-readable-secondary:#555e68;--ui-readable-accent-anchor:#18212b;--ui-readable-positive:#21713c}
+/* The existing glass layer uses !important, which outranks unlayered
+   author styles. Keep its historical release guard intact and use its layer. */
+@layer lifeGlass {
+  html[data-theme=light] #today .loSummary>button>span{
+    color:color-mix(in srgb,var(--ink) 35%,var(--ui-readable-accent-anchor))!important
+  }
+}
+html:not([data-theme=light]) :is(#calendar .os-weekdays,#calendar .os-section-label,#nutrition .lo-nut-diary .n98-ch>span){
+  color:var(--ui-readable-secondary)!important
+}
+html[data-theme=light] :is(#overview .sc-msg.ok,#budget .sc-msg.ok,#budget .wf-in>b,#analysis .an-stat strong.pos){
+  color:var(--ui-readable-positive)!important
+}
