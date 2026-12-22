@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - Baseline adattiva Benzina: il report storico v1 non dichiara completezza, scope esatto del totale effettivo e ID categoria stabile. Test SQLite conferma filtro e risposta, non permette di certificare assenza=zero o completezza. Adapter isolato rifiuta input v1, lacune e scope discordanti; non collegato agli avvisi. Anteprima configurabile corretta per non inventare valori. Causa notifiche personali e copertura corrente del Worker non verificate.
+
 22 dicembre 2026 - Avviso ricorrenti Dashboard: importi non-spesa o non eseguiti producevano allerta e importi variabili riaprivano avvisi ignorati. Corretto in locale; solo spese effettive, riferimento esplicitamente stima configurata, Ignora per mese e configurazione. Il comportamento di notifiche iPhone e la causa dello storico personale Benzina non sono ancora dimostrati. Non pubblicato.
 
 22 dicembre 2026 - Finanza: ranking di default ripescava un mese obsoleto quando il mese chiuso precedente mancava e trattava mesi con lacune come baseline contigua. Test Chrome prima rosso e ora verde. Il ranking richiede il mese chiuso corretto e due mesi precedenti consecutivi con dati; importi storici e grafici invariati. Nessun nesso dimostrato con notifiche personali Benzina; nessun deploy.

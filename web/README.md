@@ -24,6 +24,9 @@ Il ranking Finanza e in `features/finance/trend.js`: richiede ultimo mese chiuso
 
 Il modello avvisi ricorrenti Dashboard e in `features/finance/recurring-alerts.js`; prova browser `node web/tests/recurring-relevance.mjs web/local-preview/site-test.html` e test Node `node --test web/tests/recurring-alerts.test.mjs`. Non modifica notifiche, riferimento configurato o dati.
 
+
+Baseline adattiva: `features/finance/historical-reference.js` e solo adapter proposto, non implementato nel servizio o negli avvisi. `node --test web/tests/historical-reference.test.mjs` esegue il report storico v1 su SQLite sintetico e prova che rifiuta copertura non attestata; per usare la baseline serve contratto produttivo con ID stabile, mesi completi e stesso scope. Anteprima non inventa somme: `node web/tests/recurring-preview.mjs web/local-preview/site-test.html`.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

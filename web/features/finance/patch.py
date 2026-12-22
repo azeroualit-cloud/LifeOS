@@ -34,6 +34,7 @@ def patch(html):
     once('label: "Ritmo sopra la norma", area: "fin"', 'label: "Tendenza di spesa degli ultimi 3 mesi", area: "fin"')
     once('label: "Spese ricorrenti fuori norma", area: "fin"', 'label: "Ricorrenti sopra la stima", area: "fin"')
     once('sample: (p) => `${p.category || "Categoria"}: ${Number(p.amount) + 13} € questo mese, oltre ${p.amount} €.`', 'sample: (p) => p.category ? `${p.category} · soglia fissa di ${p.amount ?? 150} € nel mese.` : "Scegli la categoria da monitorare."')
+    once('sample: (p) => `Luce: 96 €, il ${Number(p.percent) + 8}% sopra la norma (70 €).`', 'sample: (p) => `Avviso se la spesa effettiva supera la stima configurata di +${p.percent ?? 25}% e almeno +${p.euro ?? 15} €; non è una baseline adattiva dello storico.`')
     once('const id = tg.dataset.al9Toggle; save((d) => {', '''const id = tg.dataset.al9Toggle;
       const rules = doc().rules || [];
       const current = rules.find(r=>r.id===id);
