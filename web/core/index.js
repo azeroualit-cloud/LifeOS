@@ -16,3 +16,4 @@ export {recurringAlerts} from '../features/finance/recurring-alerts.js';
 export {bloomEditorForm} from '../features/bloom/editor.js';
 export {connectBloomMarkdown} from '../features/bloom/markdown.js';
 export {mountAlertDraft} from '../features/alerts/draft-panel.js';
+export {createWeekReader} from '../features/nutrition/week.js';

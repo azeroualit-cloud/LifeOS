@@ -126,3 +126,5 @@ Avvisi composti: `features/alerts/rule-draft.js` valuta solo campioni espliciti 
 Performance selezione Bloom: `features/bloom/patch-selection.py` limita observer al suo contenitore. `node web/tests/bloom-observer-scope.mjs web/local-preview/site-test.html` verifica 250 note/10 render x 3 viste senza visite fuori sezione e selezione ancora attiva; `--audit` misura la candidata senza assert.
 
 Performance info Finanza: `features/finance/patch-info-observer.py` osserva solo Movimenti/Budget/Analisi con debounce locale. `node web/tests/finance-observer-scope.mjs web/local-preview/site-test.html` misura zero visite fuori Finanza e verifica espansione note e selettore categoria; `--audit` misura senza assert.
+
+Riepilogo settimanale Nutrizione: `features/nutrition/week.js` coalesca letture in-flight per settimana e scarta risposte obsolete, `patch-week.py` collega invalidazione e riprova. Test `node --test web/tests/nutrition-week.test.mjs` e `node web/tests/nutrition-week-reader.mjs web/local-preview/site-test.html` (flag `--audit` per misurare il comportamento precedente).
