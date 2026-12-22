@@ -787,3 +787,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - LOCAL-CONTINUE-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. Task LifeOS. Proseguire in autonomia dove possibile in locale. Restano i vincoli su push, workflow remoto, deploy, IPA e dati reali.
 
 - WEB-DESIGN-COMPARE-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente con conferma esplicita di GSAP e Looseleaf. Preferenze per la prova sul sito LifeOS. Contrasto Impeccable, GSAP in ingresso, Tegaki più veloce. Valutare dove applicare Liquid Glass, Looseleaf, Pixelcore e Canvas UI con luce legata al colore scelto. Rendere comprensibili gli altri effetti. Nessuna approvazione di pubblicazione.
+
+- SITE-EFFECTS-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. Richiesta di pubblicazione puntuale sul solo sito lifeos. Vetro solo sugli elementi flottanti, contrasto, pixel e Tegaki. Nessuna autorizzazione per pubblicare altre modifiche locali, workflow, dati, app o IPA.

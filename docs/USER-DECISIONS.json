@@ -3666,5 +3666,15 @@
       "Mi piace impeccable per quanto riguarda il contrasto",
       "Sì, GSAP e Looseleaf"
     ]
+  },
+  "siteEffects1222": {
+    "id": "SITE-EFFECTS-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "Richiesta di pubblicazione puntuale sul solo sito lifeos. Vetro solo sugli elementi flottanti, contrasto, pixel e Tegaki. Nessuna autorizzazione per pubblicare altre modifiche locali, workflow, dati, app o IPA.",
+    "provenance": "Richiesta diretta utente, testo originale",
+    "original_quotes": [
+      "apply real liquid glass only on floating elemetns. and dp the edit of contrast pixel e tejaki push them already on the website"
+    ]
   }
 }

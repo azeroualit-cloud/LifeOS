@@ -1,5 +1,11 @@
 # LifeOS web · pilota locale del 22 dicembre 2026
 
+## Effetti pubblicati il 22 dicembre
+
+La versione Cloudflare b06bb7eb include da `ui/site-effects/` il contrasto, la rifrazione sui controlli flottanti, i pixel delle abitudini e Tegaki a 1,6×. Gli altri esperimenti restano locali. Conservare `local-preview/source.html` nella versione precedente al deploy. Dalla radice eseguire `python -B scripts/site-effects1222.py` per ricostruire site-release.html e site-test.html in local-preview, poi `node web/tests/site-effects.mjs` per la verifica Chrome offline. Su browser senza supporto alla rifrazione è previsto un effetto semplificato.
+
+## Pilota locale
+
 La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/source.html` è necessaria per ricostruirla. Tenere fuori da Git questa cartella, gli HTML generati, gli screenshot e lo ZIP. La procedura storica con `app.html` e `build.py` non genera questa anteprima.
 
 ## Sorgenti

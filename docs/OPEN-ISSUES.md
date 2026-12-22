@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — SITE-EFFECTS-1222. Ripristinata la dimensione delle icone di navigazione invisibili. Verificati in Chrome locale anche i pixel delle abitudini e la rifrazione su sfondo a righe. Restano da controllare la resa del vetro e il fallback su Safari iPhone.
+
 22 dicembre 2026 — Benzina. La prova falliva su regola legacy senza giorni, orario e consegna confrontata con tutti i giorni alle 09 con suono. Ora le due forme sono equivalenti in fase di verifica e pianificazione. Test browser sulla riattivazione superato, incluse regola di andamento e disattivazione volontaria della vecchia soglia. Piano e salvataggio Swift da eseguire su Mac. Nessuna cancellazione dello storico. Non ancora dimostrata la causa delle notifiche personali.
 
 22 dicembre 2026 — Medie su 7/30 giorni. Chrome e SQLite con voce Mg/K e giorno senza dati mostravano 15% e 11% perché il sito divideva per tutti i giorni con diario. Ora 30% e 23%, con zero esplicito solo per Mg 15% e 23%. Corrette anche le risposte fuori ordine al cambio periodo. Nessun nesso dimostrato con lo scarto del singolo giorno. Un documento valido senza obiettivi micro ripristina i riferimenti, una risposta assente o malformata preserva la cache. Modifiche native e XCTest da eseguire su Mac. Il ritorno 2 → 3 capsule da iPhone in Chrome è simulato.
