@@ -393,26 +393,41 @@ async function listFoodDiaryDays(env, fromDay, toDay) {
   return { version: 1, entries: results.map(ndRow) };
 }
 /** Salva se è più recente della copia sul server; restituisce sempre la copia valida. */
+function diaryExpectedRevision(value) {
+  if (value === undefined) return null;
+  if (!Number.isSafeInteger(value) || value < 0) throw Error("Revisione del diario non valida.");
+  return value;
+}
+const diaryWriteApplied = result => Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
 async function saveFoodDiaryEntry(env, input) {
   await nbTables(env);
-  const e = ndClean(input);
+  const e = ndClean(input), expected = diaryExpectedRevision(input?.expectRevision);
   const old = await previousDiaryRow(env, e.id);
+  if (expected !== null && (!old || old.revision !== expected)) {
+    return old ? { saved: false, entry: ndRow(old) } : { saved: false };
+  }
   if (old) e.id = old.id;
   if (old && Number(old.modified) > e.modified) return { saved: false, entry: ndRow(old) };
-  const revision = Math.max(e.revision, old ? Number(old.revision) + 1 : 0);
-  await env.DB.prepare("INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET day=excluded.day,at=excluded.at,name=excluded.name,grams=excluded.grams,ml=excluded.ml,kcal=excluded.kcal,protein=excluded.protein,carbs=excluded.carbs,fat=excluded.fat,fibre=excluded.fibre,revision=excluded.revision,modified=excluded.modified,deleted=0,app=excluded.app")
-    .bind(e.id, e.day, e.at, e.name, e.grams, e.ml, e.kcal, e.protein, e.carbs, e.fat, e.fibre, revision, e.modified, e.app).run();
-  return { saved: true, entry: ndRow(await env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(e.id).first()) };
+  // Compare at the atomic mutation, not only at the earlier identity lookup.
+  // Optional revision checks allow newer clients to reject stale drafts while
+  // older clients retain their original timestamp protocol.
+  const write = await env.DB.prepare("INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,0,? WHERE ? IS NULL OR EXISTS (SELECT 1 FROM web_food_diary WHERE id=? AND revision=?) ON CONFLICT(id) DO UPDATE SET day=excluded.day,at=excluded.at,name=excluded.name,grams=excluded.grams,ml=excluded.ml,kcal=excluded.kcal,protein=excluded.protein,carbs=excluded.carbs,fat=excluded.fat,fibre=excluded.fibre,revision=MAX(web_food_diary.revision+1,excluded.revision),modified=excluded.modified,deleted=0,app=excluded.app WHERE web_food_diary.modified<=excluded.modified AND (? IS NULL OR web_food_diary.revision=?)")
+    .bind(e.id, e.day, e.at, e.name, e.grams, e.ml, e.kcal, e.protein, e.carbs, e.fat, e.fibre, e.revision, e.modified, e.app, expected, e.id, expected, expected, expected).run();
+  const current = await env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(e.id).first();
+  return current ? { saved: diaryWriteApplied(write), entry: ndRow(current) } : { saved: false };
 }
-async function deleteFoodDiaryEntry(env, id, modified) {
+async function deleteFoodDiaryEntry(env, id, modified, expectRevision) {
   await nbTables(env);
+  const expected = diaryExpectedRevision(expectRevision);
   const key = nbId(id, "diary-"), when = Number(modified);
   if (!Number.isFinite(when) || when <= 0) throw Error("Data di modifica non valida.");
   const old = await previousDiaryRow(env, key);
   if (!old) return { deleted: false };
-  if (Number(old.modified) > when) return { deleted: false, entry: ndRow(old) };
-  await env.DB.prepare("UPDATE web_food_diary SET deleted = 1, modified = ?, revision = revision + 1 WHERE id = ?").bind(when, old.id).run();
-  return { deleted: true };
+  if (Number(old.modified) > when || (expected !== null && old.revision !== expected)) return { deleted: false, entry: ndRow(old) };
+  const write = await env.DB.prepare("UPDATE web_food_diary SET deleted = 1, modified = ?, revision = revision + 1 WHERE id = ? AND modified <= ? AND (? IS NULL OR revision=?)").bind(when, old.id, when, expected, expected).run();
+  if (diaryWriteApplied(write)) return { deleted: true };
+  const current = await env.DB.prepare("SELECT * FROM web_food_diary WHERE id = ?").bind(old.id).first();
+  return current ? { deleted: false, entry: ndRow(current) } : { deleted: false };
 }
 /** Trasferimento una tantum dello storico dell'app, ripetibile senza doppioni. */
 async function importFoodDiary(env, list) {
@@ -752,7 +767,7 @@ const BLOOM_FOODS_METHODS = {
   listFoodDiary: (env, a) => listFoodDiary(env, a[0]),
   listFoodDiaryDays: (env, a) => listFoodDiaryDays(env, a[0], a[1]),
   saveFoodDiaryEntry: (env, a) => saveFoodDiaryEntry(env, a[0]),
-  deleteFoodDiaryEntry: (env, a) => deleteFoodDiaryEntry(env, a[0], a[1]),
+  deleteFoodDiaryEntry: (env, a) => deleteFoodDiaryEntry(env, a[0], a[1], a[2]),
   importFoodDiary: (env, a) => importFoodDiary(env, a[0]),
   getSettings: (env, a) => getSettings(env, a[0]),
   saveSettings: (env, a) => saveSettings(env, a[0], a[1], a[2]),
