@@ -460,3 +460,5 @@ HEALTH-UX-01 / HEALTH-PLAN-01 aggiungono l’obiettivo al backlog, non chiudono 
 23 dicembre 2026 - DOT-WEB-DIARY-RELOAD-1223: Add/Quick reload risolto nella candidata locale per ricevuta esatta e scope verificato. Assenza ricevuta, scope legacy/cambiato e stack reload richiedono verifica; nessuna ripetizione del write dopo reload. Route produttiva non verificata. [Prova](DOT-WEB-DIARY-RELOAD-1223.md).
 
 23 dicembre 2026 - Reload stack nella stessa scheda protetto nella candidata locale: solo lettura, nessuna ripetizione del write, singole ricevute esatte indicate. Restano manuali le voci non confermate; nessuna persistenza tra schede o riavvii del browser, route reale e protocollo di scrittura vincolato allo scope non verificati.
+
+23 dicembre 2026 - DOT-COMBINED-1223: evidenza combinata 80 Node/7 Python/38 Chrome; albero native 16a9ea99 richiede Xcode specifico (86 storici riguardano 8766af30). Restano device/HealthKit/Safari, route/relay/D1 reali, nessun replay per intenti web ripristinati e scope non verificato; [checkpoint](DOT-COMBINED-1223.md).
