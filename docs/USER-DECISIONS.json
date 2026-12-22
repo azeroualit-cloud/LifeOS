@@ -3655,5 +3655,16 @@
       "fino a quanto puoi arrivare senza un mio input?",
       "fallo"
     ]
+  },
+  "webDesignCompare1222": {
+    "id": "WEB-DESIGN-COMPARE-1222",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-22",
+    "scope": "Preferenze per la prova sul sito LifeOS. Contrasto Impeccable, GSAP in ingresso, Tegaki più veloce. Valutare dove applicare Liquid Glass, Looseleaf, Pixelcore e Canvas UI con luce legata al colore scelto. Rendere comprensibili gli altri effetti. Nessuna approvazione di pubblicazione.",
+    "provenance": "Richiesta utente del 22 dicembre 2026, parafrasi. Risposta diretta al chiarimento su Zapper e Lush.",
+    "original_quotes": [
+      "Mi piace impeccable per quanto riguarda il contrasto",
+      "Sì, GSAP e Looseleaf"
+    ]
   }
 }

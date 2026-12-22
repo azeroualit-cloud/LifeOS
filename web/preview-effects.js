@@ -1,19 +1,39 @@
 /* Preview-only switch, on the real dashboard and the current section. */
 (() => {
-  const names=['PDF · Controlli e spaziature','Unslop · Gerarchia','Impeccable · Contrasto','Dimensional Drawing · Misure','shadcn · Controlli','Canvas UI · Luce','Liquid Glass · Vetro','Looseleaf · Carta','GSAP · Entrata','Tegaki · Titolo','Hairline · Profondità','ASCII · Grafico','CSS Doodle · Trama','Spectral · Colore','GLSL · Onde','MapToPoster · Percorsi','Three.js · Geometria','Pixelcore · Pixel','Anatomy · Struttura','Cloud Lab · Nuvole'];
-  const bar=document.createElement('div');
+  const guide=window.previewGuide;
+  const bar=document.createElement('section');
   bar.id='preview-tools';
-  bar.innerHTML='<small>Locale · dati simulati</small><select aria-label="Variante grafica"></select><a href="original.html">Confronta originale</a>';
+  bar.setAttribute('aria-label','Confronto grafico locale');
+  bar.innerHTML=`
+    <div class="pv-controls">
+      <select aria-label="Variante grafica"></select>
+      <div class="pv-pair" role="group" aria-label="Confronto sulla stessa pagina">
+        <button data-side="before">Prima</button><button data-side="after">Dopo</button>
+      </div>
+      <button id="pv-jump">Mostra qui</button>
+      <button id="pv-replay">Ripeti</button>
+      <label id="pv-color">Luce <input type="color" value="#81abff" aria-label="Colore della luce"><button id="pv-auto" type="button">Auto</button></label>
+    </div>
+    <p aria-live="polite"></p>
+    <div class="pv-links"><small>Locale · dati simulati</small><a href="original.html">Confronta originale</a></div>`;
   const demo=document.createElement('a');
   demo.href=window.previewCapsules?'index.html':'index.html?prova=capsule';
   demo.textContent=window.previewCapsules?'Esci dalla prova':'Prova 2 → 3 capsule';
-  bar.append(demo);
+  bar.querySelector('.pv-links').append(demo);
   if(window.previewCapsules){
     bar.querySelector('small').textContent='Test locale · Mg 350 mg · K 1.400 mg';
     window.addEventListener('load',()=>setView('nutrition'),{once:true});
   }
   const select=bar.querySelector('select');
-  names.forEach((name,i)=>select.add(new Option(name,String(i))));
+  for(const [name,ids] of [
+    ['Combinazione',[20,0]],['Lettura e controlli',[1,2,3,4,18]],
+    ['Superfici',[5,6,7,13]],['Movimento',[8,9,10]],['Illustrazioni',[11,12,14,15,16,17,19]]
+  ]){
+    const group=document.createElement('optgroup');group.label=name;
+    for(const i of ids) group.append(new Option(guide[i][0],String(i)));
+    select.append(group);
+  }
+  select.value=window.previewCapsules?'0':'20';
   const status=document.querySelector('#platform-local-status');
   status.after(bar);status.hidden=true;
   const root=document.documentElement;
@@ -23,8 +43,8 @@
   const tag=document.createElement('output');
   tag.id='preview-size';document.body.append(tag);
   document.addEventListener('pointermove',e=>{
-    if(![3,5,10,18].includes(id))return;
-    const c=e.target.closest(cards+',.view.active button');
+    if(![3,5,10,18,20].includes(id))return;
+    const c=e.target.closest(id===3||id===18 ? cards+',.view.active button':'.loSummary button');
     tag.hidden=true;
     if(!c)return;
     const r=c.getBoundingClientRect();
@@ -74,7 +94,7 @@
       shape.rotateX(i*.45);const wire=new THREE.WireframeGeometry(shape),p=wire.attributes.position;
       g.translate(130,90);g.beginPath();
       for(let k=0;k<p.count;k+=2){g.moveTo(p.getX(k),p.getY(k));g.lineTo(p.getX(k+1),p.getY(k+1))}g.stroke();wire.dispose();shape.dispose();
-    }else if(id===17){
+    }else if(id===17||id===20){
       for(let x=0;x<16;x++)for(let y=0;y<10;y++)if(y>5+Math.cos(x*.6+i)*2){g.globalAlpha=(10-y)/8;g.fillRect(x*16,y*18,15,17)}
     }else if(id===19){
       g.filter='blur(12px)';g.globalAlpha=.22;
@@ -90,26 +110,83 @@
     const key=id+'-'+current?.id;
     if(key!==signature){
       signature=key;
-      if(id===8&&!reduced.matches)gsap.fromTo(document.querySelectorAll(cards),{y:8,opacity:.5},{y:0,opacity:1,stagger:.03,duration:.32,clearProps:'transform,opacity'});
+      if((id===8||id===20)&&items.length&&!reduced.matches&&current?.id==='today'){
+        animation=gsap.fromTo(items,{y:14,opacity:.25},{y:0,opacity:1,stagger:.06,duration:.38,ease:'power2.out',clearProps:'transform,opacity'});
+      }
     }
     items.forEach((el,i)=>{
+      if(id===5||id===20)el.style.setProperty('--pv-tint',getComputedStyle(el.querySelector('strong')).color);
       if(el.querySelector('.preview-art'))return;
+      if(id===20&&el.dataset.deskGo==='habits')el.append(art(el,i));
       if(id===12){
         const d=document.createElement('css-doodle');d.className='preview-art';d.textContent=':doodle { @grid: 6 / 96px; } background:@pick(#d2b1ff,#65dec8,#ffd897);border-radius:100% 0;transform:rotate(@pick(0deg,90deg));margin:1px;';el.append(d);
       }else if([11,14,15,16,17,19].includes(id))el.append(art(el,i));
       if(id===13){const mix=spectral.mix([new spectral.Color('#6ee4c5'),4-i],[new spectral.Color('#cb9aff'),i+1]);el.style.setProperty('--mix',mix.toString())}
     });
+    const todo=document.querySelector('#today .d-todo');
+    if(todo){
+      if(id===7||id===20)todo.style.setProperty('background-image','var(--pv-paper)','important');
+      else if(todo.style.backgroundImage==='var(--pv-paper)')todo.style.removeProperty('background-image');
+    }
     const title=document.querySelector('.w9-ban b');
-    if(id===9&&title&&!title.querySelector('.preview-art')){
-      const t=document.createElement('tegaki-renderer');t.className='preview-art';t.font=window.lifeFont;t.setAttribute('text',title.textContent);title.append(t);
+    if((id===9||id===20)&&!reduced.matches&&title&&!title.querySelector('.preview-art')){
+      const t=document.createElement('tegaki-renderer');t.className='preview-art';t.font=window.lifeFont;t.setAttribute('speed','1.6');t.setAttribute('aria-hidden','true');t.setAttribute('text',title.textContent);title.append(t);
     }
   }
   function queue(){cancelAnimationFrame(raf);raf=requestAnimationFrame(apply)}
-  select.onchange=()=>{
-    id=Number(select.value);root.dataset.preview=id;tag.hidden=true;
+  let animation, before=false;
+  const jump=bar.querySelector('#pv-jump'), replay=bar.querySelector('#pv-replay');
+  const picker=bar.querySelector('input'), auto=bar.querySelector('#pv-auto');
+  const dock=document.createElement('div');
+  dock.id='preview-compare';dock.hidden=true;
+  const pair=bar.querySelector('.pv-pair');
+  const home=document.createElement('button');
+  home.textContent='↑ Effetti';
+  home.onclick=()=>bar.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+  dock.append(pair.cloneNode(true),home);
+  document.body.append(dock);
+  function dockPosition(){
+    dock.hidden=select.value==='0'||pair.getBoundingClientRect().bottom>=0||
+      !document.querySelector('#today.view.active');
+  }
+  window.addEventListener('scroll',dockPosition,{passive:true,capture:true});
+  new MutationObserver(dockPosition).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+  const switches=[...pair.children,...dock.querySelectorAll('[data-side]')];
+  function show(){
+    const choice=Number(select.value);
+    id=before?0:choice;
+    signature=''; root.dataset.preview=id; tag.hidden=true;
+    if(animation){animation.progress(1).kill();animation=null}
     document.querySelectorAll('.preview-art').forEach(el=>el.remove());
+    const motion=[8,9,10,20].includes(choice);
+    const help=bar.querySelector('p');
+    help.textContent=before?'Stessa pagina, con lo stile di base. Premi Dopo per riattivare la prova.':guide[choice][1];
+    if(!before&&reduced.matches&&motion)help.textContent+=' Movimento ridotto è attivo. Le animazioni sono ferme.';
+    switches.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.side==='before')===before)));
+    bar.querySelector('.pv-pair').hidden=!choice;
+    dockPosition();
+    jump.hidden=!choice;
+    replay.hidden=![8,9,20].includes(choice)||reduced.matches;
+    bar.querySelector('#pv-color').hidden=![5,20].includes(choice);
     queue();
-  };
+  }
+  function focusExample(){
+    if(document.querySelector('.view.active')?.id!=='today')setView('today');
+    requestAnimationFrame(()=>{
+      const target=document.querySelector(guide[Number(select.value)][2]||'.loSummary');
+      if(!target)return;
+      target.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
+      if(!reduced.matches)target.animate([{outline:'2px solid currentColor',outlineOffset:'4px'},{outline:'2px solid transparent',outlineOffset:'8px'}],{duration:1100});
+    });
+  }
+  select.onchange=()=>{before=false;show()};
+  switches.forEach(b=>b.onclick=()=>{before=b.dataset.side==='before';show()});
+  jump.onclick=focusExample;
+  replay.onclick=()=>{before=false;if(document.querySelector('.view.active')?.id!=='today')setView('today');show()};
+  picker.oninput=()=>{root.style.setProperty('--pv-choice',picker.value);auto.setAttribute('aria-pressed','false');if(before){before=false;show()}};
+  auto.onclick=()=>{root.style.removeProperty('--pv-choice');auto.setAttribute('aria-pressed','true')};
+  auto.setAttribute('aria-pressed','true');
+  reduced.addEventListener('change',show);
   new MutationObserver(queue).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});
   select.onchange();
 })();

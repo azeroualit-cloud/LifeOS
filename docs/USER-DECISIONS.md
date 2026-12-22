@@ -785,3 +785,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - PROGRESS-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. LifeOS. In ogni aggiornamento indicare il punto raggiunto, cosa resta aperto e il prossimo passo concreto del piano.
 
 - LOCAL-CONTINUE-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. Task LifeOS. Proseguire in autonomia dove possibile in locale. Restano i vincoli su push, workflow remoto, deploy, IPA e dati reali.
+
+- WEB-DESIGN-COMPARE-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente con conferma esplicita di GSAP e Looseleaf. Preferenze per la prova sul sito LifeOS. Contrasto Impeccable, GSAP in ingresso, Tegaki più veloce. Valutare dove applicare Liquid Glass, Looseleaf, Pixelcore e Canvas UI con luce legata al colore scelto. Rendere comprensibili gli altri effetti. Nessuna approvazione di pubblicazione.

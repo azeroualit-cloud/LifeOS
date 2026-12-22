@@ -16,6 +16,12 @@ La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/
 - `features/finance/categories.js` tratta catalogo e confronto regole. `patch.py` nello stesso percorso collega i controlli alla pagina esistente.
 - `../scripts/site-preview1221.py` integra il pilota per ancore sul sorgente. `../scripts/offline-site.py` prepara originale e candidata con dati simulati. Il resto della pagina è ancora nel sorgente storico. Le 19 opzioni sono prove visive locali, senza garanzia di integrazione completa delle singole librerie.
 
+## Confronto delle varianti grafiche
+
+La copia locale parte da “Le tue scelte”. “Prima” toglie gli effetti sulla stessa pagina, “Dopo” li riattiva e “Confronta originale” apre la copia storica. Le descrizioni e i punti di confronto sono in `preview-guide.js`, gli effetti in `preview-effects.js` e `preview-effects.css`. Le 19 voci sono esempi ispirati ai riferimenti. Solo le librerie nel pacchetto locale vengono eseguite.
+
+La luce automatica riprende il colore del valore in ciascuna scheda. Il selettore applica una tinta temporanea, senza modificare le preferenze personali. Il vetro interessa i comandi di navigazione e ricerca. La carta resta nella lista Da fare e i pixel nella scheda Abitudini. GSAP e Tegaki rispettano Movimento ridotto.
+
 ## Verifica dalla radice
 
 Servono Python 3, Node 24, Chrome e cronologia Git locale con 0531736 per il confronto. Impostare CHROME_PATH se Chrome è fuori dal percorso Windows standard oppure usare Chromium di Playwright.
@@ -44,6 +50,7 @@ Il runner imposta LIFEOS_PAGE e verifica lo SHA-256 dopo ogni suite browser. Apr
 | finance-controls.mjs | ritorno, filtri e annullamento sui due temi |
 | alerts-browser.mjs | soglie Benzina equivalenti, attivazione e disattivazione, conservazione del trend |
 | finance-categories-local.mjs | catalogo, storico e regole |
+| preview-guide.mjs | confronto, tinta, pannello mobile, ripetizione e movimento ridotto |
 | offline-site.mjs, shared-ui.mjs | viste e confronto a 390 e 1366 px, propagazione dei token |
 | design-controls.mjs, design-layout.mjs, design-motion.mjs | controlli, modulo mobile, focus, cifre e benchmark DOM |
 

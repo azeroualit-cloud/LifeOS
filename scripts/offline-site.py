@@ -29,7 +29,7 @@ for filename,html in [('index.html',patch(page)),('original.html',page)]:
         vendor=web/'mock/vendor'
         libs=['gsap.min.js','css-doodle.min.js','spectral.min.js','tegaki.js','three.min.js']
         scripts=[(vendor/name).read_text(encoding='utf8') for name in libs]
-        scripts.append((web/'preview-effects.js').read_text(encoding='utf8'))
+        scripts.extend((web/name).read_text(encoding='utf8') for name in ('preview-guide.js','preview-effects.js'))
         extra='<style>'+(web/'preview-effects.css').read_text(encoding='utf8')+'</style>'
         for script in scripts:
             extra+='<script>'+script.replace('</script',r'<\/script')+'</script>'
