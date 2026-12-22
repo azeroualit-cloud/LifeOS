@@ -13,10 +13,18 @@ import Foundation
     static let cursorKey = "lifeos-food-diary-cursor-93"
     static let reconciledKey = "lifeos-food-diary-reconciled-109"
 
-    struct Change: Codable, Hashable { var id: String; var deleted: Bool; var modified: Double }
+    struct Change: Codable, Hashable {
+        var id: String
+        var deleted: Bool
+        var modified: Double
+        // Previously persisted changes decode with nil. Two local edits may
+        // share a millisecond but only the exact queued event can be cleared.
+        var event: UUID? = UUID()
+    }
 
     private let defaults: UserDefaults
     private let store: NativeNutritionStore
+    private var syncing = false
     init(defaults: UserDefaults = .standard, store: NativeNutritionStore? = nil) {
         self.defaults = defaults
         self.store = store ?? .shared
@@ -134,13 +142,61 @@ import Foundation
     // MARK: Sync
 
     /// Keep a stable snapshot, but encode only the batch being uploaded.
-    private func upload(_ entries: [NativeNutritionEntry], via read: Reader) async throws -> Bool {
+    private func upload(_ entries: [NativeNutritionEntry], via read: Reader,
+                        guarded: Bool, initial: Bool) async throws -> Bool {
+        guard !entries.isEmpty else { return true }
+        let snapshot = pending
+        var known = [UUID: Record]()
+        if !guarded || !initial {
+            // Legacy Workers have no atomic insert-only operation. Never treat a
+            // truncated response or a failed lookup as proof of absence.
+            let response = try await read("listFoodDiary", [.number(0)]).object
+            guard case .array(let rows)? = response["entries"], guarded || rows.count < 5000 else { return false }
+            for value in rows {
+                let row = value.object
+                if UUID(uuidString: row.text("id")) == nil && !row.text("id").isEmpty { continue }
+                guard let id = Self.validatedID(row), known[id] == nil else { return false }
+                known[id] = row
+            }
+        }
         for start in stride(from: 0, to: entries.count, by: 200) {
             try Task.checkCancellation()
-            let batch = try entries[start..<min(entries.count, start + 200)].map { JSONValue.object(try Self.row($0)) }
-            let result = try await read("importFoodDiary", [.array(batch)]).object
-            // Aggregate counts cannot identify which edit lost a conflict.
-            guard result["saved"] == .int(batch.count), result["skipped"] == .int(0) else { return false }
+            let slice = entries[start..<min(entries.count, start + 200)]
+            let missing = slice.filter { known[$0.id] == nil }
+            var conflicts = slice.compactMap { known[$0.id] }
+            if !missing.isEmpty {
+                let batch = try missing.map { JSONValue.object(try Self.row($0)) }
+                var args: [JSONValue] = [.array(batch)]
+                if guarded { args.append(.object(["missingOnly": .bool(true)])) }
+                let result = try await read("importFoodDiary", args).object
+                let rejected = result.records("conflicts")
+                guard result["saved"] == .int(batch.count - rejected.count),
+                      result["skipped"] == .int(rejected.count) else { return false }
+                conflicts += rejected
+            }
+            let ids = Set(slice.map(\.id))
+            var seen = Set<UUID>()
+            for row in conflicts {
+                guard let id = Self.validatedID(row), ids.contains(id), seen.insert(id).inserted else { return false }
+                guard initial else { continue } // Ordinary pulls handle already-known meals.
+                let key = id.uuidString
+                let original = snapshot.first { $0.id == key }
+                guard pending.first(where: { $0.id == key }) == original else {
+                    // A newer intent must still compare against the original
+                    // server revision rather than overwrite an unseen winner.
+                    return false
+                }
+                guard await restore(row, id: id) else { return false }
+            }
+            if initial {
+                let keys = Set(ids.map(\.uuidString))
+                if guarded {
+                    for id in ids.subtracting(seen) {
+                        defaults.set(0, forKey: versionKey(id.uuidString))
+                    }
+                }
+                acknowledge(Set(snapshot.filter { !$0.deleted && keys.contains($0.id) }))
+            }
         }
         return true
     }
@@ -221,15 +277,18 @@ import Foundation
     /// Sends local changes, then applies the server's newer ones. A Worker without the diary
     /// methods leaves everything on the phone unchanged.
     func sync(_ read: Reader) async throws {
-        do { _ = try await read("listFoodDiary", [.number(Double.greatestFiniteMagnitude)]) }
+        guard !syncing else { return }
+        syncing = true
+        defer { syncing = false }
+        let probe: Record
+        do { probe = try await read("listFoodDiary", [.number(Double.greatestFiniteMagnitude)]).object }
         catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") { return }
 
         if !defaults.bool(forKey: Self.transferredKey) {
             let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
-            let ids = Set(history.map { $0.id.uuidString })
-            let sent = Set(pending.filter { !$0.deleted && ids.contains($0.id) })
-            if try await upload(history, via: read) { acknowledge(sent) }
+            guard try await upload(history, via: read, guarded: probe.flag("missingOnly"), initial: true) else { return }
             defaults.set(true, forKey: Self.transferredKey)
+            defaults.set(true, forKey: Self.reconciledKey)
         }
 
         let snapshot = pending
@@ -258,9 +317,8 @@ import Foundation
         // HEALTH-MIRROR-109: once, the meals of this diary that never reached the server are sent (2 found on 14/12).
         // A meal deleted on the server stays deleted: only ids the server has never seen are sent.
         if !defaults.bool(forKey: Self.reconciledKey) {
-            let known = Set(try await read("listFoodDiary", [.number(0)]).object.records("entries").map { $0.text("id").uppercased() })
-            let missing = store.entries.filter { $0.confirmed && $0.deletionPending != true && !known.contains($0.id.uuidString.uppercased()) }
-            guard try await upload(missing, via: read) else { return }
+            let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
+            guard try await upload(history, via: read, guarded: probe.flag("missingOnly"), initial: false) else { return }
             defaults.set(true, forKey: Self.reconciledKey)
         }
 

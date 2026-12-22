@@ -22,6 +22,7 @@ import XCTest
     /// Minimal in-memory copy of the diary methods in backend/bloom-foods/bloomfoods.mjs.
     final class Server {
         var offers = true
+        var guardedImport = true
         var rows: [String: Record] = [:]
         var calls: [String] = []
         func handle(_ method: String, _ args: [JSONValue]) throws -> JSONValue {
@@ -30,9 +31,19 @@ import XCTest
             switch method {
             case "listFoodDiary":
                 let since = args.first?.number ?? 0
-                return .object(["version": .int(1), "entries": .array(rows.values.filter { $0.amount("modified") > since }.map(JSONValue.object))])
+                return .object(["version": .int(1), "missingOnly": .bool(guardedImport),
+                                "entries": .array(rows.values.filter { $0.amount("modified") > since }.map(JSONValue.object))])
             case "importFoodDiary":
                 let batch = args[0].array
+                if guardedImport && args.count == 2 && args[1].object.flag("missingOnly") {
+                    var conflicts: [JSONValue] = []
+                    for item in batch {
+                        if let old = rows[item.object.text("id")] { conflicts.append(.object(old)) }
+                        else { _ = save(item.object) }
+                    }
+                    return .object(["saved": .int(batch.count - conflicts.count),
+                                    "skipped": .int(conflicts.count), "conflicts": .array(conflicts)])
+                }
                 let saved = batch.filter { save($0.object).flag("saved") }.count
                 return .object(["saved": .int(saved), "skipped": .int(batch.count - saved)])
             case "saveFoodDiaryEntry":
@@ -124,6 +135,62 @@ import XCTest
         XCTAssertTrue(deleted)
         try await sync.sync(read)
         XCTAssertEqual(server.rows[second.id.uuidString]?.flag("deleted"), true, "the deletion reaches the server")
+    }
+
+    func testFirstImportPreservesWebEditOrDeletionDespitePhoneClockSkew() async throws {
+        for guarded in [true, false] {
+            for deleted in [false, true] {
+                let (sync, store, _, server, read) = setup()
+                server.guardedImport = guarded
+                let meal = meal("Telefono")
+                let saved = await store.save(meal)
+                XCTAssertTrue(saved)
+                var web = try NativeFoodDiarySync.row(meal)
+                web["name"] = .string("Sito")
+                web["modified"] = .number(1000)
+                web["revision"] = .int(7)
+                web["deleted"] = .bool(deleted)
+                server.rows[meal.id.uuidString] = web
+                try await sync.sync(read)
+                XCTAssertEqual(server.rows[meal.id.uuidString], web)
+                XCTAssertEqual(store.entries.count, deleted ? 0 : 1)
+                if !deleted { XCTAssertEqual(store.entries.first?.foodName, "Sito") }
+                XCTAssertTrue(sync.pending.isEmpty)
+                XCTAssertFalse(server.calls.contains("saveFoodDiaryEntry"))
+            }
+        }
+    }
+
+    func testFirstImportKeepsNewEditDuringAwaitAndUsesInsertedVersion() async throws {
+        let (sync, store, _, server, read) = setup()
+        var value = meal("Prima")
+        let saved = await store.save(value)
+        XCTAssertTrue(saved)
+        var checked = false
+        try await sync.sync { method, args in
+            if method == "importFoodDiary" {
+                value.foodName = "Dopo"
+                let updated = await store.save(value)
+                XCTAssertTrue(updated)
+            }
+            if method == "saveFoodDiaryEntry" {
+                checked = true
+                XCTAssertEqual(args[0].object["expectRevision"], .int(0))
+            }
+            return try await read(method, args)
+        }
+        XCTAssertTrue(checked)
+        XCTAssertEqual(server.rows[value.id.uuidString]?.text("name"), "Dopo")
+        XCTAssertTrue(sync.pending.isEmpty)
+    }
+
+    func testLegacyPendingChangeDecodesAndNewEventsAreDistinctAtEqualTime() throws {
+        let data = Data(#"{"id":"test","modified":1000,"deleted":false}"#.utf8)
+        let old = try JSONDecoder().decode(NativeFoodDiarySync.Change.self, from: data)
+        XCTAssertNil(old.event)
+        let a = NativeFoodDiarySync.Change(id: old.id, deleted: false, modified: old.modified)
+        let b = NativeFoodDiarySync.Change(id: old.id, deleted: false, modified: old.modified)
+        XCTAssertNotEqual(a,b)
     }
 
     func testPartialImportDoesNotAcknowledgeAnUnresolvedEdit() async throws {

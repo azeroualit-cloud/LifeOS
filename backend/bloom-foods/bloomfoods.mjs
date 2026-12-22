@@ -383,7 +383,8 @@ async function listFoodDiary(env, since) {
   await nbTables(env);
   const from = Number(since) > 0 ? Number(since) : 0;
   const { results } = await env.DB.prepare("SELECT * FROM web_food_diary WHERE modified > ? ORDER BY modified LIMIT 5000").bind(from).all();
-  return { version: 1, now: Date.now(), entries: results.map(ndRow) };
+  return { version: 1, now: Date.now(), entries: results.map(ndRow),
+    ...(from === Number.MAX_VALUE ? {missingOnly:true} : {}) };
 }
 async function listFoodDiaryDays(env, fromDay, toDay) {
   await nbTables(env);
@@ -430,9 +431,26 @@ async function deleteFoodDiaryEntry(env, id, modified, expectRevision) {
   return current ? { deleted: false, entry: ndRow(current) } : { deleted: false };
 }
 /** Trasferimento una tantum dello storico dell'app, ripetibile senza doppioni. */
-async function importFoodDiary(env, list) {
+async function importFoodDiary(env, list, options) {
   await nbTables(env);
   if (!Array.isArray(list) || list.length > 500) throw Error("Elenco del diario non valido.");
+  if (options?.missingOnly === true) {
+    const conflicts = [];
+    for (const item of list) {
+      const e = ndClean(item);
+      // The absence check and insertion share a statement, including UUID aliases.
+      const uuid = diaryUUID.test(e.id);
+      const write = await env.DB.prepare("INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM web_food_diary WHERE id IN (?,?,?))")
+        .bind(e.id,e.day,e.at,e.name,e.grams,e.ml,e.kcal,e.protein,e.carbs,e.fat,e.fibre,e.revision,e.modified,e.app,
+          e.id,uuid ? e.id.toUpperCase() : e.id,uuid ? e.id.toLowerCase() : e.id).run();
+      if (!diaryWriteApplied(write)) {
+        const row = await previousDiaryRow(env,e.id);
+        if (!row) throw Error("Importazione del diario da verificare.");
+        conflicts.push(ndRow(row));
+      }
+    }
+    return {saved:list.length-conflicts.length,skipped:conflicts.length,conflicts};
+  }
   let saved = 0, skipped = 0;
   for (const item of list) { const r = await saveFoodDiaryEntry(env, item); if (r.saved) saved++; else skipped++; }
   return { saved, skipped };
@@ -768,7 +786,7 @@ const BLOOM_FOODS_METHODS = {
   listFoodDiaryDays: (env, a) => listFoodDiaryDays(env, a[0], a[1]),
   saveFoodDiaryEntry: (env, a) => saveFoodDiaryEntry(env, a[0]),
   deleteFoodDiaryEntry: (env, a) => deleteFoodDiaryEntry(env, a[0], a[1], a[2]),
-  importFoodDiary: (env, a) => importFoodDiary(env, a[0]),
+  importFoodDiary: (env, a) => importFoodDiary(env, a[0], a[1]),
   getSettings: (env, a) => getSettings(env, a[0]),
   saveSettings: (env, a) => saveSettings(env, a[0], a[1], a[2]),
   addAlertLog: (env, a) => addAlertLog(env, a[0]),
