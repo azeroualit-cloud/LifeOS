@@ -11,6 +11,8 @@ test('Rome diary: web creation, mixed legacy phone row, inline edit and personal
   const ctx = vm.createContext({crypto,fd:{day},n98:{},fdLoad(){},workerRequest:request,
     hub:{goals:{doc:{micro:{magnesium:400,potassium:3000}}}}});
   if(page.includes('/* FOOD-PORTIONS-110 */')) vm.runInContext(page.slice(page.indexOf('/* FOOD-PORTIONS-110 */'),page.indexOf('function n98Amount(')),ctx);
+  const bundle = page.match(/<script id="life-core">([\s\S]*?)<\/script>/);
+  if (bundle) vm.runInContext(bundle[1],ctx);
   const romeParts = page.match(/^const romeParts = .*;$/m);
   if (romeParts) vm.runInContext(romeParts[0],ctx);
   if(page.includes('function fdScaleMicros')) vm.runInContext(page.match(/^function fdScaleMicros[^]*?^}/m)[0],ctx);

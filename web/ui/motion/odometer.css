@@ -1,0 +1,6 @@
+[data-odometer], .os-home-metric b, .fd-totals b, .s1-big, input[type=number] { font-variant-numeric: tabular-nums; }
+.life-digit { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .view.active, .life-confirm[open] { animation: life-enter 160ms ease-out; }
+  @keyframes life-enter { from { opacity: .55; } to { opacity: 1; } }
+}

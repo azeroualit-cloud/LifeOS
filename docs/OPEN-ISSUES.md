@@ -1,5 +1,8 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — Benzina. Il test locale web copre modifica catalogo, conservazione storico e regole e controllo di soglie duplicate. Sul nativo sono distinti soglia mensile, andamento e stima ricorrente, con test di deduplicazione preparati. Verificare su dispositivo identificativi e ripetizione delle notifiche già programmate. Causa degli avvisi personali ancora da confermare. Nessuna cancellazione automatica delle regole esistenti.
+
+
 21 dicembre 2026 — PARITY-PILOT-1221 aperto. Il Worker accettava ID diversi e creava 2 righe se lo stesso UUID minuscolo tornava maiuscolo. Test ora verdi su SQLite, senza migrazioni. Nel codice Swift il ripiego su voce generica eliminava dose e nutrienti quando mancavano campi obbligatori. Correzione preparata, controllare su simulatore e dispositivo scrittura e permessi Health, categorie, percentuali e cambio giorno a Roma. Non dimostrato il nesso con lo scarto reale Mg 36/57 e K 46/62. Nessuna riscrittura dello storico.
 
 21 dicembre 2026 — SITE-COPY-1221. La pagina online 573a73d2 ha due ulteriori lettori degli obiettivi micro rispetto alla versione del 5 dicembre. In Chrome con due capsule sintetiche, originale 43/35, copia corretta 38/41. Modifica tramite UI a tre capsule, riga unica in Integratori, grammi e ml nulli, 57/62. Backend SQLite 16/16 con LIFEOS_PAGE sulla copia. Corretti in anteprima anche dimensione icone sidebar e overflow Bloom mobile. Scarto personale e iOS da verificare. Anteprima grafica con servizi simulati, nessuna modifica al sito online.

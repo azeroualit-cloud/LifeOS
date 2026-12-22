@@ -1,0 +1,139 @@
+:root {
+  --ui-target: 44px;
+  --ui-edge: 20px;
+  --ui-badge-height: 22px;
+  --ui-badge-edge: 10px;
+}
+@media (max-width: 640px) {
+  :root { --ui-edge: 16px; --ui-badge-edge: 8px; }
+}
+
+/* Common structure. Keep per-dialog positioning and destructive actions local. */
+.modal :is(.form-actions, .os-form-actions), #os-event-editor .os-form-actions {
+  flex-wrap: wrap;
+}
+.modal :is(.form-actions, .os-form-actions) button,
+#os-event-editor .os-form-actions button,
+#admin #cat95 > .form-actions button {
+  min-height: var(--ui-target);
+  height: auto;
+  max-width: 100%;
+  padding: 6px var(--ui-edge);
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  font-weight: 650;
+  background: var(--surface-2);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+:is(.form-actions, .os-form-actions) button:focus-visible,
+.lo-toolbar-actions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.modal :is(.form-actions, .os-form-actions) button:where(:not(:disabled)):hover {
+  background: var(--surface-3);
+}
+.modal :is(.form-actions, .os-form-actions) :is(.save, .primary, button[type=submit]),
+#os-event-editor .os-form-actions button[type=submit] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#dialog .modal.ff .form-actions button, #admin #cat95 > .form-actions button {
+  border: .8px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+#admin #cat95 > .form-actions button {font-size:12px}
+#dialog .modal.ff .form-actions button {font-size:14px}
+@media (prefers-reduced-motion:no-preference) {
+  .modal :is(.form-actions, .os-form-actions) button:active:not(:disabled) { transform:scale(.97) }
+}
+
+/* Due and delivery states retain their existing semantic palettes. */
+.due-badge, .hub-badge {
+  display:inline-flex;
+  align-items:center;
+  min-height:var(--ui-badge-height);
+  max-width:100%;
+  padding:0 var(--ui-badge-edge);
+  border-radius:var(--r-pill,999px);
+  font-size:12px;
+  line-height:1.35;
+  font-weight:650;
+  overflow-wrap:anywhere;
+  color:var(--ink-2);
+  background:var(--surface-2);
+}
+.due-badge {
+  background:var(--surface-3);
+  margin-left:var(--s2);
+  vertical-align:middle;
+  letter-spacing:.2px;
+}
+#alerts .hub-badge {
+  font-weight:400;
+  background:transparent;
+  border:.8px solid var(--line);
+  color:var(--ink-3);
+}
+
+/* Optical edge = radius × (1 − π/4), rounded to CSS pixels.
+   For a 44px pill, the 24px icon sits 10px from the curved edge. */
+.finance-actions button,
+.view:not(#nutrition) button.save {
+  min-height: var(--ui-target);
+  padding-inline: var(--ui-edge);
+}
+.finance-actions button:has(> span[aria-hidden="true"]:first-child) {
+  padding-inline-start: 10px;
+  gap: 10px;
+}
+.finance-actions button > span[aria-hidden="true"]:first-child {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 24px;
+}
+/* The bottom navigation has its own layout at 760px and below. */
+@media (min-width: 761px) {
+  .sidebar .brand, .sidebar .nav button[data-view]:not([hidden]) {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: var(--s2, 8px);
+    padding-inline: var(--s3, 12px);
+    text-align: start;
+  }
+  .sidebar .nav button[data-view]:not([hidden]) {
+    border-inline-width: 0;
+    min-height: var(--ui-target);
+  }
+  .sidebar .brand .mark { justify-self: center; }
+  .sidebar .nav .nav-symbol { justify-self: center; }
+  .sidebar .sidebar-foot > span {
+    padding-inline-start: calc(var(--s3, 12px) + 26px + var(--s2, 8px));
+    overflow-wrap: anywhere;
+  }
+}
+.sidebar .nav-more-sheet button:focus-visible, .sidebar .nav button:focus-visible, .finance-actions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidebar .nav button:not(:disabled):not(.active):hover {
+    color: var(--ink);
+    background-color: var(--surface-2);
+  }
+  .sidebar .nav button[data-view] svg { transition: transform var(--t-fast); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .nav button[data-view]:hover:not(.active) svg {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* The compact sidebar hides its text with font-size:0. em-based icons must
+   retain their own font size when the label is collapsed. */
+.sidebar .nav button[data-view] > svg.nav-symbol { font-size: 1rem; }

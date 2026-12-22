@@ -163,6 +163,16 @@ final class NativeFinance93Tests: XCTestCase {
         XCTAssertEqual(NativeFinanceAnalysis93.shortMonth("2026-07"), "lug")
     }
 
+    func testRepeatedFuelEstimateProducesOneCandidateAndIdentifiesTheEstimate() {
+        let estimate: Record = ["name": .string("Benzina"), "estimate": .number(100)]
+        let movement: Record = ["date": .string("2026-11-10"), "amount": .number(-160), "category": .string("Benzina")]
+        let candidates = NativeFinanceAlertRules.candidates(
+            finance: ["recurring": .array([.object(estimate), .object(estimate)])],
+            transactions: [movement], settings: NativeFinanceAlertSettings(), month: "2026-11")
+        XCTAssertEqual(candidates.map(\.key), ["recurring-Benzina"])
+        XCTAssertTrue(candidates.first?.body.contains("stima mensile") == true)
+    }
+
     func testAlertsRespectThresholdsAndSwitches() {
         var settings = NativeFinanceAlertSettings()
         let gas: Record = ["date": .string("2026-11-10"), "amount": .number(-58), "category": .string("Gas")]

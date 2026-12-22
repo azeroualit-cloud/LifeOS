@@ -1,5 +1,8 @@
 # LifeOS — istruzioni persistenti del progetto
 
+Per il sito consultare [web/README.md](web/README.md) per la mappa dei moduli, i test della candidata e i limiti della copia locale.
+
+
 Queste istruzioni valgono esclusivamente per LifeOS, non per altri progetti.
 
 ## Decisioni dell’utente e conflitti

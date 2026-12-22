@@ -374,6 +374,8 @@ struct NativeHealthDetail: View {
                 LOListCard {
                     ForEach(supplements) { row in diaryRow(row, isLast: row.id == supplements.last?.id) }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("health-diary-supplements")
             }
             if let error = nutrition.error { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }
         }

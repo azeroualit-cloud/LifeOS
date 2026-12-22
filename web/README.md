@@ -1,3 +1,40 @@
+# LifeOS web · pilota locale del 22 dicembre 2026
+
+La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/source.html` è necessaria per ricostruirla. Tenere fuori da Git questa cartella, gli HTML generati, gli screenshot e lo ZIP. La procedura storica con `app.html` e `build.py` non genera questa anteprima.
+
+## Sorgenti
+
+- `core/api.js`, `state.js` e `navigation.js` gestiscono trasporto, stato iniziale e cambio vista. `core/index.js` espone i moduli ES tramite `bundle.mjs` ed esbuild. Il codice preesistente usa il ponte LifeCore.
+- `ui/controls.css` raccoglie pulsanti e badge. `ui/patch.py` rimuove le dichiarazioni migrate e inserisce gli stili. `ui/motion/` separa conferme e odometer, inclusi focus e movimento ridotto.
+- `features/nutrition/diary.js` crea e ridimensiona le voci e calcola le percentuali. `form.js` e `form.css` gestiscono il modulo. `features/bloom/categories.css` resta specifico di Bloom.
+- `features/finance/categories.js` tratta catalogo e confronto regole. `patch.py` nello stesso percorso collega i controlli alla pagina esistente.
+- `../scripts/site-preview1221.py` integra il pilota per ancore sul sorgente. `../scripts/offline-site.py` prepara originale e candidata con dati simulati. Il resto della pagina è ancora nel sorgente storico. Le 19 opzioni sono prove visive locali, senza garanzia di integrazione completa delle singole librerie.
+
+## Verifica dalla radice
+
+Servono Python 3, Node 24, Chrome e cronologia Git locale con 0531736 per il confronto. Impostare CHROME_PATH se Chrome è fuori dal percorso Windows standard oppure usare Chromium di Playwright.
+
+```sh
+npm ci --prefix web
+python -B scripts/offline-site.py
+node web/tests/verify-candidate.mjs
+python scripts/check-design-system.py
+```
+
+Il runner imposta LIFEOS_PAGE e verifica lo SHA-256 dopo ogni suite browser. Aprire `local-preview/index.html` e usare “Confronta originale” per il confronto manuale.
+
+| Test | Copertura |
+| --- | --- |
+| backend/bloom-foods/tests e core.test.mjs | SQLite isolato, identità, date, trasporto e calcoli |
+| diary-worker.mjs, diary-browser.mjs, food-portions110.mjs | Chrome, dosi e obiettivi, risposta inversa simulata |
+| finance-categories-local.mjs | catalogo, storico e regole |
+| offline-site.mjs, shared-ui.mjs | viste e confronto a 390 e 1366 px, propagazione dei token |
+| design-controls.mjs, design-layout.mjs, design-motion.mjs | controlli, modulo mobile, focus, cifre e benchmark DOM |
+
+Per la verifica Apple eseguire NativeFoodDiarySyncTests e NativeNutritionHistoryUITests su Xcode con la risorsa condivisa `native-next/Tests/Fixtures/diary-capsules.json`. Le prove browser non eseguono Swift.
+
+---
+
 # Revisione 25 ottobre 2026
 
 Accento blu, superfici scure e attività completate conservate nelle sezioni Attivo/In attesa. `npm run test:tasks` esegue le funzioni reali del Worker contro SQLite isolato (Node 24); `npm test` include regressioni di ordinamento, riapertura e contrasto del testo. Il backend ora differisce dalla baseline storica descritta sotto: rimozione della cancellazione automatica dopo cinque giorni e migrazione additiva section_status. Non distribuito. Il calendario continuo e i comandi inline sono implementati nel client nativo; il calendario web resta invariato.

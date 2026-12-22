@@ -14,7 +14,7 @@
   overflow-wrap:anywhere;
 }
 #nb-dialog .nb-form .nb-micro > summary {
-  min-block-size:44px;
+  min-block-size:var(--ui-target,44px);
   cursor:pointer;
   text-underline-offset:.22em;
 }
@@ -26,10 +26,10 @@
     font-size:max(16px,1rem) !important;
     min-inline-size:0;
     max-inline-size:100%;
-    min-block-size:44px;
+    min-block-size:var(--ui-target,44px);
     scroll-margin-block:5rem;
   }
-  #nb-dialog .nb-form .nb-check {min-block-size:44px}
+  #nb-dialog .nb-form .nb-check {min-block-size:var(--ui-target,44px)}
   #nb-dialog .nb-form .life-floating {position:relative;display:block}
   #nb-dialog .nb-form .life-floating > input {
     width:100%;
@@ -70,10 +70,4 @@
     animation:life-grid-reveal 160ms ease-out;
   }
   @keyframes life-grid-reveal {from {opacity:0;transform:translateY(-4px)}}
-}
-
-/* Contain the category strip within the mobile Bloom card. */
-@media(max-width:760px){
-  #bloom .b100-side { min-inline-size:0; max-inline-size:100%; inline-size:100%; overflow-x:auto; }
-  #bloom .b100-rows { min-inline-size:0; max-inline-size:100%; overflow-x:auto; }
 }

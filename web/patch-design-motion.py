@@ -1,7 +1,13 @@
-"""Apply to an integration copy after including design-motion.js and its stylesheet."""
+"""Patch a preview copy. Include assets("css") and assets("js") in the output."""
 from pathlib import Path
 import re
 import sys
+
+def assets(ext):
+    folder = Path(__file__).parent / 'ui' / 'motion'
+    return '\n'.join((folder / f'{name}.{ext}').read_text(encoding='utf8')
+                     for name in ('confirm', 'odometer'))
+
 
 def patch(html):
     if 'await window.lifeConfirm(' in html:

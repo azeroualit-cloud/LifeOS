@@ -60,8 +60,9 @@ enum NativeFinanceAlertRules {
                 if delta * 100 > (norm * 100).rounded() * (settings.rulePercent ?? Double(settings.recurringPercent)),
                    delta >= ((settings.ruleEuro ?? Double(settings.recurringEuro)) * 100).rounded() {
                     let percent = Int((over / norm * 100).rounded())
+                    guard !result.contains(where: { $0.key == "recurring-" + name }) else { continue }
                     result.append(.init(key: "recurring-" + name, title: name,
-                                        body: actual.euro + ", il " + String(percent) + "% sopra la norma (" + norm.euro + ")."))
+                                        body: actual.euro + ", il " + String(percent) + "% sopra la stima mensile (" + norm.euro + ")."))
                 }
             }
         }
@@ -179,7 +180,7 @@ enum NativeFinanceAlertRules {
         for rule in doc.records("rules") where rule["enabled"]?.bool != false && ["paceAbove", "recurringOver"].contains(rule.text("type")) {
             let settings = NativeFinanceAlertRules.settings(rule)
             let prefix = rule.text("id") + "|"
-            let ruleLog = log.filter { $0.key.hasPrefix(prefix) }
+            var ruleLog = log.filter { $0.key.hasPrefix(prefix) }
             for candidate in NativeFinanceAlertRules.candidates(finance: finance, transactions: transactions, settings: settings, month: month)
             where NativeFinanceAlertRules.allowed(prefix + candidate.key, now: now, log: ruleLog, frequency: settings.frequency) {
                 let content = UNMutableNotificationContent()
@@ -196,6 +197,8 @@ enum NativeFinanceAlertRules {
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(5, at.timeIntervalSince(now)), repeats: false)
                 do {
                     try await center.add(UNNotificationRequest(identifier: "financealert-" + rule.text("id") + "-" + candidate.key, content: content, trigger: trigger))
+                    // A second candidate in this refresh must respect the same weekly/monthly cap.
+                    ruleLog[prefix + candidate.key] = now
                     log[prefix + candidate.key] = now
                     recent.insert(candidate, at: 0); recent = Array(recent.prefix(3))
                 } catch {}

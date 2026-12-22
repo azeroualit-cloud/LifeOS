@@ -41,7 +41,6 @@ enum NativeFinanceCategories {
         if let encoded = try? JSONEncoder().encode(clean) { UserDefaults.standard.set(encoded, forKey: key) }
     }
     /// Expense items to choose from: the site list, else the built-in contract.
-    /// IPA-102: the final list (same as the site), no longer the Admin document.
     static var expenseChoices: [String] { NativeCategoryTree.storedChoices }
     static var incomeChoices: [String] { current?.income ?? NativePlatformContract.incomeCategories }
 }

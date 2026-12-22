@@ -43,6 +43,8 @@ try{
     assert.equal(detail[0],name);assert.equal(detail[1],width,name);assert.ok(detail[2],name);
   }
   await p.goto(new URL('original.html',folder).href);
+  await p.waitForSelector('.loSummary button');
+  await p.screenshot({path:'web/local-preview/original-'+width+'.png'});
   await p.evaluate(()=>setView('nutrition'));
   await dose.first().waitFor();
   assert.deepEqual(await values(),['43%','35%']);

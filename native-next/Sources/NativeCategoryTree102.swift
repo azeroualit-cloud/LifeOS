@@ -5,7 +5,13 @@ import Foundation
 /// Two-level choice: area, then item. Typing the shop name suggests the item until you pick one yourself.
 enum NativeCategoryTree {
     struct Leaf: Equatable { let label: String; let stored: String }
-    static let areas: [(area: String, leaves: [Leaf])] = [
+    static var areas: [(area: String, leaves: [Leaf])] {
+        guard let doc = NativeFinanceCategories.current else { return defaults }
+        return doc.groups.map { group in
+            (area: group.name, leaves: group.items.map { Leaf(label: $0, stored: $0) })
+        }
+    }
+    private static let defaults: [(area: String, leaves: [Leaf])] = [
         ("Casa", [Leaf(label: "Affitto", stored: "Affitto"), Leaf(label: "Luce", stored: "Elettricità"), Leaf(label: "Gas", stored: "Gas"),
                   Leaf(label: "Acqua", stored: "Acqua"), Leaf(label: "Condominio", stored: "Condominio"), Leaf(label: "Lavori", stored: "Lavori casa")]),
         ("Cibo", [Leaf(label: "Spesa", stored: "Alimentari"), Leaf(label: "Fuori casa", stored: "Ristorazione")]),
@@ -35,7 +41,7 @@ enum NativeCategoryTree {
     }()
     private static let areaOfLabel: [String: String] = {
         var out: [String: String] = ["Bollette": "Casa", "Straordinarie": "Altro", "Tasse e PagoPA": "Altro", "Risparmio": "Risparmio"]
-        for entry in areas { for leaf in entry.leaves { out[leaf.label] = entry.area } }
+        for entry in defaults { for leaf in entry.leaves { out[leaf.label] = entry.area } }
         return out
     }()
     static var storedChoices: [String] { areas.flatMap { $0.leaves.map(\.stored) } }
@@ -43,10 +49,16 @@ enum NativeCategoryTree {
     /// «Elettricità» → «Luce»; unknown names stay as they are.
     static func label(_ stored: String) -> String {
         let clean = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let doc = NativeFinanceCategories.current, doc.groups.contains(where: { $0.items.contains(clean) }) { return clean }
         return short[clean.lowercased()] ?? (clean.isEmpty ? "Altro" : clean)
     }
     /// The area of a stored (or short) name; unknown → «Altro».
-    static func area(_ name: String) -> String { areaOfLabel[label(name)] ?? "Altro" }
+    static func area(_ name: String) -> String {
+        if let doc = NativeFinanceCategories.current {
+            return doc.groups.first(where: { $0.items.contains(name) })?.name ?? "Altro"
+        }
+        return areaOfLabel[label(name)] ?? "Altro"
+    }
     /// The leaves of an area, for the second row of the picker.
     static func leaves(of area: String) -> [Leaf] { areas.first { $0.area == area }?.leaves ?? [] }
     /// «Spostamenti · Benzina», or just the item when area and item coincide.
@@ -81,6 +93,7 @@ enum NativeCategoryTree {
     static func guess(_ shop: String) -> String? {
         let text = shop.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
-        return guesses.first { text.range(of: $0.0, options: [.regularExpression, .caseInsensitive]) != nil }?.1
+        let choices = Set(storedChoices)
+        return guesses.first { choices.contains($0.1) && text.range(of: $0.0, options: [.regularExpression, .caseInsensitive]) != nil }?.1
     }
 }

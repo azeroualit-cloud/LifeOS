@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Script, runInNewContext } from "node:vm";
+import { execFileSync } from "node:child_process";
+
+const raw = readFileSync(new URL("../local-preview/source.html",import.meta.url),"utf8");
+const html = process.argv[2] ? readFileSync(process.argv[2],"utf8") : execFileSync(process.env.PYTHON || "python", ["-B","-X","utf8","-c","from features.finance.patch import patch;import sys;s=patch(sys.stdin.read());assert s==patch(s);sys.stdout.buffer.write(s.encode())"], {cwd:new URL("../",import.meta.url), input:raw,encoding:"utf8",maxBuffer:8000000});
+for(const [,script] of html.matchAll(/<script(?:\s+id="[^"]+")?>([\s\S]*?)<\/script>/gi)) new Script(script);
+const LifeCore = await import('../features/finance/categories.js');
+const scope={LifeCore,window:{},workerRequest:()=>Promise.resolve(null),escapeHtml:s=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")};
+const logic=html.slice(html.indexOf("const EXPENSE_GROUPS ="),html.indexOf("function loSyncSub"));
+runInNewContext("const financeManualCategories=[], financeIncomeCategories=[];"+logic,scope);
+const apply=scope.window.lifeosApplyFinanceCategories,field=scope.window.lifeFinanceRuleField;
+assert.match(scope.shortCategoryOptionsHtml("Benzina"),/value="Benzina"/);
+const config={groups:[{name:"Viaggi",items:["Treno","Spesa, A=B","Treno","<speciale>"]}],income:["A"]};
+const old={category:"Benzina",amount:150},before=structuredClone(old);
+assert.equal(apply(config),true);
+assert.equal(scope.lifeOSCatArea("Treno"),"Viaggi");
+assert.doesNotMatch(scope.shortCategoryOptionsHtml(),/Benzina/);
+assert.match(scope.shortCategoryOptionsHtml(old.category),/value="Benzina"[^>]+ selected/);
+assert.doesNotMatch(field("",scope.escapeHtml),/Benzina/);
+assert.match(field(old.category,scope.escapeHtml),/value="Benzina" selected/);
+assert.match(field("",scope.escapeHtml),/Spesa, A=B/);
+assert.match(field("",scope.escapeHtml),/&lt;speciale/);
+assert.equal((field("",scope.escapeHtml).match(/value="Treno"/g)||[]).length,1);
+assert.deepEqual(old,before);
+assert.equal(apply({groups:[]}),false);
+assert.equal(scope.lifeOSCatArea("Treno"),"Viaggi");
+const check=html.slice(html.indexOf('if (LifeCore.duplicateThreshold('),html.indexOf('if (!rule.id) rule.id = "rule-"',html.indexOf('if (LifeCore.duplicateThreshold(')));
+const existing={id:"old",type:"categoryOver",params:old,time:"19:00",delivery:"sound",days:[1,3]};
+function duplicate(rule){
+ let seen=false;
+ const e={target:{elements:{p_category:{setCustomValidity(){},reportValidity(){seen=true}}}}};
+ runInNewContext('(()=>{'+check+'})()',{LifeCore,rule,e,hub:{alerts:{doc:{rules:[existing]}}}});
+ return seen;
+}
+assert.equal(duplicate({...existing,id:"",days:[3,1]}),true);
+assert.equal(duplicate(existing),false);
+assert.equal(duplicate({...existing,id:"",time:"20:00"}),false);
+assert.equal(duplicate({...existing,id:"",params:{...old,amount:200}}),false);
+console.log("OK finance admin, historical movements and rules, duplicate schedules, inline syntax");
