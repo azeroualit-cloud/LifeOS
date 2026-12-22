@@ -4,6 +4,10 @@
 
 
 
+## Ultimo snapshot coordinato
+
+Leggere prima `DOT-COMBINED-LATEST-1222.md`: merge e142fcf, night ab7d2f5 e fc9f53b conservati, 77 Node, 7 Python, 34 browser verdi. Solo locale, gate native/D1 ancora aperti.
+
 ## Snapshot coordinato separato
 
 Leggere `DOT-COMBINED-RESUME-1222.md`: merge isolato b630186, 71 Node, 7 Python, 24 browser verdi; native non compilato, D1 e recupero duraturo dopo ricevuta persa restano aperti. Il ramo web-night non e stato sostituito. Originale Codex dirty preservato.

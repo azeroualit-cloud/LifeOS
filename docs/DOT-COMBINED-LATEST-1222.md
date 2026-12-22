@@ -1,0 +1,37 @@
+# Latest coordinated LifeOS handoff — local only
+
+## Read this checkpoint first
+
+`dot/lifeos-resume-integrated-latest-1222` (worktree `C:/Users/anass/lifeos/LifeOS-dot-resume-latest-1222`), exact source merge `e142fcf99047d83b9d03237da9516ac21febb242`. Parents: frozen prior snapshot `fc9f53b25b00410a4cbd8d666dd3fe016b7788d2` and verified night `ab7d2f592f44854652e1fccec431c12de43a2f47`. Native source equals `b2f3272d128b4cefecb759589b59e884b89d4e9f`. `git diff ab7d2f5 -- web scripts` and `git diff b2f3272 -- native-next` both empty at source merge. Only STATUS and OPEN-ISSUES had conflicts; both histories preserved. Backend merged independent retryFoodDiaryCreate and guarded missing-only import/receipt dispatch, nonunique NOCASE index and finance category version/echo intact. Independent reviewer confirmed these methods use distinct insert-only acknowledgement semantics; do not replace native import's batch receipt with later retry SELECT. Frozen fc9f53b and night ab7d2f5 refs remain available. No deploy/push/workflow/IPA.
+
+## Exact tests and measured progress
+
+Release SHA256 `375f8ed149a5e44a667706f81bd99734f802ce0b916def9af9f29f099619b54d`; guarded offline test SHA256 `04efb4a420fbf55a945a469267656312cbec1adf72b8f51188f744373bb01c50`. Identical to tested night HTML; both frozen for entire suite and unchanged at end. Night: 67/67 Node, combined: 77/77 Node, both 7/7 Python preflight and 34/34 Chrome/fixture invocations. All synthetic SQLite, no production data, no actual iPhone.
+
+Commands from latest worktree with local ignored source.html/original.html (do not share), installed local Node and CHROME_PATH:
+
+- `python -B -m unittest discover -s scripts -p test_site_effects1222.py`; `python -B scripts/site-effects1222.py` without --publish.
+- `node --test backend/bloom-foods/tests/*.test.mjs web/tests/core.test.mjs web/tests/diary-mutations.test.mjs web/tests/recurring-alerts.test.mjs web/tests/historical-reference.test.mjs web/tests/finance-trend-groups.test.mjs web/tests/alert-draft.test.mjs web/tests/nutrition-week.test.mjs`.
+- `node web/tests/<name>.mjs web/local-preview/site-test.html`: dashboard-nutrition, mobile-navigation, diary-conflicts-browser, diary-worker, diary-retry-browser, diary-stack-retry-browser, design-controls, design-layout, design-motion, finance-trend-relevance, finance-categories-local, alerts-browser, recurring-relevance, recurring-preview, finance-trend-groups, bloom-note-editor, bloom-markdown, shared-action-targets, nutrition-hierarchy, category-admin-ack, modal-observer, calendar-personal-badges, calendar, alert-draft-browser, bloom-observer-scope, finance-observer-scope, nutrition-week-reader, nutrition-odometer, tasks-browser, task-touch-lifecycle, task-swipe-lifecycle; additionally diary-worker --previous-worker, dashboard.mjs source.html + site-test.html, release-notes.mjs.
+
+Since prior combined snapshot: eliminated 12,500–12,750 hidden Bloom card visits and 102–108 hidden Finance info note visits in measured render fixtures (no global timing claim); weekly A/B/A reads 4→2 and stale result ignored, missing/error/explicit-zero distinct; shared odometer on daily calorie/macros only changed digits, context/privacy/reduced-motion; interrupted drag stale write 1→0, normal touch/keyboard reorder, swipe tap explicit; single web create lost acknowledgement stays one UUID/row; partial supplement stack retry 5→2 rows/2 writes, skipped item retained and explicit close causes no write. Old Worker does not support safe create retry; no unsafe fallback. Versioned Worker and UI must travel together.
+
+## Source map for the next agent
+
+| Concern | Actual sources |
+| --- | --- |
+| Entry point / composition | `scripts/site-effects1222.py`, `scripts/site-preview1221.py` (245 physical lines), `web/core/index.js` |
+| Shared controls / navigation / motion | `web/ui/controls.css` (196 physical lines), `web/core/navigation.js`, `web/ui/motion/odometer.js`, `web/patch-design-motion.py` |
+| Nutrition reads/calculations | `web/features/nutrition/reader.js`, `week.js`, `period.js`, `diary.js`, `micronutrients.js`, `patch-week.py` |
+| Diary mutations/retry | `web/features/nutrition/mutations.js`, `stack.js`, `patch-mutations.py`, `backend/bloom-foods/bloomfoods.mjs`, `native-next/Sources/NativeFoodDiarySync.swift` |
+| Finance categories/trends/alerts | `web/features/finance/`, `web/features/alerts/` draft laboratory (not active notifications) |
+| Calendar / tasks / Bloom | `web/features/calendar/`, `web/features/tasks/`, `web/features/bloom/` |
+
+`web/app.html` (3,979 lines) and `web/worker.mjs` (5,125 lines) remain large legacy tracked files; the current web candidate is built from the guarded local source, not a complete framework rewrite. `backend/bloom-foods/bloomfoods.mjs` (875 lines) exceeds the 500-line review threshold; split by responsibility only in a separate measured change, preserving Worker contract. Native sync file 395 physical lines. `web/README.md` and prior handoff contain further mappings. Do not equate modular work with completed migration of all legacy code.
+
+## What still blocks production / true parity
+
+- Original Codex checkout `C:/Users/anass/lifeos/LifeOS` still `c370b25694fbffabd5b1557b181950a4d3291383` dirty with same four paths and SHA256 values as `docs/DOT-CODEX-DIARY-RESUME-1222.md`; verified byte-identical after latest merge. Do not overwrite/stash/reset or merge over it. Recheck actual HEAD, status, diff and coordinate when Codex resumes. Native staged source contains 24 XCTest methods, not compiled or executed on Windows. The separate durable attempt journal is still needed for new local edits after a lost reply across attempts.
+- Web single/stack retry is volatile page-local, not a durable journal across reload, account changes, two tabs, auto replay or manual editor creation. Explicit close does not undo/cancel previously accepted remote writes. Legacy first save may advance revision after retry, fails closed; ordinary legacy UUID alias handling remains separate. No migration of old records or stable-ID finance prototype.
+- Actual deployed route/version and safe staging D1 not verified. D1 RETURNING, batch/atomicity, NOCASE index activation/cost, cross-account scope, HealthKit/installed iPhone and Safari touch/animation need tests. Website and native still not proven to produce same personal Mg/K values. No active composed alert rule or unsupported hourly observations.
+- Next: use this isolated integration ref for coordinated source review and exact platform tests. Only authorize actual release after native/Worker/web paired verification, actual route and safe staging are established. User-facing release pop-up must describe what truly ships, not offline candidates.
