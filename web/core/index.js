@@ -18,3 +18,4 @@ export {connectBloomMarkdown} from '../features/bloom/markdown.js';
 export {mountAlertDraft} from '../features/alerts/draft-panel.js';
 export {createWeekReader} from '../features/nutrition/week.js';
 export {createStackLogger} from '../features/nutrition/stack.js';
+export {createReloadDiaryAdder} from '../features/nutrition/reload-diary.js';

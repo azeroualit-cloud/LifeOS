@@ -72,10 +72,12 @@ export function createSingleDiaryAdder({retainRejected=false}={}) {
     pending=null;
     return {...result,id:undo.id,undo};
   }
-  return async function add(...args) {
+  const add = async function (...args) {
     if (inFlight) throw Error("Creazione in corso.");
     inFlight=true;
     try { return await submit(...args); }
     finally { inFlight=false; }
   };
+  add.hasPending=()=>!!pending;
+  return add;
 }

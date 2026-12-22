@@ -701,3 +701,7 @@ Base: Grafite (73d6sh) + calendar-align-100 uniti. Fatto: Agenda su giorno passa
 ## Dashboard app — 7 dicembre 2026 (ramo claude/project-thread-krjt10, base IPA 102)
 Nutrizione e Finanza sulla stessa riga (due schede mezza larghezza, stessa altezza; in testo accessibile una sotto l'altra). Peso, Alimento e Nuova spesa sono tre icone nella pillola flottante sopra la barra (LOFloatingActions), non più bottoni nella scheda. Nutrizione: kcal grandi, barra, «su N kcal». Finanza: importo, al giorno, barra con segno oggi, «speso X di Y». Controllo design OK; non compilato qui (niente Swift): screenshot dal workflow lifeos-dash107-shots.yml.
 8 dicembre: screenshot CI Dashboard approvato da Nas. NativeBudgetBar senza linea «oggi»: banda tenue del mese trascorso + righe oltre il ritmo (Dashboard e Finanza). Controllo design OK; compilazione e screenshot dalla CI (lifeos-dash107-shots).
+
+23 dicembre 2026 - DOT-WEB-DIARY-RELOAD-1223. Candidata locale isolata: Add/Quick dopo risposta persa e reload della stessa scheda, 2 righe/2 UUID prima, 1 riga/1 UUID dopo; recupero solo lettura con scope e ricevuta esatti, chiusura esplicita senza scritture. [Verifiche e limiti](DOT-WEB-DIARY-RELOAD-1223.md). Nessun deploy.
+
+23 dicembre 2026 - DOT-WEB-DIARY-STACK-RELOAD-1223: seguito sulla candidata, prova rossa 4/4 righe/UUID dopo reload; verde 2/2. Ricevute esatte per ciascuna voce, ambito verificato, recupero sola lettura e nessun nuovo invio; 7 invocazioni Chrome e 2 Node verdi. [Prove e limiti](DOT-WEB-DIARY-RELOAD-1223.md).
