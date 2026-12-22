@@ -697,3 +697,5 @@ Nutrizione e Finanza sulla stessa riga (due schede mezza larghezza, stessa altez
 8 dicembre: screenshot CI Dashboard approvato da Nas. NativeBudgetBar senza linea «oggi»: banda tenue del mese trascorso + righe oltre il ritmo (Dashboard e Finanza). Controllo design OK; compilazione e screenshot dalla CI (lifeos-dash107-shots).
 
 23 dicembre 2026 - DOT-WEB-DIARY-RELOAD-1223. Candidata locale isolata: Add/Quick dopo risposta persa e reload della stessa scheda, 2 righe/2 UUID prima, 1 riga/1 UUID dopo; recupero solo lettura con scope e ricevuta esatti, chiusura esplicita senza scritture. [Verifiche e limiti](DOT-WEB-DIARY-RELOAD-1223.md). Nessun deploy.
+
+23 dicembre 2026 - DOT-WEB-DIARY-STACK-RELOAD-1223: seguito sulla candidata, prova rossa 4/4 righe/UUID dopo reload; verde 2/2. Ricevute esatte per ciascuna voce, ambito verificato, recupero sola lettura e nessun nuovo invio; 7 invocazioni Chrome e 2 Node verdi. [Prove e limiti](DOT-WEB-DIARY-RELOAD-1223.md).

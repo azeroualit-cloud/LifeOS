@@ -16,3 +16,12 @@ Green candidate release SHA256 `f4ee6f43f1753da10a6e1c80b00f5fc0d93add970e03d377
 - `node --test web/tests/diary-mutations.test.mjs`: 2/2 pass.
 
 Windows Chrome, Node 24, isolated SQLite only. No actual user data, Apple Health, Safari or live deployment verification. No change to already tested native tree.
+
+## Stack follow-up on 34851fc (local only)
+
+The same failure reproduced with a two-item selected stack and second response lost: two real SQLite rows before reload; repeating exact stack created four rows/four distinct UUIDs (assertion 4 != 2). The correction persists a per-stack key digest, civil day, opaque server scope and per-item UUID + receipt digest (null for items not constructible; no raw names, quantities or micronutrients). All available rows are pinned before the first write. On reload, explicit identical selection uses fresh scope and day readback with a second scope check; counts only exact unchanged receipts, labels verified server rows and selected items still requiring manual inspection. No new or retry write from a restored marker, even for an item with no receipt. Corrupt/duplicate marker, changed selection, missing or mismatched scope fail closed. Explicit close/cancel remains zero-write. Browser storage access is lazy and a failed marker write blocks both Add and Stack before network mutation while preserving rendering. Legacy current-page behavior is unchanged when scope is unavailable; reload remains blocked for that case. No cross-tab/browser restart or automatic replay. Any eventual write still requires separate server-bound protocol; live scope route unverified, same-tab storage only.
+
+Final combined release SHA256 `4d76c6ad06b9485b8b706a58f7f20cfcd826e44a4d0647bee9f78b96997bb73f`; offline `9b33c5749a8e81951a4e625f71382e7304a728381e3c7c75671a1a9082146beb`.
+
+- `node web/tests/diary-stack-reload.mjs web/local-preview/site-test.html`: red 4/4 -> green 2/2; partial one verified of two with exact named result, no sends; scope mismatch/missing, changed selection, phone competing edit, actual close/cancel control; no raw nutrition data in marker; blocked storage yields zero mutations from Add and Stack.
+- Reran exact artifact single Add/Quick reload, both existing same-page retries, diary-conflicts-browser, both diary-worker versions: seven browser invocations total and 2/2 Node diary mutation tests green. The extended blocked-storage case ran again on the same hashed artifact. No backend/native files changed. No deployment.

@@ -11,16 +11,16 @@ function canonical(value){
   if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
   return value;
 }
-async function digest(value){
+export async function digest(value){
   const bytes=new TextEncoder().encode(JSON.stringify(canonical(value)));
   const hash=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
 }
-function receipt(row){
+export function receipt(row){
   const app=JSON.parse(JSON.stringify(row.app));app.id=app.id.toLowerCase();
   return [row.id.toLowerCase(),Date.parse(row.at),row.modified,...['name','grams','ml','kcal','protein','carbs','fat','fibre'].map(k=>row[k]??null),app];
 }
-async function currentScope(request){
+export async function currentScope(request){
   try {const result=await request('getRevisions110',[],{fresh:true});return hex.test(result?.scope)?result.scope:null;}catch{return null;}
 }
 function read(storage){
