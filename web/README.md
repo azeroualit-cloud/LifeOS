@@ -122,3 +122,5 @@ Nutrizione dettaglio: `features/nutrition/hierarchy.css` rialloca larghezza solo
 Calendario eventi personali: `features/calendar/personal-badge.css` unica tinta/glifo tra mese, dettaglio, pennello e dialogo; `grid.js` conta anche gli eventi personali nel nome accessibile. Test `node web/tests/calendar-personal-badges.mjs web/local-preview/site-test.html`.
 
 Avvisi composti: `features/alerts/rule-draft.js` valuta solo campioni espliciti in bozza, `draft-panel.js` e CSS laboratorio non persistente; gate di schema e dati in `features/alerts/README.md`. Test `node --test web/tests/alert-draft.test.mjs` e `node web/tests/alert-draft-browser.mjs web/local-preview/site-test.html`.
+
+Performance selezione Bloom: `features/bloom/patch-selection.py` limita observer al suo contenitore. `node web/tests/bloom-observer-scope.mjs web/local-preview/site-test.html` verifica 250 note/10 render x 3 viste senza visite fuori sezione e selezione ancora attiva; `--audit` misura la candidata senza assert.
