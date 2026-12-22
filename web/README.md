@@ -6,6 +6,7 @@ La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/
 
 - `core/api.js`, `state.js` e `navigation.js` gestiscono trasporto, stato iniziale e cambio vista. `core/index.js` espone i moduli ES tramite `bundle.mjs` ed esbuild. Il codice preesistente usa il ponte LifeCore.
 - `ui/controls.css` raccoglie pulsanti e badge. `ui/patch.py` rimuove le dichiarazioni migrate e inserisce gli stili. `ui/motion/` separa conferme e odometer, inclusi focus e movimento ridotto.
+- `features/nutrition/reader.js` isola le letture per giorno e il recupero degli obiettivi dopo errori. `micronutrients.js` centralizza riferimenti, validazione e lettura dei due formati.
 - `features/nutrition/diary.js` crea e ridimensiona le voci e calcola le percentuali. `form.js` e `form.css` gestiscono il modulo. `features/bloom/categories.css` resta specifico di Bloom.
 - `features/finance/categories.js` tratta catalogo e confronto regole. `patch.py` nello stesso percorso collega i controlli alla pagina esistente.
 - `../scripts/site-preview1221.py` integra il pilota per ancore sul sorgente. `../scripts/offline-site.py` prepara originale e candidata con dati simulati. Il resto della pagina è ancora nel sorgente storico. Le 19 opzioni sono prove visive locali, senza garanzia di integrazione completa delle singole librerie.

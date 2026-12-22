@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {request,createState,navigate,percentage,rescaleRow,createDiaryRow} from '../core/index.js';
+import {createDiaryReader,readTargets,request,createState,navigate,percentage,rescaleRow,createDiaryRow} from '../core/index.js';
 
 const {entries:[legacy,modern]}=JSON.parse(readFileSync(new URL('../../native-next/Tests/Fixtures/diary-capsules.json',import.meta.url)));
 test('entry identity, unit, totals, metadata and rounding share the native fixture',()=>{
@@ -58,4 +58,48 @@ test('failed writes are never retried, HTML error pages do not become UI text',a
   const fetch=t.mock.method(globalThis,'fetch',async()=>new Response('<html>fixture</html>',{status:503}));
   await assert.rejects(request('saveFoodDiaryEntry',[],null,{},{}),/occupato/);
   assert.equal(fetch.mock.callCount(),1);
+});
+
+test('late error cannot clear a newer request for the same day',async()=>{
+  const read=createDiaryReader();
+  const diary={day:'2026-07-02'};
+  let fail,finish,renders=0;
+  const old=read(diary,()=>new Promise((_,reject)=>{fail=reject}),()=>renders++);
+  const current=read(diary,()=>new Promise(resolve=>{finish=resolve}),()=>renders++);
+  fail(Error('offline'));
+  await old;
+  assert.equal(diary.loading,true);
+  assert.equal(renders,0);
+  finish({entries:[modern]});
+  await current;
+  assert.deepEqual(diary.entries,[modern]);
+  assert.equal(diary.error,'');
+  assert.equal(renders,1);
+});
+
+test('retry only after cooldown, preserve successful goals and accept an explicit reset',async()=>{
+  const diary={microGoals:{potassium:1400},fibreGoal:34};
+  let calls=0, targets;
+  const retry=()=>readTargets(diary,async (_, [key])=>{
+    calls++;
+    if (key==='nutrition-goals') {
+      if(calls===2) throw Error('timeout');
+      return {doc:{}};
+    }
+    return {doc:{calories:2300}};
+  },targets!==undefined,t=>{targets=t},()=>{});
+  await retry();
+  assert.equal(diary.microGoals.potassium,1400);
+  assert.equal(diary.fibreGoal,34);
+  assert.equal(targets.kcal,2300);
+  await retry();
+  assert.equal(calls,2);
+  diary.targetsRetryAt=Date.now()-1;
+  await retry();
+  assert.equal(calls,4);
+  assert.deepEqual(diary.microGoals,{});
+  assert.equal(diary.fibreGoal,30);
+  assert.equal(diary.targetsRetryAt,0);
+  await retry();
+  assert.equal(calls,4);
 });

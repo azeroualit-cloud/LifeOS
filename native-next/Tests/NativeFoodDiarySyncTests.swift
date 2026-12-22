@@ -322,6 +322,9 @@ extension NativeFoodDiarySyncTests {
             NativeTrackedNutrient.cacheGoals(["magnesium": .int(350), "potassium": .int(1400)], in: defaults)
             XCTAssertEqual(mg.percentage(of: NativeTrackedNutrient.magnesium.reference(in: defaults)), 30)
             XCTAssertEqual(k.percentage(of: NativeTrackedNutrient.potassium.reference(in: defaults)), 23)
+            NativeTrackedNutrient.cacheGoals(["magnesium": .int(-1), "potassium": .int(1400)], in: defaults)
+            XCTAssertEqual(mg.percentage(of: NativeTrackedNutrient.magnesium.reference(in: defaults)), 30)
+            XCTAssertEqual(k.percentage(of: NativeTrackedNutrient.potassium.reference(in: defaults)), 23)
         }
     }
 

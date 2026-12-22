@@ -87,6 +87,35 @@ try {
   assert.deepEqual(await values(),['30%','23%']);
   await page.evaluate(()=>{fd.microGoals={};renderNutrition()});
   assert.deepEqual(await values(),['30%','9%']);
+  await page.evaluate(()=>{fd.microGoals={magnesium:-1,potassium:1400};renderNutrition()});
+  assert.deepEqual(await values(),['30%','23%']);
+  // A slow response for yesterday must never replace today's rows.
+  const interrupted = await page.evaluate(async () => {
+    state.view = 'home';
+    const pending = new Map();
+    const local = workerRequest;
+    workerRequest = (method,[day]) => new Promise(resolve => pending.set(day,resolve));
+    fd.day = '2026-07-01';
+    const slow = fdLoad();
+    fd.day = '2026-07-02';
+    const fast = fdLoad();
+    pending.get(fd.day)({entries:[{day:fd.day}]});
+    await fast;
+    pending.get('2026-07-01')({entries:[{day:'2026-07-01'}]});
+    await slow;
+    // A settings outage is different from a successful empty document.
+    fd.microGoals = {potassium:1400};
+    fdServerTargets = undefined;
+    workerRequest = async (method,[key]) => {
+      if (key === 'nutrition-goals') throw Error('offline');
+      return {doc:{calories:2100}};
+    };
+    fdLoadTargets();
+    while (fd.targetsLoading) await new Promise(resolve=>setTimeout(resolve,5));
+    workerRequest = local;
+    return [fd.entries[0].day,fd.microGoals.potassium,fd.targetsRetryAt>Date.now(),fdServerTargets?.kcal];
+  });
+  assert.deepEqual(interrupted,['2026-07-02',1400,true,2100]);
   assert.deepEqual(errors,[]);
   console.log('Chrome + SQLite OK: 2 → 3 capsules, Mg 105 / K 315, custom 30/23, default 30/9. Phone payload simulated.');
 } finally { await browser.close(); }

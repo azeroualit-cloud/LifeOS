@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+22 dicembre 2026 — Candidata locale a1d0257d591edec96bda9cd20b07af43a859cdcc06ae7b39beee19903afeb5c4. 26 test Node e suite Chrome superati, ZIP rigenerato. Moduli di lettura diario e micronutrienti integrati. Aggiunto caso XCTest obiettivo negativo, verificata solo sintassi. Prossima verifica nativa su simulatore. In parallelo proseguire con i componenti condivisi delle sezioni residue.
+
 22 dicembre 2026 — Pilota locale sulla stessa candidata 62f73bf2e196a5de6f4b011e1fd28d7045bd6e2ea8a70aa33c854eedd1a0f097. 24 test Node verdi e suite Chrome a 390/1366 px incluse categorie, 66 porzioni, pulsanti e badge, movimento ridotto e diario con Worker SQLite. Nel benchmark isolato del MutationObserver su markup reale con aggiornamenti sintetici, mediana 6,4 → 2,0 ms e scansioni 6144 → 72 rispetto a 0531736. Vedi web/README.md per ripetere. Migrazione parziale sul sito copiato. Swift controllato solo sintatticamente su 15 file. Aggiunto UI test con risposta Worker, writer finto e data riportata a oggi solo per la schermata. Simulatore, dispositivo, notifiche effettive e scarto personale ancora aperti. Build 111 invariata, nessuna pubblicazione.
 
 

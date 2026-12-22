@@ -37,8 +37,31 @@ def migrate(page):
         });
       }
 ''')
+    replace_block('async function fdLoad() {','/* SITE-94: Fitia-like', '''const readDiaryDay = LifeCore.createDiaryReader();
+function renderActiveDiary() {
+  if (state.view === "nutrition") renderNutrition();
+}
+async function fdLoad() {
+  if (!fd.day) fd.day = fdRomeDay();
+  return readDiaryDay(fd, workerRequest, renderActiveDiary);
+}''')
+    replace_block('function fdLoadTargets() {','function fdGoals()', '''function fdLoadTargets() {
+  return LifeCore.readTargets(fd, workerRequest, fdServerTargets !== undefined,
+    targets => { fdServerTargets = targets; }, renderActiveDiary);
+}''')
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
+    replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {
+  return LifeCore.nutrientValue(e,k);
+}
+const FD_MICRO_REF = LifeCore.dailyReferences;''')
+    for goals, fallback in [('goals',0),('goals',1),('g',0)]:
+        replace = f'Number({goals}[k]) || FD_MICRO_REF[k] || {fallback}'
+        if page.count(replace) != 1:
+            raise ValueError('Unknown nutrient goal: '+replace)
+        page = page.replace(replace,f'LifeCore.dailyGoal(k, {goals}[k], {fallback})')
+    page = page.replace('Number(hub?.goals?.doc?.micro?.[id] ?? fd.microGoals?.[id]) || FD_MICRO_REF[id] || null',
+                        'LifeCore.dailyGoal(id, hub?.goals?.doc?.micro?.[id] ?? fd.microGoals?.[id])')
     replace_block('async function n98SaveEntry(f, qty, unit, time) {','async function n98Add()', '''async function n98SaveEntry(f, qty, unit, time) {
   const amount = n98Amount(f, qty, unit);
   const at = fdRomeIso(fd.day || fdRomeDay(), time);

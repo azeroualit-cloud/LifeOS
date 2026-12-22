@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — Riprodotti su Chrome cambio di giorno con risposte invertite, perdita obiettivo al fallimento di nutrition-goals e trattino per obiettivo negativo. Corretti nella copia locale. La richiesta più recente prevale, il valore noto resta in memoria e si ritenta al primo rendering dopo 15 secondi. Nessun nesso dimostrato con lo scarto personale. Parità Apple aperta.
+
 22 dicembre 2026 — Benzina. Il test locale web copre modifica catalogo, conservazione storico e regole e controllo di soglie duplicate. Sul nativo sono distinti soglia mensile, andamento e stima ricorrente, con test di deduplicazione preparati. Verificare su dispositivo identificativi e ripetizione delle notifiche già programmate. Causa degli avvisi personali ancora da confermare. Nessuna cancellazione automatica delle regole esistenti.
 
 
