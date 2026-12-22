@@ -178,6 +178,10 @@ struct NativeAlertType {
         await NativeHub95.shared.refresh(store: store, health: NativeServices.health)
     }
     func upsert(_ store: NativeStore, _ rule: Record) async {
+        if NativeHubPlan.duplicateThreshold(rule, in: rules) {
+            error = "Esiste già una soglia attiva per questa categoria, cifra, orario, giorni e modalità di consegna."
+            return
+        }
         await save(store) { doc in
             var rules = doc.records("rules")
             if let index = rules.firstIndex(where: { $0.text("id") == rule.text("id") }) { rules[index] = rule } else { rules.append(rule) }
@@ -198,9 +202,11 @@ struct NativeAlertsScreen: View {
 
     private func binding(_ id: String) -> Binding<Bool> {
         Binding(get: { center.rules.first { $0.text("id") == id }?["enabled"]?.bool != false },
-                set: { on in Task { await center.save(store) { doc in
-                    doc["rules"] = .array(doc.records("rules").map { rule in var rule = rule; if rule.text("id") == id { rule["enabled"] = .bool(on) }; return .object(rule) })
-                } } })
+                set: { on in Task {
+                    guard var rule = center.rules.first(where: { $0.text("id") == id }) else { return }
+                    rule["enabled"] = .bool(on)
+                    await center.upsert(store, rule)
+                } })
     }
     private var weekly: Binding<Bool> {
         Binding(get: { center.doc.record("weekly")["enabled"]?.bool != false },

@@ -110,7 +110,8 @@ try {
   for (const days of [7,30]) {
     const choice=page.locator('[data-mc-p="'+days+'"]:visible').first();
     const box=await choice.boundingBox();
-    assert.ok(box.height>=44 && box.x>=0 && box.x+box.width<=390);
+    assert.ok(await choice.evaluate(el=>el.offsetHeight>=44));
+    assert.ok(box.height>=43.99 && box.x>=0 && box.x+box.width<=390);
     await choice.click();
     const row=key=>page.locator('[data-mc-k="'+key+'"]');
     await row('magnesium').waitFor();

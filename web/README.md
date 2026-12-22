@@ -42,6 +42,7 @@ Il runner imposta LIFEOS_PAGE e verifica lo SHA-256 dopo ogni suite browser. Apr
 | tasks-browser.mjs, task-retention.mjs | creazione, completamento e riapertura in Chrome, conservazione su SQLite isolato del Worker storico |
 | tasks-board.mjs | HTML e riordino con 80 attività, eventi e ora legale |
 | finance-controls.mjs | ritorno, filtri e annullamento sui due temi |
+| alerts-browser.mjs | soglie Benzina equivalenti, attivazione e disattivazione, conservazione del trend |
 | finance-categories-local.mjs | catalogo, storico e regole |
 | offline-site.mjs, shared-ui.mjs | viste e confronto a 390 e 1366 px, propagazione dei token |
 | design-controls.mjs, design-layout.mjs, design-motion.mjs | controlli, modulo mobile, focus, cifre e benchmark DOM |

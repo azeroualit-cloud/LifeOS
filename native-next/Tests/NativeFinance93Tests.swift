@@ -231,12 +231,18 @@ extension NativeFinance93Tests {
         let context = NativeHubContext(remaining: 40, daily: 8, daysLeft: 5, categorySpend: ["Benzina": 160],
                                        weekSpend: 0, eventsByDay: [:], shiftByDay: [:], intake: [:], goals: [:])
         let now = try XCTUnwrap(NativeHubPlan.moment("2026-11-23", "07:00"))
-        let rules: [JSONValue] = [threshold("a", 150), threshold("b", 150), threshold("other", 155),
+        var explicit = threshold("all", 150).object
+        explicit["days"] = .array((1...7).map { .int($0) })
+        let legacy = threshold("a", 150).object
+        XCTAssertTrue(NativeHubPlan.duplicateThreshold(explicit, in: [legacy]))
+        XCTAssertFalse(NativeHubPlan.duplicateThreshold(legacy, in: [legacy]))
+        XCTAssertFalse(NativeHubPlan.duplicateThreshold(explicit, in: [threshold("off", 150, enabled: false).object]))
+        let rules: [JSONValue] = [.object(explicit), threshold("a", 150), threshold("b", 150), threshold("other", 155),
                                   threshold("later", 150, time: "15:00"), threshold("quiet", 150, delivery: "quiet"),
                                   threshold("exact", 160), threshold("off", 100, enabled: false)]
         let doc: Record = ["rules": .array(rules)]
         let plan = NativeHubPlan.make(doc: doc, now: now, context: context)
-        XCTAssertEqual(plan.map(\.rule).sorted(), ["a", "later", "other", "quiet"])
+        XCTAssertEqual(plan.map(\.rule).sorted(), ["all", "later", "other", "quiet"])
         let elapsed = try XCTUnwrap(NativeHubPlan.moment("2026-11-22", "10:00"))
         let refreshed = NativeHubPlan.make(doc: doc, now: now, context: context, scheduled: ["b": elapsed])
         XCTAssertEqual(refreshed.map(\.rule).sorted(), ["later", "other", "quiet"])

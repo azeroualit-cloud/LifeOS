@@ -19,7 +19,8 @@ export function expenseGroups(groups) {
 }
 
 function weekdays(rule) {
-  return JSON.stringify([...new Set(rule.days ?? [])].sort());
+  const days = rule.days?.length ? rule.days : [1,2,3,4,5,6,7];
+  return JSON.stringify([...new Set(days)].sort());
 }
 
 export function duplicateThreshold(rule, existing) {
@@ -28,6 +29,7 @@ export function duplicateThreshold(rule, existing) {
     other.id !== rule.id && other.enabled !== false && other.type === rule.type &&
     other.params?.category === rule.params.category &&
     Number(other.params?.amount) === Number(rule.params.amount) &&
-    other.time === rule.time && other.delivery === rule.delivery &&
+    (other.time || '09:00') === (rule.time || '09:00') &&
+    (other.delivery || 'sound') === (rule.delivery || 'sound') &&
     weekdays(other) === weekdays(rule));
 }

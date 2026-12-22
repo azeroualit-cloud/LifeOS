@@ -19,7 +19,7 @@ for(const [name,...args] of [
   ['rome-dates',source,page], ['diary-web110',page], ['task-retention'],
   ['offline-site'], ['diary-worker',page], ['diary-browser',page],
   ['finance-controls',resolve('web/local-preview/original.html'),page],
-  ['finance-categories-local',page], ['food-portions110',page],
+  ['finance-categories-local',page], ['alerts-browser',page], ['food-portions110',page],
   ['dashboard',source,page], ['calendar',resolve('web/local-preview/original.html'),page],
   ['tasks-browser',page], ['tasks-board',source,page], ['shared-ui',source,page], ['design-controls',page],
   ['design-layout',page], ['design-motion',page,source]

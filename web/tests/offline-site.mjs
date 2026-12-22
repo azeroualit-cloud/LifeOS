@@ -50,7 +50,9 @@ try{
   const checkTarget=async locator=>{
     const box=await locator.boundingBox();
     console.log(width,'dose control',box.width,box.height);
-    assert.ok(box.height>=44 && box.width>=44);
+    // Chromium can report 43.99994 for 44 CSS pixels during a translation.
+    assert.ok(await locator.evaluate(el=>el.offsetHeight>=44 && el.offsetWidth>=44));
+    assert.ok(box.height>=43.99 && box.width>=43.99);
     assert.ok(box.x>=0 && box.x+box.width<=width);
   };
   await checkTarget(dose.first());

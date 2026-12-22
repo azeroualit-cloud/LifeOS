@@ -268,7 +268,17 @@ enum NativeHubPlan {
             amount = params.amount("amount")
             time = rule.text("time", fallback: "09:00")
             delivery = rule.text("delivery", fallback: "sound")
-            weekdays = Set((rule["days"]?.array ?? []).map { Int($0.number) })
+            let days = rule["days"]?.array ?? []
+            weekdays = days.isEmpty ? Set(1...7) : Set(days.map { Int($0.number) })
+        }
+    }
+
+    static func duplicateThreshold(_ rule: Record, in rules: [Record]) -> Bool {
+        guard rule.text("type") == "categoryOver", rule["enabled"]?.bool != false else { return false }
+        let target = Threshold(rule)
+        return rules.contains {
+            $0.text("id") != rule.text("id") && $0.text("type") == "categoryOver"
+                && $0["enabled"]?.bool != false && Threshold($0) == target
         }
     }
 

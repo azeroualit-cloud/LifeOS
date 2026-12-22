@@ -34,6 +34,15 @@ def patch(html):
     once('label: "Ritmo sopra la norma", area: "fin"', 'label: "Tendenza di spesa degli ultimi 3 mesi", area: "fin"')
     once('label: "Spese ricorrenti fuori norma", area: "fin"', 'label: "Ricorrenti sopra la stima", area: "fin"')
     once('sample: (p) => `${p.category || "Categoria"}: ${Number(p.amount) + 13} € questo mese, oltre ${p.amount} €.`', 'sample: (p) => p.category ? `${p.category} · soglia fissa di ${p.amount ?? 150} € nel mese.` : "Scegli la categoria da monitorare."')
+    once('const id = tg.dataset.al9Toggle; save((d) => {', '''const id = tg.dataset.al9Toggle;
+      const rules = doc().rules || [];
+      const current = rules.find(r=>r.id===id);
+      if (current?.enabled === false && LifeCore.duplicateThreshold({...current,enabled:true},rules)) {
+        hub.error = "Esiste già una soglia attiva per questa categoria, cifra, orario, giorni e modalità di consegna.";
+        renderAlerts();
+        return;
+      }
+      save((d) => {''')
     once('const rule = readForm(e.target);', '''const rule = readForm(e.target);
     if (LifeCore.duplicateThreshold(rule,hub.alerts?.doc?.rules || [])) {
       const field = e.target.elements.p_category;
