@@ -1,0 +1,15 @@
+/* One semantic event-type glyph palette across month, selected-day detail,
+   paint controls and the private event dialog. Geometry follows its context. */
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar .os-day.c1 .c1-pi .et-ic,#calendar .p99-row .et-ic,#calendar .p99-add .et-ic,#calendar .os-paint-personal .et-ic,#dialog .os-private-modal .et-ic){
+  --lo-et-color:var(--et-c,var(--ink));--lo-et-size:24px;--lo-et-padding:4px;
+  width:var(--lo-et-size)!important;height:var(--lo-et-size)!important;padding:var(--lo-et-padding)!important;
+  box-sizing:border-box;flex:none;border-radius:calc(var(--lo-et-size)/4);
+  color:color-mix(in srgb,var(--lo-et-color) 45%,var(--ink))!important;
+  background:color-mix(in srgb,var(--lo-et-color) var(--lo-et-tint,14%),var(--surface-2))!important;
+  border:1px solid color-mix(in srgb,var(--lo-et-color) 42%,var(--surface-2));
+}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) #calendar .os-day.c1 .c1-pi .et-ic{--lo-et-size:18px;--lo-et-padding:2px}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar .p99-add .et-ic,#calendar .os-paint-personal .et-ic,#dialog .os-private-modal .et-chip .et-ic){--lo-et-size:22px;--lo-et-padding:3px}
+html body:not(#c1a):not(#c1b):not(#c1c):not(#c1d) :is(#calendar .os-day.c1 .c1-pi .et-ic,#calendar .p99-row .et-ic,#calendar .p99-add .et-ic,#calendar .os-paint-personal .et-ic,#dialog .os-private-modal .et-ic) path{
+  color:inherit!important;fill:none!important;stroke:currentColor!important;stroke-width:2.2;
+}

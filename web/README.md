@@ -118,3 +118,5 @@ Anteprima Markdown Bloom opzionale: `features/bloom/markdown.js` crea nodi DOM t
 Azioni principali mobile in `ui/controls.css`: unico token `--ui-target`, focus, densita desktop invariata; navigazione data Diario in gruppo intrinseco. Il test `node web/tests/shared-action-targets.mjs web/local-preview/site-test.html` apre 5 viste reali in quattro viewport, verifica propagazione, sovrapposizione, hit e focus.
 
 Nutrizione dettaglio: `features/nutrition/hierarchy.css` rialloca larghezza solo quando aperto Tutti i micronutrienti; chiusura restituisce layout. Test `node web/tests/nutrition-hierarchy.mjs web/local-preview/site-test.html` 4 viewport, testi lunghi e distinzione valori.
+
+Calendario eventi personali: `features/calendar/personal-badge.css` unica tinta/glifo tra mese, dettaglio, pennello e dialogo; `grid.js` conta anche gli eventi personali nel nome accessibile. Test `node web/tests/calendar-personal-badges.mjs web/local-preview/site-test.html`.

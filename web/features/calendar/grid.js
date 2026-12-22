@@ -66,10 +66,10 @@ export function calendarGrid(life, entries, ui) {
     const day = date.toISOString().slice(0,10);
     const other = date.getUTCMonth()!==month-1;
     const kind = shifts.get(day);
-    const meetings = events.get(day) || [], todos = tasks.get(day) || [];
-    const list = other ? [] : items(day,meetings,personal.get(day)||[],todos,ui);
+    const meetings = events.get(day) || [], todos = tasks.get(day) || [], privateEvents = other ? [] : personal.get(day)||[];
+    const list = other ? [] : items(day,meetings,privateEvents,todos,ui);
     const label = kind ? ' · '+ui.shifts[kind] : '';
-    const description = ui.date(day) + label + (meetings.length ? ' · '+meetings.length+' eventi' : '') + (todos.length ? ' · attività' : '');
+    const description = ui.date(day) + label + (meetings.length ? ' · '+meetings.length+(meetings.length===1?' evento':' eventi') : '') + (privateEvents.length ? ' · '+privateEvents.length+(privateEvents.length===1?' evento personale':' eventi personali') : '') + (todos.length ? ' · attività' : '');
     const classes = ['os-day',other && 'other',day===life.data.today && 'today',day===life.selected && 'selected','c1'];
     if (i%7===0) cells+='<div class="os-calendar-week">';
     cells+=`<button class="${classes.filter(Boolean).join(' ')}" data-life-day="${day}" data-kind="${ui.escape(kind||'')}" aria-label="${ui.escape(description)}" title="${ui.escape(day+label)}">` +

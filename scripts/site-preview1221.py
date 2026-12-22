@@ -112,6 +112,11 @@ async function fdLoad() {
     old='Servono almeno due mesi precedenti con dati per segnalare variazioni.'
     if page.count(old)!=1: raise ValueError('Finance trend evidence anchor')
     page=page.replace(old,'Servono almeno due mesi precedenti consecutivi con dati per segnalare variazioni.')
+    # Replace the grid-only event glyph rule with the shared semantic style.
+    start='/* Grid badges keep their category hue and glyph, not the solid circular fill.'
+    if page.count(start)!=1: raise ValueError('Calendar personal badge anchor')
+    left=page.index(start);right=page.index('</style>',left)
+    page=page[:left]+(WEB/'features/calendar/personal-badge.css').read_text(encoding='utf8')+page[right:]
     # A modal can close between mutation notification and the next frame.
     old='''  const arm = (root = document) => {
     root.querySelectorAll(".modal:not([data-ux]),.nb-chips:not([data-ux]),.chart-scroll:not([data-ux])").forEach((el) => {'''
