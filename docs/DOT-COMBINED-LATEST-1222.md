@@ -1,5 +1,11 @@
 # Latest coordinated LifeOS handoff — local only
 
+## Latest final local verification — 23 December
+
+Source merge `e3b8c126584abc7b2190d88bc090a626d025d437` combines frozen `195d13f9874d53790927b7d17c33197d5496e7f7` with night `54680a7d8ef2823c06dbb3a82f606d57ff0d94f1`. Previous frozen source, backend and native content are preserved; web/scripts match the night commit exactly and native-next still matches b2f3272. One actual bug fixed: a 30-character valid person name in Calendar expanded a 320px document to 378px and hid its remove button. All 18 new Worker/Chrome scenarios (12/30/60 character names, 320/375/1792, both themes) preserve complete names, readable wrapping, button geometry, hit test and focus. No database changes outside isolated synthetic SQLite.
+
+Exact candidate release SHA256 `533d17867508c5afdc760d17a92cea70e18e552a497819e3040ba5647bcac5e7`, guarded offline test SHA256 `840675a1184df74c783ded30b40d071bbb57591612d7d8cd32aeb4ddf02a68c6`. 77/77 Node, 7/7 Python preflight, 35/35 Chrome/fixture invocations (below list + calendar-personal-wrap). Both artifacts frozen and unchanged through the suite. Original c370b25 still dirty; four saved hashes remain exact. Playwright WebKit executable absent locally; no installation and no Safari/device claim. No new release or promotion. Prior evidence follows for comparison.
+
 ## Read this checkpoint first
 
 `dot/lifeos-resume-integrated-latest-1222` (worktree `C:/Users/anass/lifeos/LifeOS-dot-resume-latest-1222`), exact source merge `e142fcf99047d83b9d03237da9516ac21febb242`. Parents: frozen prior snapshot `fc9f53b25b00410a4cbd8d666dd3fe016b7788d2` and verified night `ab7d2f592f44854652e1fccec431c12de43a2f47`. Native source equals `b2f3272d128b4cefecb759589b59e884b89d4e9f`. `git diff ab7d2f5 -- web scripts` and `git diff b2f3272 -- native-next` both empty at source merge. Only STATUS and OPEN-ISSUES had conflicts; both histories preserved. Backend merged independent retryFoodDiaryCreate and guarded missing-only import/receipt dispatch, nonunique NOCASE index and finance category version/echo intact. Independent reviewer confirmed these methods use distinct insert-only acknowledgement semantics; do not replace native import's batch receipt with later retry SELECT. Frozen fc9f53b and night ab7d2f5 refs remain available. No deploy/push/workflow/IPA.
