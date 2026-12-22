@@ -51,8 +51,20 @@
   .modal :is(.form-actions, .os-form-actions) button:active:not(:disabled) { transform:scale(.97) }
 }
 
+/* Interactive filters share geometry. Preserve each section's selection colors. */
+.cat-chip, .n98-chip {
+  min-height: var(--ui-target);
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--r-pill, 999px);
+  font-size: 12px;
+}
+:is(.cat-chip, .n98-chip):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 /* Due and delivery states retain their existing semantic palettes. */
-.due-badge, .hub-badge {
+.due-badge, .hub-badge, .b99-badge {
   display:inline-flex;
   align-items:center;
   min-height:var(--ui-badge-height);
@@ -65,6 +77,10 @@
   overflow-wrap:anywhere;
   color:var(--ink-2);
   background:var(--surface-2);
+}
+.b99-badge {
+  background: #0008;
+  color: #fff;
 }
 .due-badge {
   background:var(--surface-3);

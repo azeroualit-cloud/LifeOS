@@ -7,6 +7,7 @@ HERE = Path(__file__).parent
 # Replace only complete standalone selectors. Leave state variants and media
 # queries in their original cascade, including hidden badges in #hub-fin.
 RETIRED = (
+    ".b99-badge",
     ".due-badge", ".due-badge.overdue", ".hub-badge", "#alerts .hub-badge",
     ".modal .form-actions button,.modal .os-form-actions button,#os-event-editor .os-form-actions button",
     ".modal .form-actions button:hover,.modal .os-form-actions button:hover",
@@ -19,6 +20,14 @@ RETIRED = (
 def _migrate(match):
     css = match[0].replace("html:not(.sb-open) .sidebar .brand{padding:0;", "html:not(.sb-open) .sidebar .brand{display:flex;padding:0;")
     css = css.replace("html:not(.sb-open) .sidebar .nav button,html:not(.sb-open) .sidebar #admin-link{", "html:not(.sb-open) .sidebar .nav button[data-view]:not([hidden]),html:not(.sb-open) .sidebar #admin-link{display:flex;column-gap:0!important;")
+    # Keep colors and active-state specificity at their original cascade position.
+    def local_palette(rule):
+        props = [prop for prop in rule[2].split(";") if prop and
+                 prop.partition(":")[0] not in {"min-height", "padding", "border-radius", "font-size"}]
+        return rule[1] + "{" + ";".join(props) + "}" if props else ""
+
+    css = re.sub(r"(?m)(?:^|(?<=\}))(#admin #cat95 \.cat-chip|\.cat-chip|\.n98-chip)\{([^{}]*)\}",
+                 local_palette, css)
     for selector in RETIRED:
         css = re.sub(r"(?m)(^|(?<=\}))" + re.escape(selector) + r"\{[^{}]*\}", "", css)
     css = css.replace("--lo-toolbar-target:max(var(--lo-control,var(--tap,2.75rem)),44px)",

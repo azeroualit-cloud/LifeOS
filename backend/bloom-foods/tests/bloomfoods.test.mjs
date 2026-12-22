@@ -120,7 +120,13 @@ test('food changes: only rows changed since the stamp, deletions from any worker
   assert.equal(first.full, true); assert.equal(first.foods.length, 2);
   const quiet = await bloomFoodsAction(e, 'listFoodChanges', [first.stamp]);
   assert.equal(quiet.foods.length, 0); assert.equal(quiet.deleted.length, 0); assert.equal(quiet.stamp, first.stamp);
-  await new Promise((r) => setTimeout(r, 5));
+  // The delete trigger reads SQLite time, while saveFood reads JS time.
+  // This case specifically exercises writes strictly after the cursor.
+  const clock = e.sqlite.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now') AS at");
+  for (let i = 0; clock.get().at <= quiet.stamp || new Date().toISOString() <= quiet.stamp; i++) {
+    assert.ok(i < 100, 'SQLite and JS must advance past the sync cursor');
+    await new Promise(resolve => setTimeout(resolve, 2));
+  }
   e.sqlite.prepare("DELETE FROM web_foods WHERE id = 'b'").run(); // as the site Worker does
   await bloomFoodsAction(e, 'saveFood', [{ id: 'c', name: 'Riso', calories: 351, protein: 7, carbohydrate: 78, fat: 0.6, pieces: [{ name: 'tazza', grams: 90 }] }]);
   const delta = await bloomFoodsAction(e, 'listFoodChanges', [quiet.stamp]);

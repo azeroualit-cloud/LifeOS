@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — Catalogo alimenti. Una prova delta SQLite non ha restituito la cancellazione attesa dopo 5 ms. Test aggiornato per attendere che gli orologi SQLite e JS superino il cursore. Riprodotto separatamente con timestamp imposto uguale al cursore, la query strettamente successiva esclude la cancellazione. Causa della prima esecuzione non confermata. Resta aperto il caso di scritture concorrenti nello stesso millisecondo. Nessuna modifica al protocollo o al Worker.
+
 22 dicembre 2026 — Riprodotti su Chrome cambio di giorno con risposte invertite, perdita obiettivo al fallimento di nutrition-goals e trattino per obiettivo negativo. Corretti nella copia locale. La richiesta più recente prevale, il valore noto resta in memoria e si ritenta al primo rendering dopo 15 secondi. Nessun nesso dimostrato con lo scarto personale. Parità Apple aperta.
 
 22 dicembre 2026 — Benzina. Il test locale web copre modifica catalogo, conservazione storico e regole e controllo di soglie duplicate. Sul nativo sono distinti soglia mensile, andamento e stima ricorrente, con test di deduplicazione preparati. Verificare su dispositivo identificativi e ripetizione delle notifiche già programmate. Causa degli avvisi personali ancora da confermare. Nessuna cancellazione automatica delle regole esistenti.
