@@ -130,3 +130,5 @@ Performance info Finanza: `features/finance/patch-info-observer.py` osserva solo
 Riepilogo settimanale Nutrizione: `features/nutrition/week.js` coalesca letture in-flight per settimana e scarta risposte obsolete, `patch-week.py` collega invalidazione e riprova. Test `node --test web/tests/nutrition-week.test.mjs` e `node web/tests/nutrition-week-reader.mjs web/local-preview/site-test.html` (flag `--audit` per misurare il comportamento precedente).
 
 Odometer riusato: `ui/motion/odometer.js` e `patch-design-motion.py` marcano calorie/macro giornalieri, con contesto e reset privacy/navigazione; `node web/tests/nutrition-odometer.mjs web/local-preview/site-test.html` verifica movimento cifra singola e guardie reali.
+
+Gesti Attivita: `features/tasks/patch-drag.py` protegge vita del gesto e annullamento; `node web/tests/task-touch-lifecycle.mjs web/local-preview/site-test.html` e `node web/tests/task-swipe-lifecycle.mjs web/local-preview/site-test.html` provano touch reale emulato e tastiera senza dati reali.
