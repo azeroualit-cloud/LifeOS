@@ -106,6 +106,12 @@ async function fdLoad() {
     if(nut.loading||nut.entries===null||nut.day!==today)return ''',1)
     more=(WEB/'ui/navigation/more.js').read_text(encoding='utf8')
     replace_block('<script id="lifeos-navphone100">', '</script>\n<style id="lifeos-finance100-css">', '<script id="lifeos-navphone100">\n'+more)
+    replace_block('      const loTrendNameKey=', '      const loTrendContexts=new WeakMap();', '''      function loTrendModel(rows,key,current,configured) {
+        return LifeCore.trendModel(rows,key,current,configured,finPrev);
+      }''')
+    old='Servono almeno due mesi precedenti con dati per segnalare variazioni.'
+    if page.count(old)!=1: raise ValueError('Finance trend evidence anchor')
+    page=page.replace(old,'Servono almeno due mesi precedenti consecutivi con dati per segnalare variazioni.')
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
     replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {

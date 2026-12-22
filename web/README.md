@@ -20,6 +20,8 @@ Dashboard e pagina Nutrizione condividono il lettore diario e gli obiettivi. Tes
 
 Il controllo mobile Altro e ora in `ui/navigation/more.js`, con test tastiera `node web/tests/mobile-navigation.mjs web/local-preview/site-test.html`. Il focus passa al titolo della pagina selezionata e il monitoraggio delle classi e limitato alle sezioni della navigazione.
 
+Il ranking Finanza e in `features/finance/trend.js`: richiede ultimo mese chiuso e almeno due mesi precedenti consecutivi con dati, senza sostituire i mesi mancanti. Test `node web/tests/finance-trend-relevance.mjs web/local-preview/site-test.html`. Il grafico storico resta disponibile.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

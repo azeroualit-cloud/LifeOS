@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - Finanza: ranking di default ripescava un mese obsoleto quando il mese chiuso precedente mancava e trattava mesi con lacune come baseline contigua. Test Chrome prima rosso e ora verde. Il ranking richiede il mese chiuso corretto e due mesi precedenti consecutivi con dati; importi storici e grafici invariati. Nessun nesso dimostrato con notifiche personali Benzina; nessun deploy.
+
 22 dicembre 2026 - INTEGRATED-DOT-1222. Web/Worker conflitti, dashboard e navigazione insieme verificati. 43 Node e prove browser selezionate passate. Il nuovo protocollo di revisione non protegge client o Worker precedenti. Revisione server distinta dalla revisione HealthKit, cancellazione e test reali iPhone/D1 restano aperti; nessun deploy.
 
 22 dicembre 2026 - DIARY-WEB-CONFLICTS-1222. La copia precedente salvava una bozza obsoleta dopo una modifica telefono simulata. Test Chrome SQLite riprodotto e ora verde: bozza visibile, dose/cancellazione/Undo rifiutati, Undo normale confermato, risposta incerta non dichiarata successo. Il protocollo precedente ignora expectRevision, quindi non pubblicare il web separatamente dal Worker versionato; la parita iPhone non e ancora certificata.
