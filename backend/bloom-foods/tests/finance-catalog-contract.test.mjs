@@ -122,3 +122,13 @@ test('D1-shaped acknowledgement and absent expected version do not create stale 
   assert.equal((await save(e,moved,t+1,0)).saved,false);
   assert.deepEqual((await get(e)).doc,original);
 });
+
+test('category version capability and echoed condition are scoped to this route',async()=>{
+ const e=env();
+ assert.equal((await get(e)).financeCategoryRevision,1);
+ assert.equal((await get(e)).modified,0);
+ const saved=await save(e,original,t,0);assert.equal(saved.financeCategoryRevision,1);assert.equal(saved.checkedModified,0);
+ const legacy=await save(e,moved,t+1);assert.equal(legacy.financeCategoryRevision,1);assert.equal(legacy.checkedModified,undefined);
+ const rejected=await save(e,original,t+2,saved.modified);assert.equal(rejected.saved,false);assert.equal(rejected.checkedModified,saved.modified);
+ assert.equal((await call(e,'getSettings',['nutrition-goals'])).financeCategoryRevision,undefined);
+});

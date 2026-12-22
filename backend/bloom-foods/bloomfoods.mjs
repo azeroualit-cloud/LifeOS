@@ -464,7 +464,7 @@ async function getSettings(env, key) {
   const row = await env.DB.prepare("SELECT doc, modified FROM web_settings WHERE key = ?").bind(k).first();
   let doc = {};
   try { doc = row ? JSON.parse(row.doc || "{}") : {}; } catch { doc = {}; }
-  return { key: k, doc, modified: row ? Number(row.modified) : 0 };
+  return { key: k, doc, modified: row ? Number(row.modified) : 0, ...(k === "finance-categories" ? {financeCategoryRevision:1} : {}) };
 }
 /** Salva se più recente della copia sul server; restituisce sempre la copia valida. */
 // The web and native category readers share the same historical string shape.
@@ -492,7 +492,7 @@ async function saveFinanceCategorySettings(env, key, doc, text, when, expectModi
   const write = await env.DB.prepare("INSERT INTO web_settings(key,doc,modified) SELECT ?,?,? WHERE ? IS NULL OR ?=0 OR EXISTS (SELECT 1 FROM web_settings WHERE key=? AND modified=?) ON CONFLICT(key) DO UPDATE SET doc=excluded.doc,modified=MAX(excluded.modified,web_settings.modified+1) WHERE web_settings.modified<=excluded.modified AND (? IS NULL OR web_settings.modified=?)")
     .bind(key,text,when,expected,expected,key,expected,expected,expected).run();
   const saved = Number(write?.meta?.changes ?? write?.changes ?? 0) > 0;
-  return {saved, ...(await getSettings(env,key))};
+  return {saved, ...(await getSettings(env,key)), ...(expectModified === undefined ? {} : {checkedModified:expected})};
 }
 async function saveSettings(env, key, doc, modified, expectModified) {
   await hubTables(env);

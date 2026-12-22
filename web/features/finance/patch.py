@@ -50,8 +50,9 @@ def patch(html):
       field.setCustomValidity("Questa soglia è già attiva con lo stesso orario e gli stessi giorni.");
       field.reportValidity(); field.setCustomValidity(""); return;
     }''')
-    once('cat.saved = r.doc || clean; cat.modified', '''if (r.saved === false) throw new Error("Categorie già modificate altrove. Ricarica prima di salvare.");
-      cat.saved = r.doc || clean; cat.modified''')
+    from pathlib import Path
+    import runpy
+    html = runpy.run_path(str(Path(__file__).with_name('category-admin-patch.py')))['patch'](html)
     start='        if (s.recurringOn) for (const r of d.recurring || []) {'
     end='        if (s.weeklyOn) {'
     if html.count(start)!=1 or html.count(end)!=1: raise ValueError('Recurring alert anchor')
