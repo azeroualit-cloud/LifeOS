@@ -21,4 +21,3 @@ try{for(const width of [320,375,1440,1792]){
   await panel.getByRole('button',{name:'Azzera bozza'}).click();assert.equal(await rows.count(),1);assert.equal(await rows.first().locator('[data-field=threshold]').inputValue(),'');assert.equal(await page.evaluate(()=>draftWrites.length),0);
   console.log(width,'IF + AND/OR preview, explicit missing/zero, hours disabled, draft survives render without writes');await page.close();
 }}finally{await browser.close()}
-

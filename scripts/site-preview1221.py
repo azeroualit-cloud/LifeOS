@@ -64,6 +64,7 @@ def migrate(page):
       }
 ''')
     page=hook(WEB/'features/tasks/patch.py')['patch'](page)
+    page=hook(WEB/'features/tasks/patch-drag.py')['patch'](page)
     replace_block('async function fdLoad() {','/* SITE-94: Fitia-like', '''const readDiaryDay = LifeCore.createDiaryReader();
 function renderActiveDiary() {
   if (state.view === "nutrition") renderNutrition();
@@ -120,6 +121,8 @@ async function fdLoad() {
     if page.count(start)!=1: raise ValueError('Calendar personal badge anchor')
     left=page.index(start);right=page.index('</style>',left)
     page=page[:left]+(WEB/'features/calendar/personal-badge.css').read_text(encoding='utf8')+page[right:]
+    page=hook(WEB/'features/bloom/patch-selection.py')['patch'](page)
+    page=hook(WEB/'features/finance/patch-info-observer.py')['patch'](page)
     # A modal can close between mutation notification and the next frame.
     old='''  const arm = (root = document) => {
     root.querySelectorAll(".modal:not([data-ux]),.nb-chips:not([data-ux]),.chart-scroll:not([data-ux])").forEach((el) => {'''
@@ -224,6 +227,7 @@ def patch_page(page):
         page=migrate(page)
         page=hook(WEB/'features/finance/patch.py')['patch'](page)
         page=hook(WEB/'features/nutrition/patch-mutations.py')['patch'](page)
+        page=hook(WEB/'features/nutrition/patch-week.py')['patch'](page)
     page=hook(WEB/'ui/patch.py')['patch'](page)
     motion=hook(WEB/'patch-design-motion.py')
     page=motion['patch'](page)

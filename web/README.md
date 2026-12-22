@@ -122,3 +122,13 @@ Nutrizione dettaglio: `features/nutrition/hierarchy.css` rialloca larghezza solo
 Calendario eventi personali: `features/calendar/personal-badge.css` unica tinta/glifo tra mese, dettaglio, pennello e dialogo; `grid.js` conta anche gli eventi personali nel nome accessibile. Test `node web/tests/calendar-personal-badges.mjs web/local-preview/site-test.html`.
 
 Avvisi composti: `features/alerts/rule-draft.js` valuta solo campioni espliciti in bozza, `draft-panel.js` e CSS laboratorio non persistente; gate di schema e dati in `features/alerts/README.md`. Test `node --test web/tests/alert-draft.test.mjs` e `node web/tests/alert-draft-browser.mjs web/local-preview/site-test.html`.
+
+Performance selezione Bloom: `features/bloom/patch-selection.py` limita observer al suo contenitore. `node web/tests/bloom-observer-scope.mjs web/local-preview/site-test.html` verifica 250 note/10 render x 3 viste senza visite fuori sezione e selezione ancora attiva; `--audit` misura la candidata senza assert.
+
+Performance info Finanza: `features/finance/patch-info-observer.py` osserva solo Movimenti/Budget/Analisi con debounce locale. `node web/tests/finance-observer-scope.mjs web/local-preview/site-test.html` misura zero visite fuori Finanza e verifica espansione note e selettore categoria; `--audit` misura senza assert.
+
+Riepilogo settimanale Nutrizione: `features/nutrition/week.js` coalesca letture in-flight per settimana e scarta risposte obsolete, `patch-week.py` collega invalidazione e riprova. Test `node --test web/tests/nutrition-week.test.mjs` e `node web/tests/nutrition-week-reader.mjs web/local-preview/site-test.html` (flag `--audit` per misurare il comportamento precedente).
+
+Odometer riusato: `ui/motion/odometer.js` e `patch-design-motion.py` marcano calorie/macro giornalieri, con contesto e reset privacy/navigazione; `node web/tests/nutrition-odometer.mjs web/local-preview/site-test.html` verifica movimento cifra singola e guardie reali.
+
+Gesti Attivita: `features/tasks/patch-drag.py` protegge vita del gesto e annullamento; `node web/tests/task-touch-lifecycle.mjs web/local-preview/site-test.html` e `node web/tests/task-swipe-lifecycle.mjs web/local-preview/site-test.html` provano touch reale emulato e tastiera senza dati reali.

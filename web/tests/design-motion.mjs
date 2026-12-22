@@ -99,7 +99,7 @@ try {
   await page.evaluate(()=>document.querySelector("#amount").textContent="29,91 €");
   assert.equal(await page.locator(".life-digit").count(),0);
   await page.evaluate(()=>document.querySelector("#amount").firstChild.data="129,91 €");
-  assert.deepEqual(await page.locator(".life-digit").allTextContents(), ["1"]);
+  assert.equal(await page.locator(".life-digit").count(),0, "format/length change must not roll digits");
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.evaluate(()=>window.lifeNumber(document.getElementById("amount"),"20,30 €"));
   assert.equal(await page.locator(".life-digit").count(),0);
