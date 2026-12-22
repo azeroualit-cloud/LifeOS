@@ -151,3 +151,28 @@ test('missing settings response keeps cached goals, valid empty document resets 
   assert.deepEqual(diary.microGoals,{});
   assert.equal(diary.fibreGoal,35);
 });
+
+test('invalid phone targets do not overwrite known goals or bypass cooldown',async()=>{
+  const diary={microGoals:{potassium:1400},fibreGoal:35};
+  let targets={kcal:2300,protein:150,carbs:250,fat:60,fromPhone:true};
+  for(const doc of [{calories:true},{calories:'2500'},{calories:2200,protein:-5},{calories:2200,fat:Infinity}]){
+    diary.targetsRetryAt=0;
+    await readTargets(diary,async (_, [key])=>key==='nutrition-targets'?{doc}:{doc:{micro:{potassium:1400},fibre:35}},false,t=>targets=t,()=>{});
+    assert.equal(targets.kcal,2300);
+    assert.ok(diary.targetsRetryAt>Date.now());
+  }
+  diary.targetsRetryAt=0;
+  await readTargets(diary,async (_, [key])=>key==='nutrition-targets'?{doc:{calories:2400,protein:160,carbohydrate:250,fat:65}}:{doc:{fibre:true}},false,t=>targets=t,()=>{});
+  assert.equal(targets.kcal,2400);
+  assert.equal(diary.fibreGoal,30);
+  assert.equal(diary.targetsRetryAt,0);
+});
+test('diary response lacking entries is an error, explicit empty array is not',async()=>{
+  const diary={day:'2026-07-14'};
+  const read=createDiaryReader();
+  await read(diary,async()=>({}),()=>{});
+  assert.match(diary.error,/non valida/);
+  await read(diary,async()=>({entries:[]}),()=>{});
+  assert.equal(diary.error,'');
+  assert.deepEqual(diary.entries,[]);
+});

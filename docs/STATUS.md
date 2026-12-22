@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+22 dicembre 2026 - Dot, ramo locale isolato dot/nutrition-availability-1222 (base 988d2be). Candidata 709be02e: riprodotto in Chrome il falso zero della scheda Nutrizione nella Dashboard dopo errore di rete; ora usa il lettore diario validato, distingue indisponibilita con Riprova e cambia giorno senza mostrare dati precedenti. Obiettivi condivisi col diario, niente valori non numerici o negativi che sovrascrivano obiettivi gia caricati. 34 test Node, regressione Chrome Dashboard, SQLite con Worker corrente e storico e test dashboard animazioni superati. Nessun deploy/push/IPA; Xcode e dati personali non verificati. Prossimo: verificare parita Swift e proseguire refactor sul sorgente attivo.
+
 22 dicembre 2026 — Candidata locale cb166097. Corretti tentativi ripetuti nel periodo e falsi totali a zero in caso di errore giornaliero. Due prove Chrome fallite prima e superate dopo, inclusa rilettura di 3 capsule. SQLite storico e corrente, 32 test Node e modulo mobile superati. iPhone simulato solo come payload. Ripresa oraria locale attivata, nessuna pubblicazione. Prossimo controllo su obiettivi e stati di caricamento nella dashboard.
 
 22 dicembre 2026 — Dopo il deploy dc4a500, solo locale. Due regressioni riprodotte su letture con ID discordanti per giorno e periodo. Corretto il controllo prima dei totali. 32 test superati e Chrome con SQLite su entrambe le versioni del backend, carousel 390/1366. Candidata 379eb2bc, distinta dalla versione pubblicata. Restano da verificare simulatore e dispositivo.

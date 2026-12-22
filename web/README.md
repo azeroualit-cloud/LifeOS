@@ -12,6 +12,10 @@ La versione Cloudflare b06bb7eb include da `ui/site-effects/` il contrasto, la r
 
 La candidata usa il sito esistente 573a73d2. La copia privata in `local-preview/source.html` è necessaria per ricostruirla. Tenere fuori da Git questa cartella, gli HTML generati, gli screenshot e lo ZIP. La procedura storica con `app.html` e `build.py` non genera questa anteprima.
 
+## Checkpoint Dot isolato
+
+Dashboard e pagina Nutrizione condividono il lettore diario e gli obiettivi. Test locale: `node web/tests/dashboard-nutrition.mjs web/local-preview/site-test.html` con Chrome. L'errore non diventa un pasto vuoto, Riprova e cambio giorno funzionano. I valori del telefono non numerici o negativi non sostituiscono gli obiettivi validi. Nessun deploy.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

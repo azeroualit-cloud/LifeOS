@@ -12,7 +12,8 @@ export function createDiaryReader() {
     let error = '';
     try {
       const result = await request('listFoodDiaryDays', [day, day]);
-      entries = checkedEntries(result.entries ?? []);
+      if (!Array.isArray(result?.entries)) throw Error('Risposta del diario non valida');
+      entries = checkedEntries(result.entries);
     } catch (reason) {
       error = String(reason?.message || reason);
     }
@@ -26,12 +27,13 @@ export function createDiaryReader() {
 }
 
 function phoneTargets(doc) {
-  if (!(Number(doc?.calories) > 0)) return null;
-  return {
-    kcal: Number(doc.calories), protein: Number(doc.protein) || 0,
-    carbs: Number(doc.carbohydrate) || 0, fat: Number(doc.fat) || 0,
-    fromPhone: true
-  };
+  if (!Object.hasOwn(doc, 'calories')) return null;
+  const {calories, protein=0, carbohydrate=0, fat=0} = doc;
+  if (!Number.isFinite(calories) || calories <= 0 ||
+      ![protein, carbohydrate, fat].every(n => Number.isFinite(n) && n >= 0)) {
+    throw Error('Obiettivi del telefono non validi');
+  }
+  return {kcal:calories, protein, carbs:carbohydrate, fat, fromPhone:true};
 }
 
 // A failed read must not be cached as an explicit reset of personal goals.
@@ -50,14 +52,14 @@ export async function readTargets(diary, request, hasTargets, setTargets, render
             (!doc.micro || typeof doc.micro !== 'object' || Array.isArray(doc.micro))) {
           throw Error('Obiettivi non validi');
         }
-        return response;
+        return key === 'nutrition-targets' ? phoneTargets(doc) : response;
       })
     );
-    if (targets.status === 'fulfilled') setTargets(phoneTargets(targets.value?.doc));
+    if (targets.status === 'fulfilled') setTargets(targets.value);
     if (goals.status === 'fulfilled') {
       const doc = goals.value?.doc;
       diary.microGoals = doc?.micro || {};
-      diary.fibreGoal = Number(doc?.fibre) > 0 ? Number(doc.fibre) : 30;
+      diary.fibreGoal = Number.isFinite(doc?.fibre) && doc.fibre > 0 ? doc.fibre : 30;
     }
     diary.targetsRetryAt = targets.status === 'rejected' || goals.status === 'rejected'
       ? Date.now() + 15000 : 0;

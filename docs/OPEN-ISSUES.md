@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - Dashboard: errore del diario presentato come 0 kcal e macro a zero, riprodotto in Chrome. Riuso del lettore validato, errore esplicito, un singolo tentativo per giorno e Riprova; obiettivi del telefono invalidi non sostituiscono il valore valido precedente. Verifiche locali superate; non pubblicato. Nessun legame con la discrepanza personale Mg/K dimostrato.
+
 22 dicembre 2026 — In locale un errore del periodo avviava una seconda lettura già al rendering e nascondeva Riprova. Il giorno mostrava zero kcal e nessun alimento anche con dati rifiutati. Ora il periodo attende un cambio o Riprova e le due viste giornaliere espongono lo stato di indisponibilità. Verifica Chrome con ID discordanti e recupero riuscito. Nessuna prova del legame con lo scarto personale.
 
 22 dicembre 2026 — ID discordanti in lettura. Due test fallivano su giorno e periodo. La candidata locale respinge la risposta incoerente con errore prima del calcolo, conserva il formato legacy senza app.id e accetta UUID con maiuscole diverse. Nessuna riscrittura. In produzione 9fe1906c il controllo web è ancora limitato alla modifica. Nessuna evidenza che il caso personale Mg/K derivi da ID incoerenti.

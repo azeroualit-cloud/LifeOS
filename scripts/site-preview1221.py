@@ -67,6 +67,7 @@ def migrate(page):
     replace_block('async function fdLoad() {','/* SITE-94: Fitia-like', '''const readDiaryDay = LifeCore.createDiaryReader();
 function renderActiveDiary() {
   if (state.view === "nutrition") renderNutrition();
+  else if (state.view === "today") renderLifeOS();
 }
 async function fdLoad() {
   if (!fd.day) fd.day = fdRomeDay();
@@ -83,6 +84,26 @@ async function fdLoad() {
   return LifeCore.readTargets(fd, workerRequest, fdServerTargets !== undefined,
     targets => { fdServerTargets = targets; }, renderActiveDiary);
 }''')
+    replace_block("  const nut={day:'',entries:null,busy:false,at:0};", '  function homeNutritionCard(today){', '''  const nut={day:'',entries:null,loading:false,error:'',at:0};
+  const readHomeDiary=LifeCore.createDiaryReader();
+  const repaint=()=>{if(state.view==='today'&&life.data)document.getElementById('today').innerHTML=osToday();};
+  function loadNutrition(day){
+    if(typeof workerRequest!=='function')return;
+    if(nut.day!==day){nut.day=day;nut.at=0;nut.entries=null;nut.error='';}
+    else if(nut.loading||nut.error||Date.now()-nut.at<120000)return;
+    void readHomeDiary(nut,workerRequest,()=>{nut.at=Date.now();repaint();});
+  }
+  document.addEventListener('click',e=>{
+    if(!e.target.closest?.('[data-home-nutrition-retry]'))return;
+    nut.error='';nut.at=0;repaint();
+  });
+''')
+    if page.count('    loadNutrition(today);')!=1: raise ValueError('Dashboard nutrition request anchor')
+    page=page.replace('    loadNutrition(today);', '    loadNutrition(today); fdLoadTargets();',1)
+    original="    if(nut.entries===null||nut.day!==today)return "
+    if page.count(original)!=1: raise ValueError('Dashboard nutrition loading anchor')
+    page=page.replace(original, '''    if(nut.error)return `<section class="os-card d-nut">${head}<p class="os-empty" role="alert">Diario non disponibile.</p><button class="ghost" type="button" data-home-nutrition-retry>Riprova</button></section>`;
+    if(nut.loading||nut.entries===null||nut.day!==today)return ''',1)
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
     replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {
