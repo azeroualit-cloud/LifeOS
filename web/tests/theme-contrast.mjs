@@ -30,6 +30,7 @@ try{for(const width of [375,1440]){
    await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
    // Positive text correction is scoped to light theme; dark Sankey may use gradients.
    if(theme==='dark'&&['overview','budget','analysis'].includes(section))continue;
+   const checks=section==='calendar'&&theme==='light'?[...targets,'.os-calendar-details .os-mini .os-row-action:not(:disabled)','.os-next-ev.timed>b']:targets;
    const result=await page.evaluate(({section,targets})=>{
     const canvas=document.createElement('canvas'),c=canvas.getContext('2d',{willReadFrequently:true});canvas.width=canvas.height=1;
     function color(x){c.clearRect(0,0,1,1);c.fillStyle=x;c.fillRect(0,0,1,1);const a=c.getImageData(0,0,1,1).data;return [a[0],a[1],a[2],a[3]/255]}
@@ -45,7 +46,7 @@ try{for(const width of [375,1440]){
      });
      return {sel,count:els.length,ratios};
     });
-   },{section,targets});
+   },{section,targets:checks});
    for(const {sel,count,ratios} of result){
     assert.ok(count>0,section+' missing '+sel);
     assert.ok(ratios.every(x=>x.ratio>=4.5),JSON.stringify({width,section,theme,sel,ratios}));
