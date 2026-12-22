@@ -30,6 +30,9 @@ Baseline adattiva: `features/finance/historical-reference.js` e solo adapter pro
 
 Scoperta categorie Finanza: `trendGroups` in features/finance/trend.js raggruppa solo l elenco di selezione usando il catalogo attuale; conserva le categorie storiche. Test Chrome `node web/tests/finance-trend-groups.mjs web/local-preview/site-test.html` a quattro viewport e test Node dedicato.
 
+
+Editor Bloom in features/bloom/editor.js e editor.css; il modulo lascia invariato il payload originale, testo e appunti distinti. Test `node web/tests/bloom-note-editor.mjs web/local-preview/site-test.html` su quattro viewport con readback SQLite isolato. Markdown e concorrenza restano verifiche separate.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

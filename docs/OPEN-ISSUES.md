@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - Bloom editor: il precedente dialogo mostrava testo di 134 px su mobile e altri campi/anteprima in primo piano. Ora testo principale 354 px a viewport 844, campo Appunti separato in Dettagli; azioni secondarie restano raggiungibili. Chrome e Worker SQLite preservano testo, appunti, tag, link, allegati. Markdown e controllo concorrenza Bloom restano fuori ambito; non pubblicato.
+
 22 dicembre 2026 - Finanza: elenco categorie storico unico rendeva difficile trovare il gruppo Auto e trasporti. Aggiunto filtro sul catalogo dinamico e storico non classificato, senza modificare chiavi o storico; grafico e valori dettagliati restano disponibili. Test Chrome 4 viewport e tema chiaro/scuro superati. Non pubblicato.
 
 22 dicembre 2026 - Baseline adattiva Benzina: il report storico v1 non dichiara completezza, scope esatto del totale effettivo e ID categoria stabile. Test SQLite conferma filtro e risposta, non permette di certificare assenza=zero o completezza. Adapter isolato rifiuta input v1, lacune e scope discordanti; non collegato agli avvisi. Anteprima configurabile corretta per non inventare valori. Causa notifiche personali e copertura corrente del Worker non verificate.

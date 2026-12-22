@@ -112,6 +112,27 @@ async function fdLoad() {
     old='Servono almeno due mesi precedenti con dati per segnalare variazioni.'
     if page.count(old)!=1: raise ValueError('Finance trend evidence anchor')
     page=page.replace(old,'Servono almeno due mesi precedenti consecutivi con dati per segnalare variazioni.')
+    replace_block('function nbItemForm(i, full) {','async function nbSaveItem(form) {', '''function nbItemForm(i, full) {
+  return LifeCore.bloomEditorForm(full,nb.bloom?.collections||[],nbE);
+}''')
+    old='return html.replace(\'<div class="form-actions">\', \'<div class="form-actions"><span class="b99-item-extra">\''
+    if page.count(old)!=1: raise ValueError('Bloom secondary actions anchor')
+    page=page.replace(old,'return html.replace(\'<div class="bloom-editor-secondary">\', \'<div class="bloom-editor-secondary"><span class="b99-item-extra">\'')
+    old='return html.replace(/(<form[^>]*>)/, `$1<div class="wide lp-slot"'
+    if page.count(old)!=1: raise ValueError('Bloom link preview anchor')
+    page=page.replace(old,'return html.replace(\'<div class="bloom-editor-preview">\', `<div class="bloom-editor-preview"><div class="wide lp-slot"')
+    old='const form = w.querySelector("form[data-nb-form=food]"); if (form) nbCalcHint(form);'
+    if page.count(old)!=1: raise ValueError('Bloom editor initial focus anchor')
+    page=page.replace(old,old+'''
+  const itemForm=w.querySelector('form[data-nb-form=item]');
+  if(itemForm){
+    itemForm.addEventListener('invalid',e=>{const details=e.target.closest('details');if(details)details.open=true;},true);
+    itemForm.elements[itemForm.elements.id.value?'body':'title'].focus({preventScroll:true});
+  }''')
+    css=(WEB/'features/bloom/editor.css').read_text(encoding='utf8')
+    before,closing,after=page.rpartition('</body>')
+    if not closing or not after.strip().startswith('</html>'): raise ValueError('Bloom editor styles anchor')
+    page=before+'<style id="life-bloom-editor">'+css+'</style>'+closing+after
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
     replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {

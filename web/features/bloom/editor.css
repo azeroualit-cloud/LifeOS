@@ -1,0 +1,28 @@
+#nb-dialog .modal:has(form[data-nb-form="item"]){width:min(54rem,100%)}
+#nb-dialog form[data-nb-form="item"]{gap:var(--s4)}
+#nb-dialog form[data-nb-form="item"] textarea[name=body]{
+  block-size:clamp(14rem,42dvh,28rem);min-block-size:14rem;
+  font-size:var(--fs-3,1rem);line-height:1.55
+}
+#nb-dialog .bloom-editor-details{
+  min-inline-size:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);
+  display:grid;gap:var(--s3)
+}
+#nb-dialog .bloom-editor-details>summary{
+  display:list-item;cursor:pointer;min-height:var(--ui-target,44px);
+  align-content:center;font-weight:650;color:var(--ink);overflow-wrap:anywhere
+}
+#nb-dialog .bloom-editor-details small,#nb-dialog #bloom-body-help,#nb-dialog #bloom-notes-help{
+  display:block;font-weight:400;color:var(--ink-2)
+}
+#nb-dialog .bloom-editor-details[open]>:not(summary){margin-block-start:var(--s3)}
+#nb-dialog .bloom-editor-preview:empty,#nb-dialog .bloom-editor-secondary:empty{display:none}
+#nb-dialog .bloom-editor-secondary .b99-item-extra{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0}
+#nb-dialog .bloom-editor-secondary :is(button,a){min-height:var(--ui-target,44px)}
+#nb-dialog form[data-nb-form="item"] .form-actions [data-nb-err]{flex-basis:100%}
+#nb-dialog form[data-nb-form="item"] .form-actions [data-nb-err]:empty{display:none}
+#nb-dialog form[data-nb-form="item"] .form-actions>button{min-height:var(--ui-target,44px)}
+#nb-dialog .bloom-editor-details>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#nb-dialog form[data-nb-form="item"] .form-actions{
+  margin:0;padding:var(--s3) 0;bottom:0;gap:var(--s2)
+}

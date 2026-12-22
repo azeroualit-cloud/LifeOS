@@ -13,3 +13,4 @@ export {nutrientPeriod,createPeriodReader} from '../features/nutrition/period.js
 export {expectedDiaryRevision,requireDiaryAcknowledgement,diaryUndoToken} from '../features/nutrition/mutations.js';
 export {trendModel,trendGroups} from '../features/finance/trend.js';
 export {recurringAlerts} from '../features/finance/recurring-alerts.js';
+export {bloomEditorForm} from '../features/bloom/editor.js';
