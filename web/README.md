@@ -22,6 +22,8 @@ Il controllo mobile Altro e ora in `ui/navigation/more.js`, con test tastiera `n
 
 Il ranking Finanza e in `features/finance/trend.js`: richiede ultimo mese chiuso e almeno due mesi precedenti consecutivi con dati, senza sostituire i mesi mancanti. Test `node web/tests/finance-trend-relevance.mjs web/local-preview/site-test.html`. Il grafico storico resta disponibile.
 
+Il modello avvisi ricorrenti Dashboard e in `features/finance/recurring-alerts.js`; prova browser `node web/tests/recurring-relevance.mjs web/local-preview/site-test.html` e test Node `node --test web/tests/recurring-alerts.test.mjs`. Non modifica notifiche, riferimento configurato o dati.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

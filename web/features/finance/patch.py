@@ -51,4 +51,13 @@ def patch(html):
     }''')
     once('cat.saved = r.doc || clean; cat.modified', '''if (r.saved === false) throw new Error("Categorie già modificate altrove. Ricarica prima di salvare.");
       cat.saved = r.doc || clean; cat.modified''')
+    start='        if (s.recurringOn) for (const r of d.recurring || []) {'
+    end='        if (s.weeklyOn) {'
+    if html.count(start)!=1 or html.count(end)!=1: raise ValueError('Recurring alert anchor')
+    left=html.index(start); right=html.index(end,left)
+    html=html[:left]+'        out.push(...LifeCore.recurringAlerts(d,s,todayIso(),exactEuro));\n'+html[right:]
+    once('      function faIgnore(key, body) {', '      const faDismissal = a => a.dismissal ?? a.body;\n      const faIsIgnored = (stored,a) => stored===faDismissal(a) || (a.legacyBody!==undefined && stored===a.legacyBody);\n      function faIgnore(key, body) {')
+    once('ign[a.key] !== a.body','!faIsIgnored(ign[a.key],a)')
+    once('ign[a.key] === a.body','faIsIgnored(ign[a.key],a)')
+    once('data-fa-body="${escapeHtml(a.body)}"','data-fa-body="${escapeHtml(faDismissal(a))}"')
     return html

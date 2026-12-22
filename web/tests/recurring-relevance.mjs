@@ -1,0 +1,44 @@
+import {chromium} from 'playwright';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const html=readFileSync(process.argv[2],'utf8');
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
+try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html'}):r.abort());
+  await page.goto('https://lifeos.invalid/');
+  await page.waitForSelector('.loSummary button');
+  const result=await page.evaluate(()=>{
+    const today=todayIso();
+    const settings={rhythmOn:false,recurringOn:true,weeklyOn:false,recP:25,recE:15};
+    const amount=(amount,type='Spesa',status='Eseguito',date=today)=>({date,amount,type,status,category:'Benzina'});
+    const model=rows=>({recurring:[{name:'Benzina',estimate:150}],transactions:rows});
+    const rows=[amount(-175),amount(-50,'Entrata'),amount(-50,'Spesa','In attesa')];
+    const invalid=faCandidates(model(rows),settings);
+    const exact=faCandidates(model([amount(-187.50)]),settings);
+    const beyond=faCandidates(model([amount(-187.51)]),settings);
+    localStorage.setItem(FA_KEY,JSON.stringify(settings));
+    localStorage.removeItem(FA_IGNORED);
+    state.assetsVisible=true;
+    const host=document.createElement('div');
+    host.innerHTML=financeAlertsCard(model([amount(-200)]));
+    const first=host.querySelector('[data-fa-ignore]');
+    const [old]=faCandidates(model([amount(-200)]),settings);
+    faIgnore(old.key,old.legacyBody);
+    const preservedLegacy=financeAlertsCard(model([amount(-200)]));
+    faIgnore(first.dataset.faIgnore,first.dataset.faBody);
+    const ignored=financeAlertsCard(model([amount(-220)]));
+    const changed=financeAlertsCard({recurring:[{name:'Benzina',estimate:140}],transactions:[amount(-220)]});
+    state.assetsVisible=false;
+    const hidden=financeAlertsCard(model([amount(-220)]));
+    return {preservedLegacy,invalid:invalid.length,exact:exact.length,beyond:beyond.length,ignored,changed,hidden,first:first.dataset.faBody};
+  });
+  assert.equal(result.invalid,0);
+  assert.equal(result.preservedLegacy,'');
+  assert.equal(result.exact,0);
+  assert.equal(result.beyond,1);
+  assert.equal(result.ignored,'');
+  assert.match(result.changed,/stima configurata/i);
+  assert.equal(result.hidden,'');
+  console.log('Recurring estimates: only actual expense, strict threshold, dismissal stable within month/configuration, changed estimate reopens, privacy.');
+}finally{await browser.close();}

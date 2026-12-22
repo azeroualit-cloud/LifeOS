@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - Avviso ricorrenti Dashboard: importi non-spesa o non eseguiti producevano allerta e importi variabili riaprivano avvisi ignorati. Corretto in locale; solo spese effettive, riferimento esplicitamente stima configurata, Ignora per mese e configurazione. Il comportamento di notifiche iPhone e la causa dello storico personale Benzina non sono ancora dimostrati. Non pubblicato.
+
 22 dicembre 2026 - Finanza: ranking di default ripescava un mese obsoleto quando il mese chiuso precedente mancava e trattava mesi con lacune come baseline contigua. Test Chrome prima rosso e ora verde. Il ranking richiede il mese chiuso corretto e due mesi precedenti consecutivi con dati; importi storici e grafici invariati. Nessun nesso dimostrato con notifiche personali Benzina; nessun deploy.
 
 22 dicembre 2026 - INTEGRATED-DOT-1222. Web/Worker conflitti, dashboard e navigazione insieme verificati. 43 Node e prove browser selezionate passate. Il nuovo protocollo di revisione non protegge client o Worker precedenti. Revisione server distinta dalla revisione HealthKit, cancellazione e test reali iPhone/D1 restano aperti; nessun deploy.
