@@ -112,6 +112,20 @@ async function fdLoad() {
     old='Servono almeno due mesi precedenti con dati per segnalare variazioni.'
     if page.count(old)!=1: raise ValueError('Finance trend evidence anchor')
     page=page.replace(old,'Servono almeno due mesi precedenti consecutivi con dati per segnalare variazioni.')
+    # A modal can close between mutation notification and the next frame.
+    old='''  const arm = (root = document) => {
+    root.querySelectorAll(".modal:not([data-ux]),.nb-chips:not([data-ux]),.chart-scroll:not([data-ux])").forEach((el) => {'''
+    new='''  const arm = (root = document) => {
+    if (!root?.isConnected) return;
+    const selector=".modal:not([data-ux]),.nb-chips:not([data-ux]),.chart-scroll:not([data-ux])";
+    const candidates=[...(root.matches?.(selector)?[root]:[]), ...root.querySelectorAll(selector)];
+    candidates.forEach((el) => {'''
+    if page.count(old)!=1: raise ValueError('Modal observer arm anchor')
+    page=page.replace(old,new)
+    old='for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList?.contains("modal") || n.querySelector?.(".modal,.nb-chips,.chart-scroll"))) requestAnimationFrame(() => arm(n.parentNode));'
+    new='for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches?.(".modal,.nb-chips,.chart-scroll") || n.querySelector?.(".modal,.nb-chips,.chart-scroll"))) requestAnimationFrame(() => arm(n));'
+    if page.count(old)!=1: raise ValueError('Modal observer addition anchor')
+    page=page.replace(old,new)
     # Keep the diary date controls together rather than wrapping each arrow.
     start='<button type="button" class="n98-round" data-fd-goto="${fdShift(d, -1)}"'
     end='aria-label="Giorno successivo">›</button>${d !== today ?'
