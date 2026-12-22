@@ -25,6 +25,91 @@ import Foundation
     private let defaults: UserDefaults
     private let store: NativeNutritionStore
     private var syncing = false
+    private struct Journal: Codable {
+        var owner: [String]?
+        var attempts: [String: Attempt] = [:]
+    }
+    private func journal() throws -> Journal {
+        do {
+            return try JSONDecoder().decode(Journal.self, from: Data(contentsOf: store.diaryJournalURL))
+        } catch CocoaError.fileReadNoSuchFile {
+            return Journal()
+        }
+    }
+    private func persist(_ value: Journal) throws {
+        try JSONEncoder().encode(value).write(to: store.diaryJournalURL, options: [.atomic, .completeFileProtection])
+    }
+    private struct Attempt: Codable {
+        let token: UUID
+        let original: Change?
+        let stamp: Double
+    }
+
+    // The local HealthKit diary is shared by this installation. Never replay
+    // it automatically into a different server or account after reconfiguration.
+    func bindDiary(endpoint: String, account: String) throws {
+        let owner = [endpoint, account]
+        var current = try journal()
+        if let bound = current.owner {
+            guard bound == owner else {
+                throw NativeRequestRejected(status: 409, message: "Il diario locale è associato a un altro account o server.")
+            }
+        } else {
+            current.owner = owner
+            try persist(current)
+        }
+    }
+
+    // Store only identifiers and timestamps, never the meal or credentials.
+    private func markBatch(_ batch: [JSONValue], snapshot: [Change]) throws -> [JSONValue] {
+        var current = try journal()
+        var marked = [JSONValue]()
+        for value in batch {
+            var row = value.object
+            let key = row.text("id")
+            let attempt = Attempt(token: UUID(), original: snapshot.first { $0.id == key },
+                                  stamp: row.amount("modified"))
+            current.attempts[key] = attempt
+            var app = row.record("app")
+            app["diaryImportEvent"] = .string(attempt.token.uuidString)
+            row["app"] = .object(app)
+            marked.append(.object(row))
+        }
+        try persist(current)
+        return marked
+    }
+
+    private func recoverAttempts(_ read: Reader, supported: Bool) async throws -> Set<String>? {
+        let attempts = try journal().attempts
+        if attempts.isEmpty { return [] }
+        guard supported else { return nil }
+        var recovered = Set<String>()
+        let keys = Array(attempts.keys)
+        for start in stride(from: 0, to: keys.count, by: 80) {
+            let group = Set(keys[start..<min(start + 80, keys.count)])
+            let result = try await read("listFoodDiary", [.number(Double.greatestFiniteMagnitude),
+                                                          .array(group.map(JSONValue.string))]).object
+            guard result["importLookup"] == .bool(true), case .array(let rows)? = result["entries"] else { return nil }
+            var seen = Set<String>()
+            for value in rows {
+                let row = value.object
+                guard let id = Self.validatedID(row), group.contains(id.uuidString),
+                      seen.insert(id.uuidString).inserted, let attempt = attempts[id.uuidString] else { return nil }
+                let key = id.uuidString
+                if row.record("app").text("diaryImportEvent") == attempt.token.uuidString,
+                   row["modified"] == .number(attempt.stamp), row["revision"] == .int(0),
+                   row["deleted"] == .bool(false) {
+                    recovered.insert(key)
+                    remember(row, id: id)
+                    if let original = attempt.original { acknowledge([original]) }
+                } else if let current = pending.first(where: { $0.id == key }), current != attempt.original {
+                    // A third party changed the row too. Keep the newer local edit.
+                    throw NativeRequestRejected(status: 409, message: "Il diario è cambiato anche sul server. Modifica locale conservata.")
+                }
+            }
+        }
+        return recovered
+    }
     init(defaults: UserDefaults = .standard, store: NativeNutritionStore? = nil) {
         self.defaults = defaults
         self.store = store ?? .shared
@@ -174,7 +259,7 @@ import Foundation
 
     /// Keep a stable snapshot, but encode only the batch being uploaded.
     private func upload(_ entries: [NativeNutritionEntry], via read: Reader,
-                        guarded: Bool, initial: Bool) async throws -> Bool {
+                        guarded: Bool, initial: Bool, journaled: Bool = false) async throws -> Bool {
         guard !entries.isEmpty else { return true }
         let snapshot = pending
         var known = [UUID: Record]()
@@ -197,7 +282,8 @@ import Foundation
             var conflicts = slice.compactMap { known[$0.id] }
             var inserted = [UUID: Record]()
             if !missing.isEmpty {
-                let batch = try missing.map { JSONValue.object(try Self.row($0)) }
+                var batch = try missing.map { JSONValue.object(try Self.row($0)) }
+                if journaled { batch = try markBatch(batch, snapshot: snapshot) }
                 var args: [JSONValue] = [.array(batch)]
                 if guarded { args.append(.object(["missingOnly": .bool(true)])) }
                 let result = try await read("importFoodDiary", args).object
@@ -313,6 +399,9 @@ import Foundation
     /// methods leaves everything on the phone unchanged.
     func sync(_ read: Reader) async throws {
         guard !syncing else { return }
+        guard store.loaded else {
+            throw NativeRequestRejected(status: 409, message: "Archivio nutrizione non disponibile. Riprova dopo lo sblocco.")
+        }
         syncing = true
         defer { syncing = false }
         let probe: Record
@@ -325,10 +414,17 @@ import Foundation
             // Old experimental guarded import without explicit receipts is not
             // silently treated as a legacy overwrite-capable protocol.
             guard !guarded || hasReceipts else { return }
-            let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
-            guard try await upload(history, via: read, guarded: guarded, initial: true) else { return }
+            let supported = guarded && hasReceipts && probe["importLookup"] == .bool(true)
+            guard let recovered = try await recoverAttempts(read, supported: supported) else { return }
+            let history = store.entries.filter {
+                $0.confirmed && $0.deletionPending != true && !recovered.contains($0.id.uuidString)
+            }
+            guard try await upload(history, via: read, guarded: guarded, initial: true, journaled: supported) else { return }
             defaults.set(true, forKey: Self.transferredKey)
             defaults.set(true, forKey: Self.reconciledKey)
+            var completed = try journal()
+            completed.attempts.removeAll()
+            try persist(completed)
         }
 
         let snapshot = pending

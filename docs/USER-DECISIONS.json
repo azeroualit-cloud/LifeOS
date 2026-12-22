@@ -1,4 +1,12 @@
 {
+  "dotIntent1223": {
+    "id": "DOT-INTENT-1223",
+    "recorded_on": "2026-12-23",
+    "status": "ACTIVE",
+    "scope": "Riconciliazione locale in worktree separato da 430f0b6. Nessun nuovo runner remoto o pubblicazione.",
+    "provenance": "Delega Dot per Nas, estratto originale",
+    "original_quotes": ["Concentrati sulla questione residua del durable queued intent dopo risposta persa, nuovo intent e restart/account scoping, e le verifiche locali/parità rimanenti; non duplicare il lavoro web già effettuato dal Dot."]
+  },
   "delivery111": {
     "id": "DELIVERY-111-1218",
     "recorded_on": "2026-12-18",

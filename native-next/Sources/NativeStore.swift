@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 @MainActor final class NativeStore: ObservableObject {
+    private static let loginAccount = "nas"
     @Published private(set) var state = NativeArchive() {
         didSet { derivedShifts = nil; derivedTasks = nil; derivedCategories = nil; derivedEvents = nil; derivedTransactions = nil }
     }
@@ -404,7 +405,7 @@ import SwiftUI
         request.setValue(server.absoluteString, forHTTPHeaderField: "Origin")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("2", forHTTPHeaderField: "X-LifeOS-Plans-Version")
-        request.httpBody = try JSONEncoder().encode(["user": "nas", "password": password])
+        request.httpBody = try JSONEncoder().encode(["user": Self.loginAccount, "password": password])
         let (_, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, http.url?.host == server.host,
               http.url?.scheme == server.scheme, http.url?.port == server.port else { throw Message(text: "Risposta di accesso non valida.") }
@@ -792,8 +793,13 @@ import SwiftUI
             // Bloom and personal foods: server first, device cache (BUILD93-REQUEST-2026-11-21).
             // Only the real app store (no injected test session) talks to the shared service.
             if publishesWidgets {
+            let destination = state.endpoint
             NativeOnlineSync.shared.connect { [weak self] method, args in
-                guard let self else { throw CancellationError() }
+                guard let self, let destination, self.state.endpoint == destination else { throw CancellationError() }
+                if method.hasSuffix("FoodDiary") || method.hasSuffix("FoodDiaryEntry") {
+                    try NativeFoodDiarySync.shared.bindDiary(endpoint: destination, account: Self.loginAccount)
+                    return try await self.readDetailed(method, args: args, useCache: false).value
+                }
                 return try await self.read(method, args: args)
             }
             await NativeOnlineSync.shared.run()

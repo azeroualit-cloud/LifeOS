@@ -230,7 +230,10 @@ extension NativeNutritionWriting {
     @Published private(set) var error: String?
     private let writer: any NativeNutritionWriting
     private let file: URL
-    private var loaded = false
+    var diaryJournalURL: URL {
+        file.deletingLastPathComponent().appendingPathComponent("diary-import-journal.json")
+    }
+    private(set) var loaded = false
     /// Called after a local save or deletion reached Apple Health (the diary sync sends it to the server).
     var onLocalChange: ((UUID) -> Void)?
     init(directory: URL? = nil, writer: (any NativeNutritionWriting)? = nil) {

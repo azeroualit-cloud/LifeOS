@@ -381,12 +381,23 @@ function ndClean(input) {
   return { id, at: at.toISOString(), day: ndDay(at.toISOString()), name: nbText(v.name, 160, ""), grams: nbNum(v.grams, 100000), ml: nbNum(v.ml, 100000), kcal: nbNum(v.kcal, 100000), protein: nbNum(v.protein, 10000), carbs: nbNum(v.carbs, 10000), fat: nbNum(v.fat, 10000), fibre: nbNum(v.fibre, 10000), revision: Math.max(0, Math.floor(Number(v.revision) || 0)), modified, app };
 }
 /** Modifiche dal momento `since` (millisecondi, 0 = tutto), eliminazioni comprese. */
-async function listFoodDiary(env, since) {
+async function listFoodDiary(env, since, lookup) {
   await nbTables(env);
   const from = Number(since) > 0 ? Number(since) : 0;
+  if (from === Number.MAX_VALUE && lookup !== undefined) {
+    if (!Array.isArray(lookup) || !lookup.length || lookup.length > 80 ||
+        lookup.some(id=>typeof id !== 'string' || !diaryUUID.test(id)) ||
+        new Set(lookup.map(id=>id.toLowerCase())).size !== lookup.length)
+      throw Error("Identificativi del diario non validi.");
+    const marks=lookup.map(()=>'?').join(',');
+    const {results}=await env.DB.prepare(`SELECT * FROM web_food_diary WHERE id COLLATE NOCASE IN (${marks})`).bind(...lookup).all();
+    if (!Array.isArray(results) || new Set(results.map(r=>r.id.toLowerCase())).size !== results.length)
+      throw Error("Risposta del diario ambigua.");
+    return {importLookup:true,entries:results.map(ndRow)};
+  }
   const { results } = await env.DB.prepare("SELECT * FROM web_food_diary WHERE modified > ? ORDER BY modified LIMIT 5000").bind(from).all();
   return { version: 1, now: Date.now(), entries: results.map(ndRow),
-    ...(from === Number.MAX_VALUE ? {missingOnly:true,missingOnlyReceipts:1} : {}) };
+    ...(from === Number.MAX_VALUE ? {missingOnly:true,missingOnlyReceipts:1,importLookup:true} : {}) };
 }
 async function listFoodDiaryDays(env, fromDay, toDay) {
   await nbTables(env);
@@ -851,7 +862,7 @@ const BLOOM_FOODS_METHODS = {
   saveBloomCollection: (env, a) => saveBloomCollection(env, a[0]),
   deleteBloomCollection: (env, a) => deleteBloomCollection(env, a[0]),
   importBloom: (env, a) => importBloom(env, a[0]),
-  listFoodDiary: (env, a) => listFoodDiary(env, a[0]),
+  listFoodDiary: (env, a) => listFoodDiary(env, a[0], a[1]),
   listFoodDiaryDays: (env, a) => listFoodDiaryDays(env, a[0], a[1]),
   saveFoodDiaryEntry: (env, a) => saveFoodDiaryEntry(env, a[0]),
   retryFoodDiaryCreate: (env, a) => retryFoodDiaryCreate(env, a[0]),
