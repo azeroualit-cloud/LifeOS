@@ -27,6 +27,9 @@ Il modello avvisi ricorrenti Dashboard e in `features/finance/recurring-alerts.j
 
 Baseline adattiva: `features/finance/historical-reference.js` e solo adapter proposto, non implementato nel servizio o negli avvisi. `node --test web/tests/historical-reference.test.mjs` esegue il report storico v1 su SQLite sintetico e prova che rifiuta copertura non attestata; per usare la baseline serve contratto produttivo con ID stabile, mesi completi e stesso scope. Anteprima non inventa somme: `node web/tests/recurring-preview.mjs web/local-preview/site-test.html`.
 
+
+Scoperta categorie Finanza: `trendGroups` in features/finance/trend.js raggruppa solo l elenco di selezione usando il catalogo attuale; conserva le categorie storiche. Test Chrome `node web/tests/finance-trend-groups.mjs web/local-preview/site-test.html` a quattro viewport e test Node dedicato.
+
 ## Sorgenti
 
 - `features/nutrition/availability.js` distingue caricamento, errore e giorno vuoto. `tests/diary-worker.mjs` controlla il recupero giornaliero e del periodo senza richieste ripetute.

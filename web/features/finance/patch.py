@@ -61,4 +61,45 @@ def patch(html):
     once('ign[a.key] !== a.body','!faIsIgnored(ign[a.key],a)')
     once('ign[a.key] === a.body','faIsIgnored(ign[a.key],a)')
     once('data-fa-body="${escapeHtml(a.body)}"','data-fa-body="${escapeHtml(faDismissal(a))}"')
+    once('const loTrendSelected = { category:"" };','const loTrendSelected = { category:"", group:"" };')
+    once('<div class="lo-trend-filters" hidden><label>Esplora una categoria<select data-lo-trend-cat aria-label="Categoria di spesa"></select></label></div>',
+         '<div class="lo-trend-filters" hidden><label>Gruppo<select data-lo-trend-group aria-label="Gruppo di spesa"></select></label><label>Categoria<select data-lo-trend-cat aria-label="Categoria di spesa"></select></label></div>')
+    once('const loTrendContexts=new WeakMap();', '''const loTrendContexts=new WeakMap();
+      function loTrendFilterOptions(root,model) {
+        const group=root.querySelector("[data-lo-trend-group]"),select=root.querySelector("[data-lo-trend-cat]");
+        if(!model.groups.some(g=>g.id===loTrendSelected.group))loTrendSelected.group="";
+        group.replaceChildren(new Option("Tutti i gruppi",""),...model.groups.map(g=>new Option(g.label,g.id)));
+        group.value=loTrendSelected.group;
+        const chosen=model.groups.find(g=>g.id===group.value);
+        const keys=chosen?chosen.keys:[...model.labels.keys()];
+        const options=keys.map(k=>[k,model.labels.get(k)]).sort((a,b)=>a[1].localeCompare(b[1],"it"));
+        select.replaceChildren(new Option("Scegli una categoria",""),...options.map(([id,label])=>new Option(label,id)));
+        select.value=keys.includes(loTrendSelected.category)?loTrendSelected.category:"";
+        return select.value;
+      }''')
+    once('loTrendContexts.set(root,model);','model.groups=LifeCore.trendGroups(model.labels,EXPENSE_GROUPS);\n          loTrendContexts.set(root,model);')
+    selection_start='          const select=root.querySelector("[data-lo-trend-cat]");'
+    selection_end='          loTrendPaint(root,select.value);'
+    if html.count(selection_start)!=1 or html.count(selection_end)!=1: raise ValueError('Trend filter anchor')
+    left=html.index(selection_start);right=html.index(selection_end,left)+len(selection_end)
+    html=html[:left]+'''          root.querySelector(".lo-trend-filters").hidden=false;
+          loTrendPaint(root,loTrendFilterOptions(root,model));'''+html[right:]
+    once('if(e.target.matches?.("[data-lo-trend-cat]"))loTrendPaint(e.target.closest(".lo-trend-card"),e.target.value);',
+         '''if(e.target.matches?.("[data-lo-trend-group]")) {
+          const root=e.target.closest(".lo-trend-card"),model=loTrendContexts.get(root);
+          if(!model)return;
+          loTrendSelected.group=e.target.value;
+          loTrendPaint(root,loTrendFilterOptions(root,model));
+        }else if(e.target.matches?.("[data-lo-trend-cat]"))loTrendPaint(e.target.closest(".lo-trend-card"),e.target.value);''')
+    once('root.querySelector("[data-lo-trend-cat]").value=pick.dataset.loTrendPick;',
+         '''const model=loTrendContexts.get(root);
+          if(!model)return;
+          loTrendSelected.category=pick.dataset.loTrendPick;
+          const owner=model.groups.find(g=>g.keys.includes(loTrendSelected.category));
+          if(loTrendSelected.group && owner?.id!==loTrendSelected.group)loTrendSelected.group=owner?.id||"";
+          loTrendFilterOptions(root,model);''')
+    once('.lo-trend-filters{display:flex;flex-wrap:wrap;align-items:end;gap:var(--lo-trend-gap)}',
+         '.lo-trend-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:var(--lo-trend-gap)}.lo-trend-filters[hidden]{display:none}')
+    once('inline-size:min(100%,24rem);max-inline-size:100%;min-block-size:max(var(--tap,2.75rem),2.75rem);',
+         'inline-size:100%;min-inline-size:0;max-inline-size:100%;min-block-size:var(--ui-target,44px);')
     return html

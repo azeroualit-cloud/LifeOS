@@ -39,3 +39,25 @@ export function trendModel(rows,key,current,configured,prevMonth) {
   const slots=Array.from({length:12},(_,i)=>prevMonth(end,11-i));
   return {labels,history,reference,baseline,focused,slots,current};
 }
+
+// UI discovery only: use today's catalog group labels, never reclassify
+// historical movements or alter the category key consumed by trendModel.
+export function trendGroups(labels, configuredGroups) {
+  const claimed=new Set(), groups=[];
+  for(const [name, categories] of configuredGroups){
+    if(typeof name!=='string'||!name.trim()||!Array.isArray(categories))continue;
+    const id='group:'+nameKey(name);
+    let group=groups.find(g=>g.id===id);
+    if(!group)group={id,label:name,keys:[]};
+    for(const category of categories){
+      if(typeof category!=='string'||!category.trim())continue;
+      const key=nameKey(category);
+      if(!labels.has(key)||claimed.has(key))continue;
+      claimed.add(key);group.keys.push(key);
+    }
+    if(group.keys.length&&!groups.includes(group))groups.push(group);
+  }
+  const other=[...labels.keys()].filter(k=>!claimed.has(k));
+  if(other.length)groups.push({id:'history',label:'Storico non classificato',keys:other});
+  return groups;
+}
