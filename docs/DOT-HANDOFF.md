@@ -4,6 +4,10 @@
 
 
 
+## Snapshot coordinato separato
+
+Leggere `DOT-COMBINED-RESUME-1222.md`: merge isolato b630186, 71 Node, 7 Python, 24 browser verdi; native non compilato, D1 e recupero duraturo dopo ricevuta persa restano aperti. Il ramo web-night non e stato sostituito. Originale Codex dirty preservato.
+
 ## Checkpoint finale locale verificato (sostituisce tutti i checkpoint precedenti)
 
 - Ramo `dot/web-night-1222`, sorgente `f242c1ce3cf887c7f22dd16b36f57ccac250ac3e`, release SHA256 `885a7dd575a231a4c38d7ddcccf3c76f5244c80e2b253b1e144c4c15782fe5ee`, test offline SHA256 `f90ff8227531b8db8b6d26ae8854d28d25b13bcba2fb76927e68f704bc2d755`. Entrambi congelati, test SHA controllato dopo ogni invocazione e coppia invariata alla fine. 58/58 Node, 7/7 Python preflight, 23 invocazioni browser/fixture tutte verdi sullo stesso sorgente e coppia artefatti. Incluso calendario.mjs sulla candidata (il sorgente privato precedente non avvia offline, confronto precedente timeout). Nessuna pubblicazione.
