@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+DOT-QUEUE-1223 ACTIVE, 23 dicembre 2026. Delega Dot per Nas, parafrasi. Completare il recupero locale della coda nativa nel worktree separato. Dot mantiene il journal web. Nessuna nuova esecuzione remota o pubblicazione.
+
 DOT-INTENT-1223 ACTIVE, 23 dicembre 2026. Delega del Dot per Nas, parafrasi. Riconciliare in worktree separato da 430f0b6. Concentrarsi sulla persistenza della coda dopo risposta persa, riavvio e cambio account. Nessun nuovo runner remoto, push, deploy, IPA o dati reali.
 
 DOT-COORD-1222 ACTIVE, 22 dicembre 2026. Delega del Dot per Nas, parafrasi. Codex segue parità iPhone, protocollo nativo e XCTest. Dot segue web, UI, refactoring e Finanza/Auto su ramo separato. Ripresa oraria coordinata. Nessun reset, push, deploy, workflow remoto, dati reali o IPA.

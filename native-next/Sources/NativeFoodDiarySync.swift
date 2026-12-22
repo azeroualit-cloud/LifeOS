@@ -28,13 +28,51 @@ import Foundation
     private struct Journal: Codable {
         var owner: [String]?
         var attempts: [String: Attempt] = [:]
+        var queue: [Change]?
+        var staging: Change?
+        var stagingRevision: Int?
+        var transferred: Bool?
+        var reconciled: Bool?
+        // Versions for queued edits that arrived while an import was pending.
+        var revisions: [String: Int]?
     }
-    private func journal() throws -> Journal {
+    private func journal(beforeLocalWrite: Bool = false) throws -> Journal {
+        var value: Journal
         do {
-            return try JSONDecoder().decode(Journal.self, from: Data(contentsOf: store.diaryJournalURL))
+            value = try JSONDecoder().decode(Journal.self, from: Data(contentsOf: store.diaryJournalURL))
         } catch CocoaError.fileReadNoSuchFile {
-            return Journal()
+            value = Journal()
         }
+        // nil means a pre-journal queue. An explicitly empty array is final.
+        if value.queue == nil {
+            if let data = defaults.data(forKey: Self.pendingKey) {
+                value.queue = try JSONDecoder().decode([Change].self, from: data)
+            } else { value.queue = [] }
+        }
+        if value.transferred == nil { value.transferred = defaults.bool(forKey: Self.transferredKey) }
+        if value.reconciled == nil { value.reconciled = defaults.bool(forKey: Self.reconciledKey) }
+        if let staged = value.staging, store.loaded, beforeLocalWrite || !store.busy {
+            let local = store.entries.first { $0.id.uuidString == staged.id }
+            let committed = staged.deleted ? local == nil :
+                (local?.confirmed == true && local?.deletionPending != true &&
+                 local?.revision == value.stagingRevision &&
+                 local?.modifiedAt.map(Self.millis) == staged.modified)
+            if committed {
+                value.queue?.removeAll { $0.id == staged.id }
+                value.queue?.append(staged)
+            }
+            // Before the provisional index write, no HealthKit mutation can
+            // have started. Keep the prior queue when the old index survived.
+            let untouched = local == nil || (local?.confirmed == true && local?.deletionPending != true)
+            if committed || untouched {
+                value.staging = nil
+                value.stagingRevision = nil
+                // Materialize the event before a remote restore can change
+                // the index used to prove that the local write completed.
+                try persist(value)
+            }
+        }
+        return value
     }
     private func persist(_ value: Journal) throws {
         try JSONEncoder().encode(value).write(to: store.diaryJournalURL, options: [.atomic, .completeFileProtection])
@@ -91,6 +129,9 @@ import Foundation
                                                           .array(group.map(JSONValue.string))]).object
             guard result["importLookup"] == .bool(true), case .array(let rows)? = result["entries"] else { return nil }
             var seen = Set<String>()
+            var receipts = [UUID: Record]()
+            var originals = Set<Change>()
+            let currentQueue = try queued()
             for value in rows {
                 let row = value.object
                 guard let id = Self.validatedID(row), group.contains(id.uuidString),
@@ -99,13 +140,18 @@ import Foundation
                 if row.record("app").text("diaryImportEvent") == attempt.token.uuidString,
                    row["modified"] == .number(attempt.stamp), row["revision"] == .int(0),
                    row["deleted"] == .bool(false) {
-                    recovered.insert(key)
-                    remember(row, id: id)
-                    if let original = attempt.original { acknowledge([original]) }
-                } else if let current = pending.first(where: { $0.id == key }), current != attempt.original {
+                    receipts[id] = row
+                    if let original = attempt.original { originals.insert(original) }
+                } else if let current = currentQueue.first(where: { $0.id == key }), current != attempt.original {
                     // A third party changed the row too. Keep the newer local edit.
                     throw NativeRequestRejected(status: 409, message: "Il diario è cambiato anche sul server. Modifica locale conservata.")
                 }
+            }
+            // Validate the entire reply before acknowledging any member.
+            try acknowledge(originals, receipts: receipts)
+            for (id, row) in receipts {
+                recovered.insert(id.uuidString)
+                remember(row, id: id)
             }
         }
         return recovered
@@ -117,24 +163,38 @@ import Foundation
 
     /// Hooks the diary to the store: every local save or deletion is queued for the server.
     func connect(onChange: @escaping () -> Void) {
-        store.onLocalChange = { [weak self] id in
-            guard let self else { return }
-            let entry = self.store.entries.first { $0.id == id }
-            self.enqueue(.init(id: id.uuidString, deleted: entry == nil,
-                               modified: Self.millis(entry?.modifiedAt ?? Date())))
-            onChange()
+        store.checkDiaryJournal = { [weak self] in
+            guard let self else { throw CancellationError() }
+            _ = try self.journal(beforeLocalWrite: true)
         }
+        store.prepareDiaryChange = { [weak self] entry, deleting in
+            guard let self else { throw CancellationError() }
+            var value = try self.journal()
+            if let staged = value.staging, staged.id != entry.id.uuidString {
+                throw NativeRequestRejected(status: 409, message: "Completa prima la modifica del diario in sospeso.")
+            }
+            value.staging = Change(id: entry.id.uuidString, deleted: deleting,
+                                   modified: Self.millis(deleting ? Date() : (entry.modifiedAt ?? entry.date)))
+            value.stagingRevision = entry.revision
+            try self.persist(value)
+        }
+        store.onLocalChange = { _ in onChange() }
     }
 
-    var pending: [Change] {
-        get { defaults.data(forKey: Self.pendingKey).flatMap { try? JSONDecoder().decode([Change].self, from: $0) } ?? [] }
-        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.pendingKey) }
+    // Diagnostics only. Delivery always uses the throwing reader.
+    var pending: [Change] { (try? queued()) ?? [] }
+    private func queued() throws -> [Change] {
+        let value = try journal()
+        guard value.staging == nil, !store.busy else {
+            throw NativeRequestRejected(status: 409, message: "Completa la modifica locale del diario prima della sincronizzazione.")
+        }
+        return value.queue ?? []
     }
-    func enqueue(_ change: Change) {
-        var list = pending
-        list.removeAll { $0.id == change.id }
-        list.append(change)
-        pending = list
+    func enqueue(_ change: Change) throws {
+        var value = try journal()
+        value.queue?.removeAll { $0.id == change.id }
+        value.queue?.append(change)
+        try persist(value)
     }
 
     // MARK: Mapping
@@ -261,7 +321,7 @@ import Foundation
     private func upload(_ entries: [NativeNutritionEntry], via read: Reader,
                         guarded: Bool, initial: Bool, journaled: Bool = false) async throws -> Bool {
         guard !entries.isEmpty else { return true }
-        let snapshot = pending
+        let snapshot = try queued()
         var known = [UUID: Record]()
         if !guarded || !initial {
             // Legacy Workers have no atomic insert-only operation. Never treat a
@@ -306,7 +366,7 @@ import Foundation
                 guard initial else { continue } // Ordinary pulls handle already-known meals.
                 let key = id.uuidString
                 let original = snapshot.first { $0.id == key }
-                guard pending.first(where: { $0.id == key }) == original else {
+                guard try queued().first(where: { $0.id == key }) == original else {
                     // A newer intent must still compare against the original
                     // server revision rather than overwrite an unseen winner.
                     return false
@@ -316,16 +376,27 @@ import Foundation
             for (id, receipt) in inserted { remember(receipt, id: id) }
             if initial {
                 let keys = Set(ids.map(\.uuidString))
-                acknowledge(Set(snapshot.filter { !$0.deleted && keys.contains($0.id) }))
+                try acknowledge(Set(snapshot.filter { !$0.deleted && keys.contains($0.id) }), receipts: inserted)
             }
         }
         return true
     }
 
     /// The main actor can receive a new edit while a network call is suspended.
-    private func acknowledge(_ changes: Set<Change>) {
-        guard !changes.isEmpty else { return }
-        pending = pending.filter { !changes.contains($0) }
+    private func acknowledge(_ changes: Set<Change>, receipts: [UUID: Record] = [:]) throws {
+        guard !changes.isEmpty || !receipts.isEmpty else { return }
+        var state = try journal()
+        state.queue?.removeAll { changes.contains($0) }
+        var versions = state.revisions ?? [:]
+        for change in changes { versions[change.id] = nil }
+        for (id, receipt) in receipts {
+            let key = id.uuidString
+            if state.queue?.contains(where: { $0.id == key }) == true || state.staging?.id == key {
+                versions[key] = receipt.integer("revision")
+            }
+        }
+        state.revisions = versions
+        try persist(state)
     }
 
     // A server version is valid only after the row has been mirrored locally.
@@ -357,8 +428,8 @@ import Foundation
 
     /// Reconcile an explicit deletion response even if the latest row is
     /// already behind the pull cursor. Keep uncertain outcomes pending.
-    private func reconcileDeletion(_ change: Change, result: Record) async -> Bool {
-        guard pending.contains(change) else { return true } // superseded while awaiting reply
+    private func reconcileDeletion(_ change: Change, result: Record) async throws -> Bool {
+        guard try queued().contains(change) else { return true } // superseded while awaiting reply
         guard let id = UUID(uuidString: change.id) else { return false }
         if result["deleted"] == .bool(true) {
             // A previous rejected attempt may have partially restored this row.
@@ -378,12 +449,12 @@ import Foundation
             // A failed HealthKit mirror can leave the winning row unconfirmed.
             // Never upload that intermediate copy as a new user edit.
             let rows = try await read("listFoodDiary", [.number(0)]).object.records("entries")
-            guard pending.contains(change), let row = rows.first(where: { Self.validatedID($0) == id })
+            guard try queued().contains(change), let row = rows.first(where: { Self.validatedID($0) == id })
             else { return false }
             return await restore(row, id: id)
         }
         var payload = try Self.row(entry)
-        payload["expectRevision"] = expected(change.id)
+        payload["expectRevision"] = try journal().revisions?[change.id].map(JSONValue.int) ?? expected(change.id)
         let result = try await read("saveFoodDiaryEntry", [.object(payload)]).object
         guard case .bool(let saved)? = result["saved"], case .object(let row)? = result["entry"],
               Self.validatedID(row) == id else { return false }
@@ -391,7 +462,7 @@ import Foundation
             remember(row, id: id)
             return true
         }
-        guard pending.contains(change) else { return false }
+        guard try queued().contains(change) else { return false }
         return await restore(row, id: id)
     }
 
@@ -404,13 +475,14 @@ import Foundation
         }
         syncing = true
         defer { syncing = false }
+        _ = try queued()
         let probe: Record
         do { probe = try await read("listFoodDiary", [.number(Double.greatestFiniteMagnitude)]).object }
         catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") { return }
 
         let guarded = probe["missingOnly"] == .bool(true)
         let hasReceipts = probe["missingOnlyReceipts"] == .int(1)
-        if !defaults.bool(forKey: Self.transferredKey) {
+        if try journal().transferred != true {
             // Old experimental guarded import without explicit receipts is not
             // silently treated as a legacy overwrite-capable protocol.
             guard !guarded || hasReceipts else { return }
@@ -420,24 +492,26 @@ import Foundation
                 $0.confirmed && $0.deletionPending != true && !recovered.contains($0.id.uuidString)
             }
             guard try await upload(history, via: read, guarded: guarded, initial: true, journaled: supported) else { return }
-            defaults.set(true, forKey: Self.transferredKey)
-            defaults.set(true, forKey: Self.reconciledKey)
             var completed = try journal()
+            completed.transferred = true
+            completed.reconciled = true
             completed.attempts.removeAll()
             try persist(completed)
+            defaults.set(true, forKey: Self.transferredKey)
+            defaults.set(true, forKey: Self.reconciledKey)
         }
 
-        let snapshot = pending
+        let snapshot = try queued()
         var sent = Set<Change>()
         for change in snapshot {
-            guard pending.contains(change) else { continue }
+            guard try queued().contains(change) else { continue }
             do {
                 if change.deleted {
                     var args: [JSONValue] = [.string(change.id), .number(change.modified)]
-                    if let revision = expected(change.id) { args.append(revision) }
+                    if let revision = try journal().revisions?[change.id].map(JSONValue.int) ?? expected(change.id) { args.append(revision) }
                     let result = try await read("deleteFoodDiaryEntry", args).object
-                    if await reconcileDeletion(change, result: result) {
-                        if result["entry"] == nil && pending.contains(change) {
+                    if try await reconcileDeletion(change, result: result) {
+                        if result["entry"] == nil, try queued().contains(change) {
                             defaults.removeObject(forKey: versionKey(change.id))
                         }
                         sent.insert(change)
@@ -447,15 +521,18 @@ import Foundation
                 }
             } catch { continue } // Uncertain outcomes remain queued.
         }
-        acknowledge(sent)
-        guard pending.isEmpty else { return } // keep unsent edits until they reach the server
+        try acknowledge(sent)
+        guard try queued().isEmpty else { return } // keep unsent edits until they reach the server
 
         // HEALTH-MIRROR-109: once, the meals of this diary that never reached the server are sent (2 found on 14/12).
         // A meal deleted on the server stays deleted: only ids the server has never seen are sent.
-        if !defaults.bool(forKey: Self.reconciledKey) {
+        if try journal().reconciled != true {
             guard !guarded || hasReceipts else { return }
             let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
             guard try await upload(history, via: read, guarded: guarded, initial: false) else { return }
+            var completed = try journal()
+            completed.reconciled = true
+            try persist(completed)
             defaults.set(true, forKey: Self.reconciledKey)
         }
 
@@ -464,7 +541,7 @@ import Foundation
         var cursor = since
         for row in response.records("entries").sorted(by: { $0.amount("modified") < $1.amount("modified") }) {
             guard let id = Self.validatedID(row) else { cursor = max(cursor, row.amount("modified")); continue }
-            guard !pending.contains(where: { $0.id == id.uuidString }) else { break }
+            guard try !queued().contains(where: { $0.id == id.uuidString }) else { return }
             let local = store.entries.first { $0.id == id }
             let localModified = local.map { Self.millis($0.modifiedAt ?? $0.date) } ?? 0
             let sameTime = row.amount("modified") == localModified

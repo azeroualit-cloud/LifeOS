@@ -236,6 +236,10 @@ extension NativeNutritionWriting {
     private(set) var loaded = false
     /// Called after a local save or deletion reached Apple Health (the diary sync sends it to the server).
     var onLocalChange: ((UUID) -> Void)?
+    // Stage delivery before HealthKit writes. A restart can distinguish the
+    // completed index write from a local operation that still needs retry.
+    var prepareDiaryChange: ((NativeNutritionEntry, Bool) throws -> Void)?
+    var checkDiaryJournal: (() throws -> Void)?
     init(directory: URL? = nil, writer: (any NativeNutritionWriting)? = nil) {
         self.writer = writer ?? NativeHealthNutritionWriter()
         let root = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("LifeOSNutrition", isDirectory: true)
@@ -287,6 +291,7 @@ extension NativeNutritionWriting {
         busy = true; defer { busy = false }
         error = nil
         do {
+            try checkDiaryJournal?()
             if value.nutritionNotDeclared != true { try await writer.authorize(includeFibre: value.fibre != nil) }
             let old = entries.first { $0.id == value.id }
             if let expectedRevision, old?.revision != expectedRevision {
@@ -294,7 +299,10 @@ extension NativeNutritionWriting {
             }
             if entries.contains(where: { !$0.confirmed && $0.id != value.id }) { throw Message(text: "Completa prima la registrazione in sospeso usando Riprova.") }
             var pending = value
-            if retry, let old, !old.confirmed { pending = old }
+            if retry, let old, !old.confirmed {
+                pending = old
+                try prepareDiaryChange?(pending, false)
+            }
             else {
                 pending.revision = (old?.revision ?? 0) + 1; pending.confirmed = false
                 pending.modifiedAt = Date()
@@ -302,6 +310,7 @@ extension NativeNutritionWriting {
                 let previouslyShared = Set(old?.sharedNutrientKeys ?? [])
                 let shareKeys = previouslyShared.union(authorized).sorted()
                 pending.sharedNutrientKeys = shareKeys.isEmpty ? nil : shareKeys
+                try prepareDiaryChange?(pending, false)
                 try await persist(replacing: pending.id, with: pending)
             }
             try await writer.write(pending)
@@ -316,9 +325,11 @@ extension NativeNutritionWriting {
         busy = true; error = nil
         defer { busy = false }
         do {
+            try checkDiaryJournal?()
             // Commit intent before the first HealthKit side effect; keep the row
             // until every type has acknowledged deletion and the index is saved.
             entry.deletionPending = true
+            try prepareDiaryChange?(entry, true)
             try await persist(replacing: id, with: entry)
             if entry.nutritionNotDeclared != true { try await writer.authorize(includeFibre: entry.fibre != nil) }
             try await writer.delete(entry)

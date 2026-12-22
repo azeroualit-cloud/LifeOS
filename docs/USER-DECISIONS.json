@@ -1,4 +1,12 @@
 {
+  "dotQueue1223": {
+    "id": "DOT-QUEUE-1223",
+    "recorded_on": "2026-12-23",
+    "status": "ACTIVE",
+    "scope": "Solo recupero nativo in worktree separato. Dot segue il journal web. Nessuna esecuzione remota o pubblicazione.",
+    "provenance": "Delega Dot per Nas, estratto originale",
+    "original_quotes": ["completa e verifica il recupero del journal nativo dopo interruzione durante la persistenza della coda, restart, isolamento account/server e intenti più recenti, dal codice e dalle regressioni."]
+  },
   "dotIntent1223": {
     "id": "DOT-INTENT-1223",
     "recorded_on": "2026-12-23",
