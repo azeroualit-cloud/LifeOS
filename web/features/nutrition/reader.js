@@ -1,3 +1,5 @@
+import {checkedEntries} from './diary.js';
+
 // Keep request ownership local to each diary, outside persisted state.
 export function createDiaryReader() {
   let latest = 0;
@@ -10,7 +12,7 @@ export function createDiaryReader() {
     let error = '';
     try {
       const result = await request('listFoodDiaryDays', [day, day]);
-      entries = result.entries || [];
+      entries = checkedEntries(result.entries ?? []);
     } catch (reason) {
       error = String(reason?.message || reason);
     }

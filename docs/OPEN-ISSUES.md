@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 — ID discordanti in lettura. Due test fallivano su giorno e periodo. La candidata locale respinge la risposta incoerente con errore prima del calcolo, conserva il formato legacy senza app.id e accetta UUID con maiuscole diverse. Nessuna riscrittura. In produzione 9fe1906c il controllo web è ancora limitato alla modifica. Nessuna evidenza che il caso personale Mg/K derivi da ID incoerenti.
+
 22 dicembre 2026 — SITE-EFFECTS-1222. Ripristinata la dimensione delle icone di navigazione invisibili. Verificati in Chrome locale anche i pixel delle abitudini e la rifrazione su sfondo a righe. Restano da controllare la resa del vetro e il fallback su Safari iPhone.
 
 22 dicembre 2026 — Benzina. La prova falliva su regola legacy senza giorni, orario e consegna confrontata con tutti i giorni alle 09 con suono. Ora le due forme sono equivalenti in fase di verifica e pianificazione. Test browser sulla riattivazione superato, incluse regola di andamento e disattivazione volontaria della vecchia soglia. Piano e salvataggio Swift da eseguire su Mac. Nessuna cancellazione dello storico. Non ancora dimostrata la causa delle notifiche personali.

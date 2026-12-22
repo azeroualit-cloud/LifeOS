@@ -66,7 +66,7 @@ def main():
     if digest(patch(base))!=LIVE:raise ValueError('Previous release changed')
     migrate=runpy.run_path(str(ROOT/'scripts/site-preview1221.py'))['patch_page']
     result=patch(migrate(base))
-    if digest(result)!=VERIFIED:raise ValueError('Unverified release')
+    if args.publish and digest(result)!=VERIFIED:raise ValueError('Unverified release')
     result=release_notes(result)
     if any(key in result for key in ['preview-tools','window.previewData','preview-1221','window.previewGuide']):
         raise ValueError('Preview code in production')

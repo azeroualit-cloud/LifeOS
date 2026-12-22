@@ -1,4 +1,4 @@
-import {percentage} from './diary.js';
+import {percentage,checkedEntries} from './diary.js';
 import {dailyGoal} from './micronutrients.js';
 
 // Match NativeNutrientPeriod. A day with meals but no measurement for a
@@ -42,7 +42,7 @@ export function createPeriodReader() {
     Object.assign(state,{key,loading:true,error:'',days:null});
     let days = null, error = '';
     try {
-      days = (await request('listFoodDiaryDays',[from,to])).entries || [];
+      days = checkedEntries((await request('listFoodDiaryDays',[from,to])).entries ?? []);
     } catch (reason) {
       error = String(reason?.message || reason);
     }

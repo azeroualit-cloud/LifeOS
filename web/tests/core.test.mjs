@@ -1,9 +1,34 @@
 import {test} from 'node:test';
+import {createPeriodReader} from '../core/index.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDiaryReader,readTargets,request,createState,navigate,percentage,rescaleRow,createDiaryRow} from '../core/index.js';
 
 const {entries:[legacy,modern]}=JSON.parse(readFileSync(new URL('../../native-next/Tests/Fixtures/diary-capsules.json',import.meta.url)));
+
+for (const period of [false,true]) test((period?'period':'day')+' rejects mismatched IDs before totals',async()=>{
+  const day=legacy.day;
+  const read=period?createPeriodReader():createDiaryReader();
+  const run=async row=>{
+    const state={day};
+    const args=period?[{from:day,to:day}]:[];
+    await read(state,...args,async()=>({entries:[row]}),()=>{});
+    return state;
+  };
+  for(const id of [modern.id,null,42]){
+    const bad=await run({...legacy,app:{...legacy.app,id}});
+    assert.match(bad.error,/discordante/);
+    assert.ok(!(bad.days||bad.entries)?.length);
+  }
+  const uuid='abcdef12-0000-4000-8000-000000000001';
+  const old=structuredClone(legacy);
+  delete old.app.id;
+  for(const row of [old,modern,{...legacy,id:uuid,app:{...legacy.app,id:uuid.toUpperCase()}}]){
+    const ok=await run(row);
+    assert.equal(ok.error,'');
+    assert.deepEqual(ok.days||ok.entries,[row]);
+  }
+});
 test('entry identity, unit, totals, metadata and rounding share the native fixture',()=>{
   const before=structuredClone(legacy);
   const updated=rescaleRow(legacy,3);

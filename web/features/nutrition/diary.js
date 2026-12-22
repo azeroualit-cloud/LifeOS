@@ -21,13 +21,24 @@ export function scaleMicros(app, factor) {
 
 // Swift UUID strings are uppercase. Older arbitrary keys remain case-sensitive.
 const diaryUUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-function complete(row) {
-  const {id, app} = row;
-  const equivalent = typeof app.id === 'string' && diaryUUID.test(id) &&
+function checkIdentity({id,app}) {
+  if (!app || !Object.hasOwn(app,'id')) return;
+  const equivalent = typeof app.id === 'string' && typeof id === 'string' && diaryUUID.test(id) &&
     app.id.toLowerCase() === id.toLowerCase();
-  if (Object.hasOwn(app,'id') && app.id !== id && !equivalent) {
+  if (typeof app.id !== 'string' || !app.id || (app.id !== id && !equivalent)) {
     throw Error('Identificativo della voce discordante.');
   }
+}
+
+// Reject the response before presenting a misleading partial total.
+export function checkedEntries(entries = []) {
+  for (const row of entries) checkIdentity(row);
+  return entries;
+}
+
+function complete(row) {
+  checkIdentity(row);
+  const {id, app} = row;
   app.id = id;
   app.date = Date.parse(row.at)/1000 - 978307200;
   app.revision = row.revision ?? 0;
