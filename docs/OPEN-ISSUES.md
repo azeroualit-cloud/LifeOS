@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+22 dicembre 2026 - DOT-WEB-NIGHT-RELEASE-CANDIDATE. Candidato combinato 99ec65e: 57/57 Node, 16 esecuzioni browser/fixture e regressioni tutte verdi, HTML 872852d4. Catalogo Worker validato e con guardia atomica; client Admin non ancora revision-aware. Codex originale c370b25 separato, Xcode e D1 aperti; nessun rilascio. Vedi DOT-HANDOFF.
+
 22 dicembre 2026 - Bloom editor: il precedente dialogo mostrava testo di 134 px su mobile e altri campi/anteprima in primo piano. Ora testo principale 354 px a viewport 844, campo Appunti separato in Dettagli; azioni secondarie restano raggiungibili. Chrome e Worker SQLite preservano testo, appunti, tag, link, allegati. Markdown e controllo concorrenza Bloom restano fuori ambito; non pubblicato.
 
 22 dicembre 2026 - Finanza: elenco categorie storico unico rendeva difficile trovare il gruppo Auto e trasporti. Aggiunto filtro sul catalogo dinamico e storico non classificato, senza modificare chiavi o storico; grafico e valori dettagliati restano disponibili. Test Chrome 4 viewport e tema chiaro/scuro superati. Non pubblicato.
