@@ -32,3 +32,39 @@ XCTest source. No Swift compiler or Xcode on Windows; syntax reported by
 Codex, tests not compiled/executed. Follow-up to review incomplete/uncertain
 receipts, duplicate IDs, local intent across lost response, legacy race and
 cursor limitations, in separate commits only. No push/deploy/IPA/merge.
+
+## Follow-up backend receipt candidate
+
+The copied Codex implementation accepted generated IDs on missing-only
+import, validated as it inserted (a later invalid row left earlier writes),
+checked only uppercase/lowercase/original UUID variants, and returned counts
+without precise insert receipts. Four independent new regressions were red.
+The candidate prevalidates the full input, requiring stable explicit IDs,
+safe revisions and rejecting duplicate logical UUIDs or exact legacy keys.
+An additive nonunique NOCASE index supports UUID-only lookup; legacy arbitrary
+IDs remain case-sensitive. Ambiguous historic UUID aliases are rejected before
+writes, not merged or selected, with per-row recheck for concurrent ambiguity.
+The existing legacy import path (without missingOnly) is untouched; ordinary
+save/lookup legacy variants remain a separate audit issue. No actual migration.
+
+Each missing-only row uses a local transaction containing insert-only
+`INSERT ... RETURNING id,modified,revision` and authoritative conflict read;
+no aggregate success is inferred from a missing result. The response adds
+`inserted` receipts and keeps `saved/skipped/conflicts`; the probe explicitly
+advertises `missingOnlyReceipts:1`. A simulated committed insert whose receipt
+is lost produces an error, and retry returns the unchanged existing row rather
+than overwriting/duplicating it. Another test inserts then changes the row
+before response and proves the receipt represents the inserted version, not
+the competing version. Preflight rejects malformed requests without a single
+new row; an unexpected later DB failure may still leave accepted earlier rows
+and must be retried. D1 RETURNING, batch result shape/atomicity and index
+creation/query cost require separate local D1/staging confirmation; no real
+DB operations. The exact deployed route may differ.
+
+All 8 focused SQLite tests and 53 Node combined pass. Backend idempotency is
+not end-to-end native recovery: a persistent local attempt identity/journal
+is needed to distinguish a prior successful insertion with lost reply from a
+newer remote change when the user made another local edit before retry. The
+current native initial-import conflict path could otherwise restore the server
+row and acknowledge the newer queued edit. Continue this design only with
+Apple verification; no speculative durable journal in this checkpoint.

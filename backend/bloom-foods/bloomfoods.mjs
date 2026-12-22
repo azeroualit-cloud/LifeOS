@@ -22,6 +22,8 @@ async function nbTables(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS web_food_diary (id TEXT PRIMARY KEY, day TEXT NOT NULL, at TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', grams REAL, ml REAL, kcal REAL, protein REAL, carbs REAL, fat REAL, fibre REAL, revision INTEGER NOT NULL DEFAULT 0, modified REAL NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, app TEXT NOT NULL DEFAULT '{}')"),
       env.DB.prepare("CREATE INDEX IF NOT EXISTS web_food_diary_modified ON web_food_diary(modified)"),
       env.DB.prepare("CREATE INDEX IF NOT EXISTS web_food_diary_day ON web_food_diary(day)"),
+      // Nonunique: preserve historic case aliases, but index guarded UUID lookups.
+      env.DB.prepare("CREATE INDEX IF NOT EXISTS web_food_diary_id_nocase ON web_food_diary(id COLLATE NOCASE)"),
       // Riparazione idempotente: cestinati importati con la data di riferimento Apple (2001).
       env.DB.prepare("UPDATE web_bloom_items SET trashed_at = trashed_at + 978307200 WHERE trashed_at > 0 AND trashed_at < 1500000000"),
     ]).catch((error) => { nbReady = null; throw error; });
@@ -384,7 +386,7 @@ async function listFoodDiary(env, since) {
   const from = Number(since) > 0 ? Number(since) : 0;
   const { results } = await env.DB.prepare("SELECT * FROM web_food_diary WHERE modified > ? ORDER BY modified LIMIT 5000").bind(from).all();
   return { version: 1, now: Date.now(), entries: results.map(ndRow),
-    ...(from === Number.MAX_VALUE ? {missingOnly:true} : {}) };
+    ...(from === Number.MAX_VALUE ? {missingOnly:true,missingOnlyReceipts:1} : {}) };
 }
 async function listFoodDiaryDays(env, fromDay, toDay) {
   await nbTables(env);
@@ -435,21 +437,43 @@ async function importFoodDiary(env, list, options) {
   await nbTables(env);
   if (!Array.isArray(list) || list.length > 500) throw Error("Elenco del diario non valido.");
   if (options?.missingOnly === true) {
-    const conflicts = [];
-    for (const item of list) {
-      const e = ndClean(item);
-      // The absence check and insertion share a statement, including UUID aliases.
-      const uuid = diaryUUID.test(e.id);
-      const write = await env.DB.prepare("INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM web_food_diary WHERE id IN (?,?,?))")
-        .bind(e.id,e.day,e.at,e.name,e.grams,e.ml,e.kcal,e.protein,e.carbs,e.fat,e.fibre,e.revision,e.modified,e.app,
-          e.id,uuid ? e.id.toUpperCase() : e.id,uuid ? e.id.toLowerCase() : e.id).run();
-      if (!diaryWriteApplied(write)) {
-        const row = await previousDiaryRow(env,e.id);
-        if (!row) throw Error("Importazione del diario da verificare.");
-        conflicts.push(ndRow(row));
-      }
+    // Reject malformed/duplicate persistent identities before the first write.
+    const identities = new Set(), entries = list.map(item => {
+      if (typeof item?.id !== "string" || !item.id) throw Error("Identificativo del diario necessario per l'importazione.");
+      const e = ndClean(item), key = diaryUUID.test(e.id) ? e.id.toLowerCase() : e.id;
+      if (!Number.isSafeInteger(e.revision)) throw Error("Revisione del diario non valida.");
+      if (identities.has(key)) throw Error("Identificativo del diario duplicato.");
+      identities.add(key);
+      return e;
+    });
+    // Fail closed on ambiguous historical UUIDs rather than selecting one.
+    // Chunk the indexed query to avoid large bind lists on D1. No alias rewrites.
+    const uuidIDs = entries.filter(e => diaryUUID.test(e.id)).map(e => e.id);
+    for (let start=0; start<uuidIDs.length; start+=80) {
+      const slice=uuidIDs.slice(start,start+80), marks=slice.map(()=>"?").join(",");
+      const ambiguous=await env.DB.prepare(`SELECT id FROM web_food_diary WHERE id COLLATE NOCASE IN (${marks}) GROUP BY id COLLATE NOCASE HAVING COUNT(*)>1 LIMIT 1`).bind(...slice).first();
+      if(ambiguous)throw Error("Identificativo del diario ambiguo.");
     }
-    return {saved:list.length-conflicts.length,skipped:conflicts.length,conflicts};
+    const conflicts=[], inserted=[];
+    for(const e of entries){
+      const match=diaryUUID.test(e.id) ? "id COLLATE NOCASE=?" : "id=?";
+      // Insert-only, and exact receipt plus conflict snapshot in the same row
+      // transaction. A later write cannot masquerade as our inserted version.
+      const results=await env.DB.batch([
+        env.DB.prepare(`INSERT INTO web_food_diary(id,day,at,name,grams,ml,kcal,protein,carbs,fat,fibre,revision,modified,deleted,app) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM web_food_diary WHERE ${match}) RETURNING id,modified,revision`)
+          .bind(e.id,e.day,e.at,e.name,e.grams,e.ml,e.kcal,e.protein,e.carbs,e.fat,e.fibre,e.revision,e.modified,e.app,e.id),
+        env.DB.prepare(`SELECT * FROM web_food_diary WHERE ${match} LIMIT 2`).bind(e.id)
+      ]);
+      const receipt=results?.[0]?.results, rows=results?.[1]?.results;
+      if(!Array.isArray(receipt)||!Array.isArray(rows)||receipt.length>1||rows.length===0)throw Error("Importazione del diario da verificare.");
+      if(rows.length!==1)throw Error("Identificativo del diario ambiguo.");
+      if(receipt.length===1){
+        const r=receipt[0];
+        if(r.id!==e.id||r.modified!==e.modified||r.revision!==e.revision||rows[0].id!==e.id||rows[0].modified!==r.modified||rows[0].revision!==r.revision||rows[0].deleted!==0)throw Error("Importazione del diario da verificare.");
+        inserted.push({id:r.id,modified:r.modified,revision:r.revision});
+      }else conflicts.push(ndRow(rows[0]));
+    }
+    return {saved:inserted.length,skipped:conflicts.length,conflicts,inserted};
   }
   let saved = 0, skipped = 0;
   for (const item of list) { const r = await saveFoodDiaryEntry(env, item); if (r.saved) saved++; else skipped++; }
