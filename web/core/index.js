@@ -14,3 +14,4 @@ export {expectedDiaryRevision,requireDiaryAcknowledgement,diaryUndoToken} from '
 export {trendModel,trendGroups} from '../features/finance/trend.js';
 export {recurringAlerts} from '../features/finance/recurring-alerts.js';
 export {bloomEditorForm} from '../features/bloom/editor.js';
+export {connectBloomMarkdown} from '../features/bloom/markdown.js';

@@ -126,6 +126,7 @@ async function fdLoad() {
     page=page.replace(old,old+'''
   const itemForm=w.querySelector('form[data-nb-form=item]');
   if(itemForm){
+    LifeCore.connectBloomMarkdown(itemForm);
     itemForm.addEventListener('invalid',e=>{const details=e.target.closest('details');if(details)details.open=true;},true);
     itemForm.elements[itemForm.elements.id.value?'body':'title'].focus({preventScroll:true});
   }''')

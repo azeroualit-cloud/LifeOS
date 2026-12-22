@@ -112,3 +112,5 @@ Analisi conserva per ora i grafici esistenti; previsione patrimonio, stipendi pe
 Anteprime dark a 375 px: `previews/finanza.png`, `previews/calendario.png` (dati simulati). Il pulsante `+` contestuale è nell’intestazione; il web usa blur CSS con fallback, non le API Liquid Glass native.
 
 Backend del file allegato, esclusa la costante APP_HTML: SHA-256 `b2608965c3838aa332ecb6c6015333ebd917508955cd5d7a3533ca2989e8e6ec`. Verificato identico dopo la modifica. Prima del deploy confrontare il sorgente live con questa baseline per conservare eventuali aggiornamenti successivi; mantenere autenticazione, binding D1 e segreti. Il token Cloudflare non è presente nel runtime corrente.
+
+Anteprima Markdown Bloom opzionale: `features/bloom/markdown.js` crea nodi DOM testuali, link HTTP(S) espliciti, nessuna immagine; persistenza testo originale non cambia. Test `node web/tests/bloom-markdown.mjs web/local-preview/site-test.html`.

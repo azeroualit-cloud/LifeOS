@@ -5,6 +5,7 @@ export function bloomEditorForm(note, collections, esc) {
   return `<form class="os-form nb-form" data-nb-form="item" autocomplete="off"><input type="hidden" name="id" value="${esc(x.id)}">
     <label class="wide">Titolo<input name="title" value="${esc(x.title)}" maxlength="300" placeholder="Facoltativo"></label>
     <label class="wide">Testo<textarea name="body" rows="12" maxlength="40000" aria-describedby="bloom-body-help">${esc(x.body)}</textarea><small id="bloom-body-help">Contenuto principale della nota.</small></label>
+    <details class="wide bloom-markdown"><summary>Anteprima Markdown <small>Titoli, grassetto, elenchi e link</small></summary><div class="bloom-markdown-content"></div></details>
     <details class="wide bloom-editor-details"><summary>Dettagli della nota <small>Link, categorie, appunti personali${x.notes?' (presenti)':''}</small></summary>
       <div class="bloom-editor-preview"></div>
       <label class="wide">Link<input type="url" name="url" value="${esc(x.url)}" maxlength="2000" placeholder="https://"></label>

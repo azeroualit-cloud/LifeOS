@@ -4,15 +4,15 @@
   block-size:clamp(14rem,42dvh,28rem);min-block-size:14rem;
   font-size:var(--fs-3,1rem);line-height:1.55
 }
-#nb-dialog .bloom-editor-details{
+#nb-dialog :is(.bloom-editor-details,.bloom-markdown){
   min-inline-size:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);
   display:grid;gap:var(--s3)
 }
-#nb-dialog .bloom-editor-details>summary{
+#nb-dialog :is(.bloom-editor-details,.bloom-markdown)>summary{
   display:list-item;cursor:pointer;min-height:var(--ui-target,44px);
   align-content:center;font-weight:650;color:var(--ink);overflow-wrap:anywhere
 }
-#nb-dialog .bloom-editor-details small,#nb-dialog #bloom-body-help,#nb-dialog #bloom-notes-help{
+#nb-dialog :is(.bloom-editor-details,.bloom-markdown) small,#nb-dialog #bloom-body-help,#nb-dialog #bloom-notes-help{
   display:block;font-weight:400;color:var(--ink-2)
 }
 #nb-dialog .bloom-editor-details[open]>:not(summary){margin-block-start:var(--s3)}
@@ -22,7 +22,16 @@
 #nb-dialog form[data-nb-form="item"] .form-actions [data-nb-err]{flex-basis:100%}
 #nb-dialog form[data-nb-form="item"] .form-actions [data-nb-err]:empty{display:none}
 #nb-dialog form[data-nb-form="item"] .form-actions>button{min-height:var(--ui-target,44px)}
-#nb-dialog .bloom-editor-details>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#nb-dialog :is(.bloom-editor-details,.bloom-markdown)>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #nb-dialog form[data-nb-form="item"] .form-actions{
   margin:0;padding:var(--s3) 0;bottom:0;gap:var(--s2)
 }
+
+#nb-dialog .bloom-markdown-content{
+  min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;line-height:1.55;
+  display:grid;gap:var(--s2);padding-block:var(--s2);
+}
+#nb-dialog .bloom-markdown-content :is(h3,h4,h5,p,ul,ol){margin:0}
+#nb-dialog .bloom-markdown-content :is(ul,ol){padding-inline-start:var(--s5,1.5rem)}
+#nb-dialog .bloom-markdown-content a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
+#nb-dialog .bloom-markdown-content a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
