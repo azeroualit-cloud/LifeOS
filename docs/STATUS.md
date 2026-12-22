@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+22 dicembre 2026 - DIARY-NATIVE-RECEIPT-1222. Staged sorgente Swift per validazione esplicita ricevute insert/conflict, partizione ID/clock/revisione, niente successo dedotto da conteggi in protocollo guarded. Due ulteriori XCTest per ricevute errate e modifica pendente, 24 metodi totali non eseguiti; sintassi tree-sitter verde, 53 Node verdi. Ripresa persistente dopo risposta persa con intento nuovo ancora da progettare/verificare. Checkout Codex c370b25 e quattro hash originali invariati; nessun deploy/push/IPA.
+
 22 dicembre 2026 - DIARY-INITIAL-IMPORT-RECEIPTS-1222. Incremento separato dal checkpoint Codex: prevalidazione intera lista, lookup UUID case-insensitive indicizzato senza collasso duplicati storici, transazione per riga con RETURNING e snapshot conflitto. Ricevute per ID/versione, retry dopo risposta persa idempotente lato backend. 8 test mirati, 53 Node combinati verdi. D1 e recupero dei nuovi intenti nativi durante risposta persa restano aperti. Nessun dato reale o deploy.
 
 22 dicembre 2026 - DOT-CODEX-DIARY-RESUME-1222. Checkpoint isolato esatto dell'incremento Codex interrotto per quota, base c370b25 e 4 file sorgente/test copiati senza modificare checkout originale (SHA verificati). 48 Node riprodotti verdi. XCTest predisposti da Codex non compilati/eseguiti. Restano ricevute incomplete e recupero; proseguire in commit separato. Nessun deploy/push/IPA.

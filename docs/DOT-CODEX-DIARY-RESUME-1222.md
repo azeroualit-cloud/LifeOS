@@ -68,3 +68,37 @@ newer remote change when the user made another local edit before retry. The
 current native initial-import conflict path could otherwise restore the server
 row and acknowledge the newer queued edit. Continue this design only with
 Apple verification; no speculative durable journal in this checkpoint.
+
+## Staged native receipt consumer (uncompiled)
+
+Narrow follow-up `NativeFoodDiarySync.validatedImportReceipt` requires explicit
+inserted/conflict arrays, exact per-request UUID partition (no duplicate or
+unexpected identities), typed positive modified tokens and matching inserted
+revision/stamp, typed conflict revision/deleted flags, and consistent counts.
+For guarded import it uses returned inserted version for the separate server
+revision cache, never guesses zero from an aggregate count. Experimental
+missingOnly without new receipt capability does not downgrade to ordinary
+history overwrite; older real Worker without missingOnly keeps its legacy
+path unchanged and retains the documented concurrent-insert race. No broad
+journal or cursor/HealthKit changes.
+
+Added staged XCTest cases for malformed/missing/duplicate/mismatched receipts
+and a new queued local edit during an aggregate-only unconfirmed import; it
+must remain pending and transfer incomplete. Updated the in-memory Server
+fixture to emit capability/receipts. 24 XCTest methods in the class, none
+compiled/executed on Windows. The same pre-existing local Swift tree-sitter
+parser used by Codex reports no syntax errors in the two Swift sources; this
+is not typechecking, simulator or runtime validation. Combined 53 Node tests
+remain green. Original Codex HEAD and SHA256 of all four source/test files
+rechecked after this work, byte-identical; exact original dirty status remains.
+
+Explicit remaining safety risk: after an insert actually commits but its
+reply is lost, the backend retry sees that ID as occupied and cannot prove
+whose intent it represents. A newer queued local edit created between attempts
+could be restored away by existing native initial-import logic. The new
+receipt validation preserves pending edits on the incomplete response in the
+same attempt, but does not solve cross-attempt durable event identity. A
+persisted attempt journal and matching server mutation receipt protocol, with
+XCTest/HealthKit restart and retry tests, remain required before claiming that
+end-to-end condition safe. Cursor ties/cap, account/endpoint scope, D1 and
+installed iPhone remain independently open. No merge or deployment.

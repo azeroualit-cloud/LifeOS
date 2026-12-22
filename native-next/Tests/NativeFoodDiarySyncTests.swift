@@ -31,17 +31,20 @@ import XCTest
             switch method {
             case "listFoodDiary":
                 let since = args.first?.number ?? 0
-                return .object(["version": .int(1), "missingOnly": .bool(guardedImport),
+                return .object(["version": .int(1), "missingOnly": .bool(guardedImport), "missingOnlyReceipts": .int(guardedImport ? 1 : 0),
                                 "entries": .array(rows.values.filter { $0.amount("modified") > since }.map(JSONValue.object))])
             case "importFoodDiary":
                 let batch = args[0].array
                 if guardedImport && args.count == 2 && args[1].object.flag("missingOnly") {
-                    var conflicts: [JSONValue] = []
+                    var conflicts: [JSONValue] = [], inserted: [JSONValue] = []
                     for item in batch {
                         if let old = rows[item.object.text("id")] { conflicts.append(.object(old)) }
-                        else { _ = save(item.object) }
+                        else {
+                            let receipt = save(item.object).record("entry")
+                            inserted.append(.object(["id": .string(receipt.text("id")), "modified": .number(receipt.amount("modified")), "revision": .int(receipt.integer("revision"))]))
+                        }
                     }
-                    return .object(["saved": .int(batch.count - conflicts.count),
+                    return .object(["saved": .int(inserted.count), "inserted": .array(inserted),
                                     "skipped": .int(conflicts.count), "conflicts": .array(conflicts)])
                 }
                 let saved = batch.filter { save($0.object).flag("saved") }.count
@@ -191,6 +194,43 @@ import XCTest
         let a = NativeFoodDiarySync.Change(id: old.id, deleted: false, modified: old.modified)
         let b = NativeFoodDiarySync.Change(id: old.id, deleted: false, modified: old.modified)
         XCTAssertNotEqual(a,b)
+    }
+
+    func testGuardedImportReceiptRequiresExactIdentityPartitionAndVersions() throws {
+        let a = try NativeFoodDiarySync.row(meal()), b = try NativeFoodDiarySync.row(meal("Pera"))
+        let sent: [JSONValue] = [.object(a), .object(b)]
+        let insertion: Record = ["id": .string(a.text("id")), "modified": .number(a.amount("modified")), "revision": .int(0)]
+        var conflict = b; conflict["deleted"] = .bool(true); conflict["revision"] = .int(3)
+        let receipt: Record = ["saved": .int(1), "skipped": .int(1), "inserted": .array([.object(insertion)]), "conflicts": .array([.object(conflict)])]
+        XCTAssertNotNil(NativeFoodDiarySync.validatedImportReceipt(receipt, sent: sent))
+        var malformed = receipt; malformed["inserted"] = nil
+        XCTAssertNil(NativeFoodDiarySync.validatedImportReceipt(malformed, sent: sent))
+        var wrong = insertion; wrong["revision"] = .int(99)
+        malformed = receipt; malformed["inserted"] = .array([.object(wrong)])
+        XCTAssertNil(NativeFoodDiarySync.validatedImportReceipt(malformed, sent: sent))
+        conflict["id"] = .string(a.text("id")); conflict["app"] = nil
+        malformed = receipt; malformed["conflicts"] = .array([.object(conflict)])
+        XCTAssertNil(NativeFoodDiarySync.validatedImportReceipt(malformed, sent: sent))
+        malformed = receipt; malformed["conflicts"] = .array([.null])
+        XCTAssertNil(NativeFoodDiarySync.validatedImportReceipt(malformed, sent: sent))
+    }
+
+    func testGuardedImportAggregateOnlyReceiptKeepsPendingAndTransferIncomplete() async throws {
+        let defaults = UserDefaults(suiteName: "diary-" + UUID().uuidString)!
+        let (sync, store, _, _, read) = setup(using: defaults)
+        var entry = meal("Initial")
+        let saved = await store.save(entry); XCTAssertTrue(saved)
+        try await sync.sync { method, args in
+            if method == "importFoodDiary" {
+                entry.foodName = "New pending edit"
+                let changed = await store.save(entry); XCTAssertTrue(changed)
+                return .object(["saved": .int(1), "skipped": .int(0), "conflicts": .array([])])
+            }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(store.entries.first?.foodName, "New pending edit")
+        XCTAssertEqual(sync.pending.count, 1)
+        XCTAssertFalse(defaults.bool(forKey: NativeFoodDiarySync.transferredKey))
     }
 
     func testPartialImportDoesNotAcknowledgeAnUnresolvedEdit() async throws {

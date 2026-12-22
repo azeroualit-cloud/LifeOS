@@ -141,6 +141,37 @@ import Foundation
 
     // MARK: Sync
 
+    /// A guarded import must account for each exact requested identity once.
+    /// A count alone, ambiguous IDs or a malformed row cannot acknowledge work.
+    nonisolated static func validatedImportReceipt(_ result: Record, sent: [JSONValue]) -> (inserted: [UUID: Record], conflicts: [Record])? {
+        guard case .array(let accepted)? = result["inserted"], case .array(let rejected)? = result["conflicts"],
+              result["saved"] == .int(accepted.count), result["skipped"] == .int(rejected.count),
+              accepted.count + rejected.count == sent.count else { return nil }
+        var expected = [UUID: Record]()
+        for value in sent {
+            guard case .object(let row) = value, let id = validatedID(row), expected[id] == nil else { return nil }
+            expected[id] = row
+        }
+        var inserted = [UUID: Record](), conflicts = [Record](), seen = Set<UUID>()
+        for value in accepted {
+            guard case .object(let row) = value, let id = validatedID(row), let original = expected[id],
+                  seen.insert(id).inserted, row["modified"] == original["modified"],
+                  row["revision"] == original["revision"],
+                  case .number(let stamp)? = row["modified"], stamp.isFinite, stamp > 0,
+                  case .number(let rawRevision)? = row["revision"], let revision = Int(exactly: rawRevision), revision >= 0 else { return nil }
+            inserted[id] = row
+        }
+        for value in rejected {
+            guard case .object(let row) = value, let id = validatedID(row), expected[id] != nil,
+                  seen.insert(id).inserted, case .bool(_)? = row["deleted"],
+                  case .number(let stamp)? = row["modified"], stamp.isFinite, stamp > 0,
+                  case .number(let rawRevision)? = row["revision"], let revision = Int(exactly: rawRevision), revision >= 0 else { return nil }
+            conflicts.append(row)
+        }
+        guard seen.count == expected.count else { return nil }
+        return (inserted, conflicts)
+    }
+
     /// Keep a stable snapshot, but encode only the batch being uploaded.
     private func upload(_ entries: [NativeNutritionEntry], via read: Reader,
                         guarded: Bool, initial: Bool) async throws -> Bool {
@@ -164,15 +195,23 @@ import Foundation
             let slice = entries[start..<min(entries.count, start + 200)]
             let missing = slice.filter { known[$0.id] == nil }
             var conflicts = slice.compactMap { known[$0.id] }
+            var inserted = [UUID: Record]()
             if !missing.isEmpty {
                 let batch = try missing.map { JSONValue.object(try Self.row($0)) }
                 var args: [JSONValue] = [.array(batch)]
                 if guarded { args.append(.object(["missingOnly": .bool(true)])) }
                 let result = try await read("importFoodDiary", args).object
-                let rejected = result.records("conflicts")
-                guard result["saved"] == .int(batch.count - rejected.count),
-                      result["skipped"] == .int(rejected.count) else { return false }
-                conflicts += rejected
+                if guarded {
+                    guard let receipt = Self.validatedImportReceipt(result, sent: batch) else { return false }
+                    inserted = receipt.inserted
+                    conflicts += receipt.conflicts
+                } else {
+                    // Unchanged legacy path: old Workers only acknowledge counts.
+                    let rejected = result.records("conflicts")
+                    guard result["saved"] == .int(batch.count - rejected.count),
+                          result["skipped"] == .int(rejected.count) else { return false }
+                    conflicts += rejected
+                }
             }
             let ids = Set(slice.map(\.id))
             var seen = Set<UUID>()
@@ -188,13 +227,9 @@ import Foundation
                 }
                 guard await restore(row, id: id) else { return false }
             }
+            for (id, receipt) in inserted { remember(receipt, id: id) }
             if initial {
                 let keys = Set(ids.map(\.uuidString))
-                if guarded {
-                    for id in ids.subtracting(seen) {
-                        defaults.set(0, forKey: versionKey(id.uuidString))
-                    }
-                }
                 acknowledge(Set(snapshot.filter { !$0.deleted && keys.contains($0.id) }))
             }
         }
@@ -284,9 +319,14 @@ import Foundation
         do { probe = try await read("listFoodDiary", [.number(Double.greatestFiniteMagnitude)]).object }
         catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") { return }
 
+        let guarded = probe["missingOnly"] == .bool(true)
+        let hasReceipts = probe["missingOnlyReceipts"] == .int(1)
         if !defaults.bool(forKey: Self.transferredKey) {
+            // Old experimental guarded import without explicit receipts is not
+            // silently treated as a legacy overwrite-capable protocol.
+            guard !guarded || hasReceipts else { return }
             let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
-            guard try await upload(history, via: read, guarded: probe.flag("missingOnly"), initial: true) else { return }
+            guard try await upload(history, via: read, guarded: guarded, initial: true) else { return }
             defaults.set(true, forKey: Self.transferredKey)
             defaults.set(true, forKey: Self.reconciledKey)
         }
@@ -317,8 +357,9 @@ import Foundation
         // HEALTH-MIRROR-109: once, the meals of this diary that never reached the server are sent (2 found on 14/12).
         // A meal deleted on the server stays deleted: only ids the server has never seen are sent.
         if !defaults.bool(forKey: Self.reconciledKey) {
+            guard !guarded || hasReceipts else { return }
             let history = store.entries.filter { $0.confirmed && $0.deletionPending != true }
-            guard try await upload(history, via: read, guarded: probe.flag("missingOnly"), initial: false) else { return }
+            guard try await upload(history, via: read, guarded: guarded, initial: false) else { return }
             defaults.set(true, forKey: Self.reconciledKey)
         }
 
