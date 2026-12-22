@@ -112,6 +112,9 @@ async function fdLoad() {
     old='Servono almeno due mesi precedenti con dati per segnalare variazioni.'
     if page.count(old)!=1: raise ValueError('Finance trend evidence anchor')
     page=page.replace(old,'Servono almeno due mesi precedenti consecutivi con dati per segnalare variazioni.')
+    old='    root.innerHTML = page();\n    navDot();'
+    if page.count(old)!=1: raise ValueError('Alert draft mount anchor')
+    page=page.replace(old,'    root.innerHTML = page();\n    LifeCore.mountAlertDraft(root);\n    navDot();')
     # Replace the grid-only event glyph rule with the shared semantic style.
     start='/* Grid badges keep their category hue and glyph, not the solid circular fill.'
     if page.count(start)!=1: raise ValueError('Calendar personal badge anchor')
@@ -159,7 +162,8 @@ async function fdLoad() {
     before,closing,after=page.rpartition('</body>')
     if not closing or not after.strip().startswith('</html>'): raise ValueError('Bloom editor styles anchor')
     hierarchy_css=(WEB/'features/nutrition/hierarchy.css').read_text(encoding='utf8')
-    page=before+'<style id="life-bloom-editor">'+css+'</style><style id="life-nutrition-expanded">'+hierarchy_css+'</style>'+closing+after
+    alert_css=(WEB/'features/alerts/draft-panel.css').read_text(encoding='utf8')
+    page=before+'<style id="life-bloom-editor">'+css+'</style><style id="life-nutrition-expanded">'+hierarchy_css+'</style><style id="life-alert-draft">'+alert_css+'</style>'+closing+after
     replace_block('function fdScaleMicros(app, factor) {','function fdMicroValue(e, k) {',
                   'function fdScaleMicros(app, factor) {\n  LifeCore.scaleMicros(app, factor);\n}')
     replace_block('function fdMicroValue(e, k) {','const FD_MICRO_LIMIT =', '''function fdMicroValue(e, k) {

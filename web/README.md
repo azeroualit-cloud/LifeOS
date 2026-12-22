@@ -120,3 +120,5 @@ Azioni principali mobile in `ui/controls.css`: unico token `--ui-target`, focus,
 Nutrizione dettaglio: `features/nutrition/hierarchy.css` rialloca larghezza solo quando aperto Tutti i micronutrienti; chiusura restituisce layout. Test `node web/tests/nutrition-hierarchy.mjs web/local-preview/site-test.html` 4 viewport, testi lunghi e distinzione valori.
 
 Calendario eventi personali: `features/calendar/personal-badge.css` unica tinta/glifo tra mese, dettaglio, pennello e dialogo; `grid.js` conta anche gli eventi personali nel nome accessibile. Test `node web/tests/calendar-personal-badges.mjs web/local-preview/site-test.html`.
+
+Avvisi composti: `features/alerts/rule-draft.js` valuta solo campioni espliciti in bozza, `draft-panel.js` e CSS laboratorio non persistente; gate di schema e dati in `features/alerts/README.md`. Test `node --test web/tests/alert-draft.test.mjs` e `node web/tests/alert-draft-browser.mjs web/local-preview/site-test.html`.

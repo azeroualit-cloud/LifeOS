@@ -1,0 +1,14 @@
+# Composed alert preview — local contract notes
+
+The existing native `NativeAlerts109.swift` and `NativeHub95.swift` recognize fixed rule `type` strings with per-type params. The existing `lifeos-alerts` web UI also reads/writes `hub.alerts.doc` version 2. This candidate intentionally does not create, migrate or persist another rule type, call saveSettings, generate a notification or connect actual personal observations.
+
+`rule-draft.js` is a pure evaluator of 1–3 typed conditions. `draft-panel.js` mounts an optional collapsible laboratory in actual Alerts, retaining only volatile browser memory across rendering and losing it on page reload. Input is explicitly a manually entered sample. IF is the outer trigger; AND (all) or OR (any) applies to the conditions as a group. No arbitrary code, nested expression or mutable backend document. Missing sample stays unknown (blank), explicit zero is a known value, malformed values invalidate the draft. Currency cents and percentage hundredths are compared as bounded exact integers. Signed budget balance is distinct from nonnegative expenditure and nutrient percentage. Unsupported periods are invalid even if a caller bypasses UI.
+
+Before active notifications can use composed rules:
+
+1. Define a versioned shared rule document and backwards-compatible native/server readers. Existing clients must safely ignore unsupported rule types without erasing or reinterpreting them. Preserve old schedules, dismissal and fixed thresholds.
+2. Define scope, units, timezone, complete closed observations and known-vs-missing semantics for each variable. Finance historical report currently lacks proven complete month coverage and stable category IDs. Do not equate missing movement/category rows with zero. Nutrition percentages require the same validated goals, daily quantities and Rome-day semantics on web/iPhone, including HealthKit provenance.
+3. Financial `actual_date` is a civil day in the historical build-67 schema, not a transaction timestamp. Last X hours cannot be evaluated from it. Actual timestamp, provenance, migration and cross-client round-trip tests are required before enabling rolling-hour periods; other variable windows require their own explicit data contract.
+4. Agree evaluation cadence and delivery ownership; draft result is not a notification. Native notification scheduling, deduplication, quiet hours, privacy and offline handling require XCTest/device and server/D1 integration tests. No real alert or preferences were written.
+
+Tests: `node --test web/tests/alert-draft.test.mjs`; `node web/tests/alert-draft-browser.mjs web/local-preview/site-test.html` with CHROME_PATH. Browser tests at 320/375/1440/1792, both themes, add/remove and maximum count, AND/OR, missing/zero, signed budget, disabled hours, render retention and no actual save. Existing alert and category controls are tested separately.
