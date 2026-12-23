@@ -136,3 +136,5 @@ Gesti Attivita: `features/tasks/patch-drag.py` protegge vita del gesto e annulla
 Navigazione condivisa: ui/navigation/active-tabs.js sincronizza aria-current e strip orizzontali solo in presenza di mutazioni pertinenti; test con node web/tests/navigation-observer-scope.mjs web/local-preview/site-test.html e --audit per misurare la baseline. Non confondere con ui/navigation/more.js che gestisce il menu mobile.
 
 Focus condiviso in ui/controls.css: --ui-focus-width e --ui-focus-gap per i controlli storici migrati, con variante interna. Test node web/tests/shared-focus-ring.mjs BASELINE_HTML CANDIDATE_HTML verifica stile predefinito e propagazione su sei aree; non modifica gli accenti specifici delle feature.
+
+Novita web: web/ui/release-notes.py contiene release ID, slide e guardia di presentazione dell'artifact. node web/tests/release-notes.mjs verifica release e guarded offline. Il popup non viene mostrato o segnato visto nell'anteprima protetta; la pubblicazione necessita ancora delle verifiche/approvazioni del publisher e del servizio associato.

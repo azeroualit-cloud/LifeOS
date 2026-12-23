@@ -13,15 +13,8 @@ MARKER='life-floating-1222'
 LIVE='e6dee1defd8703f07a8071127149aaa5ca9d909ea631b5210b2b41cb6ba72f6c'
 
 def release_notes(page):
-    old='const releaseId = "web-ui-2026-12-20";'
-    if page.count(old)!=1:raise ValueError('Unexpected notes')
-    start=page.index('const notes = [',page.index(old))
-    end=page.index('const dialog = document.getElementById("os-release")',start)
-    notes=[
-        dict(title='Integratori nel diario',copy='Quando cambi il numero di capsule, il diario ricalcola anche i minerali delle vecchie voci. Le percentuali usano i tuoi obiettivi.',demo=['2 capsule','→','3 capsule']),
-        dict(title='Avvisi di spesa',copy='Scegli una categoria dal tuo elenco. Se attivi due soglie identiche, LifeOS ti avvisa. Puoi mantenere separato il confronto con l’andamento.',demo=['Benzina','Soglia fissa','Andamento']),
-        dict(title='Numeri più facili da seguire',copy='In dashboard scorrono solo le cifre che cambiano. Con Movimento ridotto i valori si aggiornano subito.',demo=['124,50 €','→','124,70 €'])]
-    return page[:start].replace(old,'const releaseId = "web-ui-2026-12-22";')+'const notes = '+json.dumps(notes,ensure_ascii=False)+';\n        '+page[end:]
+    return runpy.run_path(str(WEB/'ui/release-notes.py'))['patch'](page)
+
 
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
