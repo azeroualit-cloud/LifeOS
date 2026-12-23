@@ -134,3 +134,5 @@ Odometer riusato: `ui/motion/odometer.js` e `patch-design-motion.py` marcano cal
 Gesti Attivita: `features/tasks/patch-drag.py` protegge vita del gesto e annullamento; `node web/tests/task-touch-lifecycle.mjs web/local-preview/site-test.html` e `node web/tests/task-swipe-lifecycle.mjs web/local-preview/site-test.html` provano touch reale emulato e tastiera senza dati reali.
 
 Navigazione condivisa: ui/navigation/active-tabs.js sincronizza aria-current e strip orizzontali solo in presenza di mutazioni pertinenti; test con node web/tests/navigation-observer-scope.mjs web/local-preview/site-test.html e --audit per misurare la baseline. Non confondere con ui/navigation/more.js che gestisce il menu mobile.
+
+Focus condiviso in ui/controls.css: --ui-focus-width e --ui-focus-gap per i controlli storici migrati, con variante interna. Test node web/tests/shared-focus-ring.mjs BASELINE_HTML CANDIDATE_HTML verifica stile predefinito e propagazione su sei aree; non modifica gli accenti specifici delle feature.
