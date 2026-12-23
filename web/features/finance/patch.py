@@ -116,4 +116,29 @@ def patch(html):
     once('media di ${model.baseline.length} mesi chiusi precedenti','confronto per categoria su 2-3 mesi chiusi consecutivi')
     once('Nessuna spesa nei mesi di riferimento','Zero negli importi registrati dei mesi di riferimento')
     once('${exactEuro(r.avg/100)} di media','${exactEuro(r.avg/100)} di media su ${r.months} mesi')
+    # The expanded older averages use the same observations as the main graph.
+    # Preserve the selected date range without dividing by unknown calendar months.
+    start='          const months = await loTrendMonths(key), norm = globalThis.lifeOSNormCategory;'
+    end='        } catch (e) { box.innerHTML = `<p class="empty">Non riesco a caricare i mesi'
+    if html.count(start)!=1 or html.count(end)!=1: raise ValueError('Finance average coverage anchor')
+    left=html.index(start); right=html.index(end,left)
+    html=html[:left]+r'''          const months = await loTrendMonths(key);
+          if(!box.isConnected||finAvgFrom(key)!==from)return;
+          const model=loTrendModel(months,key,todayIso().slice(0,7),[]);
+          const selected=Array.from({length:12},(_,i)=>finPrev(key,12-i)).filter(month=>month>=from);
+          const now=model.history.get(key);
+          const count=selected.length;
+          const fmtValue=v=>v===null?"Nessun dato":state.assetsVisible===false?"•••• €":Math.round(v/100).toLocaleString("it-IT")+" €";
+          const rows=[...model.labels].map(([id,k])=>{
+            const observed=selected.map(m=>model.history.get(m)?.get(id)).filter(v=>v!==undefined);
+            return {k,observed:observed.length,a:observed.length?observed.reduce((sum,v)=>sum+v,0)/observed.length:null,n:now?.get(id)??null};
+          }).filter(r=>r.a!==null||r.n!==null).sort((a,b)=>Math.max(b.a??0,b.n??0)-Math.max(a.a??0,a.n??0));
+          if(!rows.length){box.innerHTML='<p class="empty">Nessun importo registrato nel periodo.</p>';return;}
+          const max=Math.max(1,...rows.map(r=>Math.max(r.a??0,r.n??0)));
+          const comparable=r=>r.observed===count&&r.a!==null&&r.a>0&&r.n!==null&&key<todayIso().slice(0,7);
+          const tone=r=>!comparable(r)?"neutral":r.n<=r.a?"ok":r.n<=r.a*1.15?"warn":"bad";
+          const diff=r=>!comparable(r)||state.assetsVisible===false?"—":(r.n>=r.a?"+":"-")+Math.round(Math.abs(r.n-r.a)/r.a*100)+"%";
+          const render=r=>`<div class="fo-ca" data-tone="${tone(r)}"><div class="fo-ca-h"><strong>${escapeHtml(r.k)}</strong><span>${fmtValue(r.n)} <small>media ${fmtValue(r.a)} · ${r.observed}/${count}</small></span><em>${diff(r)}</em></div><div class="fo-ca-t" role="img" aria-label="${escapeHtml(r.k)}: mese ${fmtValue(r.n)}, media registrata ${fmtValue(r.a)} (${r.observed}/${count})">${state.assetsVisible===false?"":`${r.a===null?"":`<i class="a" style="width:${(r.a/max*100).toFixed(1)}%;background:#ffffff33!important"></i>`}${r.n===null?"":`<i class="n" style="width:${(r.n/max*100).toFixed(1)}%;background:var(--c)!important"></i>`}`}</div></div>`;
+          box.innerHTML='<p class="lo-trend-note">Media degli importi registrati; mesi osservati / selezionati. Nessun confronto percentuale per dati mancanti o mese in corso.</p>'+rows.slice(0,7).map(render).join("")+(rows.length>7?`<details class="lo-trend-values"><summary>Altre categorie (${rows.length-7})</summary>${rows.slice(7).map(render).join("")}</details>`:"");
+'''+html[right:]
     return html
