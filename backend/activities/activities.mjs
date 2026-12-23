@@ -7,12 +7,17 @@ export async function activitySchema(db) {
 }
 function checkDay(v) {if(v==null||v==='')return null;if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||new Date(v+'T12:00:00Z').toISOString().slice(0,10)!==v)throw Error('Data non valida.');return v;}
 function clock(v){if(v==null||v==='')return null;if(typeof v!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error('Orario non valido.');return v;}
+// Same-day civil clock contract shared by unified and legacy event RPCs.
+function validActivityClockRange(start,end) {
+ try {start=clock(start);end=clock(end);} catch {return false;}
+ return !end || !!start && end>=start;
+}
 export async function saveActivity(db,input) {
  await activitySchema(db);
  const p={uid:String(input.uid||''),source:String(input.source||'task'),sourceId:Number(input.sourceId||0),title:String(input.title||'').trim(),notes:String(input.notes||''),day:checkDay(input.day),due_date:checkDay(input.due_date),list_kind:String(input.list_kind||'action'),location:String(input.location||''),start_time:clock(input.start_time),end_time:clock(input.end_time),scheduled_time:clock(input.scheduled_time),frequency:input.frequency||'none',until_day:checkDay(input.until_day),completed:input.completed===true,statusIntent:input.statusIntent===true,taskStatus:input.taskStatus||'todo'};
  const requestId=String(input.requestId||'');
  if(!/^[\w:-]{1,100}$/.test(p.uid)||!/^[-\w]{8,100}$/.test(requestId)||!['task','event'].includes(p.source)||!Number.isSafeInteger(p.sourceId)||p.sourceId<0||!p.title||p.title.length>160||p.notes.length>1000||p.location.length>160||!['none','weekly','monthly','yearly'].includes(p.frequency)||!['todo','waiting','done'].includes(p.taskStatus))throw Error('Attività non valida.');
- if(p.end_time&&!p.start_time||p.start_time&&p.end_time&&p.end_time<p.start_time||p.until_day&&p.day&&p.until_day<p.day||p.due_date&&p.day&&p.due_date<p.day)throw Error('Controlla inizio e fine.');
+ if(!validActivityClockRange(p.start_time,p.end_time)||p.until_day&&p.day&&p.until_day<p.day||p.due_date&&p.day&&p.due_date<p.day)throw Error('Controlla inizio e fine.');
  if(!await db.prepare('SELECT key FROM os_categories WHERE key=?').bind(p.list_kind).first())throw Error('Categoria non trovata.');
  const signature=JSON.stringify(p), prior=await db.prepare('SELECT fingerprint FROM os_activity_requests WHERE id=?').bind(requestId).first();
  if(prior){if(prior.fingerprint!==signature)throw Error('Identificativo richiesta già usato.');return true;}

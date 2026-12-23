@@ -40,6 +40,14 @@ def transform(source):
     body=source[start:end]
     body,count=re.subn(r'\.slice\(0,\s*140\)', '.slice(0, 160)',body)
     if count!=2:raise RuntimeError('Limiti eventi inattesi; nessuna scrittura.')
+    # Apply the canonical civil-clock contract only to legacy event save and split.
+    # Use raw inputs so false/0 cannot silently become all-day via the old `|| null`.
+    for method,following_method in [('saveEvent','setEventOccurrence'),('splitEventSeries','deleteEvent')]:
+        a=body.index(f'  if (method === "{method}") {{');b=body.index(f'  if (method === "{following_method}") {{',a)
+        fragment,count=re.subn(r'!validClock\(start\)\s*\|\|\s*!validClock\(end\)\s*\|\|\s*(?:\(end && !start\)|end && !start)',
+            '!validActivityClockRange(x?.start_time, x?.end_time)',body[a:b])
+        if count!=1:raise RuntimeError('Controllo orari evento inatteso; nessuna scrittura.')
+        body=body[:a]+fragment+body[b:]
     category_pattern=r'(env\.DB\.prepare\(\s*"UPDATE os_tasks SET list_kind=\? WHERE list_kind=\?"\s*\)\.bind\(destination,\s*key\),)'
     category_sql="UPDATE os_activity_identity SET metadata=json_set(metadata,'$.list_kind',?) WHERE json_extract(metadata,'$.list_kind')=?"
     body,count=re.subn(category_pattern,lambda match:match[0]+'\n      env.DB.prepare('+json.dumps(category_sql)+').bind(destination, key),',body)
