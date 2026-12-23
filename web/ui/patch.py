@@ -48,6 +48,15 @@ def patch(html):
         return html
     if "</head>" not in html:
         raise ValueError("Missing HTML head for shared controls")
+    # Move the legacy shared navigation synchronization into its own source.
+    nav_start = '      (() => {\n        let scheduled = false;\n        const sync = () => {\n          scheduled = false;\n          document.querySelectorAll(".nav button[data-view]")'
+    nav_end = "      })();"
+    if nav_start in html:
+        if html.count(nav_start) != 1:
+            raise ValueError("Ambiguous shared navigation block")
+        start = html.index(nav_start)
+        end = html.index(nav_end, start) + len(nav_end)
+        html = html[:start] + (HERE / "navigation/active-tabs.js").read_text(encoding="utf-8-sig").strip() + html[end:]
     html = re.sub(r"<style\b[^>]*>.*?</style>", _migrate, html, flags=re.S | re.I)
     css = "\n".join((HERE / name).read_text(encoding="utf-8") for name in ("controls.css", "../features/finance/movements.css", "../features/nutrition/form.css", "../features/bloom/categories.css"))
     return html.replace("</head>", marker + "\n" + css + "\n</style>\n</head>", 1)

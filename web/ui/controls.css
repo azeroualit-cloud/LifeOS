@@ -1,5 +1,7 @@
 :root {
   --ui-target: 44px;
+  --ui-focus-width: 2px;
+  --ui-focus-gap: 2px;
   --ui-edge: 20px;
   --ui-badge-height: 22px;
   --ui-badge-edge: 10px;
@@ -26,10 +28,16 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+/* Shared focus ring: retain contextual currentColor and geometry. */
 :is(.form-actions, .os-form-actions) button:focus-visible,
-.lo-toolbar-actions button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+.lo-toolbar-actions button:focus-visible,
+#nutrition :is(.n98-qty, .n98-qin, .mc-seg button):focus-visible,
+:is(.cat-chip, .n98-chip):focus-visible,
+.sidebar .nav-more-sheet button:focus-visible,
+.sidebar .nav button:focus-visible,
+.finance-actions button:focus-visible {
+  outline: var(--ui-focus-width) solid currentColor;
+  outline-offset: var(--ui-focus-gap);
 }
 .modal :is(.form-actions, .os-form-actions) button:where(:not(:disabled)):hover {
   background: var(--surface-3);
@@ -55,10 +63,6 @@
   min-height: var(--ui-target);
   min-width: var(--ui-target);
 }
-#nutrition :is(.n98-qty, .n98-qin, .mc-seg button):focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
 
 /* Interactive filters share geometry. Preserve each section's selection colors. */
 .cat-chip, .n98-chip {
@@ -67,10 +71,6 @@
   padding: 4px 10px;
   border-radius: var(--r-pill, 999px);
   font-size: 12px;
-}
-:is(.cat-chip, .n98-chip):focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
 }
 /* Due and delivery states retain their existing semantic palettes. */
 .due-badge, .hub-badge, .b99-badge {
@@ -147,10 +147,6 @@
     overflow-wrap: anywhere;
   }
 }
-.sidebar .nav-more-sheet button:focus-visible, .sidebar .nav button:focus-visible, .finance-actions button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
 @media (hover: hover) and (pointer: fine) {
   .sidebar .nav button:not(:disabled):not(.active):hover {
     color: var(--ink);
@@ -176,7 +172,7 @@
     #calendar .os-month-header .os-times-month-open,#calendar .os-palette button,
     #alerts .al9-ct .al9-btn,#alerts .al9-seg button,#alerts .al9-kv .al9-btn,
     #bloom .b100-rows .b100-row,#bloom .b100-links button,#overview .sc-mode button):focus-visible {
-  outline:2px solid currentColor;outline-offset:-2px;
+  outline:var(--ui-focus-width) solid currentColor;outline-offset:calc(-1 * var(--ui-focus-gap));
 }
 @media (max-width:760px), (pointer:coarse) {
   :is(#nutrition .n98-seg button,#nutrition .n98-right .n3-btn,#nutrition .n98-right .n98-round,#nutrition .n98-right .n98-pill,
