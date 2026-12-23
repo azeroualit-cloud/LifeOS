@@ -15,3 +15,29 @@
 /* The value and percentage are a single numeric column. A legacy grid-column
    declaration placed them on the same row, visually joining mg and %. */
 #nutrition .lo-nut-microrow .lo-nut-microvalue small{grid-column:1}
+
+/* The odometer span inherits the legacy label rule (.n98-m span). Restore
+   emphasis to the current amount, leaving the target/label secondary. */
+#nutrition .lo-nut-today .n98-m b span[data-odometer]{
+  color:var(--ink);font-size:inherit;font-weight:inherit;
+}
+/* Maintain eight tracked micronutrient shortcuts as balanced rows of four
+   whenever the card's actual content width permits it. The expanded list
+   keeps its wider adaptive catalogue; narrow screens retain intrinsic wrap. */
+#nutrition .lo-nut-microcard{container-type:inline-size}
+@container (min-width:20rem) {
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-microcard:not(:has(.lo-nut-all[open])) .n3-strip:has(.n3-pill:nth-child(8):last-child){
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}
+@container n98 (max-width:26rem) {
+  /* Keep the two logging actions together at 320px without lowering the
+     target height. At larger font sizes the existing flex wrap still works. */
+  #nutrition .lo-nut-today .lo-nut-actions button{padding-inline:var(--lo-space-s,8px)}
+  #nutrition .lo-nut-today .lo-nut-overview>.n98-c{padding:var(--lo-space-m,12px)}
+  #nutrition .lo-nut-today .lo-nut-calories .n98-ring{--nut-ring:clamp(72px,31cqi,94px)}
+  #nutrition .lo-nut-today .lo-nut-overview{gap:var(--lo-space-m,12px)}
+  html body:not(#u1):not(#u2):not(#u3) #nutrition .lo-nut-overview .n98-macs{gap:var(--lo-space-s,8px) var(--lo-space-m,12px)!important}
+}
+
+#nutrition .lo-nut-microcard .n3-pill>small{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}

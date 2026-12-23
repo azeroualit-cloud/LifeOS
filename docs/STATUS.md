@@ -707,3 +707,5 @@ Nutrizione e Finanza sulla stessa riga (due schede mezza larghezza, stessa altez
 23 dicembre 2026 - DOT-WEB-DIARY-RELOAD-1223. Candidata locale isolata: Add/Quick dopo risposta persa e reload della stessa scheda, 2 righe/2 UUID prima, 1 riga/1 UUID dopo; recupero solo lettura con scope e ricevuta esatti, chiusura esplicita senza scritture. [Verifiche e limiti](DOT-WEB-DIARY-RELOAD-1223.md). Nessun deploy.
 
 23 dicembre 2026 - DOT-WEB-DIARY-STACK-RELOAD-1223: seguito sulla candidata, prova rossa 4/4 righe/UUID dopo reload; verde 2/2. Ricevute esatte per ciascuna voce, ambito verificato, recupero sola lettura e nessun nuovo invio; 7 invocazioni Chrome e 2 Node verdi. [Prove e limiti](DOT-WEB-DIARY-RELOAD-1223.md).
+
+23 dicembre 2026 - DOT-NUTRITION-PRIORITY-1223. CSS locale e test gerarchia esteso: azioni 320 sullo stesso livello 44px, importi 19px vs label 12, 375 overview -51px e 8 pin 4x2 senza tagli. [Audit 5 viewport/test](DOT-NUTRITION-PRIORITY-1223.md). Nessun deploy.
