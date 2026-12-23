@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+23 dicembre 2026 - GLASS-FLOAT-1223: pubblicato solo sito e924a1fe, login 200 e hash verificati. 72 casi UI aggiuntivi, nessun cambio geometria; Safari/iPhone reali non collaudati, fallback simulato. Backend e native invariati, restano gate precedenti di parita. [Prove](DOT-GLASS-FLOATING-1223.md).
+
 23 dicembre 2026 - DOT-WEB-LIVE-1223: gate pubblicazione web-only chiuso, ad3e0d28 al 100%, native 604f07ba invariato. [Prove](DOT-WEB-LIVE-1223.md). Restano D1 reale in scrittura, verifica autenticata/Safari/iPhone, Xcode nuovo, protezione concorrente del client native legacy, persistenza regole e Bloom atomico. Non distribuire native o IPA senza autorizzazione.
 
 - DOT-FINANCE-COVERAGE-1223: confronto web e dettaglio medie non imputano zeri alle categorie mancanti nel report legacy; solo importi osservati. Rimangono contratto di copertura attestato e ID categorie, regole notifiche adattive, D1 e dati effettivi non verificati. Non equivale a correzione notifiche reali.
