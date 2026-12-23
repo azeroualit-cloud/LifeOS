@@ -52,7 +52,16 @@ struct NativeSettings: View {
                 Button("Collega") { do { try store.configure(endpoint); message = "Server configurato. Accedi e sincronizza." } catch { message = NativeFailure.message(error) } }.disabled(!testConfirmed || store.busy)
                 if store.server != nil {
                     Button("Accedi") { login = true }
-                    Button("Sincronizza") { Task { await store.sync(); message = store.error ?? store.notice ?? "Aggiornamento completato." } }.disabled(store.busy)
+                    Button {
+                        Task {
+                            message = nil
+                            await store.sync()
+                            message = store.error ?? store.notice ?? store.syncStatus
+                        }
+                    } label: {
+                        if store.syncing { HStack { ProgressView(); Text("Sincronizzazione…") } }
+                        else { Text("Sincronizza") }
+                    }.disabled(store.busy || store.syncing)
                 }
                 Link("Apri Life OS sul web", destination: URL(string: "https://lifeos.a-zeroual-it.workers.dev/")!)
             }.listRowBackground(NativeDesign.surface)

@@ -53,6 +53,7 @@ struct NativePressFeedback: ViewModifier {
             .scaleEffect(pressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
             .opacity(pressed ? NativeDesign.Motion.pressedOpacity : 1)
             .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: pressed)
+            .sensoryFeedback(.selection, trigger: pressed) { _, down in down }
     }
 }
 
@@ -438,9 +439,14 @@ struct NativeSheetCancel: View {
 struct NativeSheetConfirm: View {
     var title = "Salva"
     var retry = false
+    var saving = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { Image(systemName: retry ? "arrow.clockwise" : "checkmark").fontWeight(.semibold) }
-            .accessibilityLabel(retry ? "Riprova" : title)
+        Button(action: action) {
+            if saving { ProgressView().controlSize(.small) }
+            else { Image(systemName: retry ? "arrow.clockwise" : "checkmark").fontWeight(.semibold) }
+        }
+        .disabled(saving)
+        .accessibilityLabel(saving ? "Salvataggio in corso" : (retry ? "Riprova" : title))
     }
 }

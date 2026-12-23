@@ -283,7 +283,7 @@ struct NativeFundEndSheet: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
             ToolbarItem(placement: .confirmationAction) {
-                NativeSheetConfirm(retry: false) { Task { await save() } }
+                NativeSheetConfirm(retry: false, saving: saving) { Task { await save() } }
                     .disabled(saving || !valid || unchanged)
                     .accessibilityIdentifier("fund-end-save")
             }

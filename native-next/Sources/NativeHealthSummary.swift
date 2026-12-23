@@ -52,8 +52,8 @@ struct NativeHealthDetail: View {
     @ObservedObject var health: NativeHealthStore
     @EnvironmentObject private var store: NativeStore
     @Environment(\.nativeReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var pendingCopy: DiaryCopy?
+    @State private var diaryWarning = false
     @State private var selectedDate = CivilDate.calendar.startOfDay(for: .now)
     let demo: Bool
     @State private var addingWeight = false
@@ -104,8 +104,16 @@ struct NativeHealthDetail: View {
             .overlay(alignment: .top) {
                 if let diaryNotice {
                     HStack {
-                        if writingDiary { ProgressView() }
+                        if writingDiary {
+                            ProgressView()
+                        } else {
+                            Image(systemName: diaryWarning ? "exclamationmark.triangle" : "checkmark.circle.fill")
+                                .accessibilityHidden(true)
+                                .transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
+                        }
                         Text(diaryNotice).font(.subheadline.weight(.medium))
+                            .monospacedDigit()
+                            .contentTransition(reduceMotion ? .identity : .numericText())
                     }
                     .padding().modifier(NativeGlass(interactive: false))
                     .padding(.horizontal).allowsHitTesting(false)
@@ -194,13 +202,6 @@ struct NativeHealthDetail: View {
                 NativeCalorieGauge(calories: calories, goal: goal)
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-            .background {
-                if scheme == .dark && !reduceTransparency, let calories, calories > 0, let goal, goal > 0 {
-                    let tint = NativeCalorieBand.of(calories, goal: goal).color
-                    EllipticalGradient(colors: [tint.opacity(0.12), .clear], center: .center, endRadiusFraction: 0.5)
-                        .accessibilityHidden(true)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())
@@ -350,12 +351,12 @@ struct NativeHealthDetail: View {
                         Text(supplements.isEmpty ? "Nessun alimento registrato per questo giorno" : "Nessun cibo registrato per questo giorno").font(.subheadline).foregroundStyle(NativeDesign.secondary)
                     }
                 }
-                // FOOD-QUICK-ADD-2026-11-23: copy yesterday's foods to this day in one tap.
+                // Freeze the displayed rows and destination until the user decides.
                 let yesterday = NativeNutritionHistory.foods(on: CivilDate.calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate, entries: nutrition.entries).filter { $0.deletionPending != true }
                 if !yesterday.isEmpty {
-                    Button { repeatFoods(yesterday) } label: {
+                    Button { pendingCopy = DiaryCopy(entries: yesterday, target: selectedDate) } label: {
                         LOListRow(isLast: rows.isEmpty) {
-                            Label("Copia da ieri · " + String(yesterday.count) + (yesterday.count == 1 ? " alimento" : " alimenti"), systemImage: "arrow.uturn.forward")
+                            Label("Copia da ieri · " + DiaryCopy.summary(yesterday), systemImage: "arrow.uturn.forward")
                                 .font(.subheadline).foregroundStyle(NativeDesign.nutritionTitle)
                             Spacer(minLength: 0)
                         }.contentShape(Rectangle())
@@ -363,6 +364,12 @@ struct NativeHealthDetail: View {
                     .buttonStyle(NativePressStyle())
                     .disabled(diaryBusy)
                     .accessibilityIdentifier("health-diary-copy-yesterday")
+                    .alert(item: $pendingCopy) { copy in
+                        Alert(title: Text("Confermi la copia?"),
+                              message: Text(copy.message),
+                              primaryButton: .default(Text("Copia")) { repeatFoods(copy.entries, on: copy.target) },
+                              secondaryButton: .cancel(Text("Annulla")))
+                    }
                 }
                 ForEach(rows) { row in diaryRow(row, isLast: row.id == rows.last?.id) }
             }
@@ -378,6 +385,26 @@ struct NativeHealthDetail: View {
                 .accessibilityIdentifier("health-diary-supplements")
             }
             if let error = nutrition.error { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }
+        }
+    }
+
+    private struct DiaryCopy: Identifiable {
+        let id = UUID()
+        let entries: [NativeNutritionEntry]
+        let target: Date
+
+        static func summary(_ entries: [NativeNutritionEntry]) -> String {
+            let supplements = entries.filter(\.isDiarySupplement).count
+            let foods = entries.count - supplements
+            var parts: [String] = []
+            if foods > 0 { parts.append(foods == 1 ? "1 alimento" : "\(foods) alimenti") }
+            if supplements > 0 { parts.append(supplements == 1 ? "1 integratore" : "\(supplements) integratori") }
+            return parts.joined(separator: " e ")
+        }
+
+        var message: String {
+            let day = CivilDate.label(CivilDate.day(target))
+            return "Aggiungere \(Self.summary(entries)) al diario del \(day)? Le voci già presenti resteranno invariate."
         }
     }
 
@@ -397,8 +424,9 @@ struct NativeHealthDetail: View {
                 saved += 1
             }
             writingDiary = false
+            diaryWarning = saved != entries.count
             if saved == entries.count {
-                diaryNotice = (saved == 1 ? "Alimento copiato per " : "\(saved) alimenti copiati per ") + destination
+                diaryNotice = (saved == 1 ? "Voce copiata per " : "\(saved) voci copiate per ") + destination
             } else {
                 diaryNotice = "Confermati \(saved) di \(entries.count) per \(destination). Controlla il diario prima di riprovare."
             }
@@ -494,6 +522,7 @@ struct NativeHealthDetail: View {
         Task {
             let removed = await nutrition.delete(id)
             writingDiary = false
+            diaryWarning = !removed
             diaryNotice = removed ? "Registrazione eliminata da LifeOS e Apple Salute." : nutrition.error ?? "Eliminazione non completata."
             if removed { await health.refresh() }
         }

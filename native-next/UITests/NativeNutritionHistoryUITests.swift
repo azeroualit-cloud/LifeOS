@@ -1,6 +1,38 @@
 import XCTest
 
 final class NativeNutritionHistoryUITests: XCTestCase {
+    func testCopyYesterdayRequiresConfirmationAndCanBeCancelled() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--visual-test", "--busy-home", "--dark", "--health-week-review",
+                               "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        let health = app.mainTabBar.buttons["Salute"]
+        XCTAssertTrue(health.waitForExistence(timeout: 20))
+        health.tap()
+        let scroll = app.scrollViews["health-detail-scroll"]
+        let copy = app.buttons["health-diary-copy-yesterday"]
+        XCTAssertTrue(scroll.waitForExistence(timeout: 10))
+        let bar = app.buttons["health-add-nutrition"]
+        for _ in 0..<8 where !copy.isHittable || (bar.exists && copy.frame.maxY > bar.frame.minY - 4) {
+            scroll.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(copy.isHittable)
+        let meals = app.staticTexts.matching(identifier: "Pasto di prova")
+        XCTAssertEqual(meals.count, 1)
+        copy.tap()
+        let prompt = app.alerts["Confermi la copia?"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 3))
+        prompt.buttons["Annulla"].tap()
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(meals.count, 1)
+        copy.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 3))
+        prompt.buttons["Copia"].tap()
+        XCTAssertTrue(meals.element(boundBy: 1).waitForExistence(timeout: 5))
+        XCTAssertEqual(meals.count, 2)
+    }
+
     func testSelectedDayPreviewDeleteAndGroupedHistoryPreserveOtherDays() {
         continueAfterFailure = false
         let app = XCUIApplication()

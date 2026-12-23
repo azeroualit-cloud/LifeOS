@@ -88,7 +88,7 @@ struct NativePlanRenameSheet: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
             ToolbarItem(placement: .confirmationAction) {
-                NativeSheetConfirm(retry: false) { Task { await save() } }
+                NativeSheetConfirm(retry: false, saving: saving) { Task { await save() } }
                     .disabled(saving || cleaned.isEmpty || cleaned == current || cleaned.count > 120)
                     .accessibilityIdentifier("plan-rename-save")
             }
