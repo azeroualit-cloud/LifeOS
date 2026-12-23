@@ -123,6 +123,7 @@ async function fdLoad() {
     left=page.index(start);right=page.index('</style>',left)
     page=page[:left]+(WEB/'features/calendar/personal-badge.css').read_text(encoding='utf8')+page[right:]
     page=hook(WEB/'features/bloom/patch-selection.py')['patch'](page)
+    page=hook(WEB/'features/bloom/patch-editor-conflict.py')['patch'](page)
     page=hook(WEB/'features/finance/patch-info-observer.py')['patch'](page)
     # A modal can close between mutation notification and the next frame.
     old='''  const arm = (root = document) => {
