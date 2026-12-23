@@ -470,3 +470,5 @@ HEALTH-UX-01 / HEALTH-PLAN-01 aggiungono l’obiettivo al backlog, non chiudono 
 - 23/12 DOT-BLOOM-EDITOR-1223: editor blocca divergenza osservata e conflitto legacy; restano race stessa frazione dopo preflight, scrittura non atomica Worker legacy, percorsi bulk/trash, metadata e Safari/D1. Vedi DOT-BLOOM-EDITOR-1223.md.
 
 23 dicembre 2026 - DOT-WEB-MAX-1223: isolated locally verified fixes integrated; active paired Worker/D1 route, Bloom atomic race and bulk/trash, finance completeness/stable IDs/actual alert rules, Safari/WebKit and current native Xcode/physical iPhone remain gates. [Exact checkpoint](DOT-WEB-MAX-1223.md).
+
+23 dicembre 2026 - DOT-WEB-READY-1223: Local exact candidate frozen after complete suite; old unsafe HTML-only publish retired. Paired active Worker/relay, distinct D1 staging, Safari, new Xcode/device and explicit release approval remain. [Evidence](DOT-WEB-READY-1223.md).
