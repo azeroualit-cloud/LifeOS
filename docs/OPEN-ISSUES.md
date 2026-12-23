@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+23 dicembre 2026 - DOT-WEB-LIVE-1223: gate pubblicazione web-only chiuso, ad3e0d28 al 100%, native 604f07ba invariato. [Prove](DOT-WEB-LIVE-1223.md). Restano D1 reale in scrittura, verifica autenticata/Safari/iPhone, Xcode nuovo, protezione concorrente del client native legacy, persistenza regole e Bloom atomico. Non distribuire native o IPA senza autorizzazione.
+
 - DOT-FINANCE-COVERAGE-1223: confronto web e dettaglio medie non imputano zeri alle categorie mancanti nel report legacy; solo importi osservati. Rimangono contratto di copertura attestato e ID categorie, regole notifiche adattive, D1 e dati effettivi non verificati. Non equivale a correzione notifiche reali.
 
 23 dicembre 2026 — Persistenza coda nativa, solo locale. Una coda legacy in UserDefaults poteva essere meno recente del registro. Il nuovo lettore usa le preferenze solo in assenza della coda protetta e considera definitiva una coda vuota esplicita. Un cambio locale preparato viene confrontato con revisione locale, data e conferma prima della consegna. Archivio provvisorio o registro illeggibile bloccano la sincronizzazione. Aggiunte prove per riavvio, preferenze obsolete, scrittura HealthKit fallita, ID duplicati nella risposta e arresto prima dell'indice. Restano da eseguire su Apple, inclusi blocco dispositivo, arresto reale e cambio account. Il cursore e le versioni ordinarie del server restano nelle preferenze, il registro conserva le revisioni delle modifiche sopraggiunte durante l'import. Nessuna prova del nesso con Mg/K personale.

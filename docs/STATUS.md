@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+23 dicembre 2026 - DOT-WEB-LIVE-1223. Solo sito pubblicato e verificato al 100% ad3e0d28, deployment 4dc7e401. Hash modulo caec9d8a, APP_HTML 1e78bfff; login HTTP 200. Native 604f07ba invariato. Workerd D1 sintetico cross-client (sito nuovo/app attuale) verde; schema D1 reale solo metadati e conteggio duplicati 0. Nessuna nuova risorsa, push GitHub, IPA o scrittura di record di prova in produzione. [Dettagli e limiti](DOT-WEB-LIVE-1223.md).
+
 23 dicembre 2026 - DOT-BLOOM-EDITOR-1223. Preflight nota prima di scrivere, conflitto legacy mantiene bozza, categorie sconosciute preservate, risposte apertura tardive ignorate. Cinque invocazioni Chrome verdi (15 viewport/casi), dettagli e limiti in DOT-BLOOM-EDITOR-1223.md. Concorrenza atomica/D1 non risolta. Nessun deploy/push/IPA.
 
 23 dicembre 2026 - DOT-FINANCE-COVERAGE-1223, ramo isolato da 5a1b0df. Trend Finanza: 220 vs 210/225 con lacuna non falsa un'anomalia, 300 con osservazioni esplicite risulta rilevante; zero esplicito distinto da assenza. Dettaglio medie: 145 (+52%) falso su mese ignoto -> 218 (media registrata 217,50) con 2/3 mesi, nessuna percentuale su copertura mancante o mese parziale. 82 Node e Chromium mirati, inclusi privacy e 12 mesi. [Prove](DOT-FINANCE-COVERAGE-1223.md). Nessun cambiamento a backend/regole notifiche/dati, nessun deploy/push/IPA.
