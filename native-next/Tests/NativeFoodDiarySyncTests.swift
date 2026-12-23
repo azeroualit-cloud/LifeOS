@@ -31,7 +31,11 @@ import XCTest
             switch method {
             case "listFoodDiary":
                 let since = args.first?.number ?? 0
-                return .object(["version": .int(1), "missingOnly": .bool(guardedImport), "missingOnlyReceipts": .int(guardedImport ? 1 : 0),
+                if guardedImport && args.count == 2 {
+                    let found = args[1].array.compactMap { rows[$0.string] }.map(JSONValue.object)
+                    return .object(["importLookup": .bool(true), "entries": .array(found)])
+                }
+                return .object(["version": .int(1), "importLookup": .bool(guardedImport), "missingOnly": .bool(guardedImport), "missingOnlyReceipts": .int(guardedImport ? 1 : 0),
                                 "entries": .array(rows.values.filter { $0.amount("modified") > since }.map(JSONValue.object))])
             case "importFoodDiary":
                 let batch = args[0].array
@@ -233,6 +237,222 @@ import XCTest
         XCTAssertFalse(defaults.bool(forKey: NativeFoodDiarySync.transferredKey))
     }
 
+    func testInterruptedImportRestartPreservesSubsequentEditOrDeletion() async throws {
+        for deleting in [false, true] {
+            let suite = UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let (sync, store, _, server, read) = setup(using: defaults)
+            let endpoint = "https://diary.invalid"
+            try sync.bindDiary(endpoint: endpoint, account: "test")
+            var value = meal("Prima")
+            let saved = await store.save(value)
+            XCTAssertTrue(saved)
+            do {
+                try await sync.sync { method, args in
+                    let response = try await read(method, args)
+                    if method == "importFoodDiary" { throw URLError(.networkConnectionLost) }
+                    return response
+                }
+                XCTFail("Expected lost response")
+            } catch let error as URLError { XCTAssertEqual(error.code, .networkConnectionLost) }
+            XCTAssertEqual(server.rows[value.id.uuidString]?.text("name"), "Prima")
+            value.foodName = "Dopo"
+            let changed: Bool
+            if deleting { changed = await store.delete(value.id) }
+            else { changed = await store.save(value) }
+            XCTAssertTrue(changed)
+            let writer = DiaryWriter()
+            let reopened = NativeNutritionStore(directory: store.diaryJournalURL.deletingLastPathComponent(), writer: writer)
+            let restarted = NativeFoodDiarySync(defaults: defaults, store: reopened)
+            restarted.connect {}
+            XCTAssertThrowsError(try restarted.bindDiary(endpoint: endpoint, account: "other"))
+            XCTAssertThrowsError(try restarted.bindDiary(endpoint: "https://other.invalid", account: "test"))
+            try restarted.bindDiary(endpoint: endpoint, account: "test")
+            let latest = restarted.pending
+            XCTAssertEqual(latest.count, 1)
+            try await restarted.sync { method, args in
+                if method == "listFoodDiary" && args.count == 2 { return .object([:]) }
+                return try await read(method, args)
+            }
+            XCTAssertEqual(restarted.pending, latest)
+            try await restarted.sync(read)
+            XCTAssertTrue(restarted.pending.isEmpty)
+            XCTAssertEqual(server.calls.filter { $0 == "importFoodDiary" }.count, 1)
+            let final = try XCTUnwrap(server.rows[value.id.uuidString])
+            XCTAssertEqual(final.flag("deleted"), deleting)
+            XCTAssertEqual(final.integer("revision"), 1)
+            if !deleting {
+                XCTAssertEqual(final.text("name"), "Dopo")
+                XCTAssertEqual(reopened.entries.first?.foodName, "Dopo")
+            } else { XCTAssertTrue(reopened.entries.isEmpty) }
+            XCTAssertTrue(writer.writes.isEmpty)
+        }
+    }
+
+    func testLostReplyWithCompetingWebRevisionKeepsNewPhoneIntent() async throws {
+        let (sync, store, writer, server, read) = setup()
+        var value = meal("Prima")
+        let saved = await store.save(value)
+        XCTAssertTrue(saved)
+        do {
+            try await sync.sync { method, args in
+                let result = try await read(method, args)
+                if method == "importFoodDiary" { throw URLError(.timedOut) }
+                return result
+            }
+            XCTFail("Expected timeout")
+        } catch let error as URLError { XCTAssertEqual(error.code, .timedOut) }
+        let key = value.id.uuidString
+        var competing = try XCTUnwrap(server.rows[key])
+        competing["revision"] = .int(1)
+        competing["name"] = .string("Web")
+        server.rows[key] = competing
+        value.foodName = "Dopo"
+        let updated = await store.save(value)
+        XCTAssertTrue(updated)
+        let queued = sync.pending
+        writer.writes = []
+        do {
+            try await sync.sync(read)
+            XCTFail("Expected unresolved conflict")
+        } catch let error as NativeRequestRejected { XCTAssertEqual(error.status, 409) }
+        XCTAssertEqual(sync.pending, queued)
+        XCTAssertEqual(store.entries.first?.foodName, "Dopo")
+        XCTAssertEqual(server.rows[key]?.text("name"), "Web")
+        XCTAssertTrue(writer.writes.isEmpty)
+    }
+
+    func testRestartIgnoresStaleDefaultsAndPreservesLatestQueuedDeletion() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let (sync, store, _, server, read) = setup(using: defaults)
+        let item = meal()
+        let saved = await store.save(item)
+        XCTAssertTrue(saved)
+        let old = try JSONEncoder().encode(sync.pending)
+        try await sync.sync(read)
+        let deleted = await store.delete(item.id)
+        XCTAssertTrue(deleted)
+        let latest = try XCTUnwrap(sync.pending.first)
+        XCTAssertTrue(latest.deleted)
+        // Simulate preferences lagging behind the protected file at process death.
+        defaults.set(old, forKey: NativeFoodDiarySync.pendingKey)
+        defaults.removeObject(forKey: NativeFoodDiarySync.transferredKey)
+        let reopened = NativeNutritionStore(directory: store.diaryJournalURL.deletingLastPathComponent(), writer: DiaryWriter())
+        let next = NativeFoodDiarySync(defaults: defaults, store: reopened)
+        next.connect {}
+        XCTAssertEqual(next.pending, [latest])
+        try await next.sync(read)
+        XCTAssertTrue(next.pending.isEmpty)
+        XCTAssertEqual(server.rows[item.id.uuidString]?.flag("deleted"), true)
+        defaults.set(old, forKey: NativeFoodDiarySync.pendingKey)
+        let again = NativeFoodDiarySync(defaults: defaults, store: reopened)
+        XCTAssertTrue(again.pending.isEmpty)
+    }
+
+    func testCorruptJournalStopsBeforeNetworkAndHealthWrite() async throws {
+        let (sync, store, writer, server, read) = setup()
+        let broken = Data("{".utf8)
+        try broken.write(to: store.diaryJournalURL, options: .atomic)
+        let saved = await store.save(meal())
+        XCTAssertFalse(saved)
+        XCTAssertTrue(writer.writes.isEmpty)
+        do {
+            try await sync.sync(read)
+            XCTFail("Unreadable journal cannot be an empty queue")
+        } catch { }
+        XCTAssertTrue(server.calls.isEmpty)
+        XCTAssertEqual(try Data(contentsOf: store.diaryJournalURL), broken)
+    }
+
+    func testStagedWriteRequiresHealthConfirmationAndSurvivesFreshStore() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let (sync, store, writer, server, read) = setup(using: defaults)
+        try sync.bindDiary(endpoint: "https://diary.invalid", account: "test")
+        writer.failNextWrite = true
+        let item = meal()
+        let saved = await store.save(item)
+        XCTAssertFalse(saved)
+        let directory = store.diaryJournalURL.deletingLastPathComponent()
+        let secondStore = NativeNutritionStore(directory: directory, writer: DiaryWriter())
+        let restarted = NativeFoodDiarySync(defaults: defaults, store: secondStore)
+        restarted.connect {}
+        do {
+            try await restarted.sync(read)
+            XCTFail("Unconfirmed staged write must stay local")
+        } catch let error as NativeRequestRejected { XCTAssertEqual(error.status, 409) }
+        XCTAssertTrue(server.calls.isEmpty)
+        let partial = try XCTUnwrap(secondStore.entries.first)
+        let retried = await secondStore.save(partial, retry: true)
+        XCTAssertTrue(retried)
+        // Restart without observing pending or starting sync after the final index write.
+        let thirdStore = NativeNutritionStore(directory: directory, writer: DiaryWriter())
+        let recoveredSync = NativeFoodDiarySync(defaults: defaults, store: thirdStore)
+        recoveredSync.connect {}
+        XCTAssertThrowsError(try recoveredSync.bindDiary(endpoint: "https://other.invalid", account: "test"))
+        try recoveredSync.bindDiary(endpoint: "https://diary.invalid", account: "test")
+        XCTAssertEqual(recoveredSync.pending.map(\.id), [item.id.uuidString])
+        try await recoveredSync.sync(read)
+        XCTAssertTrue(recoveredSync.pending.isEmpty)
+        XCTAssertEqual(server.rows.count, 1)
+    }
+
+    func testDuplicateLookupCannotPartiallyAcknowledgeAfterLostReply() async throws {
+        let (sync, store, _, server, read) = setup()
+        let item = meal()
+        let saved = await store.save(item)
+        XCTAssertTrue(saved)
+        let queued = sync.pending
+        do {
+            try await sync.sync { method, args in
+                let response = try await read(method, args)
+                if method == "importFoodDiary" { throw URLError(.timedOut) }
+                return response
+            }
+            XCTFail("Expected interrupted response")
+        } catch let error as URLError { XCTAssertEqual(error.code, .timedOut) }
+        let row = try XCTUnwrap(server.rows[item.id.uuidString])
+        try await sync.sync { method, args in
+            if method == "listFoodDiary" && args.count == 2 {
+                return .object(["importLookup": .bool(true), "entries": .array([.object(row), .object(row)])])
+            }
+            return try await read(method, args)
+        }
+        XCTAssertEqual(sync.pending, queued)
+        try await sync.sync(read)
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertEqual(server.calls.filter { $0 == "importFoodDiary" }.count, 1)
+    }
+
+    func testInterruptionBeforeProvisionalIndexKeepsPriorQueueEvenAtSameTimestamp() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let (sync, store, _, _, _) = setup(using: defaults)
+        let first = meal("Uno")
+        let second = meal("Due")
+        let a = await store.save(first)
+        let b = await store.save(second)
+        XCTAssertTrue(a && b)
+        let before = sync.pending
+        XCTAssertEqual(before.count, 2)
+        var proposed = try XCTUnwrap(store.entries.first { $0.id == first.id })
+        proposed.revision += 1
+        proposed.confirmed = false
+        // The modified timestamp deliberately matches the previous index.
+        let prepare = try XCTUnwrap(store.prepareDiaryChange)
+        try prepare(proposed, false)
+        let directory = store.diaryJournalURL.deletingLastPathComponent()
+        let reopened = NativeNutritionStore(directory: directory, writer: DiaryWriter())
+        let after = NativeFoodDiarySync(defaults: defaults, store: reopened)
+        XCTAssertEqual(after.pending, before)
+        XCTAssertEqual(reopened.entries.count, 2)
+    }
+
     func testPartialImportDoesNotAcknowledgeAnUnresolvedEdit() async throws {
         let (sync, store, _, _, read) = setup()
         let saved = await store.save(meal())
@@ -256,7 +476,7 @@ import XCTest
         _ = await store.save(mealB)
         let queued = NativeFoodDiarySync.Change(id: mealA.id.uuidString, deleted: true, modified: Date().timeIntervalSince1970 * 1000 + 1000)
         try await sync.sync { method, args in
-            if method == "saveFoodDiaryEntry" { sync.enqueue(queued) }
+            if method == "saveFoodDiaryEntry" { try sync.enqueue(queued) }
             return try server.handle(method, args)
         }
         XCTAssertEqual(sync.pending, [queued])

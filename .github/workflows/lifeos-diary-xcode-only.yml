@@ -3,7 +3,7 @@
 name: LifeOS isolated diary parity simulator verification
 on:
   push:
-    branches: ['dot/diary-xcode-test-1222']
+    branches: ['dot/diary-xcode-test-1223']
     paths: ['.github/workflows/lifeos-diary-xcode-only.yml']
 permissions:
   contents: read
@@ -12,14 +12,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   diary:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/diary-xcode-test-1222'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/diary-xcode-test-1223'
     runs-on: macos-15-intel
     timeout-minutes: 95
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: 8766af304b040f5c2ec2c808021fffb1d45c7139
-      LIFEOS_EXPECTED_TEST_COUNT: '86'
+      LIFEOS_NATIVE_TREE: 16a9ea9913f7ab0a85fa54417b939fcb15565001
+      LIFEOS_EXPECTED_TEST_COUNT: '93'
     steps:
       - uses: actions/checkout@v5
         with:
