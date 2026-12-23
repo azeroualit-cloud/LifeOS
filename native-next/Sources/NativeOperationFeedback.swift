@@ -21,7 +21,7 @@ struct NativeLoadingGrid: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.xs), count: columns),
                   spacing: NativeDesign.Space.xs) {
             ForEach(0..<count, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: NativeDesign.Space.small)
+                RoundedRectangle(cornerRadius: NativeDesign.badgeRadius)
                     .fill(Color.secondary.opacity(pulse && !reduceMotion ? 0.18 : 0.09))
                     .frame(height: NativeDesign.Layout.touchTarget)
             }
@@ -90,11 +90,11 @@ struct NativeOperationFeedback: View {
         }
         .font(.subheadline.weight(.medium))
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, NativeDesign.Space.medium)
+        .padding(.vertical, NativeDesign.Space.small)
         .background {
             if visible != nil || progress != nil {
-                RoundedRectangle(cornerRadius: 18).fill(.regularMaterial)
+                RoundedRectangle(cornerRadius: NativeDesign.controlRadius).fill(.regularMaterial)
             }
         }
         .padding(.horizontal)

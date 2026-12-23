@@ -152,7 +152,7 @@ struct NativeRoot: View {
         nativeTabs
         .overlay(alignment: .bottom) {
             NativeOperationFeedback()
-                .padding(.bottom, 88)
+                .padding(.bottom, NativeDesign.Layout.scrollClearance)
                 .allowsHitTesting(false)
         }
         .symbolVariant(.none).symbolRenderingMode(.monochrome)
