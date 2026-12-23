@@ -103,4 +103,17 @@ def patch(html):
          '.lo-trend-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:var(--lo-trend-gap)}.lo-trend-filters[hidden]{display:none}')
     once('inline-size:min(100%,24rem);max-inline-size:100%;min-block-size:max(var(--tap,2.75rem),2.75rem);',
          'inline-size:100%;min-inline-size:0;max-inline-size:100%;min-block-size:var(--ui-target,44px);')
+    once('return {month,value:row?(row.get(key)||0):null,partial:month===model.current};',
+         'return {month,value:row?.get(key)??null,partial:month===model.current};')
+    once('const benchmark=model.reference&&model.baseline.length>=2',
+         'const comparison=model.comparisons.get(key);\n        const benchmark=comparison')
+    once('(model.history.get(model.reference).get(key)||0)/100','comparison.actual/100')
+    once('model.baseline.length} mesi precedenti','comparison.months} mesi precedenti')
+    once('model.baseline.reduce((sum,m)=>sum+(model.history.get(m).get(key)||0),0)/model.baseline.length/100','comparison.avg/100')
+    once('"Nessuna variazione di spesa rilevante."',
+         'model.comparisons.size?"Nessuna variazione rilevante tra le categorie confrontabili.":"Nessuna categoria con almeno due osservazioni precedenti consecutive."')
+    once('I mesi senza dati sono lasciati vuoti.','Gli importi non registrati per questa categoria restano vuoti; non sono zeri.')
+    once('media di ${model.baseline.length} mesi chiusi precedenti','confronto per categoria su 2-3 mesi chiusi consecutivi')
+    once('Nessuna spesa nei mesi di riferimento','Zero negli importi registrati dei mesi di riferimento')
+    once('${exactEuro(r.avg/100)} di media','${exactEuro(r.avg/100)} di media su ${r.months} mesi')
     return html

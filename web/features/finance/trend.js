@@ -8,14 +8,17 @@ export function trendModel(rows,key,current,configured,prevMonth) {
     if(!validMonth.test(row?.month)||row.month>current||!Array.isArray(row.categories))continue;
     const values=new Map();
     for(const c of row.categories) {
-      if(!c||typeof c.name!=="string"||!Number.isFinite(Number(c.amount))||Number(c.amount)<0)continue;
+      if(!c||typeof c.name!=="string"||!c.name.trim()||
+         (typeof c.amount!=="number"&&!(typeof c.amount==="string"&&c.amount.trim())))continue;
+      const cents=Math.round(Number(c.amount)*100);
+      if(!Number.isSafeInteger(cents)||cents<0||Number(c.amount)<0)continue;
       const name=nameKey(c.name);
       if(!labels.has(name))labels.set(name,c.name.trim()||"Altro");
-      values.set(name,(values.get(name)||0)+Math.round(Number(c.amount)*100));
+      values.set(name,(values.get(name)||0)+cents);
     }
     // The API includes empty calendar months even before tracked movements.
     // Their coverage is unknown; never turn those rows into zero totals.
-    if([...values.values()].some(v=>v>0))history.set(row.month,values);
+    if(values.size)history.set(row.month,values);
   }
   const closedLimit=key<current?key:prevMonth(current);
   // Never promote an older anomaly to the latest closed month. Unknown
@@ -27,17 +30,30 @@ export function trendModel(rows,key,current,configured,prevMonth) {
     if(!history.has(month)) break;
     baseline.push(month);
   }
-  const focused=reference&&baseline.length>=2?[...labels.keys()].map(name=>{
-    const actual=history.get(reference).get(name)||0;
-    const avg=baseline.reduce((sum,m)=>sum+(history.get(m).get(name)||0),0)/baseline.length;
-    return {name,actual,avg,delta:Math.round(actual-avg)};
-  }).filter(r=>{
+  // Legacy report supplies observed totals, not a completeness attestation.
+  // Never infer that an absent category was zero, even in a month with
+  // other categories. Use only consecutive explicit observations.
+  const comparisons=new Map();
+  if(reference) for(const name of labels.keys()){
+    const actual=history.get(reference).get(name);
+    if(actual===undefined)continue;
+    const observed=[];
+    for(const month of baseline){
+      const value=history.get(month).get(name);
+      if(value===undefined)break;
+      observed.push(value);
+    }
+    if(observed.length<2)continue;
+    const avg=observed.reduce((sum,value)=>sum+value,0)/observed.length;
+    comparisons.set(name,{name,actual,avg,months:observed.length,delta:Math.round(actual-avg)});
+  }
+  const focused=[...comparisons.values()].filter(r=>{
     const size=Math.abs(r.delta);
     return size>=3500&&(size>=10000||r.avg===0||size>=r.avg*.20);
-  }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||labels.get(a.name).localeCompare(labels.get(b.name),"it")).slice(0,3):[];
+  }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||labels.get(a.name).localeCompare(labels.get(b.name),"it")).slice(0,3);
   const end=key<current?key:current;
   const slots=Array.from({length:12},(_,i)=>prevMonth(end,11-i));
-  return {labels,history,reference,baseline,focused,slots,current};
+  return {labels,history,reference,baseline,comparisons,focused,slots,current};
 }
 
 // UI discovery only: use today's catalog group labels, never reclassify
