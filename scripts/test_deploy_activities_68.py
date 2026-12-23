@@ -18,6 +18,15 @@ class DeploymentTests(unittest.TestCase):
   self.assertIn('return enrichActivities(env.DB, await lifeRead(env, x))',patched)
   start=patched.index('async function lifeAction(');end=patched.index('async function saveTransaction',start)
   self.assertNotIn('.slice(0, 140)',patched[start:end])
+ def test_clock_guard_inserts_only_in_two_legacy_event_paths_and_fails_closed(self):
+  original=Path('manual/build-67/worker.js').read_text(encoding='utf-8');patched=m.transform(original)
+  self.assertEqual(patched.count('!validActivityClockRange(x?.start_time, x?.end_time)'),2)
+  altered=original.replace('!validClock(start) || !validClock(end) || end && !start','!validClock(start) || !validClock(end)',1)
+  self.assertNotEqual(altered,original)
+  with self.assertRaisesRegex(RuntimeError,'Controllo orari evento inatteso'):m.transform(altered)
+ def test_unknown_prepatched_worker_fails_closed(self):
+  with self.assertRaises(RuntimeError):
+   m.transform('// LIFEOS_UNIFIED_ACTIVITIES_68\nold active module\n')
  def test_lost_upload_acknowledgement_restores_original_worker(self):
   import json,os,io,contextlib
   from unittest.mock import patch

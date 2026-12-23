@@ -707,3 +707,5 @@ Nutrizione e Finanza sulla stessa riga (due schede mezza larghezza, stessa altez
 23 dicembre 2026 - DOT-WEB-DIARY-RELOAD-1223. Candidata locale isolata: Add/Quick dopo risposta persa e reload della stessa scheda, 2 righe/2 UUID prima, 1 riga/1 UUID dopo; recupero solo lettura con scope e ricevuta esatti, chiusura esplicita senza scritture. [Verifiche e limiti](DOT-WEB-DIARY-RELOAD-1223.md). Nessun deploy.
 
 23 dicembre 2026 - DOT-WEB-DIARY-STACK-RELOAD-1223: seguito sulla candidata, prova rossa 4/4 righe/UUID dopo reload; verde 2/2. Ricevute esatte per ciascuna voce, ambito verificato, recupero sola lettura e nessun nuovo invio; 7 invocazioni Chrome e 2 Node verdi. [Prove e limiti](DOT-WEB-DIARY-RELOAD-1223.md).
+
+23 dicembre 2026 - DOT-WEB-CALENDAR-CLOCK-1223. Reversed event clocks rejected before RPC in the real web editor; guarded legacy Worker validator matches saveActivity. Corrected create/split and Rome DST via SQLite, 19 Node and 8 Python. [Proof and release gate](DOT-WEB-CALENDAR-CLOCK-1223.md). No deploy.
