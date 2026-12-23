@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+GLASS-FLOAT-1223 ACTIVE, 23 dicembre 2026. Utente in chat: "glassmorphism should only be in floating elements dont u think"; dopo l’anteprima floating-only e la richiesta di conferma estensione a tutto il sito: "do it" (12:28 Rome). Solo webapp: motore fisico @sasivisvan/glass-morphism 1.0.2; vetro su navigazione flottante, menu, dialoghi e comandi realmente sospesi. Schede e controlli statici opachi, nessuna modifica a struttura, posizioni, dimensioni, testi o logica. Molla transform/opacity, riduzione movimento, fallback. No native Worker/IPA.
+
 DOT-QUEUE-1223 ACTIVE, 23 dicembre 2026. Delega Dot per Nas, parafrasi. Completare il recupero locale della coda nativa nel worktree separato. Dot mantiene il journal web. Nessuna nuova esecuzione remota o pubblicazione.
 
 DOT-INTENT-1223 ACTIVE, 23 dicembre 2026. Delega del Dot per Nas, parafrasi. Riconciliare in worktree separato da 430f0b6. Concentrarsi sulla persistenza della coda dopo risposta persa, riavvio e cambio account. Nessun nuovo runner remoto, push, deploy, IPA o dati reali.

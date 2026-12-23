@@ -1,11 +1,24 @@
 {
+  "glassFloat1223": {
+    "id": "GLASS-FLOAT-1223",
+    "recorded_on": "2026-12-23",
+    "status": "ACTIVE",
+    "scope": "Rollout solo webapp, motore fisico per elementi flottanti; contenuto opaco; struttura, layout, testi, dimensioni e logica invariati. Nessun native Worker o IPA.",
+    "provenance": "Utente in chat, approvazione dopo anteprima flottante alle 12:28 Rome",
+    "original_quotes": [
+      "glassmorphism should only be in floating elements dont u think",
+      "do it"
+    ]
+  },
   "dotQueue1223": {
     "id": "DOT-QUEUE-1223",
     "recorded_on": "2026-12-23",
     "status": "ACTIVE",
     "scope": "Solo recupero nativo in worktree separato. Dot segue il journal web. Nessuna esecuzione remota o pubblicazione.",
     "provenance": "Delega Dot per Nas, estratto originale",
-    "original_quotes": ["completa e verifica il recupero del journal nativo dopo interruzione durante la persistenza della coda, restart, isolamento account/server e intenti più recenti, dal codice e dalle regressioni."]
+    "original_quotes": [
+      "completa e verifica il recupero del journal nativo dopo interruzione durante la persistenza della coda, restart, isolamento account/server e intenti più recenti, dal codice e dalle regressioni."
+    ]
   },
   "dotIntent1223": {
     "id": "DOT-INTENT-1223",
@@ -13,7 +26,9 @@
     "status": "ACTIVE",
     "scope": "Riconciliazione locale in worktree separato da 430f0b6. Nessun nuovo runner remoto o pubblicazione.",
     "provenance": "Delega Dot per Nas, estratto originale",
-    "original_quotes": ["Concentrati sulla questione residua del durable queued intent dopo risposta persa, nuovo intent e restart/account scoping, e le verifiche locali/parità rimanenti; non duplicare il lavoro web già effettuato dal Dot."]
+    "original_quotes": [
+      "Concentrati sulla questione residua del durable queued intent dopo risposta persa, nuovo intent e restart/account scoping, e le verifiche locali/parità rimanenti; non duplicare il lavoro web già effettuato dal Dot."
+    ]
   },
   "delivery111": {
     "id": "DELIVERY-111-1218",
@@ -57,7 +72,7 @@
     "scope": "Analisi: competenza separata da cassa. Mostrare mese corrente in Entrate e uscite, distinguere aggiuntive e base ancora da ricevere. Budget e regole del ritmo invariati. Pubblicazione solo calcolo dopo test, nessuna IPA.",
     "provenance": "Utente in chat, parafrasi e proposta operativa",
     "status": "ACTIVE",
-    "confirmation_source": "18/12/2026, utente: S\u00ec, correggi e pubblica dopo i test",
+    "confirmation_source": "18/12/2026, utente: Sì, correggi e pubblica dopo i test",
     "conflict": "SALARY-NET-1218, FINAL-CANDIDATE-2026-11-12, DELIVERY-109-20261216"
   },
   "habitDay1218": {
@@ -3689,7 +3704,9 @@
     "recorded_on": "2026-12-22",
     "scope": "Coordinamento locale. Codex segue iPhone e protocollo nativo, Dot segue web, Finanza/Auto e verifiche offline. Delta separato. Nessuna pubblicazione.",
     "provenance": "Richiesta di Nas riferita via delega Dot, parafrasi",
-    "original_quotes": ["Nas ha chiesto esplicitamente al Dot e a Codex di lavorare coordinati durante la notte, proseguendo in autonomia senza duplicazioni, nei limiti della quota disponibile."]
+    "original_quotes": [
+      "Nas ha chiesto esplicitamente al Dot e a Codex di lavorare coordinati durante la notte, proseguendo in autonomia senza duplicazioni, nei limiti della quota disponibile."
+    ]
   },
   "resume1222": {
     "id": "RESUME-1222",
@@ -3697,7 +3714,9 @@
     "recorded_on": "2026-12-22",
     "scope": "Prosecuzione locale della roadmap. Controllo orario scelto per la ripresa, fino a esaurimento dei lavori autonomi.",
     "provenance": "Chat utente, testo originale",
-    "original_quotes": ["va bene continua dai, e riesci a continuare senza un mio prompt dopo che il limite di 5 ore finisce e ritorna?"]
+    "original_quotes": [
+      "va bene continua dai, e riesci a continuare senza un mio prompt dopo che il limite di 5 ore finisce e ritorna?"
+    ]
   },
   "siteRelease1222": {
     "id": "SITE-RELEASE-1222",
@@ -3705,7 +3724,9 @@
     "recorded_on": "2026-12-22",
     "scope": "Deploy puntuale delle modifiche web già concordate e verificate. Proseguire la roadmap in locale.",
     "provenance": "Chat utente, testo originale",
-    "original_quotes": ["tutto ciò che avevamo già detto pushabile al sito deployalo e intanto continua con il resto della roadmap"]
+    "original_quotes": [
+      "tutto ciò che avevamo già detto pushabile al sito deployalo e intanto continua con il resto della roadmap"
+    ]
   },
   "siteEffects1222": {
     "id": "SITE-EFFECTS-1222",

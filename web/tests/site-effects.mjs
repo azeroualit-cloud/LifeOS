@@ -27,7 +27,7 @@ try{
     await p.waitForSelector('.w9-ban tegaki-renderer');
     await p.waitForTimeout(3300);
     const state=await p.evaluate(()=>({
-      lenses:[...document.querySelectorAll('[data-life-lens]')].map(e=>e.className),
+      lenses:[...document.querySelectorAll('.lifeos-lg')].map(e=>e.classList.contains('sidebar')?'sidebar':e.className),
       filter:getComputedStyle(document.querySelector('.sidebar')).backdropFilter,
       subtitle:getComputedStyle(document.querySelector('.d-sub')).color,
       icons:[...document.querySelectorAll('.sidebar .nav .nav-symbol')].filter(e=>e.clientWidth>0).length,
@@ -45,7 +45,7 @@ try{
     assert.equal(await p.locator('.loSummary .life-pixels').count(),1);
     assert.equal(await p.locator('[data-desk-go="habits"] .life-pixels').count(),1);
     if(width===390){
-      assert.match(state.filter,/life-lens/);
+      assert.match(state.filter,/url\(.*#lg/);
       await p.evaluate(()=>{
         const stripes=document.createElement('div');
         stripes.id='test-stripes';
@@ -54,15 +54,15 @@ try{
       });
       const shot=()=>p.locator('.sidebar').screenshot({animations:'disabled'});
       const bent=await shot();
-      await p.evaluate(()=>document.querySelector('feDisplacementMap').setAttribute('scale','0'));
+      await p.evaluate(()=>document.querySelectorAll('filter[id^=lg] feDisplacementMap').forEach(e=>e.setAttribute('scale','0')));
       await p.waitForTimeout(160);
       assert.ok(!bent.equals(await shot()),'Lens did not refract the test backdrop');
       await p.evaluate(()=>document.querySelector('#test-stripes').remove());
       await p.click('[data-nav-more]');
-      await p.waitForSelector('.nav-more-sheet[data-life-lens]');
+      await p.waitForSelector('.nav-more-sheet.lifeos-lg');
       await p.click('[data-nav-more]');
       await p.setViewportSize({width:1366,height:844});
-      await p.waitForFunction(()=>!document.querySelector('.sidebar[data-life-lens]'));
+      await p.waitForFunction(()=>!document.querySelector('.sidebar.lifeos-lg'));
     }
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.waitForSelector('tegaki-renderer',{state:'detached'});
@@ -71,7 +71,7 @@ try{
       for(const view of ['tasks','calendar','movements','nutrition','bloom','today']){
         await p.evaluate(v=>setView(v),view);
         await p.waitForTimeout(100);
-        assert.equal(await p.locator('.loSummary [data-life-lens],.top [data-life-lens],.card[data-life-lens]').count(),0);
+        assert.equal(await p.locator('.loSummary .lifeos-lg,.top .lifeos-lg,.card.lifeos-lg').count(),0);
       }
     }
     assert.deepEqual(errors,[]);

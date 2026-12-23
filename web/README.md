@@ -138,3 +138,8 @@ Navigazione condivisa: ui/navigation/active-tabs.js sincronizza aria-current e s
 Focus condiviso in ui/controls.css: --ui-focus-width e --ui-focus-gap per i controlli storici migrati, con variante interna. Test node web/tests/shared-focus-ring.mjs BASELINE_HTML CANDIDATE_HTML verifica stile predefinito e propagazione su sei aree; non modifica gli accenti specifici delle feature.
 
 Novita web: web/ui/release-notes.py contiene release ID, slide e guardia di presentazione dell'artifact. node web/tests/release-notes.mjs verifica release e guarded offline. Il popup non viene mostrato o segnato visto nell'anteprima protetta; la pubblicazione necessita ancora delle verifiche/approvazioni del publisher e del servizio associato.
+
+
+## Liquid Glass floating-only
+
+Shared vendor engine `ui/glass/vendor/` (pinned MIT 1.0.2), `controller.js` explicit floating eligibility/cleanup, `surfaces.css` shared material and spring tokens, `patch.py` replaces previous optics without touching artwork or business logic. Build and verify with `python -X utf8 -B scripts/site-effects1222.py`, `node web/tests/site-effects.mjs`, and `node web/tests/glass-global.mjs BASELINE_GUARDED_HTML CANDIDATE_GUARDED_HTML`. Read [exact evidence](../docs/DOT-GLASS-FLOATING-1223.md).

@@ -25,6 +25,7 @@ class SitePreflightTests(unittest.TestCase):
         self.start(patch.object(m,'LIVE',m.digest(self.base)))
         self.start(patch.object(m,'patch',lambda page:page))
         self.start(patch.object(m,'release_notes',lambda page:page+'-notes'))
+        self.start(patch.object(m,'glass_rollout',lambda page:page))
         self.run_path=self.start(patch.object(m.runpy,'run_path',return_value={'patch_page':lambda page:page+'-migrated'}))
         self.network=self.start(patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected network')))
         self.start(patch.object(sys,'argv',['site-effects1222.py']))
@@ -85,6 +86,11 @@ class SitePreflightTests(unittest.TestCase):
         self.assertEqual((self.folder/'site-test.html').read_bytes(),b'last-good-test')
         self.network.assert_not_called()
         self.run_path.assert_not_called()
+
+    def test_glass_patch_failure_preserves_both_artifacts(self):
+        with patch.object(m,'glass_rollout',side_effect=ValueError('glass anchor drift')):
+            with self.assertRaisesRegex(ValueError,'glass anchor drift'):m.main()
+        self.assert_preserved()
 
     def test_success_updates_both_local_artifacts(self):
         m.main()

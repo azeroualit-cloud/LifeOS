@@ -16,6 +16,9 @@ def release_notes(page):
     return runpy.run_path(str(WEB/'ui/release-notes.py'))['patch'](page)
 
 
+def glass_rollout(page):
+    return runpy.run_path(str(WEB/'ui/glass/patch.py'))['patch'](page)
+
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -48,12 +51,12 @@ def main():
     if digest(patch(base))!=LIVE:raise ValueError('Previous release changed')
     migrate=runpy.run_path(str(ROOT/'scripts/site-preview1221.py'))['patch_page']
     result=patch(migrate(base))
-    result=release_notes(result)
+    result=glass_rollout(release_notes(result))
     if any(key in result for key in ['preview-tools','window.previewData','preview-1221','window.previewGuide']):
         raise ValueError('Preview code in production')
     original=(LOCAL/'original.html').read_text(encoding='utf8')
     if "connect-src 'none'" not in original:raise ValueError('Missing offline safeguards')
-    offline_result=release_notes(patch(migrate(original)))
+    offline_result=glass_rollout(release_notes(patch(migrate(original))))
     if "connect-src 'none'" not in offline_result:raise ValueError('Missing offline safeguards')
     # Complete both builds and validations before replacing either last-good artifact.
     release_bytes,test_bytes=result.encode(),offline_result.encode()

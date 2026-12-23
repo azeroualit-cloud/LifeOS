@@ -1,0 +1,60 @@
+:root{
+  --lifeos-glass-float:rgb(19 26 34 / 46%);
+  --lifeos-glass-dialog:rgb(26 27 30 / 88%);
+  --lifeos-glass-float-solid:#1b222a;
+  --lifeos-glass-dialog-solid:#1a1b1e;
+  --lifeos-glass-edge:rgb(184 214 231 / 14%);
+  --lifeos-glass-ink-secondary:#abb9c5;
+  --lifeos-glass-nav-ink:#a4b0ba;
+  --lifeos-glass-shadow:0 8px 28px rgb(0 0 0 / 20%);
+  --lifeos-glass-rim:1;
+  --lifeos-glass-dialog-rim:.55;
+  --lifeos-glass-blur:18px;
+  --lifeos-glass-saturate:150%;
+  --lifeos-lens-float-frost:.5;
+  --lifeos-lens-dialog-frost:6;
+  --lifeos-lens-fallback:18;
+  --lifeos-lens-chromatic:.05;
+  --lifeos-lens-light:-135;
+  --lifeos-lens-area:500000;
+  --lifeos-press-scale:.97;
+  --lifeos-press-time:105ms;
+  --lifeos-release-time:450ms;
+  --lifeos-spring-press:linear(0, 0.1117, 0.3147, 0.5087, 0.6633, 0.7763, 0.8546, 0.907, 0.9414, 0.9634, 0.9773, 0.9861, 1);
+  --lifeos-spring-release:linear(0, 0.0607, 0.2072, 0.3935, 0.5847, 0.7574, 0.8985, 1.0027, 1.0708, 1.1076, 1.1195, 1.1138, 1.0971, 1.0751, 1.0522, 1.0312, 1.0138, 1.0009, 0.9922, 0.9875, 0.9857, 0.9862, 0.9881, 0.9907, 1);
+}
+html[data-theme=light]{
+  --lifeos-glass-float:rgb(250 253 255 / 62%);
+  --lifeos-glass-dialog:rgb(255 255 255 / 91%);
+  --lifeos-glass-float-solid:#f2f6f9;--lifeos-glass-dialog-solid:#fff;
+  --lifeos-glass-edge:rgb(103 129 148 / 20%);
+  --lifeos-glass-ink-secondary:#515f6b;--lifeos-glass-nav-ink:#505d68;
+  --lifeos-glass-shadow:0 8px 28px rgb(44 71 94 / 11%);
+  --lifeos-glass-rim:.7;--lifeos-glass-dialog-rim:.55;
+}
+/* Package material, adapted only for precedence and existing geometry. The
+   existing app owns all positioning, border widths, typography and events. */
+@layer lifeGlass {
+  html .lifeos-lg {
+    --lg-tint:var(--lifeos-glass-float);--lg-rim:var(--lifeos-glass-rim);--lg-shadow:var(--lifeos-glass-shadow);--lg-blur:var(--lifeos-glass-blur);--lg-saturate:var(--lifeos-glass-saturate);--lifeos-lg-solid:var(--lifeos-glass-float-solid);
+    background:var(--lg-tint)!important;border-color:var(--lifeos-glass-edge)!important;
+    box-shadow:var(--lg-shadow),inset 0 .5px 0 rgba(255,255,255,calc(.45 * var(--lg-rim))),inset 0 -.5px 0 rgba(255,255,255,calc(.12 * var(--lg-rim))),inset 0 0 22px rgba(255,255,255,calc(.05 * var(--lg-rim)))!important;
+    -webkit-backdrop-filter:var(--lifeos-engine-filter,blur(var(--lg-blur)) saturate(var(--lg-saturate)))!important;
+    backdrop-filter:var(--lifeos-engine-filter,blur(var(--lg-blur)) saturate(var(--lg-saturate)))!important;
+  }
+  html .lifeos-lg[data-lifeos-lg-role="dialog"]{--lg-tint:var(--lifeos-glass-dialog);--lg-rim:var(--lifeos-glass-dialog-rim);--lifeos-lg-solid:var(--lifeos-glass-dialog-solid);}
+  html .lifeos-lg[data-lifeos-lg-scrim]{--lg-shadow:var(--lifeos-lg-original-shadow);}
+  html .lifeos-lg#loDesk{--lg-tint:rgb(26 27 30 / 88%);--lifeos-lg-solid:#1a1b1e;}
+  html .lifeos-lg.sidebar .nav button:not(.active):not([aria-current="page"]) .nav-symbol{color:var(--lifeos-glass-nav-ink)!important;}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html .lifeos-lg{background:var(--lifeos-lg-solid)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}}
+  @media (prefers-reduced-transparency:reduce),(forced-colors:active){html .lifeos-lg{background:var(--lifeos-lg-solid)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}}
+}
+/* Same approved Finance legibility correction. Content remains opaque. */
+#overview :is(.fh-card>p,.fh-legend,.fh-legend span,.fh-g>small,.fb-info){color:var(--lifeos-glass-ink-secondary)!important;}
+/* Apply a sampled damped spring to established action controls only. Never
+   target drag handles, swipe rows, calendar cells, or data animations. */
+@media (prefers-reduced-motion:no-preference){
+  :is(.lo-toolbar-actions button,#deskLaunch,.page-heading .theme-toggle,.page-fab .fab-button,.lo-month-toolbar button,.lo-calendar-nav button,.sidebar .nav button,.form-actions button,.os-form-actions button,.n98-seg button,.n3-btn,.n98-round,.cat-chip,.al9-btn,.b100-links button,.os-release button,.os-more-menu button){transition:transform var(--lifeos-release-time) var(--lifeos-spring-release),opacity var(--lifeos-release-time) var(--lifeos-spring-release)!important;}
+  :is(.lo-toolbar-actions button,#deskLaunch,.page-heading .theme-toggle,.page-fab .fab-button,.lo-month-toolbar button,.lo-calendar-nav button,.sidebar .nav button,.form-actions button,.os-form-actions button,.n98-seg button,.n3-btn,.n98-round,.cat-chip,.al9-btn,.b100-links button,.os-release button,.os-more-menu button):active:not(:disabled){transform:scale(var(--lifeos-press-scale))!important;transition:transform var(--lifeos-press-time) var(--lifeos-spring-press)!important;}
+}
+@media (prefers-reduced-motion:reduce){:is(.lo-toolbar-actions button,#deskLaunch,.page-heading .theme-toggle,.page-fab .fab-button,.lo-month-toolbar button,.lo-calendar-nav button,.sidebar .nav button,.form-actions button,.os-form-actions button,.n98-seg button,.n3-btn,.n98-round,.cat-chip,.al9-btn,.b100-links button,.os-release button,.os-more-menu button){transition:none!important;}}
