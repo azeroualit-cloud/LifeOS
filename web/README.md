@@ -132,3 +132,5 @@ Riepilogo settimanale Nutrizione: `features/nutrition/week.js` coalesca letture 
 Odometer riusato: `ui/motion/odometer.js` e `patch-design-motion.py` marcano calorie/macro giornalieri, con contesto e reset privacy/navigazione; `node web/tests/nutrition-odometer.mjs web/local-preview/site-test.html` verifica movimento cifra singola e guardie reali.
 
 Gesti Attivita: `features/tasks/patch-drag.py` protegge vita del gesto e annullamento; `node web/tests/task-touch-lifecycle.mjs web/local-preview/site-test.html` e `node web/tests/task-swipe-lifecycle.mjs web/local-preview/site-test.html` provano touch reale emulato e tastiera senza dati reali.
+
+Navigazione condivisa: ui/navigation/active-tabs.js sincronizza aria-current e strip orizzontali solo in presenza di mutazioni pertinenti; test con node web/tests/navigation-observer-scope.mjs web/local-preview/site-test.html e --audit per misurare la baseline. Non confondere con ui/navigation/more.js che gestisce il menu mobile.
