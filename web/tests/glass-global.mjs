@@ -175,9 +175,3 @@ try{
   }
 }finally{await browser.close();}
 if(failures.length){console.error(failures.length+' regression failures');process.exitCode=1}else console.log('PASS all regression checks');
-
-
-
-
-
-
