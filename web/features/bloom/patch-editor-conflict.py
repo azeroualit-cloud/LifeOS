@@ -48,4 +48,3 @@ def patch(page):
   }
 }
 """+page[right:]
-
