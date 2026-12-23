@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import sys
 import tempfile
+import urllib.request
 import unittest
 from unittest.mock import patch
 
@@ -22,11 +23,10 @@ class SitePreflightTests(unittest.TestCase):
         self.start(patch.object(m,'LOCAL',self.folder))
         self.start(patch.object(m,'BASE',m.digest(self.base)))
         self.start(patch.object(m,'LIVE',m.digest(self.base)))
-        self.start(patch.object(m,'VERIFIED',m.digest(self.base+'-migrated')))
         self.start(patch.object(m,'patch',lambda page:page))
         self.start(patch.object(m,'release_notes',lambda page:page+'-notes'))
         self.run_path=self.start(patch.object(m.runpy,'run_path',return_value={'patch_page':lambda page:page+'-migrated'}))
-        self.network=self.start(patch.object(m.urllib.request,'urlopen',side_effect=AssertionError('unexpected network')))
+        self.network=self.start(patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected network')))
         self.start(patch.object(sys,'argv',['site-effects1222.py']))
 
     def start(self,p):
@@ -71,8 +71,20 @@ class SitePreflightTests(unittest.TestCase):
 
     def test_stale_reviewed_output_sha_refuses_before_network(self):
         with patch.object(sys,'argv',['site-effects1222.py','--publish','stale-output-sha']):
-            with self.assertRaisesRegex(ValueError,'Candidate changed'):m.main()
+            with self.assertRaisesRegex(ValueError,'HTML-only publisher retired'):m.main()
         self.assert_preserved()
+
+    def test_historical_matching_publish_refuses_before_input_or_credentials(self):
+        review = m.digest(self.base+'-migrated-notes')
+        self.write('site-release.html',self.base+'-migrated-notes')
+        with patch.object(sys,'argv',['site-effects1222.py','--publish',review]), \
+             patch.object(Path,'read_bytes',side_effect=AssertionError('unexpected artifact read')), \
+             patch.object(Path,'read_text',side_effect=AssertionError('unexpected credential read')):
+            with self.assertRaisesRegex(ValueError,'HTML-only publisher retired'):m.main()
+        self.assertEqual((self.folder/'site-release.html').read_text(encoding='utf8'),self.base+'-migrated-notes')
+        self.assertEqual((self.folder/'site-test.html').read_bytes(),b'last-good-test')
+        self.network.assert_not_called()
+        self.run_path.assert_not_called()
 
     def test_success_updates_both_local_artifacts(self):
         m.main()
