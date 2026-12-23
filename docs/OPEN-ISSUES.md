@@ -462,3 +462,5 @@ HEALTH-UX-01 / HEALTH-PLAN-01 aggiungono l’obiettivo al backlog, non chiudono 
 23 dicembre 2026 - Reload stack nella stessa scheda protetto nella candidata locale: solo lettura, nessuna ripetizione del write, singole ricevute esatte indicate. Restano manuali le voci non confermate; nessuna persistenza tra schede o riavvii del browser, route reale e protocollo di scrittura vincolato allo scope non verificati.
 
 23 dicembre 2026 - DOT-COMBINED-1223: evidenza combinata 80 Node/7 Python/38 Chrome; albero native 16a9ea99 richiede Xcode specifico (86 storici riguardano 8766af30). Restano device/HealthKit/Safari, route/relay/D1 reali, nessun replay per intenti web ripristinati e scope non verificato; [checkpoint](DOT-COMBINED-1223.md).
+
+- 23/12 DOT-BLOOM-EDITOR-1223: editor blocca divergenza osservata e conflitto legacy; restano race stessa frazione dopo preflight, scrittura non atomica Worker legacy, percorsi bulk/trash, metadata e Safari/D1. Vedi DOT-BLOOM-EDITOR-1223.md.
