@@ -390,6 +390,9 @@ struct CategoriesEditor: View {
     @EnvironmentObject var store: NativeStore
     @State private var name = ""
     @State private var rename: Record?
+    @State private var renameText = ""
+    @State private var adding = false
+    @State private var failure: String?
     @State private var deleting: Record?
     @State private var destination = "action"
     @State private var showRename = false
@@ -398,7 +401,7 @@ struct CategoriesEditor: View {
         List {
             Section {
                 ForEach(store.categories.map { DisplayRecord($0, key: "key") }) { item in
-                    HStack { Text(item.value.text("label")); Spacer(); Button { rename = item.value; name = item.value.text("label"); showRename = true } label: { Image(systemName: "pencil") }.buttonStyle(.borderless) }
+                    HStack { Text(item.value.text("label")); Spacer(); Button { rename = item.value; renameText = item.value.text("label"); showRename = true } label: { Image(systemName: "pencil") }.buttonStyle(.borderless) }
                         .swipeActions { Button("Elimina", role: .destructive) { deleting = item.value; destination = store.categories.first(where: { $0.text("key") != item.value.text("key") })?.text("key") ?? ""; showDelete = true }.tint(NativeDesign.swipeDelete) }
                 }.onMove { offsets, to in
                     var rows = store.categories; rows.move(fromOffsets: offsets, toOffset: to)
@@ -407,7 +410,23 @@ struct CategoriesEditor: View {
             }.listRowBackground(NativeDesign.surface)
             Section("Nuova categoria") {
                 TextField("Nome", text: $name)
-                Button("Aggiungi") { Task { await store.run("addCategory", ["label": .string(name)]); name = "" } }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.busy)
+                Button {
+                    guard !adding else { return }
+                    let submitted = name
+                    adding = true
+                    failure = nil
+                    Task {
+                        defer { adding = false }
+                        do {
+                            try await store.perform("addCategory", ["label": .string(submitted)])
+                            if name == submitted { name = "" }
+                        } catch { failure = NativeFailure.message(error, writing: true) }
+                    }
+                } label: {
+                    if adding { ProgressView("Aggiunta in corso") }
+                    else { Text("Aggiungi") }
+                }.disabled(adding || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.busy)
+                if let failure { Text(failure).font(.footnote) }
             }.listRowBackground(NativeDesign.surface)
             if showDelete, let deleting {
                 Section("Conserva le attività") {
@@ -418,9 +437,9 @@ struct CategoriesEditor: View {
             }
         }.modifier(NativeListAppearance()).navigationTitle("Categorie").toolbar { DoneButton(); ToolbarItem(placement: .topBarLeading) { EditButton() } }
         .alert("Rinomina categoria", isPresented: $showRename) {
-            TextField("Nome", text: $name)
-            Button("Salva") { if let rename { Task { await store.run("renameCategory", ["key": .string(rename.text("key")), "label": .string(name)]); name = "" } } }
-            Button("Annulla", role: .cancel) { name = "" }
+            TextField("Nome", text: $renameText)
+            Button("Salva") { if let rename { Task { await store.run("renameCategory", ["key": .string(rename.text("key")), "label": .string(renameText)]) } } }
+            Button("Annulla", role: .cancel) { renameText = "" }
         }
     }
 }
@@ -479,7 +498,7 @@ struct RoutinesEditor: View {
                     Text("Arriva solo nei giorni previsti e solo se non l’hai ancora fatta.").font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }
                 if !supported { Text("Aggiorna il Worker collegato per programmare le abitudini.").foregroundStyle(NativeDesign.warning) }
-                Button("Salva") { save() }.disabled(!supported || schedule == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 60).accessibilityIdentifier("routine-save")
+                Button(action: save) { NativeSaveLabel(saving: saving) }.disabled(!supported || schedule == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 60).accessibilityIdentifier("routine-save")
                 if editingID != 0 {
                     Button("Elimina abitudine", role: .destructive) { remove(editingID) }.accessibilityIdentifier("routine-delete")
                     Button("Nuova abitudine invece") { reset() }.accessibilityIdentifier("routine-new")

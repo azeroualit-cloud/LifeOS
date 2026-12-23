@@ -7,17 +7,17 @@ permissions:
   contents: read
 concurrency:
   group: release112-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   diary:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot/lifeos-112'
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 95
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: fea123bc8b19d574dacf7b82b313cf254d7f3525
-      LIFEOS_EXPECTED_TEST_COUNT: '120'
+      LIFEOS_NATIVE_TREE: 8675de97a874da9ec17b8c7388a42f02fc6e4480
+      LIFEOS_EXPECTED_TEST_COUNT: '124'
     steps:
       - uses: actions/checkout@v5
         with:

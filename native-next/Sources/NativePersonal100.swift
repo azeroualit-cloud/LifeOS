@@ -369,7 +369,7 @@ struct NativeEventTypesScreen: View {
         }
         .modifier(NativeListAppearance())
         .navigationTitle("Tipi di evento").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Salva") { Task { await save() } }.disabled(busy || draft == nil).accessibilityIdentifier("event-types-save") } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button { Task { await save() } } label: { NativeSaveLabel(saving: busy) }.disabled(busy || draft == nil).accessibilityIdentifier("event-types-save") } }
         .navigationDestination(item: $openType) { id in
             if let index = draft?.types.firstIndex(where: { $0.id == id }) {
                 NativeEventTypeEditor(type: Binding(get: { draft?.types[index] ?? .incontro }, set: { draft?.types[index] = $0 }))

@@ -1,6 +1,39 @@
 import SwiftUI
 import UIKit
 
+struct NativeSaveLabel: View {
+    let saving: Bool
+    var body: some View {
+        if saving { ProgressView("Salvataggio…").controlSize(.small) }
+        else { Text("Salva") }
+    }
+}
+
+/// Keep the final grid geometry without exposing fake zeroes to VoiceOver.
+struct NativeLoadingGrid: View {
+    let label: String
+    let columns: Int
+    let count: Int
+    @Environment(\.nativeReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NativeDesign.Space.xs), count: columns),
+                  spacing: NativeDesign.Space.xs) {
+            ForEach(0..<count, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: NativeDesign.Space.small)
+                    .fill(Color.secondary.opacity(pulse && !reduceMotion ? 0.18 : 0.09))
+                    .frame(height: NativeDesign.Layout.touchTarget)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+        .onAppear { pulse = !reduceMotion }
+        .onChange(of: reduceMotion) { _, reduced in pulse = !reduced }
+    }
+}
+
 struct NativeOperationReceipt: Equatable, Sendable {
     enum Result: Equatable, Sendable {
         case local, queued, offline, updated, refreshRequired

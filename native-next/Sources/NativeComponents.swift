@@ -305,12 +305,11 @@ struct NativeStatusBadge: View {
     }
 }
 struct NativeCategoryChip: View {
-    @State private var touchFeedback = 0
     let title: String
     let selected: Bool
     let action: () -> Void
     var body: some View {
-        Button { if !selected { touchFeedback &+= 1 }; action() } label: {
+        Button(action: action) {
             Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
                 .padding(.horizontal, NativeDesign.Space.medium)
                 .frame(minWidth: NativeDesign.Layout.categoryWidth, minHeight: NativeDesign.Layout.touchTarget)
@@ -319,7 +318,6 @@ struct NativeCategoryChip: View {
                     Capsule().strokeBorder(selected ? NativeDesign.secondary : .clear, lineWidth: NativeDesign.Space.hairline)
                 }
         }.buttonStyle(NativePressStyle()).accessibilityAddTraits(selected ? .isSelected : [])
-            .sensoryFeedback(.selection, trigger: touchFeedback)
     }
 }
 
