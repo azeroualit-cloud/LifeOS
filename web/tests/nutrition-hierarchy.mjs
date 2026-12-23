@@ -1,11 +1,20 @@
 import {chromium} from 'playwright';import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
 const html=readFileSync(process.argv[2],'utf8');const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
-try{for(const width of [320,375,1440,1792]){
+try{for(const width of [320,375,1440,1792,2560]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:'text/html'}):r.abort());await page.goto('https://lifeos.invalid/');await page.waitForSelector('.loSummary button');
   await page.evaluate(()=>{const day=fdRomeDay();fd.day=day;fdServerTargets={kcal:2600,protein:160,carbs:360,fat:70};fd.microGoals={magnesium:350,potassium:1400};const entries=Array.from({length:6},(_,i)=>({id:'food-'+i,name:i===0?'Alimento con nome estremamente lungo e caratteri diversi '+('Prova '.repeat(12)):'Piatto '+i,day,at:day+'T'+String(8+i).padStart(2,'0')+':30:00Z',grams:100+i*30,kcal:200,protein:24,carbs:38,fat:4,app:{nutrientValues:i===0?{magnesium:105,potassium:315,vitaminC:55,calcium:0}: {}}}));const old=workerRequest;workerRequest=(method,args,...rest)=>method==='listFoodDiaryDays'?Promise.resolve({entries}):old(method,args,...rest);fd.entries=entries;n98.view='oggi';setView('nutrition')});
   const root=page.locator('#nutrition .lo-nut-today');await root.waitFor();const details=root.locator('.lo-nut-all'),summary=details.locator('summary'),micro=root.locator('.lo-nut-microcard');
   const measure=()=>micro.evaluate(el=>{const list=el.querySelector('.lo-nut-microlist');const r=el.getBoundingClientRect();return {width:r.width,height:r.height,cols:getComputedStyle(list).gridTemplateColumns.split(' ').length,scroll:el.scrollWidth,client:el.clientWidth}});
   assert.equal(await details.getAttribute('open'),null);assert.equal(await root.locator('.lo-nut-diary .n98-row').count(),6);assert.ok(await root.locator('.lo-nut-add').isVisible());
+    const priority=await root.evaluate(el=>{
+    const cs=x=>getComputedStyle(x),box=x=>x.getBoundingClientRect(),a=el.querySelector('.lo-nut-add'),b=el.querySelector('.lo-nut-sup'),amount=el.querySelector('.n98-m b span[data-odometer]'),label=el.querySelector('.n98-m>span'),target=el.querySelector('.n98-m b small');
+    const pins=[...el.querySelectorAll('.lo-nut-microcard .n3-pill')];
+    return {actionY:[box(a).y,box(b).y],actionH:[box(a).height,box(b).height],overview:box(el.querySelector('.lo-nut-overview')).height,macro:{amount:amount.innerText,size:parseFloat(cs(amount).fontSize),labelSize:parseFloat(cs(label).fontSize),color:cs(amount).color,targetColor:cs(target).color},rows:[...new Set(pins.map(p=>Math.round(box(p).y)))].length,pins:pins.length,pinLabels:pins.map(p=>{const s=p.querySelector('small');return {text:s.textContent,scroll:s.scrollWidth,client:s.clientWidth,height:box(p).height}})};
+  });
+  assert.equal(priority.actionY[0],priority.actionY[1],JSON.stringify(priority));assert.ok(priority.actionH.every(h=>h>=44));assert.equal(priority.macro.amount,'144');assert.ok(priority.macro.size>priority.macro.labelSize);assert.notEqual(priority.macro.color,priority.macro.targetColor);
+  assert.equal(priority.pins,8);assert.ok(priority.pinLabels.every(p=>p.scroll<=p.client+1&&p.height>=44),JSON.stringify(priority));
+  if(width===375)assert.equal(priority.rows,2);if(width>=1440)assert.equal(priority.rows,2);if(width<=375)assert.ok(priority.overview<310);
+  console.log('visual priority',width,JSON.stringify(priority));
   const collapsed=await measure();await summary.focus();await summary.press('Enter');assert.notEqual(await details.getAttribute('open'),null);
   const expanded=await measure();if(process.env.LIFEOS_SCREENSHOT_DIR)await page.screenshot({path:process.env.LIFEOS_SCREENSHOT_DIR+'/nut-expanded-'+width+'.png',fullPage:true});if(width>=1440){assert.ok(expanded.width>collapsed.width*1.35,JSON.stringify({width,collapsed,expanded}));assert.ok(expanded.cols>=3,JSON.stringify(expanded));}
   assert.equal(await details.locator('.lo-nut-microrow').count(),30);
