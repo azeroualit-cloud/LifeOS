@@ -468,3 +468,5 @@ HEALTH-UX-01 / HEALTH-PLAN-01 aggiungono l’obiettivo al backlog, non chiudono 
 23 dicembre 2026 - Calendar reversed clocks locally corrected; invalid legacy range or raw type cannot mutate original rows or split recurrence. Live active Worker marker, D1 and route remain unverified; historical transform fails closed on unknown prepatched worker. [Evidence](DOT-WEB-CALENDAR-CLOCK-1223.md).
 
 - 23/12 DOT-BLOOM-EDITOR-1223: editor blocca divergenza osservata e conflitto legacy; restano race stessa frazione dopo preflight, scrittura non atomica Worker legacy, percorsi bulk/trash, metadata e Safari/D1. Vedi DOT-BLOOM-EDITOR-1223.md.
+
+23 dicembre 2026 - DOT-WEB-MAX-1223: isolated locally verified fixes integrated; active paired Worker/D1 route, Bloom atomic race and bulk/trash, finance completeness/stable IDs/actual alert rules, Safari/WebKit and current native Xcode/physical iPhone remain gates. [Exact checkpoint](DOT-WEB-MAX-1223.md).
