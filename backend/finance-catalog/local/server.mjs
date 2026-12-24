@@ -1,3 +1,4 @@
+import { handleBloom } from '../../bloom/http/controller.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
@@ -16,6 +17,8 @@ const scripts = [
 	'../../activities/infrastructure/local.sql',
 	'../../nutrition/infrastructure/local.sql',
 	'../../nutrition/infrastructure/007-diary-receipts.sql',
+	'../../bloom/infrastructure/local.sql',
+	'../../bloom/infrastructure/008-bloom-receipts.sql',
 ];
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.
 export async function startLocal(port = 0) {
@@ -55,7 +58,7 @@ export async function startLocal(port = 0) {
 					let size = 0;
 					for await (const chunk of req) {
 						size += chunk.length;
-						if (size > 16 * 1024) {
+						if (size > (url.pathname === '/api/v2/bloom/item' ? 1500000 : 16 * 1024)) {
 							res.writeHead(413);
 							res.end();
 							return;
@@ -73,7 +76,9 @@ export async function startLocal(port = 0) {
 							? handleActivities
 							: url.pathname.startsWith('/api/v2/nutrition/')
 								? handleNutrition
-								: handleFinance
+								: url.pathname.startsWith('/api/v2/bloom')
+									? handleBloom
+									: handleFinance
 					)(request, context);
 					res.writeHead(reply.status, Object.fromEntries(reply.headers));
 					res.end(Buffer.from(await reply.arrayBuffer()));

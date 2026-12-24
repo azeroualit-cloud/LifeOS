@@ -7,7 +7,9 @@ const Plans = lazy(() => import('./features/finance/PlansPage'));
 const Activities = lazy(() => import('./features/activities/ActivityPage').then((m) => ({ default: m.ActivitiesPage })));
 const Calendar = lazy(() => import('./features/activities/ActivityPage').then((m) => ({ default: m.CalendarPage })));
 const Nutrition = lazy(() => import('./features/nutrition/NutritionPage'));
+const Bloom = lazy(() => import('./features/bloom/BloomPage'));
 const routes = [
+	{ id: 'bloom', label: 'Bloom', Page: Bloom },
 	{ id: 'nutrition', label: 'Nutrizione', Page: Nutrition },
 	{ id: 'activities', label: 'Attivit\u00e0', Page: Activities },
 	{ id: 'calendar', label: 'Calendario', Page: Calendar },

@@ -3,7 +3,7 @@ export const json = (value, status = 200) =>
 	Response.json(value, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 export const problem = (error, status) => json({ error }, status);
 const MAX = 16 * 1024;
-export async function boundedJSON(request) {
+export async function boundedJSON(request, max = MAX) {
 	const reader = request.body?.getReader();
 	if (!reader) throw Error('Missing body');
 	const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -14,7 +14,7 @@ export async function boundedJSON(request) {
 			const { done, value } = await reader.read();
 			if (done) break;
 			size += value.byteLength;
-			if (size > MAX) {
+			if (size > max) {
 				await reader.cancel();
 				throw Error('Too large');
 			}
