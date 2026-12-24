@@ -137,7 +137,7 @@ struct NativeFoodLogEditSheet: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() }.accessibilityIdentifier("food-edit-cancel") }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Salva") { save() }.bold()
+                NativeSheetConfirm(saving: nutrition.busy) { save() }.bold()
                     .disabled(!changed || nutrition.busy)
                     .accessibilityIdentifier("food-edit-save")
             }

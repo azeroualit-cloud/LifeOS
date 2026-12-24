@@ -112,7 +112,7 @@ struct NativeActivityEditor: View {
             .navigationTitle(record.integer("id") != 0 ? "Modifica attività" : "Nuova attività").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm { Task { await save() } }.disabled(saving || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(saving: saving) { Task { await save() } }.disabled(saving || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
             }
             .onAppear(perform: load)
             .onChange(of: hasTime) { _, enabled in if !enabled { hasEnd = false } }

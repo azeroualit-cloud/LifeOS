@@ -18,6 +18,7 @@ import SwiftUI
     private let automaticallySyncsWrites: Bool
     @Published var error: String?
     @Published var notice: String?
+    @Published private(set) var operationReceipt: NativeOperationReceipt?
     @Published var financeMonth = CivilDate.month()
     @Published var calendarMonth = CivilDate.month()
     @Published var weather = ""
@@ -865,7 +866,9 @@ import SwiftUI
                 try NativeExpenseDemo.apply(method, payload: payload, state: &next)
             } else { try DemoActions.apply(method, payload, args: args, state: &next) }
             if ["editMovement", "deleteMovement"].contains(method) { NativeUtilityDemo.project(month: next.financeMonth, state: &next) }
-            next.refreshedAt = Date(); try save(next); return
+            next.refreshedAt = Date(); try save(next)
+            operationReceipt = NativeOperationReceipt(.local)
+            return
         }
         try NativeServerFeaturePolicy.validate(method, payload: payload, life: life)
         if method == "saveActivity" {
@@ -880,6 +883,7 @@ import SwiftUI
             next.pending.append(PendingWrite(id: request, method: method, payload: p))
             try save(next)
             notice = "Salvato sul dispositivo · conferma del server in attesa"
+            operationReceipt = NativeOperationReceipt(.queued)
             scheduleSync(); return
         }
         if LocalLifeMutation.supports(method) {
@@ -889,6 +893,7 @@ import SwiftUI
             next.pending.append(PendingWrite(id: UUID().uuidString, method: method, payload: payload))
             try save(next)
             notice = "Salvato sul dispositivo · sincronizzazione in attesa"
+            operationReceipt = NativeOperationReceipt(.queued)
             scheduleSync()
             return
         }
@@ -901,6 +906,7 @@ import SwiftUI
             if !next.pending.contains(where: { $0.id == id }) { next.pending.append(PendingWrite(id: id, method: method, payload: p)) }
             try save(next)
             notice = "Salvato sul dispositivo."
+            operationReceipt = NativeOperationReceipt(.queued)
             scheduleSync(); return
         }
         guard server != nil else { throw Message(text: "Questo snapshot è consultabile. Per modificare attività e calendario usa la demo o collega Life OS.") }
@@ -916,8 +922,13 @@ import SwiftUI
             try queueOffline(method, payload, args: args); return
         }
         guard result != .bool(false) else { throw Message(text: "Il server non ha confermato la modifica.") }
-        do { try await refresh(NativeSyncPolicy.scope(for: method)) }
-        catch { notice = "Operazione inviata. Aggiornamento non riuscito: sincronizza prima di ripetere l’azione." }
+        do {
+            try await refresh(NativeSyncPolicy.scope(for: method))
+            operationReceipt = NativeOperationReceipt(.updated)
+        } catch {
+            notice = "Operazione inviata. Aggiornamento non riuscito: sincronizza prima di ripetere l’azione."
+            operationReceipt = NativeOperationReceipt(.refreshRequired)
+        }
     }
     /// OFFLINE-109: keeps a change made without network, shows it where it is safe (see NativeOfflinePolicy), sends it later.
     func queueOffline(_ method: String, _ payload: Record, args: [JSONValue]?) throws {
@@ -929,6 +940,7 @@ import SwiftUI
         next.pending.append(write)
         try save(next)
         notice = "Salvato sul dispositivo · parte quando torna la rete"
+        operationReceipt = NativeOperationReceipt(.offline)
         setStatus("Modifiche sul dispositivo · in attesa di rete")
     }
     func deleteVerified110(_ expected: Record) async throws {
