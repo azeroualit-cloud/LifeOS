@@ -1,5 +1,8 @@
+import { publishedRelease } from './core/published-release';
 import { useFloatingGlass } from './ui/glass/useFloatingGlass';
 import { lazy, Suspense, useSyncExternalStore, useEffect, useRef, useLayoutEffect } from 'react';
+const ReleaseDialog = lazy(() => import('./ui/ReleaseDialog'));
+const initialRelease = publishedRelease();
 const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => ({ default: m.CatalogPage })));
 const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
 const Movements = lazy(() => import('./features/finance/MovementsPage'));
@@ -54,6 +57,9 @@ export function App() {
 	const id = useSyncExternalStore(subscribe, snapshot),
 		route = routes.find((r) => r.id === id) ?? routes.find((r) => r.id === 'dashboard')!;
 	const Page = route.Page;
+	useEffect(() => {
+		document.title = 'LifeOS · ' + route.label;
+	}, [route.label]);
 	const nav = useRef<HTMLElement>(null);
 	useFloatingGlass(nav);
 	useEffect(() => {
@@ -78,6 +84,11 @@ export function App() {
 					<RouteFocus id={route.id} />
 				</Suspense>
 			</div>
+			{initialRelease && (
+				<Suspense fallback={null}>
+					<ReleaseDialog release={initialRelease} />
+				</Suspense>
+			)}
 		</div>
 	);
 }

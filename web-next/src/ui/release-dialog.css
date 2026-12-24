@@ -1,0 +1,113 @@
+.release-dialog {
+	color: var(--ink);
+	border: 1px solid var(--lifeos-glass-edge, var(--line));
+	border-radius: var(--r-lg);
+	background: var(--lifeos-glass-float-solid, var(--surface));
+	inline-size: min(34rem, calc(100% - 2 * var(--s4)));
+	max-block-size: calc(100% - 2 * var(--s4));
+	overflow: auto;
+	padding: var(--s4);
+	box-shadow: var(--lifeos-glass-shadow);
+}
+.release-dialog::backdrop {
+	background: rgb(0 0 0 / 46%);
+}
+@supports (backdrop-filter: blur(1px)) {
+	.release-dialog {
+		background: color-mix(in srgb, var(--lifeos-glass-float-solid) 91%, transparent);
+		backdrop-filter: blur(var(--lifeos-glass-blur)) saturate(var(--lifeos-glass-saturate));
+		box-shadow:
+			var(--lifeos-glass-shadow),
+			inset 0 1px 0 rgb(255 255 255 / 28%);
+	}
+}
+.release-header,
+.release-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s3);
+}
+.release-header h2 {
+	font-size: clamp(18px, 4vw, 25px);
+}
+.release-slide {
+	padding-block: var(--s4);
+	min-inline-size: 0;
+}
+.release-slide-content {
+	display: grid;
+	gap: var(--s3);
+}
+.release-slide h3 {
+	font-size: clamp(17px, 3vw, 22px);
+	margin: 0;
+}
+.release-example {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: var(--s2);
+	padding: var(--s3);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	background: var(--surface);
+}
+.release-example div {
+	display: grid;
+	gap: var(--s2);
+	overflow-wrap: anywhere;
+}
+.release-example small {
+	color: var(--ink-2);
+}
+.release-indicators {
+	display: flex;
+	justify-content: center;
+	gap: var(--s2);
+}
+.release-indicators .button {
+	inline-size: var(--tap);
+	padding: 0;
+	background: transparent;
+	border-color: transparent;
+}
+.release-indicators .button span {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--ink-2);
+}
+.release-indicators .button[aria-current] span {
+	background: var(--ink);
+	inline-size: 12px;
+	block-size: 12px;
+}
+.release-footer {
+	margin-block-start: var(--s3);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.release-dialog[open] {
+		animation: release-enter var(--lifeos-release-time) var(--lifeos-spring-release);
+	}
+	.release-slide-content {
+		animation: release-enter var(--lifeos-release-time) var(--lifeos-spring-release);
+	}
+	@keyframes release-enter {
+		from {
+			opacity: 0;
+			transform: translateY(5px) scale(0.98);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+	.release-dialog {
+		background: var(--lifeos-glass-float-solid, var(--surface));
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+}
