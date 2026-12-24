@@ -1,0 +1,558 @@
+{
+  "swiftFiles": 152,
+  "oversized": [
+    {
+      "file": "native-next/Sources/NativeStore.swift",
+      "lines": 1118
+    },
+    {
+      "file": "native-next/Sources/CalendarScreen.swift",
+      "lines": 1034
+    },
+    {
+      "file": "native-next/Sources/NativeNutritionStats.swift",
+      "lines": 782
+    },
+    {
+      "file": "native-next/Sources/FinanceScreen.swift",
+      "lines": 752
+    },
+    {
+      "file": "native-next/Sources/NativePlansViews.swift",
+      "lines": 740
+    },
+    {
+      "file": "native-next/Sources/NativeWrappedView.swift",
+      "lines": 687
+    },
+    {
+      "file": "native-next/Sources/NativeMicronutrients.swift",
+      "lines": 644
+    },
+    {
+      "file": "native-next/Sources/NativeHealthSummary.swift",
+      "lines": 622
+    },
+    {
+      "file": "native-next/Sources/NativeStats100Screen.swift",
+      "lines": 603
+    },
+    {
+      "file": "native-next/Sources/NativeFoodPicker.swift",
+      "lines": 602
+    },
+    {
+      "file": "native-next/Sources/TasksScreen.swift",
+      "lines": 589
+    },
+    {
+      "file": "native-next/Sources/NativeFoodDiarySync.swift",
+      "lines": 568
+    },
+    {
+      "file": "native-next/Sources/NativeAlerts109.swift",
+      "lines": 551
+    },
+    {
+      "file": "native-next/Sources/NativeFinance93.swift",
+      "lines": 546
+    },
+    {
+      "file": "native-next/Sources/NativePersonal100.swift",
+      "lines": 537
+    },
+    {
+      "file": "native-next/Sources/NativeBloomScreen.swift",
+      "lines": 504
+    }
+  ],
+  "methods": 65,
+  "recognized": 37,
+  "unported": [
+    {
+      "method": "addAlertLog",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeHub95.swift"
+      ]
+    },
+    {
+      "method": "addCategory",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "applyEventOps",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativePersonal100.swift"
+      ]
+    },
+    {
+      "method": "applyTypeOps",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativePersonal100.swift"
+      ]
+    },
+    {
+      "method": "deleteBloomCollection",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "deleteBloomItem",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "deleteCategory",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "deleteEvent",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift"
+      ]
+    },
+    {
+      "method": "deleteFood",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "deleteMovement",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/FinanceScreen.swift",
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "deleteRoutine",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "deleteTask",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift",
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "getFinancePlanMovements",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "getMovementIdentity110",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/MovementReview110.swift"
+      ]
+    },
+    {
+      "method": "getReportSpending110",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getRevisions110",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "importFoods",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "renameCategory",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "reorderCategories",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "reorderTasks",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "resumeFinancePlanPayment",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativePlanPaymentDetail.swift",
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "saveBloomCollection",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "saveBloomItem",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "saveFood",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "saveRoutine",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "saveTask",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "splitEventSeries",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift"
+      ]
+    },
+    {
+      "method": "trashBloomItem",
+      "recognized": false,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    }
+  ],
+  "recognizedMethods": [
+    {
+      "method": "cancelExpenseRequest",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "changeExpenseDestination",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "deleteFinancePlanPayment",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlanPaymentDetail.swift"
+      ]
+    },
+    {
+      "method": "deleteFoodDiaryEntry",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeFoodDiarySync.swift"
+      ]
+    },
+    {
+      "method": "deleteHealthSamples",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeHealthServerSync.swift"
+      ]
+    },
+    {
+      "method": "editFinancePlan",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "getBloom",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift",
+        "native-next/Sources/NativeWrappedView.swift"
+      ]
+    },
+    {
+      "method": "getBloomItem",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "getExpenseRequestStatus",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeExpenseRouting.swift"
+      ]
+    },
+    {
+      "method": "getExpenseRouting",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeExpenseRouting.swift"
+      ]
+    },
+    {
+      "method": "getFinanceCategoryOptions",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getFinanceCategoryPeriod",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/FinanceAnalysisScreen.swift"
+      ]
+    },
+    {
+      "method": "getFinanceData",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeFinanceTools110.swift",
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getFinanceOverview",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getFinancePlans",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getLifeData",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/CalendarScreen.swift",
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getMovement",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/FinanceScreen.swift",
+        "native-next/Sources/MovementHistory110.swift",
+        "native-next/Sources/NativePlanDetail96.swift",
+        "native-next/Sources/NativePlanPaymentDetail.swift",
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getSettings",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeCalendarExtras95.swift",
+        "native-next/Sources/NativeEventTypes97.swift",
+        "native-next/Sources/NativeHub95.swift",
+        "native-next/Sources/NativeSupplementStacks.swift"
+      ]
+    },
+    {
+      "method": "importBloom",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "importFoodDiary",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeFoodDiarySync.swift"
+      ]
+    },
+    {
+      "method": "importHealthSamples",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeHealthServerSync.swift"
+      ]
+    },
+    {
+      "method": "listAlertLog",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeAlerts109.swift"
+      ]
+    },
+    {
+      "method": "listFoodChanges",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "listFoodDiary",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeFoodDiarySync.swift"
+      ]
+    },
+    {
+      "method": "listFoods",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
+      "method": "listHealthDays",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeWrappedView.swift"
+      ]
+    },
+    {
+      "method": "paintShift",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/CalendarScreen.swift"
+      ]
+    },
+    {
+      "method": "renameFinancePlan",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlanDetail96.swift"
+      ]
+    },
+    {
+      "method": "saveActivity",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift",
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "saveFinancePlan",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "saveFoodDiaryEntry",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeFoodDiarySync.swift"
+      ]
+    },
+    {
+      "method": "saveSettings",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeAlerts109.swift",
+        "native-next/Sources/NativeCalendarExtras95.swift",
+        "native-next/Sources/NativeEventTypes97.swift",
+        "native-next/Sources/NativeHub95.swift",
+        "native-next/Sources/NativePersonal100.swift",
+        "native-next/Sources/NativeSupplementStacks.swift"
+      ]
+    },
+    {
+      "method": "setEventOccurrence",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/DashboardScreen.swift",
+        "native-next/Sources/NativeActivityEditor.swift"
+      ]
+    },
+    {
+      "method": "setFinanceFundEnd",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeFinance97.swift"
+      ]
+    },
+    {
+      "method": "setRoutineCheck",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/DashboardScreen.swift",
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "setTaskStatus",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift",
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "stopFinancePlan",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    }
+  ],
+  "limitations": [
+    "Direct static RPC literals only",
+    "Recognized is not verified: payload coverage, offline retry, old clients, Swift compilation, physical device, HealthKit and Widget remain separate gates",
+    "saveSettings only covers read-only legacy category compatibility; arbitrary settings not ported",
+    "plan attachment of existing movement through direct plan method and recovery with existing movement still restricted"
+  ]
+}

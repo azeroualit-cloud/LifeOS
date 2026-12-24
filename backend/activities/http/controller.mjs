@@ -1,3 +1,5 @@
+import { writeShift } from '../application/shift.mjs';
+import { writeEventStatus } from '../application/event-status.mjs';
 import { writeTaskStatus } from '../application/task-status.mjs';
 import { readActivities } from '../application/read.mjs';
 import { createActivity } from '../application/create.mjs';
@@ -28,7 +30,11 @@ export async function handleActivities(request, { DB, principal, ledgerScope }) 
 	try {
 		const r = await (input?.type === 'task_status'
 			? writeTaskStatus(DB, principal, ledgerScope, input)
-			: createActivity(DB, principal, ledgerScope, input));
+			: input?.type === 'paint_shift'
+				? writeShift(DB, principal, ledgerScope, input)
+				: input?.type === 'event_status'
+					? writeEventStatus(DB, principal, ledgerScope, input)
+					: createActivity(DB, principal, ledgerScope, input));
 		return json(r, r.status === 'applied' ? 200 : 409);
 	} catch (e) {
 		return /^Invalid (activity|date)/.test(e.message) ? problem('Invalid activity', 400) : problem('Activities unavailable', 503);

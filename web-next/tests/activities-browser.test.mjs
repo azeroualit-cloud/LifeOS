@@ -77,3 +77,35 @@ test('task completion and reopening use real persisted status, touch target and 
 		await app.close();
 	}
 });
+test('mobile calendar shift and encounter check use shared persisted commands', async () => {
+	const app = await startLocal();
+	let browser;
+	try {
+		const { romeDay } = await import('../../backend/common/civil-date.mjs'),
+			day = romeDay();
+		await app.DB.prepare("INSERT INTO os_events(title,day,location) VALUES('Incontro di prova',?,'Casa')").bind(day).run();
+		browser = await chromium.launch({ channel: 'chrome', headless: true });
+		const page = await browser.newPage({ viewport: { width: 320, height: 780 } });
+		page.setDefaultTimeout(5000);
+		await page.goto(app.url);
+		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await page.getByRole('button', { name: 'Modifica turno', exact: true }).click();
+		await page.getByRole('button', { name: 'Pomeriggio', exact: true }).click();
+		await page.locator('.calendar-day').filter({ hasText: 'Incontro di prova' }).getByText('Pomeriggio', { exact: true }).waitFor();
+		assert.equal((await app.DB.prepare('SELECT kind FROM os_shifts WHERE day=?').bind(day).first()).kind, 'afternoon');
+		await page.getByRole('button', { name: 'Completa incontro Incontro di prova' }).click();
+		await page.getByRole('button', { name: 'Riapri incontro Incontro di prova' }).waitFor();
+		assert.equal(
+			(
+				await app.DB.prepare(
+					"SELECT status FROM os_event_occurrences o JOIN os_events e ON e.id=o.event_id WHERE e.title='Incontro di prova'",
+				).first()
+			).status,
+			'done',
+		);
+		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+	} finally {
+		await browser?.close();
+		await app.close();
+	}
+});

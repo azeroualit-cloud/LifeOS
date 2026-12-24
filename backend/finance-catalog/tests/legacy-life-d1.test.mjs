@@ -68,3 +68,98 @@ test('native habit check uses same daily schedule and persisted row as web; yest
 		await stage.close();
 	}
 });
+test('native unified activity keeps identity through task to encounter, web reads same row and stale source cannot overwrite converted event', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, payload) =>
+			stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify([payload]) });
+		const p = {
+			requestId: 'native-activity-01',
+			uid: 'native:task-01',
+			source: 'task',
+			sourceId: 0,
+			title: 'Native task',
+			notes: 'Keep detail',
+			list_kind: 'action',
+			day: null,
+			location: 'Casa',
+			frequency: 'none',
+		};
+		assert.equal((await post('saveActivity', p)).status, 200);
+		assert.equal((await post('saveActivity', p)).status, 200);
+		let life = await (await post('getLifeData', '2026-10')).json();
+		assert.equal(life.capabilities.unifiedActivities, 1);
+		const task = life.tasks.find((t) => t.title === 'Native task');
+		assert.equal(task.activity_uid, p.uid);
+		assert.equal(task.location, 'Casa');
+		const converted = {
+			...p,
+			requestId: 'native-convert-01',
+			sourceId: task.id,
+			day: '2026-10-12',
+			start_time: '15:00',
+			end_time: '16:00',
+		};
+		assert.equal((await post('saveActivity', converted)).status, 200);
+		assert.equal((await post('saveActivity', converted)).status, 200);
+		life = await (await post('getLifeData', '2026-10')).json();
+		assert.ok(!life.tasks.find((t) => t.title === 'Native task'));
+		assert.equal(life.events.find((e) => e.title === 'Native task').activity_uid, p.uid);
+		const web = await (await stage.mf.dispatchFetch(base + '/api/v2/activities?month=2026-10', { headers })).json();
+		assert.equal(web.events.find((e) => e.title === 'Native task').uid, p.uid);
+		assert.equal(
+			(await post('saveActivity', { ...p, sourceId: task.id, requestId: 'native-stale-01', title: 'Stale overwrite' })).status,
+			409,
+		);
+	} finally {
+		await stage.close();
+	}
+});
+test('native shift paint and occurrence status share web calendar; invalid occurrence never writes', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, payload) =>
+			stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify([payload]) });
+		const get = async () => await (await stage.mf.dispatchFetch(base + '/api/v2/activities?month=2026-10', { headers })).json();
+		assert.equal((await post('paintShift', { day: '2026-10-12', kind: 'afternoon' })).status, 200);
+		let web = await get();
+		assert.equal(web.shifts.find((x) => x.day === '2026-10-12').kind, 'afternoon');
+		assert.equal((await post('paintShift', { day: '2026-10-12', kind: 'invalid' })).status, 409);
+		assert.equal((await post('setEventOccurrence', { id: 1, day: '2026-10-12', status: 'skipped' })).status, 409);
+		assert.equal(
+			(await stage.DB.prepare("SELECT count(*) n FROM os_event_occurrences WHERE event_id=1 AND day='2026-10-12'").first()).n,
+			0,
+		);
+		assert.equal((await post('setEventOccurrence', { id: 1, day: '2026-10-18', status: 'skipped' })).status, 200);
+		web = await get();
+		assert.ok(!web.events.some((x) => x.id === 1 && x.day === '2026-10-18'));
+		assert.equal((await post('setEventOccurrence', { id: 1, day: '2026-10-18', status: 'open' })).status, 200);
+		web = await get();
+		assert.ok(web.events.some((x) => x.id === 1 && x.day === '2026-10-18'));
+		const stamp = web.shifts.find((x) => x.day === '2026-10-12').token;
+		const body = { type: 'paint_shift', requestId: 'shift-web-erase', day: '2026-10-12', kind: 'erase', expectedToken: stamp };
+		const write = () =>
+			stage.mf.dispatchFetch(base + '/api/v2/activities', {
+				method: 'POST',
+				headers: { ...headers, 'x-lifeos-scope': web.clientScope },
+				body: JSON.stringify(body),
+			});
+		assert.equal((await write()).status, 200);
+		assert.equal((await write()).status, 200);
+		assert.ok(!(await get()).shifts.some((x) => x.day === '2026-10-12'));
+	} finally {
+		await stage.close();
+	}
+});

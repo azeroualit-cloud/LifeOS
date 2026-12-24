@@ -30,10 +30,10 @@ export async function saveActivity(db,input,guard=null) {
  const checkedColumns=guard?.verify?await guard.verify(old,identity,source,id):null;
  const target=p.day?'event':'task',convert=old&&source!==target;
  // A recurrence with exceptions requires the existing explicit split-series flow.
- let eventDone=false;
+ let eventDone=false,eventRepeat=null,eventExceptions=null; const exceptionsFingerprint="SELECT json_group_array(json_array(day,status,updated_at)) FROM (SELECT day,status,updated_at FROM os_event_occurrences WHERE event_id=? ORDER BY day)";
  if(old&&source==='event'){
   const exceptions=await db.prepare('SELECT COUNT(*) AS n FROM os_event_occurrences WHERE event_id=?').bind(id).first();
-  const repeat=await db.prepare('SELECT frequency FROM os_event_repeat WHERE event_id=?').bind(id).first();
+  const repeat=await db.prepare('SELECT frequency,until_day FROM os_event_repeat WHERE event_id=?').bind(id).first(); eventRepeat=repeat; if(checkedColumns)eventExceptions=Object.values(await db.prepare(exceptionsFingerprint).bind(id).first())[0];
   const occurrence=await db.prepare('SELECT status FROM os_event_occurrences WHERE event_id=? AND day=?').bind(id,old.day).first();
   eventDone=occurrence?.status==='done';
   if(exceptions.n&&((convert&&(repeat?.frequency??'none')!=='none')||(!convert&&(old.day!==p.day||(repeat?.frequency??'none')!==p.frequency))))throw Error('La serie ha uno storico: usa «Modifica da questa occorrenza» prima di cambiare la regola o rimuovere la data.');
@@ -43,7 +43,8 @@ export async function saveActivity(db,input,guard=null) {
  const expectedArgs=identity?[p.uid,identity.kind,identity.source_id]:[p.uid];
  if(old){expected+=` AND EXISTS(SELECT 1 FROM ${source==='task'?'os_tasks':'os_events'} WHERE id=?)`;expectedArgs.push(id);}
  if(checkedColumns){
- expected+=' AND EXISTS(SELECT 1 FROM os_tasks WHERE id=? AND '+checkedColumns.map(k=>k+' IS ?').join(' AND ')+')';expectedArgs.push(id,...checkedColumns.map(k=>old[k]??null));
+ if(source==='event'){expected+=' AND ('+exceptionsFingerprint+') IS ?';expectedArgs.push(id,eventExceptions); if(eventRepeat){expected+=' AND EXISTS(SELECT 1 FROM os_event_repeat WHERE event_id=? AND frequency IS ? AND until_day IS ?)';expectedArgs.push(id,eventRepeat.frequency,eventRepeat.until_day);}else{expected+=' AND NOT EXISTS(SELECT 1 FROM os_event_repeat WHERE event_id=?)';expectedArgs.push(id);}}
+ expected+=' AND EXISTS(SELECT 1 FROM '+(source==='task'?'os_tasks':'os_events')+' WHERE id=? AND '+checkedColumns.map(k=>k+' IS ?').join(' AND ')+')';expectedArgs.push(id,...checkedColumns.map(k=>old[k]??null));
  if(identity){expected+=' AND EXISTS(SELECT 1 FROM os_activity_identity WHERE uid=? AND metadata IS ?)';expectedArgs.push(p.uid,identity.metadata);}
  else {expected+=' AND NOT EXISTS(SELECT 1 FROM os_activity_identity WHERE kind=? AND source_id=?)';expectedArgs.push(source,id);}
  }

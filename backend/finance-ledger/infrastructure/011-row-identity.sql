@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_finance_ledger_deleted_row ON finance_ledger_edit_receipts_v2(movement_source_row);

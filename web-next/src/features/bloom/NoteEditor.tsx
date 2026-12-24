@@ -1,4 +1,4 @@
-import { useState, useDeferredValue, useEffect } from 'react';
+import { useState, useDeferredValue, useEffect, useRef } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 import { MarkdownPreview } from './MarkdownPreview';
 import type { BloomItem, Collection, BloomCommand } from './api';
@@ -18,23 +18,26 @@ export function NoteEditor({
 	onDirty: (value: boolean) => void;
 }) {
 	const [title, setTitle] = useState(item?.title ?? ''),
-		[body, setBody] = useState(item?.body ?? ''),
-		[notes, setNotes] = useState(item?.notes ?? ''),
+		body = useRef(item?.body ?? ''),
+		[bodyDirty, setBodyDirty] = useState(false),
+		[previewBody, setPreviewBody] = useState(''),
+		notes = useRef(item?.notes ?? ''),
+		[notesDirty, setNotesDirty] = useState(false),
 		[url, setUrl] = useState(item?.url ?? ''),
 		[tags, setTags] = useState(item?.tags ?? []),
 		[preview, setPreview] = useState(false),
 		[action, setAction] = useState<'trash' | null>(null);
-	const deferred = useDeferredValue(body),
+	const deferred = useDeferredValue(previewBody),
 		trashed = item?.trashedAt != null;
 	const dirty =
 		title !== (item?.title ?? '') ||
-		body !== (item?.body ?? '') ||
-		notes !== (item?.notes ?? '') ||
+		bodyDirty ||
+		notesDirty ||
 		url !== (item?.url ?? '') ||
 		JSON.stringify(tags) !== JSON.stringify(item?.tags ?? []);
 	useEffect(() => onDirty(dirty), [dirty, onDirty]);
 	function save() {
-		const fields = { requestId: crypto.randomUUID(), title, body, notes, url, tags };
+		const fields = { requestId: crypto.randomUUID(), title, body: body.current, notes: notes.current, url, tags };
 		onSave(item ? { ...fields, type: 'edit', id: item.id, expectedToken: item.token } : { ...fields, type: 'create' });
 	}
 	function toggle(type: 'trash' | 'restore' | 'archive' | 'unarchive') {
@@ -84,13 +87,23 @@ export function NoteEditor({
 					<textarea
 						id="bloom-body"
 						className="bloom-body"
-						value={body}
-						onChange={(e) => setBody(e.target.value)}
+						defaultValue={item?.body ?? ''}
+						onChange={(e) => {
+							body.current = e.target.value;
+							setBodyDirty(body.current !== (item?.body ?? ''));
+							if (preview) setPreviewBody(body.current);
+						}}
 						maxLength={200000}
 						disabled={disabled || trashed}
 					/>
 				</div>
-				<details onToggle={(e) => setPreview(e.currentTarget.open)}>
+				<details
+					onToggle={(e) => {
+						const open = e.currentTarget.open;
+						setPreview(open);
+						if (open) setPreviewBody(body.current);
+					}}
+				>
 					<summary>Anteprima Markdown</summary>
 					{preview && <MarkdownPreview text={deferred} />}
 				</details>
@@ -104,8 +117,11 @@ export function NoteEditor({
 						<label htmlFor="bloom-notes">Appunti personali</label>
 						<textarea
 							id="bloom-notes"
-							value={notes}
-							onChange={(e) => setNotes(e.target.value)}
+							defaultValue={item?.notes ?? ''}
+							onChange={(e) => {
+								notes.current = e.target.value;
+								setNotesDirty(notes.current !== (item?.notes ?? ''));
+							}}
 							maxLength={200000}
 							rows={5}
 							disabled={disabled || trashed}

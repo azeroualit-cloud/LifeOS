@@ -84,6 +84,9 @@ export function normalizePlanCommand(input) {
 				fromMonth: month(c.fromMonth),
 				endMonth: c.endMonth ? month(c.endMonth) : null,
 			};
+		case 'fund_end':
+			if (typeof c.planId !== 'string') throw Error('Invalid plan ID');
+			return { type: c.type, planId: c.planId, endMonth: c.endMonth == null ? null : month(c.endMonth) };
 		case 'rename':
 			return { type: c.type, planId: c.planId, name: name(c.name) };
 		case 'stop':
@@ -140,6 +143,19 @@ export function applyPlanCommand(state, command, requestId, signature, today, ca
 			uniqueName(next, plan.id, command.name);
 			if (plan.legacy?.type === 'recurring' && !plan.legacy.name) plan.legacy.name = plan.name;
 			plan.name = command.name;
+		} else if (command.type === 'fund_end') {
+			if (
+				plan.kind !== 'fund' ||
+				plan.status !== 'active' ||
+				(command.endMonth && (command.endMonth < current || command.endMonth < plan.startMonth))
+			)
+				throw Error('Invalid fund end');
+			const previous = add(current, -1);
+			if (plan.startMonth <= previous) {
+				const history = Object.fromEntries(range(plan.startMonth, previous).map((m) => [m, contribution(plan, m)]));
+				plan.pastSchedule = { ...(plan.pastSchedule ?? {}), ...history };
+			}
+			plan.endMonth = command.endMonth;
 		} else if (command.type === 'edit') {
 			if (plan.status !== 'active' || ['advance', 'recovery'].includes(plan.kind)) throw Error('Invalid editable plan');
 			const first = command.fromMonth;

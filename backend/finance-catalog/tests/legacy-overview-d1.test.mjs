@@ -121,3 +121,28 @@ test('full native analysis uses observed flows, stable categories, payslip compe
 		await stage.close();
 	}
 });
+test('legacy finance export retains historical source labels and fails invalid page offsets', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, args) => stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify(args) });
+		await stage.DB.prepare("UPDATE finance_categories_v2 SET name='Carburante',normalized_name='carburante' WHERE id='fuel'").run();
+		assert.equal((await post('getFinanceRaw', [1])).status, 409);
+		const p = await post('getFinanceRaw', [0]);
+		assert.equal(p.status, 200);
+		assert.equal((await p.json()).movements[0].category, 'Benzina');
+		const m = await post('getFinanceMeta', []);
+		assert.equal(m.status, 200);
+		const meta = await m.json();
+		assert.equal(meta.total, 1);
+		assert.deepEqual(meta.bankEvents, []);
+		assert.deepEqual(meta.bankSnapshots, []);
+	} finally {
+		await stage.close();
+	}
+});

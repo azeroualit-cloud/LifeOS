@@ -14,6 +14,7 @@ export interface Task {
 	location: string;
 }
 export interface Event {
+	token: string;
 	id: number;
 	uid: string;
 	title: string;
@@ -41,7 +42,8 @@ export interface ActivityView {
 	tasks: Task[];
 	events: Event[];
 	categories: Category[];
-	shifts: { day: string; kind: string }[];
+	shifts: { day: string; kind: string; token: string }[];
+	shiftTokens: Record<string, string>;
 }
 export interface CreateActivity {
 	type?: 'edit_task';
@@ -62,7 +64,10 @@ export interface CreateActivity {
 	untilDay: string | null;
 }
 export type ActivityCommand =
-	CreateActivity | { type: 'task_status'; requestId: string; sourceId: number; expectedToken: string; status: 'todo' | 'waiting' | 'done' };
+	| { type: 'paint_shift'; requestId: string; day: string; kind: string; expectedToken: string }
+	| { type: 'event_status'; requestId: string; sourceId: number; day: string; status: 'open' | 'done' | 'skipped'; expectedToken: string }
+	| CreateActivity
+	| { type: 'task_status'; requestId: string; sourceId: number; expectedToken: string; status: 'todo' | 'waiting' | 'done' };
 interface Receipt {
 	status: 'applied' | 'conflict' | 'stale';
 	uid?: string;
@@ -78,9 +83,11 @@ export function isActivityView(v: unknown): v is ActivityView {
 		typeof r.today === 'string' &&
 		typeof r.clientScope === 'string' &&
 		records(r.tasks, ['uid', 'title', 'notes', 'category', 'status', 'token']) &&
-		records(r.events, ['uid', 'title', 'notes', 'day', 'seriesDay', 'frequency', 'status']) &&
+		records(r.events, ['uid', 'title', 'notes', 'day', 'seriesDay', 'frequency', 'status', 'token']) &&
 		records(r.categories, ['key', 'label']) &&
-		records(r.shifts, ['day', 'kind'])
+		records(r.shifts, ['day', 'kind', 'token']) &&
+		!!r.shiftTokens &&
+		typeof r.shiftTokens === 'object'
 	);
 }
 const isReceipt = (v: unknown): v is Receipt =>

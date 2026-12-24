@@ -1,3 +1,4 @@
+import { useFloatingGlass } from './ui/glass/useFloatingGlass';
 import { lazy, Suspense, useSyncExternalStore, useEffect, useRef, useLayoutEffect } from 'react';
 const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => ({ default: m.CatalogPage })));
 const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
@@ -54,6 +55,7 @@ export function App() {
 		route = routes.find((r) => r.id === id) ?? routes.find((r) => r.id === 'dashboard')!;
 	const Page = route.Page;
 	const nav = useRef<HTMLElement>(null);
+	useFloatingGlass(nav);
 	useEffect(() => {
 		const n = nav.current,
 			a = n?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -71,7 +73,7 @@ export function App() {
 				))}
 			</nav>
 			<div className="view">
-				<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
+				<Suspense key={route.id} fallback={<p role="status">Caricamento pagina…</p>}>
 					<Page />
 					<RouteFocus id={route.id} />
 				</Suspense>

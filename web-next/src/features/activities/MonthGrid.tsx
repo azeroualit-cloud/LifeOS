@@ -1,8 +1,10 @@
-import type { ActivityView } from './api';
-import { Panel } from '../../ui/primitives';
+import { Checkmark } from '../../ui/Checkmark';
+import { shiftLabels } from './ShiftEditor';
+import type { ActivityView, ActivityCommand } from './api';
+import { Panel, Button } from '../../ui/primitives';
 const weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-const shiftLabels: Record<string, string> = { morning: 'Mattina', afternoon: 'Pomeriggio', night: 'Notte', rest: 'Riposo' };
-export function MonthGrid({ view }: { view: ActivityView }) {
+
+export function MonthGrid({ view, disabled, onSave }: { view: ActivityView; disabled: boolean; onSave: (c: ActivityCommand) => void }) {
 	const [y, m] = view.month.split('-').map(Number),
 		count = new Date(Date.UTC(y!, m!, 0)).getUTCDate(),
 		offset = (new Date(Date.UTC(y!, m! - 1, 1)).getUTCDay() + 6) % 7;
@@ -39,6 +41,26 @@ export function MonthGrid({ view }: { view: ActivityView }) {
 							{events.map((e) => (
 								<div className="event-chip" key={e.uid + ':' + e.day}>
 									<strong>{e.title}</strong>
+									{e.day >= view.today && (
+										<Button
+											className="event-check"
+											aria-label={(e.status === 'done' ? 'Riapri incontro ' : 'Completa incontro ') + e.title}
+											aria-pressed={e.status === 'done'}
+											disabled={disabled}
+											onClick={() =>
+												onSave({
+													type: 'event_status',
+													requestId: crypto.randomUUID(),
+													sourceId: e.id,
+													day: e.day,
+													status: e.status === 'done' ? 'open' : 'done',
+													expectedToken: e.token,
+												})
+											}
+										>
+											<Checkmark checked={e.status === 'done'} />
+										</Button>
+									)}
 									{e.startTime && (
 										<small>
 											{e.startTime}

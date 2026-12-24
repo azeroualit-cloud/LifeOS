@@ -3,7 +3,9 @@ import { currentMonth, parseMoney, money } from '../../core/format';
 import type { PlanView, Plan, Kind, PlanCommand, Payment } from './plans-api';
 import { Panel, Button } from '../../ui/primitives';
 export type PlanEditing =
-	{ mode: 'create' } | { mode: 'rename' | 'edit' | 'pay' | 'stop'; plan: Plan } | { mode: 'delete_payment'; plan: Plan; payment: Payment };
+	| { mode: 'create' }
+	| { mode: 'rename' | 'edit' | 'pay' | 'stop' | 'fund_end'; plan: Plan }
+	| { mode: 'delete_payment'; plan: Plan; payment: Payment };
 export const kinds: Record<Kind, string> = {
 	fund: 'Fondo',
 	fixed: 'Ricorrente fisso',
@@ -42,6 +44,7 @@ export function PlanEditor({
 		[category, setCategory] = useState(''),
 		[start, setStart] = useState(editor.mode === 'edit' ? nextMonth(currentMonth()) : currentMonth()),
 		[end, setEnd] = useState(plan?.endMonth ?? nextMonth(currentMonth())),
+		[hasEnd, setHasEnd] = useState(!!plan?.endMonth),
 		[interval, setInterval] = useState(1),
 		[beneficiary, setBeneficiary] = useState(currentMonth),
 		[date, setDate] = useState(view.month === currentMonth() ? dayNow() : view.month + '-01'),
@@ -78,13 +81,17 @@ export function PlanEditor({
 						amountCents: cents,
 						startMonth: start,
 						intervalMonths: interval,
-						...(finite ? { endMonth: end } : {}),
+						...(finite || (kind === 'fund' && hasEnd) ? { endMonth: end } : {}),
 						...(kind === 'advance' ? { beneficiaryMonth: beneficiary } : {}),
 						...(kind === 'recovery' ? { paymentDate: date } : {}),
 					});
 				break;
 			case 'rename':
 				if (plan && name.trim()) onSave({ type: 'rename', planId: plan.id, name });
+				break;
+			case 'fund_end':
+				if (plan && (!hasEnd || (end >= currentMonth() && end >= plan.startMonth)))
+					onSave({ type: 'fund_end', planId: plan.id, endMonth: hasEnd ? end : null });
 				break;
 			case 'edit':
 				if (plan && (cents || amount === '0'))
@@ -128,27 +135,31 @@ export function PlanEditor({
 		}
 	}
 	const action =
-		editor.mode === 'create'
-			? 'Crea piano'
-			: editor.mode === 'rename'
-				? 'Salva nome piano'
-				: editor.mode === 'edit'
-					? 'Salva quota'
-					: editor.mode === 'pay'
-						? 'Conferma pagamento'
-						: editor.mode === 'stop'
-							? 'Conferma interruzione'
-							: 'Conferma eliminazione pagamento';
+		editor.mode === 'fund_end'
+			? 'Salva fine fondo'
+			: editor.mode === 'create'
+				? 'Crea piano'
+				: editor.mode === 'rename'
+					? 'Salva nome piano'
+					: editor.mode === 'edit'
+						? 'Salva quota'
+						: editor.mode === 'pay'
+							? 'Conferma pagamento'
+							: editor.mode === 'stop'
+								? 'Conferma interruzione'
+								: 'Conferma eliminazione pagamento';
 	const title =
-		editor.mode === 'create'
-			? 'Nuovo piano'
-			: editor.mode === 'pay'
-				? `Pagamento · ${plan?.name}`
-				: editor.mode === 'delete_payment'
-					? 'Elimina pagamento'
-					: editor.mode === 'stop'
-						? 'Interrompi piano'
-						: `Modifica · ${plan?.name}`;
+		editor.mode === 'fund_end'
+			? 'Fine del fondo'
+			: editor.mode === 'create'
+				? 'Nuovo piano'
+				: editor.mode === 'pay'
+					? `Pagamento · ${plan?.name}`
+					: editor.mode === 'delete_payment'
+						? 'Elimina pagamento'
+						: editor.mode === 'stop'
+							? 'Interrompi piano'
+							: `Modifica · ${plan?.name}`;
 	return (
 		<Panel title={title}>
 			<form
@@ -281,6 +292,28 @@ export function PlanEditor({
 							</>
 						)}
 						{date.slice(0, 7) !== view.month && <p role="alert">Seleziona il mese del pagamento per avere la disponibilità corretta.</p>}
+					</>
+				)}
+				{(editor.mode === 'fund_end' || (editor.mode === 'create' && kind === 'fund')) && (
+					<>
+						<label className="check">
+							<input type="checkbox" checked={hasEnd} onChange={(e) => setHasEnd(e.target.checked)} disabled={disabled} />
+							Con una fine
+						</label>
+						{hasEnd && (
+							<label>
+								Ultimo mese
+								<input
+									type="month"
+									min={editor.mode === 'create' ? start : currentMonth()}
+									value={end}
+									onChange={(e) => setEnd(e.target.value)}
+									required
+									disabled={disabled}
+								/>
+							</label>
+						)}
+						<p className="muted">I mesi passati restano invariati.</p>
 					</>
 				)}
 				{editor.mode === 'stop' && <p>Le quote dei mesi successivi saranno interrotte. Lo storico resta disponibile.</p>}

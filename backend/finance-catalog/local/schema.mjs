@@ -6,6 +6,7 @@ const scripts = [
 	'../../finance-ledger/infrastructure/004-create-receipts.sql',
 	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
 	'../../finance-ledger/infrastructure/010-legacy-route.sql',
+	'../../finance-ledger/infrastructure/011-row-identity.sql',
 	'../../finance-budget/infrastructure/006-budget-profile.sql',
 	'./fixture.sql',
 	'../../activities/infrastructure/local.sql',

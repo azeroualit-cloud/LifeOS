@@ -1,3 +1,8 @@
+import { financeRaw, financeMeta } from '../finance-overview/legacy-archive.mjs';
+import { legacyShift } from '../activities/application/shift.mjs';
+import { legacyEventStatus } from '../activities/application/event-status.mjs';
+import { legacyActivityWrite } from '../activities/application/legacy-write.mjs';
+import { legacyPlanWrite, legacyPlanView, isLegacyPlanMethod, legacyPlanPositional } from '../finance-plans/application/legacy.mjs';
 import { legacyFinanceOverview } from '../finance-overview/legacy-read.mjs';
 import { legacyHabitCheck } from '../habits/application/legacy.mjs';
 import { legacyTaskStatus } from '../activities/application/task-status.mjs';
@@ -60,7 +65,18 @@ export async function handleLegacy(request, context) {
 		if (method === 'changeExpenseDestination' || method === 'changeUtilityBill')
 			return json(await changeExistingExpense(...resultContext, romeDay()));
 		if (method === 'setRoutineCheck') return json(await legacyHabitCheck(...resultContext));
+		if (method === 'paintShift') return json(await legacyShift(...resultContext));
+		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
+		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
 		if (method === 'setTaskStatus') return json(await legacyTaskStatus(...resultContext));
+		if (method === 'getFinancePlans')
+			return json(await legacyPlanView(context.DB, context.principal, context.ledgerScope, args[0] ?? romeDay().slice(0, 7)));
+		if (['renameFinancePlan', 'setFinanceFundEnd'].includes(method) && typeof args[0] === 'string')
+			return json(await legacyPlanPositional(context.DB, context.principal, context.ledgerScope, method, args, romeDay()));
+		if (isLegacyPlanMethod(method))
+			return json(await legacyPlanWrite(context.DB, context.principal, context.ledgerScope, method, args[0], romeDay()));
+		if (method === 'getFinanceRaw') return json(await financeRaw(...resultContext));
+		if (method === 'getFinanceMeta') return json(await financeMeta(context.DB, context.principal, context.ledgerScope));
 		if (method === 'getFinanceData')
 			return json(await legacyFinanceOverview(context.DB, context.principal, context.ledgerScope, args[0], args[1], romeDay(), true));
 		if (method === 'getFinanceOverview')

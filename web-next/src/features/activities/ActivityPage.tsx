@@ -1,3 +1,4 @@
+import { ShiftEditor } from './ShiftEditor';
 import { Checkmark } from '../../ui/Checkmark';
 import { useState, useEffect } from 'react';
 import { currentMonth } from '../../core/format';
@@ -11,14 +12,18 @@ import './activities.css';
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<true | Task | null>(null),
-		[scope, setScope] = useState<string | null>(null);
+		[scope, setScope] = useState<string | null>(null),
+		[shiftOpen, setShiftOpen] = useState(false);
 	const { data, loading, error, refresh } = useQuery('/api/v2/activities?' + new URLSearchParams({ month }), isActivityView);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
 	async function save(c?: ActivityCommand) {
-		if (await run(c)) setEditor(null);
+		if (await run(c)) {
+			setEditor(null);
+			if (c?.type === 'paint_shift') setShiftOpen(false);
+		}
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	return (
@@ -48,6 +53,11 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					<Button onClick={refresh} disabled={loading || saving}>
 						Aggiorna
 					</Button>
+					{calendar && (
+						<Button onClick={() => setShiftOpen((v) => !v)} disabled={blocked || !data}>
+							Modifica turno
+						</Button>
+					)}
 					<Button variant="primary" onClick={() => setEditor(true)} disabled={blocked || !data}>
 						{calendar ? 'Nuovo incontro' : 'Nuova attività'}
 					</Button>
@@ -60,6 +70,9 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				<Button onClick={() => void save()} disabled={saving || loading}>
 					Riprova
 				</Button>
+			)}
+			{shiftOpen && calendar && data && (
+				<ShiftEditor key={data.month} view={data} disabled={blocked} onSave={(c) => void save(c)} onCancel={() => setShiftOpen(false)} />
 			)}
 			{editor && data && (
 				<ActivityEditor
@@ -74,7 +87,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			)}
 			{data &&
 				(calendar ? (
-					<MonthGrid view={data} />
+					<MonthGrid view={data} disabled={blocked} onSave={(c) => void save(c)} />
 				) : (
 					<div className="catalog-grid">
 						{data.categories.map((c) => (

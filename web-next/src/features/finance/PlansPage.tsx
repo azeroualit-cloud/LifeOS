@@ -114,6 +114,11 @@ export default function PlansPage() {
 								>
 									Registra pagamento
 								</Button>
+								{p.kind === 'fund' && (
+									<Button onClick={() => setEditor({ mode: 'fund_end', plan: p })} disabled={blocked || p.status !== 'active'}>
+										Fine del fondo
+									</Button>
+								)}
 								<Button onClick={() => setEditor({ mode: 'stop', plan: p })} disabled={blocked || p.status !== 'active'}>
 									Interrompi
 								</Button>

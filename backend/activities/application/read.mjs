@@ -1,3 +1,4 @@
+import { shiftToken, eventToken } from '../domain/calendar-token.mjs';
 import { taskToken } from '../domain/task-token.mjs';
 import { monthBounds, expandEvents } from '../domain/recurrence.mjs';
 import { romeDay } from '../../common/civil-date.mjs';
@@ -12,14 +13,14 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 				'SELECT e.*,r.frequency,r.until_day FROM os_events e LEFT JOIN os_event_repeat r ON r.event_id=e.id WHERE e.day<? ORDER BY e.day',
 			)
 			.bind(high),
-		db.prepare('SELECT event_id,day,status FROM os_event_occurrences WHERE day>=? AND day<?').bind(low, high),
+		db.prepare('SELECT event_id,day,status,updated_at FROM os_event_occurrences WHERE day>=? AND day<?').bind(low, high),
 		db.prepare('SELECT key,label,position FROM os_categories ORDER BY position,label'),
-		db.prepare('SELECT day,kind FROM os_shifts WHERE day>=? AND day<? ORDER BY day').bind(low, high),
+		db.prepare('SELECT day,kind,updated_at FROM os_shifts WHERE day>=? AND day<? ORDER BY day').bind(low, high),
 		db.prepare('SELECT uid,kind,source_id,metadata FROM os_activity_identity'),
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
 	const identity = new Map(identities.results.map((r) => [r.kind + ':' + r.source_id, r]));
-	const status = new Map(states.results.map((r) => [r.event_id + ':' + r.day, r.status]));
+	const status = new Map(states.results.map((r) => [r.event_id + ':' + r.day, r]));
 	async function task(r) {
 		const i = identity.get('task:' + r.id),
 			m = i ? JSON.parse(i.metadata) : {};
@@ -38,7 +39,7 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 			location: m.location ?? '',
 		};
 	}
-	function event(r) {
+	async function event(r) {
 		const i = identity.get('event:' + r.id),
 			m = i ? JSON.parse(i.metadata) : {};
 		return {
@@ -50,22 +51,38 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 			dueDate: m.due_date ?? null,
 			day: r.day,
 			seriesDay: r.series_day,
+			token: await eventToken(r, status.get(r.id + ':' + r.day), i),
 			startTime: r.start_time,
 			endTime: r.end_time,
 			location: r.location,
 			frequency: r.frequency ?? 'none',
 			untilDay: r.until_day,
-			status: r.day < today ? 'done' : (status.get(r.id + ':' + r.day) ?? 'open'),
+			status: r.day < today ? 'done' : (status.get(r.id + ':' + r.day)?.status ?? 'open'),
 		};
 	}
 	return {
 		month,
 		today,
 		tasks: await Promise.all(tasks.results.map(task)),
-		events: expandEvents(events.results, low, high)
-			.filter((r) => status.get(r.id + ':' + r.day) !== 'skipped')
-			.map(event),
+		events: await Promise.all(
+			expandEvents(events.results, low, high)
+				.filter((r) => status.get(r.id + ':' + r.day)?.status !== 'skipped')
+				.map(event),
+		),
 		categories: categories.results,
-		shifts: shifts.results,
+		shifts: await Promise.all(shifts.results.map(async (r) => ({ ...r, token: await shiftToken(r.day, r) }))),
+		shiftTokens: Object.fromEntries(
+			await Promise.all(
+				Array.from({ length: Math.round((Date.parse(high) - Date.parse(low)) / 86400000) }, (_, i) =>
+					new Date(Date.parse(low) + i * 86400000).toISOString().slice(0, 10),
+				).map(async (day) => [
+					day,
+					await shiftToken(
+						day,
+						shifts.results.find((r) => r.day === day),
+					),
+				]),
+			),
+		),
 	};
 }

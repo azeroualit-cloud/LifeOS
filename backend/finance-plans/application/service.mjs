@@ -31,11 +31,14 @@ const result = (snap, r, sig) =>
 				...(r.result.paymentId ? { paymentId: r.result.paymentId } : {}),
 			}
 		: { status: 'request_conflict' };
-export async function mutatePlan(db, principal, input, scope, today) {
+export async function mutatePlan(db, principal, input, scope, today, legacySignature = null) {
+	if (legacySignature !== null && !/^legacy-plan:v1:[a-f0-9]{64}$/.test(legacySignature))
+		throw Error('Invalid internal legacy plan signature');
 	const c = normalizePlanCommand(input),
 		sig =
+			legacySignature ??
 			'v2:' +
-			(await sha256(JSON.stringify({ expectedRevision: input.expectedRevision, catalogRevision: input.catalogRevision, command: c }))),
+				(await sha256(JSON.stringify({ expectedRevision: input.expectedRevision, catalogRevision: input.catalogRevision, command: c }))),
 		snap = await planSnapshot(db, principal, scope),
 		prior = receipt(snap, input.requestId);
 	if (prior) return result(snap, prior, sig);

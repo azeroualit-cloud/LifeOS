@@ -70,7 +70,7 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 		);
 	for (const row of rows) {
 		add(
-			`INSERT INTO movements(source_row,${movementColumns.join(',')}) SELECT MAX((SELECT COALESCE(MAX(source_row),1) FROM movements),(SELECT COALESCE(MAX(movement_source_row),1) FROM account_balance_events))+1,${movementColumns.map(() => '?').join(',')} WHERE ${claim}`,
+			`INSERT INTO movements(source_row,${movementColumns.join(',')}) SELECT MAX((SELECT COALESCE(MAX(source_row),1) FROM movements),(SELECT COALESCE(MAX(movement_source_row),1) FROM account_balance_events),(SELECT COALESCE(MAX(movement_source_row),1) FROM finance_ledger_edit_receipts_v2))+1,${movementColumns.map(() => '?').join(',')} WHERE ${claim}`,
 			...movementColumns.map((key) => row[key] ?? null),
 		);
 		const absorbed = row.import_id === rows[0].import_id ? (snapshot?.id ?? null) : null;

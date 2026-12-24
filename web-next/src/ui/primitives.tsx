@@ -2,10 +2,11 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 export function Button({
 	children,
 	variant = 'secondary',
+	className = '',
 	...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; children: ReactNode }) {
 	return (
-		<button {...props} className={`button button--${variant}`}>
+		<button {...props} className={`button button--${variant} ${className}`.trim()}>
 			{children}
 		</button>
 	);

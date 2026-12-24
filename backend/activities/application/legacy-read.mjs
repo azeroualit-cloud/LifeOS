@@ -17,7 +17,7 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 	const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
 		now,
 	);
-	const [owners, tasks, categories, shifts, events, routines, occurrences] = await db.batch([
+	const [owners, tasks, categories, shifts, events, routines, occurrences, identities] = await db.batch([
 		db.prepare(scopeQuery),
 		db.prepare("SELECT * FROM os_tasks ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END,sort_order,id"),
 		db.prepare('SELECT * FROM os_categories ORDER BY position,label'),
@@ -31,8 +31,14 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 		db
 			.prepare('SELECT event_id,day,status FROM os_event_occurrences WHERE (day>=? AND day<?) OR (day>=? AND day<?)')
 			.bind(low, high, today, next),
+		db.prepare('SELECT * FROM os_activity_identity'),
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
+	const identity = new Map(identities.results.map((r) => [r.kind + ':' + r.source_id, r]));
+	const enrich = (row, kind) => {
+		const entry = identity.get(kind + ':' + row.id);
+		return { ...(entry ? JSON.parse(entry.metadata) : {}), ...row, activity_uid: entry?.uid ?? kind + ':' + row.id, activity_source: kind };
+	};
 	const status = new Map(occurrences.results.map((o) => [o.event_id + ':' + o.day, o.status]));
 	const project = (row) => ({
 		...row,
@@ -49,16 +55,20 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 	return {
 		month,
 		today,
-		tasks: tasks.results,
+		tasks: tasks.results.map((r) => enrich(r, 'task')),
 		categories: categories.results,
 		shifts: shifts.results,
 		events: expandEvents(events.results, low, high)
 			.map(project)
-			.filter((e) => e.occurrence_status !== 'skipped'),
-		activityEvents,
-		upcomingEvents: activityEvents.filter((e) => e.day > today || !e.start_time || e.start_time >= clock).slice(0, 48),
+			.filter((e) => e.occurrence_status !== 'skipped')
+			.map((r) => enrich(r, 'event')),
+		activityEvents: activityEvents.map((r) => enrich(r, 'event')),
+		upcomingEvents: activityEvents
+			.filter((e) => e.day > today || !e.start_time || e.start_time >= clock)
+			.slice(0, 48)
+			.map((r) => enrich(r, 'event')),
 		routines: routines.results.map(({ schedule_json, ...r }) => ({ ...r, schedule: habitSchedule(schedule_json) })),
 		routineScheduleVersion: 1,
-		capabilities: { routineSchedules: true, taskNotificationTimes: true },
+		capabilities: { routineSchedules: true, taskNotificationTimes: true, unifiedActivities: 1 },
 	};
 }

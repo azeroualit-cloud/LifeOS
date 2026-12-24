@@ -49,6 +49,7 @@ export type PlanCommand =
 			paymentDate?: string;
 	  }
 	| { type: 'edit'; planId: string; amountCents: number; fromMonth: string; endMonth?: string }
+	| { type: 'fund_end'; planId: string; endMonth: string | null }
 	| { type: 'rename'; planId: string; name: string }
 	| { type: 'stop'; planId: string }
 	| { type: 'delete_payment'; planId: string; paymentId: string }
