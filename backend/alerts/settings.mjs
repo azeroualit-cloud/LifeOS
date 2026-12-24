@@ -67,14 +67,7 @@ export async function writeAlertSettings(db, principal, scope, input) {
 		: { status: 'stale', notificationWrites: false };
 }
 export async function writeLegacyAlerts(db, principal, scope, input, modified, expected) {
-	if (
-		!Number.isFinite(modified) ||
-		modified <= 0 ||
-		modified > Date.now() + 86400000 ||
-		!input ||
-		typeof input !== 'object' ||
-		Array.isArray(input)
-	)
+	if (!Number.isFinite(modified) || modified <= 0 || !input || typeof input !== 'object' || Array.isArray(input))
 		throw Error('Invalid alert rule');
 	const old = await state(db, principal, scope),
 		incoming = migrateAlerts(input);
@@ -95,7 +88,10 @@ export async function writeLegacyAlerts(db, principal, scope, input, modified, e
 	if (Object.hasOwn(old.doc, 'system')) doc.system = old.doc.system;
 	else delete doc.system;
 	if (settingEqual(old.doc, doc)) return { saved: true, ...dto(old) };
-	if ((old.raw !== null && expected !== old.token) || modified <= old.modified) throw Error('Alert revision required');
-	if (!(await compareAndSetSetting(db, principal, old, doc, modified, opts))) throw Error('Alert revision conflict');
+	if (expected === undefined) {
+		if (old.raw !== null || modified <= old.modified || modified > Date.now() + 86400000) throw Error('Alert revision required');
+	} else if (expected !== old.token) throw Error('Alert revision required');
+	const stamp = expected === undefined ? modified : Math.max(Date.now(), Math.floor(old.modified) + 1);
+	if (!(await compareAndSetSetting(db, principal, old, doc, stamp, opts))) throw Error('Alert revision conflict');
 	return { saved: true, ...dto(await state(db, principal, scope)) };
 }

@@ -33,4 +33,32 @@ import XCTest
         XCTAssertEqual(applied?["micro"],.object(["magnesium":.number(320)]))
         XCTAssertEqual(writes,1); XCTAssertEqual(journal.state,.synced)
     }
+    func testSharedJournalDoesNotOverwriteServerOwnedAlertChecks() async throws {
+        let suite = "lifeos-alerts-conflict-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName:suite))
+        defer { defaults.removePersistentDomain(forName:suite) }
+        let journal = NativeVersionedSettingJournal(defaults:defaults,settingKey:"alerts",archiveKey:"alerts-test",sendFullDocument:true)
+        var server:Record = ["version":.number(2),"weekly":.object(["enabled":.bool(false)]),"system":.object(["checked":.string("a")])]
+        var token="r1",writes=0
+        let read:NativeOnlineSync.Reader = { method,args in
+            XCTAssertEqual(args[0].string,"alerts")
+            if method == "saveSettings" {
+                writes += 1
+                XCTAssertEqual(args[3].string,token)
+                XCTAssertEqual(args[1].object["system"],server["system"])
+                server=args[1].object;token="r3"
+            }
+            return .object(["doc":.object(server),"token":.string(token),"modified":.number(100),"saved":.bool(method=="saveSettings")])
+        }
+        _=await journal.sync(local:[:],legacyStamp:0,read:read)
+        journal.edit(["weekly":.object(["enabled":.bool(true)])])
+        server["system"] = .object(["checked":.string("b")]);token="r2"
+        _=await journal.sync(local:[:],legacyStamp:0,read:read)
+        XCTAssertEqual(journal.state,.conflict);XCTAssertEqual(writes,0)
+        journal.resolve(keepLocal:true)
+        let confirmed=await journal.sync(local:[:],legacyStamp:0,read:read)
+        XCTAssertEqual(confirmed?["system"],.object(["checked":.string("b")]))
+        XCTAssertEqual(confirmed?["weekly"],.object(["enabled":.bool(true)]))
+        XCTAssertEqual(writes,1)
+    }
 }

@@ -84,9 +84,11 @@ test('alert settings preserve system/unknown fields, canonical category id and e
 			rules: after.doc.rules.map((x, i) => (i === 0 ? { ...x, enabled: false } : x)),
 			system: { checked: 'forged' },
 		};
-		const update = await post('/api/saveSettings', ['alerts', edited, Math.max(Date.now(), after.modified + 1), after.token]);
-		assert.equal(update.status, 200);
-		const newest = (await update.json()).doc;
+		const update = await post('/api/saveSettings', ['alerts', edited, 1, after.token]);
+		assert.equal(update.status, 200, 'exact revision works even with an incorrect phone clock');
+		const saved = await update.json();
+		assert.ok(saved.modified > after.modified);
+		const newest = saved.doc;
 		assert.equal(newest.rules[0].enabled, false);
 		assert.deepEqual(newest.system, doc.system);
 		assert.equal((await stage.DB.prepare('SELECT count(*) n FROM web_alert_log').first()).n, 0);
