@@ -1,0 +1,110 @@
+.nutrition-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+	align-items: start;
+	gap: var(--s4);
+}
+.nutrition-stack {
+	display: grid;
+	gap: var(--s4);
+	min-inline-size: 0;
+}
+.nutrition-macros {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+	gap: var(--s3);
+}
+.nutrition-metric {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-inline-size: 0;
+	padding: var(--s3) 0;
+	overflow-wrap: anywhere;
+}
+.nutrition-metric > strong {
+	font-size: clamp(18px, 2vw, 24px);
+	font-variant-numeric: tabular-nums;
+}
+.nutrition-metric > progress {
+	width: 100%;
+	height: 4px;
+	accent-color: var(--accent);
+}
+.nutrition-nutrients {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+	column-gap: var(--s4);
+	margin-block: var(--s2);
+}
+.nutrient-row,
+.diary-entry {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--s3);
+	padding-block: var(--s3);
+	border-block-start: 1px solid var(--line);
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.nutrient-row small {
+	display: block;
+}
+.nutrient-row .number {
+	white-space: nowrap;
+}
+.diary-entry {
+	flex-wrap: wrap;
+}
+.diary-entry .actions {
+	justify-content: flex-end;
+}
+.food-results {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s2);
+	max-block-size: 260px;
+	overflow: auto;
+}
+.nutrition-stack summary {
+	cursor: pointer;
+	min-block-size: var(--tap);
+	display: flex;
+	align-items: center;
+	color: var(--ink);
+	font-weight: 600;
+}
+@media (max-width: 950px) {
+	.nutrition-layout {
+		grid-template-columns: 1fr;
+	}
+	.nutrition-macros {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr));
+	}
+}
+.nutrition-chart {
+	display: grid;
+	align-items: end;
+	gap: clamp(0px, 0.25vw, 4px);
+	height: clamp(100px, 17vh, 180px);
+	border-block-end: 1px solid var(--line);
+	margin-block: var(--s4);
+}
+.nutrition-chart-column {
+	display: flex;
+	align-items: flex-end;
+	min-inline-size: 0;
+	height: 100%;
+	background: var(--surface-2);
+	border-radius: 3px 3px 0 0;
+}
+.nutrition-chart-column[data-chart-point='unknown'] {
+	background: transparent;
+}
+.nutrition-chart-column i {
+	display: block;
+	width: 100%;
+	background: var(--accent);
+	border-radius: 3px 3px 0 0;
+}

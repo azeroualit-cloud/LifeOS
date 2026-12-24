@@ -1,0 +1,161 @@
+import { NutritionStatistics } from './NutritionStatistics';
+import { useEffect, useState } from 'react';
+import { useQuery } from '../../core/useQuery';
+import { useCommandMutation } from '../../core/useCommandMutation';
+import { Button, Panel } from '../../ui/primitives';
+import { todayRome, formatAmount, unitLabel, isNutritionDay, mutateDiary, type DiaryEntry, type DiaryCommand } from './api';
+import { DiaryEditor, type Editing } from './DiaryEditor';
+import { NutritionMetrics } from './NutritionMetrics';
+import './nutrition.css';
+const time = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+function EntryList({
+	title,
+	entries,
+	block,
+	onEdit,
+}: {
+	title: string;
+	entries: DiaryEntry[];
+	block: boolean;
+	onEdit: (editor: Editing) => void;
+}) {
+	return (
+		<Panel title={title}>
+			{entries.length ? (
+				entries.map((e) => (
+					<div className="diary-entry" data-diary-entry key={e.id}>
+						<div>
+							<strong>{e.name || 'Voce senza nome'}</strong>
+							<p className="muted">
+								{time.format(new Date(e.at))} · {formatAmount(e.quantity)} {unitLabel(e.unit, e.quantity)}
+							</p>
+							<small>{e.app.nutritionNotDeclared === true ? 'Energia e macro non dichiarati' : `${formatAmount(e.calories)} kcal`}</small>
+						</div>
+						<div className="actions">
+							<Button disabled={block || e.quantity === null} onClick={() => onEdit({ mode: 'rescale', entry: e })}>
+								Modifica quantità
+							</Button>
+							<Button disabled={block} onClick={() => onEdit({ mode: 'delete', entry: e })}>
+								Elimina voce
+							</Button>
+						</div>
+					</div>
+				))
+			) : (
+				<p className="muted">Nessuna voce registrata.</p>
+			)}
+		</Panel>
+	);
+}
+export default function NutritionPage() {
+	const [day, setDay] = useState(todayRome),
+		[editor, setEditor] = useState<Editing | null>(null),
+		[stats, setStats] = useState(false),
+		[scope, setScope] = useState<string | null>(null);
+	const { data, loading, error, refresh } = useQuery('/api/v2/nutrition/day?' + new URLSearchParams({ day }), isNutritionDay);
+	useEffect(() => {
+		if (data) setScope(data.clientScope);
+	}, [data]);
+	const { ready, saving, pending, notice, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
+	const blocked = !ready || loading || saving || !!pending || !!error;
+	async function save(command?: DiaryCommand) {
+		if (await run(command)) setEditor(null);
+	}
+	return (
+		<main className="page">
+			<header className="page-header">
+				<div>
+					<p className="eyebrow">Salute</p>
+					<h1>Nutrizione</h1>
+					<p className="muted">
+						{day === todayRome()
+							? 'Oggi'
+							: new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'))}
+					</p>
+				</div>
+				<div className="actions">
+					<label>
+						Giorno
+						<input
+							type="date"
+							value={day}
+							onChange={(e) => {
+								if (e.target.value) {
+									setDay(e.target.value);
+									setEditor(null);
+								}
+							}}
+							disabled={saving || !!pending}
+						/>
+					</label>
+					<Button onClick={refresh} disabled={loading || saving}>
+						Aggiorna
+					</Button>
+					<Button
+						variant="primary"
+						disabled={blocked || !data}
+						onClick={() => {
+							setStats(false);
+							setEditor({ mode: 'create' });
+						}}
+					>
+						Aggiungi voce
+					</Button>
+				</div>
+			</header>
+			<div className="actions" role="group" aria-label="Vista nutrizione">
+				<Button variant={!stats ? 'primary' : 'secondary'} onClick={() => setStats(false)}>
+					Diario
+				</Button>
+				<Button
+					variant={stats ? 'primary' : 'secondary'}
+					disabled={saving || !!pending}
+					onClick={() => {
+						setEditor(null);
+						setStats(true);
+					}}
+				>
+					Statistiche
+				</Button>
+			</div>
+			{loading && <p role="status">Aggiornamento.</p>}
+			{error && <p role="alert">{error}</p>}
+			{notice && <p role="status">{notice}</p>}
+			{pending && (
+				<Button disabled={saving || loading} onClick={() => void save()}>
+					Riprova
+				</Button>
+			)}
+			{editor && data && (
+				<DiaryEditor
+					key={editor.mode + (editor.mode === 'create' ? '' : editor.entry.id)}
+					editor={editor}
+					day={day}
+					disabled={blocked}
+					onSave={(c) => void save(c)}
+					onCancel={() => setEditor(null)}
+				/>
+			)}
+			{stats ? (
+				<NutritionStatistics day={day} />
+			) : (
+				data && (
+					<div className="nutrition-layout">
+						<div className="nutrition-stack">
+							<NutritionMetrics data={data} />
+						</div>
+						<div className="nutrition-stack">
+							<EntryList title="Alimenti" entries={data.entries.filter((e) => e.kind === 'food')} block={blocked} onEdit={setEditor} />
+							<EntryList
+								title="Integratori"
+								entries={data.entries.filter((e) => e.kind === 'supplement')}
+								block={blocked}
+								onEdit={setEditor}
+							/>
+						</div>
+					</div>
+				)
+			)}
+		</main>
+	);
+}
