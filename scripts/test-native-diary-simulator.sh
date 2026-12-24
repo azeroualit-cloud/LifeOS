@@ -75,7 +75,14 @@ while IFS= read -r class; do selectors+=("-only-testing:LifeOSProbeTests/$class"
 xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 \
   "${selectors[@]}" \
   -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testWorkerCapsulesShowInSupplementsAndUpdateBothGoals \
-  -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || { grep -E 'error:|Test Case .* (passed|failed)|timed out' build/diary-parity-test.log | tail -n 55 || tail -n 25 build/diary-parity-test.log; exit 1; }
+  -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || {
+  # Preserve every failing assertion (rather than the last 55 passing/failing lines).
+  grep -Ei 'error:|Test Case .* failed|timed out|Executed .* tests' build/diary-parity-test.log || tail -n 25 build/diary-parity-test.log
+  if [[ -d build/DiaryParity.xcresult ]]; then
+    xcrun xcresulttool get test-results summary --path build/DiaryParity.xcresult | python3 -c 'import json,sys;s=json.load(sys.stdin);print("FAILED_DIARY_PARITY_SUMMARY",{k:s.get(k) for k in ("passedTests","failedTests","skippedTests")})' || true
+  fi
+  exit 1
+}
 xcrun xcresulttool get test-results summary --path build/DiaryParity.xcresult > build/diary-parity-summary.json
 python3 - "$LIFEOS_EXPECTED_TEST_COUNT" <<'PY'
 import json,sys

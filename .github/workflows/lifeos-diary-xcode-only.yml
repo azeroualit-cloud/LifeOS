@@ -18,8 +18,8 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: 64d628ab491512aa13203a614c11bca4837fcc1e
-      LIFEOS_EXPECTED_TEST_COUNT: '473'
+      LIFEOS_NATIVE_TREE: 82da319ae27641c648205f0ab9ba27e2547c7f3b
+      LIFEOS_EXPECTED_TEST_COUNT: '475'
     steps:
       - uses: actions/checkout@v5
         with:
