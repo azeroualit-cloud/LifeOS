@@ -69,7 +69,9 @@ export function isBloomDetail(x: unknown): x is Detail {
 const isReceipt = (x: unknown): x is Receipt => record(x) && ['applied', 'stale', 'conflict'].includes(String(x.status));
 export const mutateBloom = (c: BloomCommand, scope: string) => postJSON('/api/v2/bloom/item', c, isReceipt, scope);
 
-export type CollectionCommand = { requestId: string; name: string } & (
-	{ type: 'create' } | { type: 'rename'; id: string; expectedToken: string }
+export type CollectionCommand = { requestId: string } & (
+	| { type: 'create'; name: string }
+	| { type: 'rename'; name: string; id: string; expectedToken: string }
+	| { type: 'delete'; id: string; expectedToken: string }
 );
 export const mutateCollection = (c: CollectionCommand, scope: string) => postJSON('/api/v2/bloom/collection', c, isReceipt, scope);

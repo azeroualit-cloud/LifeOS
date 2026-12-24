@@ -133,6 +133,15 @@ export default function PlansPage() {
 												{payment.date} · {money(payment.amountCents)}
 											</p>
 										</div>
+										{['pending', 'deleting'].includes(payment.status) && (
+											<Button
+												variant="primary"
+												disabled={blocked}
+												onClick={() => void save({ type: 'resume_payment', planId: p.id, paymentId: payment.id })}
+											>
+												{payment.status === 'deleting' ? 'Completa eliminazione' : 'Completa registrazione'}
+											</Button>
+										)}
 										<Button
 											disabled={blocked || payment.status !== 'posted'}
 											onClick={() => setEditor({ mode: 'delete_payment', plan: p, payment })}

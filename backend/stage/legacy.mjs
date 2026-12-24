@@ -1,3 +1,9 @@
+import { legacySaveTask } from '../activities/application/legacy-task-save.mjs';
+import { resumeLegacyPayment } from '../finance-plans/application/resume.mjs';
+import { legacyDeleteMovement } from '../finance-ledger/application/legacy-delete.mjs';
+import { legacyBloomImport } from '../bloom/application/legacy-import.mjs';
+import { legacyCollectionSave, legacyCollectionDelete } from '../bloom/application/collection.mjs';
+import { legacyBloomRead, legacyBloomItemRead } from '../bloom/application/legacy-read.mjs';
 import { legacyRoutineSave, legacyRoutineDelete } from '../habits/application/config.mjs';
 import { legacySeriesDelete, legacySeriesSplit } from '../activities/application/series.mjs';
 import { legacyTaskOrder, legacyTaskDelete } from '../activities/application/task-commands.mjs';
@@ -97,7 +103,10 @@ export async function handleLegacy(request, context) {
 		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'deleteTask')
 			return json(await legacyTaskDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
+		if (method === 'saveTask') return json(await legacySaveTask(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'setTaskStatus') return json(await legacyTaskStatus(...resultContext));
+		if (method === 'resumeFinancePlanPayment')
+			return json(await resumeLegacyPayment(context.DB, context.principal, context.ledgerScope, args[0], romeDay()));
 		if (method === 'getFinancePlans')
 			return json(await legacyPlanView(context.DB, context.principal, context.ledgerScope, args[0] ?? romeDay().slice(0, 7)));
 		if (['renameFinancePlan', 'setFinanceFundEnd'].includes(method) && typeof args[0] === 'string')
@@ -120,6 +129,8 @@ export async function handleLegacy(request, context) {
 		if (method === 'getFinanceOverview')
 			return json(await legacyFinanceOverview(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'getLifeData') return json(await legacyLifeRead(...resultContext));
+		if (method === 'deleteMovement')
+			return json(await legacyDeleteMovement(context.DB, context.principal, context.ledgerScope, args[0], args[1], romeDay()));
 		if (method === 'getMovement')
 			return json(await readLegacyMovement(context.DB, context.principal, context.ledgerScope, Number(args[0])));
 		if (method === 'getExpenseRouting') return json(await quoteExpense(...resultContext, romeDay()));
@@ -133,6 +144,13 @@ export async function handleLegacy(request, context) {
 		if (method === 'saveFood') return json(await legacyFoodSave(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'deleteFood') return json(await legacyFoodDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'importFoods') return json(await legacyFoodImport(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'saveBloomCollection')
+			return json(await legacyCollectionSave(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
+		if (method === 'deleteBloomCollection')
+			return json(await legacyCollectionDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
+		if (method === 'importBloom') return json(await legacyBloomImport(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'getBloom') return json(await legacyBloomRead(context.DB, context.principal, context.ledgerScope));
+		if (method === 'getBloomItem') return json(await legacyBloomItemRead(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveBloomItem') return json(await legacySaveBloom(...resultContext));
 		if (method === 'trashBloomItem')
 			return json(await legacyTrashBloom(context.DB, context.principal, context.ledgerScope, args[0], args[1] !== false));

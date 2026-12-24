@@ -25,7 +25,9 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 	const planGuard = planWrite
 		? planWrite.exists === false
 			? 'AND NOT EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1)'
-			: 'AND EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1 AND revision=?)'
+			: 'AND EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1 AND revision=?' +
+				(planWrite.expectedRaw !== undefined ? ' AND document IS ?' : '') +
+				')'
 		: '';
 	const refundGuard =
 		input.type === 'Entrata' && policy.treatment !== 'auto'
@@ -45,7 +47,9 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 		rows[0].import_id,
 		rows[0].import_id + '-PAIR',
 		...(snapshot ? [snapshot.id, input.account, snapshot.id, input.date] : []),
-		...(planWrite && planWrite.exists !== false ? [planWrite.revision] : []),
+		...(planWrite && planWrite.exists !== false
+			? [planWrite.revision, ...(planWrite.expectedRaw !== undefined ? [planWrite.expectedRaw] : [])]
+			: []),
 		...(refundGuard ? [principal, category.id] : []),
 		principal,
 		input.requestId,

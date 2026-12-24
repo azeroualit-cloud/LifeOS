@@ -67,46 +67,8 @@
     }
   ],
   "methods": 65,
-  "recognized": 60,
-  "unported": [
-    {
-      "method": "deleteBloomCollection",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
-      ]
-    },
-    {
-      "method": "deleteMovement",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/FinanceScreen.swift",
-        "native-next/Sources/NativeStore.swift"
-      ]
-    },
-    {
-      "method": "resumeFinancePlanPayment",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativePlanPaymentDetail.swift",
-        "native-next/Sources/NativePlansViews.swift"
-      ]
-    },
-    {
-      "method": "saveBloomCollection",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
-      ]
-    },
-    {
-      "method": "saveTask",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    }
-  ],
+  "recognized": 65,
+  "unported": [],
   "recognizedMethods": [
     {
       "method": "addAlertLog",
@@ -148,6 +110,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "deleteBloomCollection",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
       ]
     },
     {
@@ -197,6 +166,14 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativeHealthServerSync.swift"
+      ]
+    },
+    {
+      "method": "deleteMovement",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/FinanceScreen.swift",
+        "native-next/Sources/NativeStore.swift"
       ]
     },
     {
@@ -442,11 +419,26 @@
       ]
     },
     {
+      "method": "resumeFinancePlanPayment",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlanPaymentDetail.swift",
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
       "method": "saveActivity",
       "recognized": true,
       "files": [
         "native-next/Sources/NativeActivityEditor.swift",
         "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "saveBloomCollection",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
       ]
     },
     {
@@ -494,6 +486,13 @@
         "native-next/Sources/NativeHub95.swift",
         "native-next/Sources/NativePersonal100.swift",
         "native-next/Sources/NativeSupplementStacks.swift"
+      ]
+    },
+    {
+      "method": "saveTask",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {

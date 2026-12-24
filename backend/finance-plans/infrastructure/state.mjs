@@ -16,6 +16,7 @@ export async function planSnapshot(db, principal, scope) {
 	return {
 		revision: row?.revision ?? 0,
 		exists: !!row,
+		documentRaw: row?.document ?? null,
 		state: row ? JSON.parse(row.document) : { version: 1, plans: {}, payments: {}, commands: {} },
 		catalogRevision: owners.results[0].revision,
 		catalog: catalogSummary(groups, categories),

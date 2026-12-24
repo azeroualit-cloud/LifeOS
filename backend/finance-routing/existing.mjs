@@ -1,3 +1,4 @@
+import { sha256 } from '../common/hash.mjs';
 import { readEditState } from '../finance-ledger/infrastructure/edit-write.mjs';
 import { planSnapshot } from '../finance-plans/infrastructure/state.mjs';
 import { canonicalPlanState } from '../finance-budget/application/legacy-plan-adapter.mjs';
@@ -55,6 +56,8 @@ export async function readLegacyMovement(db, principal, scope, row) {
 		...raw,
 		category: category?.name ?? m.category,
 		categoryId: m.prior_category_id,
+		catalogRevision: read.revision,
+		ledgerToken: await sha256(fingerprint),
 		unresolvedCategory: !category,
 		historicalCategory: m.category,
 		budget_treatment: treatment,

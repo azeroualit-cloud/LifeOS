@@ -52,7 +52,7 @@ export type PlanCommand =
 	| { type: 'fund_end'; planId: string; endMonth: string | null }
 	| { type: 'rename'; planId: string; name: string }
 	| { type: 'stop'; planId: string }
-	| { type: 'delete_payment'; planId: string; paymentId: string }
+	| { type: 'delete_payment' | 'resume_payment'; planId: string; paymentId: string }
 	| {
 			type: 'pay';
 			planId: string;

@@ -1,3 +1,5 @@
+import { resumeLegacyPayment } from './resume.mjs';
+import { requestKey } from '../../finance-routing/contract.mjs';
 import { createRecovery } from './create-recovery.mjs';
 import { deletePlanPayment } from './delete-payment.mjs';
 import { payPlan } from './pay.mjs';
@@ -34,6 +36,26 @@ const result = (snap, r, sig) =>
 export async function mutatePlan(db, principal, input, scope, today, legacySignature = null) {
 	if (legacySignature !== null && !/^legacy-plan:v1:[a-f0-9]{64}$/.test(legacySignature))
 		throw Error('Invalid internal legacy plan signature');
+	if (input?.command?.type === 'resume_payment') {
+		const id = requestKey(input.requestId);
+		if (
+			!Number.isSafeInteger(input.expectedRevision) ||
+			!Number.isSafeInteger(input.catalogRevision) ||
+			typeof input.command.planId !== 'string' ||
+			typeof input.command.paymentId !== 'string' ||
+			legacySignature !== null
+		)
+			throw Error('Invalid recovery command');
+		const sig = await sha256(
+			JSON.stringify(['resume_payment', input.command.planId, input.command.paymentId, input.expectedRevision, input.catalogRevision]),
+		);
+		return resumeLegacyPayment(db, principal, scope, input.command, today, {
+			id,
+			sig,
+			expectedRevision: input.expectedRevision,
+			catalogRevision: input.catalogRevision,
+		});
+	}
 	const c = normalizePlanCommand(input),
 		sig =
 			legacySignature ??

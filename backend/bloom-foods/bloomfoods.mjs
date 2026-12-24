@@ -249,7 +249,7 @@ function nbCleanItem(input) {
     files, doc,
   };
 }
-const nbItemRow = (r, full) => ({ id: r.id, kind: r.kind, title: r.title, url: r.url, body: full ? r.body : r.body.slice(0, 300), bodyLength: r.body.length, notes: full ? r.notes : r.notes.slice(0, 300), tags: nbJson(r.tags, []), place: r.place ? nbJson(r.place, null) : null, archived: !!r.archived, trashedAt: r.trashed_at, modifiedAt: r.modified_at, files: nbJson(r.files, []), doc: full ? nbJson(r.doc, {}) : undefined });
+export const nbItemRow = (r, full) => ({ id: r.id, kind: r.kind, title: r.title, url: r.url, body: full ? r.body : r.body.slice(0, 300), bodyLength: r.body.length, notes: full ? r.notes : r.notes.slice(0, 300), tags: nbJson(r.tags, []), place: r.place ? nbJson(r.place, null) : null, archived: !!r.archived, trashedAt: r.trashed_at, modifiedAt: r.modified_at, files: nbJson(r.files, []), doc: full ? nbJson(r.doc, {}) : undefined });
 function nbItemStatement(env, i, onlyNewer) {
   const base = "INSERT INTO web_bloom_items(id,kind,title,url,body,notes,tags,place,archived,trashed_at,modified_at,files,doc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,title=excluded.title,url=excluded.url,body=excluded.body,notes=excluded.notes,tags=excluded.tags,place=excluded.place,archived=excluded.archived,trashed_at=excluded.trashed_at,modified_at=excluded.modified_at,files=excluded.files,doc=excluded.doc";
   return env.DB.prepare(base + (onlyNewer ? " WHERE excluded.modified_at > web_bloom_items.modified_at" : ""))

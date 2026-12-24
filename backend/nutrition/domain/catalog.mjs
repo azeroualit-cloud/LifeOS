@@ -1,3 +1,4 @@
+import { stableJSON } from '../../common/canonical-json.mjs';
 const families = [
 	'bakery',
 	'grain',
@@ -101,17 +102,7 @@ export function normalizeFood(input, previousExtra = {}) {
 	};
 	return row;
 }
-const order = (v) =>
-	Array.isArray(v)
-		? v.map(order)
-		: record(v)
-			? Object.fromEntries(
-					Object.keys(v)
-						.sort()
-						.map((k) => [k, order(v[k])]),
-				)
-			: v;
-export const stable = (v) => JSON.stringify(order(v));
+export const stable = stableJSON;
 function comparableExtra(raw) {
 	const extra = JSON.parse(raw ?? '{}');
 	const metadata = record(extra.nutrientValues)
