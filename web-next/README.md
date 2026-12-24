@@ -24,3 +24,6 @@ The new web source is React + strict TypeScript + Vite. Its build does **not** i
 - `node --test web/tests/alert-draft.test.mjs` (same shared evaluator).
 
 Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. No networked DB is contacted by these commands. Do not deploy from this branch until authenticated staging and release gates are satisfied.
+
+## Gate code-only rollback (local, explicit; intentionally red until resolved)
+- `node backend/finance-catalog/local/rehearse-rollback.mjs` requires the separately saved, pinned prior Worker source artifacts. It never uses credentials or production DB. Current result 2/5 pass; old picker label and old blind stack writer are release blockers. See the latest rework checkpoint. This is separate from the green unit/browser suite because it detects a real incompatibility, not a feature regression.

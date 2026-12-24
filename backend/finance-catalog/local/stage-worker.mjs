@@ -7,7 +7,7 @@ import { initializeSyntheticDB } from './schema.mjs';
 const root = fileURLToPath(new URL('../../../', import.meta.url)),
 	scriptPath = fileURLToPath(new URL('../../stage/worker.mjs', import.meta.url)),
 	dist = new URL('../../../web-next/dist/', import.meta.url);
-async function collectModules(entry) {
+export async function collectModules(entry) {
 	const seen = new Set(),
 		out = [];
 	async function visit(file) {
