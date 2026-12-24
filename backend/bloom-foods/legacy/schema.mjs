@@ -81,6 +81,7 @@ export async function hsTables(env) {
 				"CREATE TABLE IF NOT EXISTS web_health_samples (uuid TEXT PRIMARY KEY, type TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, day TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', sync_id TEXT NOT NULL DEFAULT '', sync_version INTEGER NOT NULL DEFAULT 0, food TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '{}', received REAL NOT NULL DEFAULT 0)",
 			),
 			env.DB.prepare('CREATE INDEX IF NOT EXISTS web_health_samples_type_day ON web_health_samples(type, day)'),
+			env.DB.prepare('CREATE TABLE IF NOT EXISTS web_health_sample_tombstones(uuid TEXT PRIMARY KEY NOT NULL, deleted_at REAL NOT NULL)'),
 		]).catch((error) => {
 			hsReady = null;
 			throw error;

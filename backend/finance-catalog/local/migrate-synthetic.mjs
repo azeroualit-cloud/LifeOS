@@ -48,6 +48,7 @@ export const migrationManifest = Object.freeze([
 		],
 	},
 	{ id: '028-remove-known-legacy-food-revive', statements: () => ['DROP TRIGGER IF EXISTS web_foods_revive'] },
+	{ id: '029-health-tombstones', path: '../../nutrition/infrastructure/029-health-tombstones.sql' },
 ]);
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 async function load(m) {

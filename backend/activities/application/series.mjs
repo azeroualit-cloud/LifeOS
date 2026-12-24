@@ -176,12 +176,12 @@ export async function writeSeries(db, principal, scope, input) {
 export async function legacySeriesDelete(db, principal, scope, id, expectedToken, requestId) {
 	if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid activity identity');
 	const { row, identity, deleted } = await snapshot(db, principal, scope, id);
-	if (deleted && !row) return true;
-	if (!row || !validCommandId(requestId) || typeof expectedToken !== 'string') throw Error('Series delete needs current revision');
+	if ((!row && !deleted) || !validCommandId(requestId) || typeof expectedToken !== 'string')
+		throw Error('Series delete needs current revision');
 	const r = await writeSeries(db, principal, scope, {
 		type: 'event_delete',
 		sourceId: id,
-		uid: identity?.uid ?? 'event:' + id,
+		uid: identity?.uid ?? deleted?.uid ?? 'event:' + id,
 		requestId,
 		expectedToken,
 	});

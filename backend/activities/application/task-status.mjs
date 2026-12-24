@@ -58,25 +58,13 @@ export async function writeTaskStatus(db, principal, scope, input) {
 	const saved = await receipt.first();
 	return { status: saved ? (saved.fingerprint === fp ? 'applied' : 'conflict') : 'stale' };
 }
-// IPA112 predates tokens for this explicit status-only RPC. Read the current
-// task and still use the same atomic CAS writer. No other fields are replaced.
+// Native and web use the same exact status command and receipt.
 export async function legacyTaskStatus(db, principal, scope, input) {
-	const id = Number(input?.id);
-	if (!Number.isSafeInteger(id) || id < 1 || !['todo', 'waiting', 'done'].includes(input?.status)) throw Error('Invalid activity status');
-	const [owners, tasks, identities] = await db.batch([
-		db.prepare(scopeQuery),
-		db.prepare(selectTask).bind(id),
-		db.prepare(selectIdentity).bind(id),
-	]);
-	requireSinglePrincipal(scope, owners.results, principal);
-	const task = tasks.results[0];
-	if (!task) throw Error('Invalid activity status');
-	if (task.status === input.status) return true;
 	const result = await writeTaskStatus(db, principal, scope, {
-		requestId: crypto.randomUUID(),
-		sourceId: id,
-		expectedToken: await taskToken(task, identities.results[0]),
-		status: input.status,
+		requestId: input?.requestId,
+		sourceId: Number(input?.id),
+		expectedToken: input?.expectedToken,
+		status: input?.status,
 	});
 	if (result.status !== 'applied') throw Error('Stale task status');
 	return true;

@@ -56,13 +56,35 @@ test('native habit check uses same daily schedule and persisted row as web; yest
 			};
 		const post = (method, payload) =>
 			stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify([payload]) });
-		const day = romeDay();
-		assert.equal((await post('setRoutineCheck', { id: 1, day, checked: true })).status, 200);
-		assert.equal((await post('setRoutineCheck', { id: 1, day, checked: true })).status, 200);
+		const snapshot = async () => await (await post('getLifeData', '2026-10')).json();
+		const initial = await snapshot(),
+			day = initial.habitDay;
+		assert.equal((await post('setRoutineCheck', { id: 1, day, checked: true })).status, 409);
+		const command = {
+			id: 1,
+			day,
+			checked: true,
+			requestId: crypto.randomUUID(),
+			expectedToken: initial.routines.find((r) => r.id === 1).habit_revision,
+		};
+		assert.equal((await post('setRoutineCheck', command)).status, 200);
+		assert.equal((await post('setRoutineCheck', command)).status, 200);
 		assert.equal((await stage.DB.prepare('SELECT count(*) n FROM os_routine_checks WHERE routine_id=1 AND day=?').bind(day).first()).n, 1);
 		const other = '2026-10-01';
 		assert.equal((await post('setRoutineCheck', { id: 1, day: other, checked: true })).status, 409);
-		assert.equal((await post('setRoutineCheck', { id: 1, day, checked: false })).status, 200);
+		assert.equal((await post('setRoutineCheck', { ...command, requestId: crypto.randomUUID(), checked: false })).status, 409);
+		const fresh = await snapshot();
+		assert.equal(
+			(
+				await post('setRoutineCheck', {
+					...command,
+					requestId: crypto.randomUUID(),
+					checked: false,
+					expectedToken: fresh.routines.find((r) => r.id === 1).habit_revision,
+				})
+			).status,
+			200,
+		);
 		assert.equal((await stage.DB.prepare('SELECT count(*) n FROM os_routine_checks WHERE routine_id=1 AND day=?').bind(day).first()).n, 0);
 	} finally {
 		await stage.close();
@@ -102,6 +124,7 @@ test('native unified activity keeps identity through task to encounter, web read
 			...p,
 			requestId: 'native-convert-01',
 			sourceId: task.id,
+			expectedToken: task.activity_revision,
 			day: '2026-10-12',
 			start_time: '15:00',
 			end_time: '16:00',
@@ -133,7 +156,12 @@ test('native shift paint and occurrence status share web calendar; invalid occur
 		const post = (method, payload) =>
 			stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify([payload]) });
 		const get = async () => await (await stage.mf.dispatchFetch(base + '/api/v2/activities?month=2026-10', { headers })).json();
-		assert.equal((await post('paintShift', { day: '2026-10-12', kind: 'afternoon' })).status, 200);
+		const nativeLife = async () => await (await post('getLifeData', '2026-10')).json();
+		const snapshot = await nativeLife();
+		assert.equal((await post('paintShift', { day: '2026-10-12', kind: 'afternoon' })).status, 409);
+		const shift = { day: '2026-10-12', kind: 'afternoon', requestId: 'native-shift-01', expectedToken: snapshot.shiftTokens['2026-10-12'] };
+		assert.equal((await post('paintShift', shift)).status, 200);
+		assert.equal((await post('paintShift', shift)).status, 200);
 		let web = await get();
 		assert.equal(web.shifts.find((x) => x.day === '2026-10-12').kind, 'afternoon');
 		assert.equal((await post('paintShift', { day: '2026-10-12', kind: 'invalid' })).status, 409);
@@ -142,10 +170,30 @@ test('native shift paint and occurrence status share web calendar; invalid occur
 			(await stage.DB.prepare("SELECT count(*) n FROM os_event_occurrences WHERE event_id=1 AND day='2026-10-12'").first()).n,
 			0,
 		);
-		assert.equal((await post('setEventOccurrence', { id: 1, day: '2026-10-18', status: 'skipped' })).status, 200);
+		const occurrence = {
+			id: 1,
+			day: '2026-10-18',
+			status: 'skipped',
+			requestId: 'native-occurrence-01',
+			expectedToken: snapshot.occurrenceTokens['1:2026-10-18'],
+		};
+		assert.equal((await post('setEventOccurrence', occurrence)).status, 200);
+		assert.equal((await post('setEventOccurrence', occurrence)).status, 200);
 		web = await get();
 		assert.ok(!web.events.some((x) => x.id === 1 && x.day === '2026-10-18'));
-		assert.equal((await post('setEventOccurrence', { id: 1, day: '2026-10-18', status: 'open' })).status, 200);
+		const next = await nativeLife();
+		assert.equal((await post('setEventOccurrence', { ...occurrence, requestId: 'native-occurrence-stale', status: 'open' })).status, 409);
+		assert.equal(
+			(
+				await post('setEventOccurrence', {
+					...occurrence,
+					requestId: 'native-occurrence-open',
+					status: 'open',
+					expectedToken: next.occurrenceTokens['1:2026-10-18'],
+				})
+			).status,
+			200,
+		);
 		web = await get();
 		assert.ok(web.events.some((x) => x.id === 1 && x.day === '2026-10-18'));
 		const stamp = web.shifts.find((x) => x.day === '2026-10-12').token;
@@ -190,5 +238,68 @@ test('private event RPC uses one document and rejects impossible dates or corrup
 		assert.equal((await stage.DB.prepare("SELECT doc FROM web_settings WHERE key='private-log'").first()).doc, 'broken-json');
 	} finally {
 		await stage.close();
+	}
+});
+
+test('native activity editor conservative revision prevents stale task edit and stale calendar recurrence overwrite', async () => {
+	const s = await startStageWorker();
+	try {
+		const base = 'https://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + s.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, payload) =>
+			s.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify([payload]) });
+		const life = async () => await (await post('getLifeData', '2026-10')).json();
+		const first = await life(),
+			task = first.tasks.find((x) => x.title === 'Attivita prova');
+		const draft = {
+			uid: task.activity_uid,
+			source: 'task',
+			sourceId: task.id,
+			title: 'Native draft',
+			notes: task.notes ?? '',
+			list_kind: task.list_kind,
+			requestId: 'native-activity-stale-1',
+			expectedToken: task.activity_revision,
+		};
+		await s.DB.prepare('UPDATE os_tasks SET title=? WHERE id=?').bind('Web edit', task.id).run();
+		assert.equal((await post('saveActivity', draft)).status, 409);
+		assert.equal((await s.DB.prepare('SELECT title FROM os_tasks WHERE id=?').bind(task.id).first()).title, 'Web edit');
+		const fresh = (await life()).tasks.find((x) => x.id === task.id);
+		assert.equal(
+			(await post('saveActivity', { ...draft, requestId: 'new-native-activity-1', expectedToken: fresh.activity_revision })).status,
+			200,
+		);
+		const event = (await life()).events.find((x) => x.title === 'Serie prova');
+		const e = {
+			uid: event.activity_uid,
+			source: 'event',
+			sourceId: event.id,
+			title: 'Native event edit',
+			notes: event.notes ?? '',
+			day: event.series_day,
+			start_time: event.start_time,
+			end_time: event.end_time,
+			list_kind: 'action',
+			frequency: event.frequency,
+			until_day: event.until_day,
+			requestId: 'native-event-stale-1',
+			expectedToken: event.series_revision,
+		};
+		await s.DB.prepare("UPDATE os_event_repeat SET until_day='2026-12-31' WHERE event_id=?").bind(event.id).run();
+		assert.equal((await post('saveActivity', e)).status, 409);
+		assert.equal(
+			(await s.DB.prepare('SELECT until_day FROM os_event_repeat WHERE event_id=?').bind(event.id).first()).until_day,
+			'2026-12-31',
+		);
+		const eventFresh = (await life()).events.find((x) => x.id === event.id);
+		const success = { ...e, requestId: 'native-event-fresh-1', expectedToken: eventFresh.series_revision, until_day: eventFresh.until_day };
+		assert.equal((await post('saveActivity', success)).status, 200);
+		assert.equal((await post('saveActivity', success)).status, 200);
+	} finally {
+		await s.close();
 	}
 });

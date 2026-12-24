@@ -1,3 +1,4 @@
+import { legacyPersonalSettings } from '../personal-events/legacy-settings.mjs';
 import { readRecurringCandidates } from '../alerts/recurring-candidates.mjs';
 import { legacyExtraStatus } from '../finance-overview/legacy-extra-status.mjs';
 import { readAdminStatus, legacyExport } from '../admin/export.mjs';
@@ -71,6 +72,8 @@ export async function handleLegacy(request, context) {
 			ledgerScope: context.ledgerScope,
 		});
 		if (r.handled) return json(r.data);
+		if (method === 'getSettings' && ['private-log', 'event-types'].includes(args[0]))
+			return json(await legacyPersonalSettings(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'getSettings' && args[0] === 'app-layout')
 			return json(await readLegacyAppLayout(context.DB, context.principal, context.ledgerScope));
 		if (method === 'saveSettings' && args[0] === 'app-layout')
@@ -162,8 +165,8 @@ export async function handleLegacy(request, context) {
 		if (method === 'getExpenseRequestStatus') return json(await expenseStatus(...resultContext));
 		if (method === 'cancelExpenseRequest') return json(await cancelExpense(...resultContext));
 		if (method === 'saveTransaction' || method === 'saveUtilityBill') return json(await saveRoutedExpense(...resultContext, romeDay()));
-		if (method === 'applyEventOps') return json(await legacyPersonalEvents(...resultContext));
-		if (method === 'applyTypeOps') return json(await legacyPersonalTypes(...resultContext));
+		if (method === 'applyEventOps') return json(await legacyPersonalEvents(...resultContext, args[1]));
+		if (method === 'applyTypeOps') return json(await legacyPersonalTypes(...resultContext, args[1]));
 		if (method === 'addAlertLog') return json(await writeAlertLog(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'listAlertLog') return json(await legacyAlertLog(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveFood') return json(await legacyFoodSave(context.DB, context.principal, context.ledgerScope, args[0], args[1]));

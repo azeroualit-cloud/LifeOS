@@ -63,7 +63,12 @@ test('web personal event command is idempotent and does not overwrite intervenin
 		assert.equal((await post(path, cmd, before.clientScope)).status, 200);
 		let after = await get();
 		assert.equal(after.entries[0].id, cmd.requestId);
-		const legacy = await post('/api/applyEventOps', [[{ op: 'update', id: cmd.requestId, patch: { note: 'Native change' } }]]);
+		const oldNative = await (await post('/api/getSettings', ['private-log'])).json();
+		const nativeOps = [{ op: 'update', id: cmd.requestId, patch: { note: 'Native change' } }];
+		assert.equal((await post('/api/applyEventOps', [nativeOps])).status, 409);
+		const nativeProof = { requestId: 'native-private-edit', expectedToken: oldNative.token };
+		const legacy = await post('/api/applyEventOps', [nativeOps, nativeProof]);
+		assert.equal((await post('/api/applyEventOps', [nativeOps, nativeProof])).status, 200);
 		assert.equal(legacy.status, 200);
 		assert.equal((await post(path, cmd, before.clientScope)).status, 200);
 		assert.equal((await get()).entries[0].note, 'Native change');
@@ -125,6 +130,7 @@ test('personal type rename and archiving are atomic across legacy event/type doc
 						{ op: 'upsertType', type: { id: 'custom', name: 'Custom', people: 'optional', fields: [] } },
 						{ op: 'addPeople', names: ['Persona A'] },
 					],
+					{ requestId: 'native-type-fixture', expectedTypeToken: (await get()).expectedTypeToken },
 				])
 			).status,
 			200,
@@ -191,15 +197,42 @@ test('legacy personal event retries cannot overwrite a newer edit or resurrect a
 		const entry = { id: 'legacy-personal-retry', day: '2026-10-12', type: 'incontro', people: ['Persona'], note: 'Original' };
 		const add = () => post('applyEventOps', [[{ op: 'add', entry }]]);
 		assert.equal((await add()).status, 200);
-		assert.equal((await post('applyEventOps', [[{ op: 'update', id: entry.id, patch: { note: 'Newer note' } }]])).status, 200);
-		assert.equal((await add()).status, 200);
 		const get = async () => await (await post('getSettings', ['private-log'])).json();
+		const initial = await get(),
+			update = [{ op: 'update', id: entry.id, patch: { note: 'Newer note' } }],
+			proof = { requestId: 'native-private-edit-01', expectedToken: initial.token };
+		assert.equal((await post('applyEventOps', [update, proof])).status, 200);
+		assert.equal(
+			(
+				await post('applyEventOps', [
+					[{ op: 'update', id: entry.id, patch: { note: 'Stale note' } }],
+					{ requestId: 'native-stale-01', expectedToken: initial.token },
+				])
+			).status,
+			409,
+		);
+		assert.equal((await post('applyEventOps', [update, proof])).status, 200);
+		assert.equal((await add()).status, 200);
 		assert.equal((await get()).doc.entries[0].note, 'Newer note');
 		assert.equal((await post('applyEventOps', [[{ op: 'add', entry: { ...entry, note: 'Different duplicate' } }]])).status, 409);
-		assert.equal((await post('applyEventOps', [[{ op: 'remove', id: entry.id }]])).status, 200);
+		assert.equal(
+			(await post('applyEventOps', [[{ op: 'remove', id: entry.id }], { requestId: 'native-stale-delete', expectedToken: initial.token }]))
+				.status,
+			409,
+		);
+		const fresh = await get(),
+			remove = { requestId: 'native-remove-good', expectedToken: fresh.token };
+		assert.equal((await post('applyEventOps', [[{ op: 'remove', id: entry.id }], remove])).status, 200);
+		assert.equal((await post('applyEventOps', [[{ op: 'remove', id: entry.id }], remove])).status, 200);
 		assert.equal((await add()).status, 409);
 		assert.deepEqual((await get()).doc.entries, []);
 	} finally {
 		await stage.close();
 	}
+});
+
+test('private revisions are scoped even when empty documents match', async () => {
+	const { personalToken, typeToken } = await import('../../personal-events/write.mjs');
+	assert.notEqual(await personalToken(undefined, 'dataset-A'), await personalToken(undefined, 'dataset-B'));
+	assert.notEqual(await typeToken(undefined, undefined, 'dataset-A'), await typeToken(undefined, undefined, 'dataset-B'));
 });

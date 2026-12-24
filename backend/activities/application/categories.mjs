@@ -111,23 +111,6 @@ const methods = {
 export const categoryMethod = (m) => Object.hasOwn(methods, m);
 export async function legacyActivityCategory(db, principal, scope, method, input) {
 	if (!input || !categoryMethod(method)) throw Error('Invalid activity category command');
-	const rows = await categorySnapshot(db, principal, scope);
-	if (method === 'addCategory' && !input.requestId) {
-		if (!labelValid(input.label)) throw Error('Invalid activity category label');
-		const key = 'legacy-cat-' + (await sha256(labelKey(input.label)));
-		if (rows.some((r) => r.key === key || labelKey(r.label) === labelKey(input.label))) return true;
-		if (await db.prepare('SELECT key FROM os_category_tombstones WHERE key=?').bind(key).first())
-			throw Error('Category previously deleted');
-		const result = await writeActivityCategory(
-			db,
-			principal,
-			scope,
-			{ type: methods[method], requestId: crypto.randomUUID(), expectedToken: await categoryToken(rows), label: input.label },
-			key,
-		);
-		if (result.status !== 'applied') throw Error('Stale activity category');
-		return true;
-	}
 	if (typeof input.requestId !== 'string' || typeof input.expectedToken !== 'string') throw Error('Category edit needs current revision');
 	const result = await writeActivityCategory(db, principal, scope, { ...input, type: methods[method] });
 	if (result.status !== 'applied') throw Error('Stale activity category');

@@ -18,26 +18,27 @@ export async function saveActivity(db,input,guard=null) {
  const requestId=String(input.requestId||'');
  if(!/^[\w:-]{1,100}$/.test(p.uid)||!/^[-\w]{8,100}$/.test(requestId)||!['task','event'].includes(p.source)||!Number.isSafeInteger(p.sourceId)||p.sourceId<0||!p.title||p.title.length>160||p.notes.length>1000||p.location.length>160||!['none','weekly','monthly','yearly'].includes(p.frequency)||!['todo','waiting','done'].includes(p.taskStatus))throw Error('Attività non valida.');
  if(!validActivityClockRange(p.start_time,p.end_time)||p.until_day&&p.day&&p.until_day<p.day||p.due_date&&p.day&&p.due_date<p.day)throw Error('Controlla inizio e fine.');
+ const legacySignature=JSON.stringify(p),signature=guard?.fingerprintProof?JSON.stringify([p,input.expectedToken??null]):legacySignature,prior=await db.prepare('SELECT fingerprint FROM os_activity_requests WHERE id=?').bind(requestId).first();
+ if(prior){if(prior.fingerprint!==signature&&!(guard?.fingerprintProof&&prior.fingerprint===legacySignature))throw Error('Identificativo richiesta gi\u00e0 usato.');return true;}
  if(!await db.prepare('SELECT key FROM os_categories WHERE key=?').bind(p.list_kind).first())throw Error('Categoria non trovata.');
- const signature=JSON.stringify(p), prior=await db.prepare('SELECT fingerprint FROM os_activity_requests WHERE id=?').bind(requestId).first();
- if(prior){if(prior.fingerprint!==signature)throw Error('Identificativo richiesta già usato.');return true;}
  let identity=await db.prepare('SELECT * FROM os_activity_identity WHERE uid=?').bind(p.uid).first();
  if(guard?.createOnly&&(identity||p.sourceId))throw Error('V2 activity already exists');
  const source=identity?.kind??p.source,id=identity?.source_id??p.sourceId;
  const old=id?await db.prepare(`SELECT * FROM ${source==='task'?'os_tasks':'os_events'} WHERE id=?`).bind(id).first():null;
  if(id&&!old&&guard?.verify)throw Error('V2 stale activity');
  if(id&&!old)throw Error('Attività non trovata.');
- const checkedColumns=guard?.verify?await guard.verify(old,identity,source,id):null;
+ let checkedColumns=null;
  const target=p.day?'event':'task',convert=old&&source!==target;
  // A recurrence with exceptions requires the existing explicit split-series flow.
  let eventDone=false,eventRepeat=null,eventExceptions=null; const exceptionsFingerprint="SELECT json_group_array(json_array(day,status,updated_at)) FROM (SELECT day,status,updated_at FROM os_event_occurrences WHERE event_id=? ORDER BY day)";
  if(old&&source==='event'){
   const exceptions=await db.prepare('SELECT COUNT(*) AS n FROM os_event_occurrences WHERE event_id=?').bind(id).first();
-  const repeat=await db.prepare('SELECT frequency,until_day FROM os_event_repeat WHERE event_id=?').bind(id).first(); eventRepeat=repeat; if(checkedColumns)eventExceptions=Object.values(await db.prepare(exceptionsFingerprint).bind(id).first())[0];
+  const repeat=await db.prepare('SELECT frequency,until_day FROM os_event_repeat WHERE event_id=?').bind(id).first(); eventRepeat=repeat; if(guard?.verify)eventExceptions=Object.values(await db.prepare(exceptionsFingerprint).bind(id).first())[0];
   const occurrence=await db.prepare('SELECT status FROM os_event_occurrences WHERE event_id=? AND day=?').bind(id,old.day).first();
   eventDone=occurrence?.status==='done';
   if(exceptions.n&&((convert&&(repeat?.frequency??'none')!=='none')||(!convert&&(old.day!==p.day||(repeat?.frequency??'none')!==p.frequency))))throw Error('La serie ha uno storico: usa «Modifica da questa occorrenza» prima di cambiare la regola o rimuovere la data.');
  }
+ if(guard?.verify)checkedColumns=await guard.verify(old,identity,source,id,{eventRepeat,eventExceptions});
  const token=crypto.randomUUID(),gate='EXISTS(SELECT 1 FROM os_activity_requests WHERE id=? AND token=?)';
  let expected=identity?'EXISTS(SELECT 1 FROM os_activity_identity WHERE uid=? AND kind=? AND source_id=?)':'NOT EXISTS(SELECT 1 FROM os_activity_identity WHERE uid=?)';
  const expectedArgs=identity?[p.uid,identity.kind,identity.source_id]:[p.uid];

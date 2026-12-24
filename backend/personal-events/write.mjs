@@ -4,8 +4,9 @@ import { sha256 } from '../common/hash.mjs';
 import { civilDay } from '../common/civil-date.mjs';
 import { evCleanEntry, evApply } from '../bloom-foods/legacy/personal.mjs';
 
-export const personalToken = (row) => sha256(JSON.stringify([row?.doc ?? '{}', row?.modified ?? 0]));
-export const typeToken = async (log, types) => sha256(JSON.stringify([await personalToken(log), types?.doc ?? '{}', types?.modified ?? 0]));
+export const personalToken = (row, principal) => sha256(JSON.stringify([principal, row?.doc ?? '{}', row?.modified ?? 0]));
+export const typeToken = async (log, types, principal) =>
+	sha256(JSON.stringify([await personalToken(log, principal), types?.doc ?? '{}', types?.modified ?? 0]));
 export function personalDocument(row) {
 	const doc = row ? JSON.parse(row.doc) : {};
 	if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw Error('Invalid personal event document');
@@ -42,9 +43,10 @@ export async function writePersonalEvent(db, principal, scope, input) {
 	const answer = (r) => (r.fingerprint === fp ? JSON.parse(r.result) : { status: 'conflict' });
 	if (prior.results[0]) return answer(prior.results[0]);
 	const source = rows.results[0];
-	if ((await personalToken(source)) !== input.expectedToken) return { status: 'stale' };
+	if ((await personalToken(source, principal)) !== input.expectedToken) return { status: 'stale' };
 	const typeRow = typeRows.results[0];
-	if (input.expectedTypeToken != null && (await typeToken(source, typeRow)) !== input.expectedTypeToken) return { status: 'stale' };
+	if (input.expectedTypeToken != null && (await typeToken(source, typeRow, principal)) !== input.expectedTypeToken)
+		return { status: 'stale' };
 	const doc = personalDocument(source),
 		entries = [...doc.entries];
 	const identity = identities.results[0];

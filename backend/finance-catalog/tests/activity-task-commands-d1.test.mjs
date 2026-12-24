@@ -46,7 +46,9 @@ test('task reorder changes only todo order; guarded delete cannot resurrect iden
 		const safe = { ...del, requestId: 'synthetic-task-remove-2', expectedToken: fresh.token };
 		assert.equal((await post('/api/v2/activities', safe, a.clientScope)).status, 200);
 		assert.equal((await post('/api/v2/activities', safe, a.clientScope)).status, 200);
-		assert.equal((await post('/api/deleteTask', [1])).status, 200);
+		assert.equal((await post('/api/deleteTask', [1])).status, 409);
+		assert.equal((await post('/api/deleteTask', [1, safe.expectedToken, safe.requestId])).status, 200);
+		assert.equal((await post('/api/deleteTask', [1, safe.expectedToken, 'other-delete-request'])).status, 409);
 		const resurrect = {
 			uid: t.uid,
 			source: 'task',

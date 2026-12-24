@@ -31,17 +31,7 @@ export async function writeShift(db, principal, scope, input) {
 	);
 }
 export async function legacyShift(db, principal, scope, input) {
-	const day = civilDay(input?.day);
-	if (!shiftKinds.includes(input.kind)) throw Error('Invalid activity shift');
-	const [owners, rows] = await db.batch([db.prepare(scopeQuery), readShift(db, day)]);
-	requireSinglePrincipal(scope, owners.results, principal);
-	const row = rows.results[0];
-	if ((row?.kind ?? 'erase') === input.kind) return true;
-	const result = await writeShift(db, principal, scope, {
-		...input,
-		requestId: crypto.randomUUID(),
-		expectedToken: await shiftToken(day, row),
-	});
+	const result = await writeShift(db, principal, scope, input);
 	if (result.status !== 'applied') throw Error('Stale shift');
 	return true;
 }

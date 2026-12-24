@@ -1,3 +1,4 @@
+import { legacyPersonalSettings } from './legacy-settings.mjs';
 import { evCleanType, evStr, evPeopleList } from '../bloom-foods/legacy/personal.mjs';
 import { personalDocument, typeToken } from './write.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../common/legacy-scope.mjs';
@@ -103,7 +104,7 @@ export async function writePersonalTypes(db, principal, scope, input, legacy = f
 	if (prior.results[0]) return answer(prior.results[0]);
 	const source = rows.results.find((r) => r.key === 'private-log'),
 		typeRow = rows.results.find((r) => r.key === 'event-types');
-	if (!legacy && (await typeToken(source, typeRow)) !== input.expectedTypeToken) return { status: 'stale' };
+	if (!legacy && (await typeToken(source, typeRow, principal)) !== input.expectedTypeToken) return { status: 'stale' };
 	const log = personalDocument(source),
 		types = parseTypes(typeRow),
 		next = applyTypeOperations(log, types, input.ops, requestId);
@@ -143,14 +144,26 @@ export async function writePersonalTypes(db, principal, scope, input, legacy = f
 	const saved = await receipt.first();
 	return saved ? answer(saved) : { status: 'stale' };
 }
-export async function legacyPersonalTypes(db, principal, scope, ops) {
-	const request = { requestId: crypto.randomUUID(), ops, type: 'type_ops' };
+export async function legacyPersonalTypes(db, principal, scope, ops, proof) {
+	const additive = Array.isArray(ops) && ops.length > 0 && ops.every((o) => o?.op === 'addPeople');
+	if (!additive && (!proof || !/^[a-f0-9]{64}$/.test(proof.expectedTypeToken ?? ''))) throw Error('Personal type revision required');
+	if ((!additive || proof !== undefined) && !/^[-\w]{8,80}$/.test(proof?.requestId ?? '')) throw Error('Invalid personal type request');
+	const request = {
+		requestId: 'native-type-' + (proof?.requestId ?? crypto.randomUUID()),
+		ops,
+		type: 'type_ops',
+		...(!additive ? { expectedTypeToken: proof.expectedTypeToken } : {}),
+	};
 	for (let attempt = 0; attempt < 5; attempt++) {
-		const result = await writePersonalTypes(db, principal, scope, request, true);
-		if (result.status === 'stale') continue;
+		const result = await writePersonalTypes(db, principal, scope, request, additive);
+		if (result.status === 'stale' && additive) continue;
 		if (result.status !== 'applied') throw Error('Personal event type conflict');
-		const row = await db.prepare("SELECT doc,modified FROM web_settings WHERE key='event-types'").first();
-		return { saved: true, doc: parseTypes(row), modified: row?.modified ?? 0, archived: result.archived, types: result.types };
+		return {
+			...(await legacyPersonalSettings(db, principal, scope, 'event-types')),
+			saved: true,
+			archived: result.archived,
+			types: result.types,
+		};
 	}
 	throw Error('Personal event type conflict');
 }

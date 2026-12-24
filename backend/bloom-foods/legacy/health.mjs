@@ -17,7 +17,8 @@ function hsClean(input) {
 	if (!/^HK[A-Za-z0-9]{3,80}$/.test(type)) throw Error('Tipo di dato di Salute non valido.');
 	const start = new Date(v.start || ''),
 		end = new Date(v.end || v.start || '');
-	if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error('Data del campione di Salute non valida.');
+	if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end < start)
+		throw Error('Data del campione di Salute non valida.');
 	const value = Number(v.value);
 	if (!Number.isFinite(value) || Math.abs(value) > 1e9) throw Error('Valore del campione di Salute non valido.');
 	return {
@@ -42,8 +43,14 @@ export async function importHealthSamples(env, list) {
 	if (!list.length) return { saved: 0 };
 	const rows = list.map(hsClean),
 		now = Date.now();
+	// HealthKit UUIDs are immutable. Identical replay is a no-op; conflicting
+	// core data aborts the entire SQLite statement (type has a NOT NULL constraint).
+	// Deleted UUIDs are retained separately, so a delayed import cannot revive them.
 	await env.DB.prepare(
-		"INSERT INTO web_health_samples(uuid,type,start,end,day,value,unit,source,sync_id,sync_version,food,detail,received) SELECT json_extract(value,'$.uuid'),json_extract(value,'$.type'),json_extract(value,'$.start'),json_extract(value,'$.end'),json_extract(value,'$.day'),json_extract(value,'$.value'),json_extract(value,'$.unit'),json_extract(value,'$.source'),json_extract(value,'$.sync_id'),json_extract(value,'$.sync_version'),json_extract(value,'$.food'),json_extract(value,'$.detail'),? FROM json_each(?) WHERE true ON CONFLICT(uuid) DO UPDATE SET type=excluded.type,start=excluded.start,end=excluded.end,day=excluded.day,value=excluded.value,unit=excluded.unit,source=excluded.source,sync_id=excluded.sync_id,sync_version=excluded.sync_version,food=excluded.food,detail=excluded.detail,received=excluded.received",
+		`INSERT INTO web_health_samples(uuid,type,start,end,day,value,unit,source,sync_id,sync_version,food,detail,received)
+        SELECT json_extract(j.value,'$.uuid'),json_extract(j.value,'$.type'),json_extract(j.value,'$.start'),json_extract(j.value,'$.end'),json_extract(j.value,'$.day'),json_extract(j.value,'$.value'),json_extract(j.value,'$.unit'),json_extract(j.value,'$.source'),json_extract(j.value,'$.sync_id'),json_extract(j.value,'$.sync_version'),json_extract(j.value,'$.food'),json_extract(j.value,'$.detail'),?
+        FROM json_each(?) j WHERE NOT EXISTS(SELECT 1 FROM web_health_sample_tombstones t WHERE t.uuid=json_extract(j.value,'$.uuid'))
+        ON CONFLICT(uuid) DO UPDATE SET type=NULL WHERE web_health_samples.type IS NOT excluded.type OR julianday(web_health_samples.start) IS NOT julianday(excluded.start) OR julianday(web_health_samples.end) IS NOT julianday(excluded.end) OR web_health_samples.value IS NOT excluded.value OR web_health_samples.unit IS NOT excluded.unit`,
 	)
 		.bind(now, JSON.stringify(rows))
 		.run();
@@ -53,12 +60,17 @@ export async function importHealthSamples(env, list) {
 export async function deleteHealthSamples(env, list) {
 	await hsTables(env);
 	if (!Array.isArray(list) || list.length > 1000) throw Error('Elenco dei campioni di Salute non valido.');
-	const ids = list
-		.map((v) => String(v || ''))
-		.filter((v) => HS_UUID.test(v))
-		.map((v) => v.toUpperCase());
+	if (list.some((v) => !HS_UUID.test(String(v ?? '')))) throw Error('Invalid health sample identity');
+	const ids = [...new Set(list.map((v) => String(v).toUpperCase()))];
 	if (!ids.length) return { removed: 0 };
-	await env.DB.prepare('DELETE FROM web_health_samples WHERE uuid IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).run();
+	const values = JSON.stringify(ids);
+	await env.DB.batch([
+		env.DB.prepare('INSERT OR IGNORE INTO web_health_sample_tombstones(uuid,deleted_at) SELECT value,? FROM json_each(?)').bind(
+			Date.now(),
+			values,
+		),
+		env.DB.prepare('DELETE FROM web_health_samples WHERE uuid IN (SELECT value FROM json_each(?))').bind(values),
+	]);
 	return { removed: ids.length };
 }
 /** Quanti campioni ci sono per tipo, con il primo e l'ultimo giorno. */

@@ -1,7 +1,8 @@
+import { stableJSON } from '../../common/canonical-json.mjs';
 import { sha256 } from '../../common/hash.mjs';
 export const validCommandId = (id) => typeof id === 'string' && /^[-\w]{8,80}$/.test(id);
 export const receiptQuery = (db, id) => db.prepare('SELECT fingerprint FROM os_activity_requests WHERE id=?').bind(id);
-export const calendarSignature = (values) => sha256(JSON.stringify(values));
+export const calendarSignature = (values) => sha256(stableJSON(values));
 export const checkReceipt = (r, signature) => ({ status: r.fingerprint === signature ? 'applied' : 'conflict' });
 export async function calendarCommit(db, principal, id, signature, predicate, values, makeMutation) {
 	const token = crypto.randomUUID(),

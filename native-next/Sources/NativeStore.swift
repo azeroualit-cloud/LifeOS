@@ -458,6 +458,7 @@ import SwiftUI
         var root = value.object, doc = root.record("doc")
         doc["entries"] = .array(NativePrivateLog.applyLocally(ops, to: doc.records("entries")).map(JSONValue.object))
         root["doc"] = .object(doc)
+        root["token"]=nil // optimistic document is not a confirmed revision
         return .object(root)
     }
     /// OFFLINE-109: the last copy of a read, without asking the server (screens show it while the fresh one arrives).
@@ -763,6 +764,9 @@ import SwiftUI
                     continue
                 }
                 do {
+                    if NativeLifeProof.supported(life),NativeLifeProof.protected.contains(write.method),!NativeLifeProof.valid(write.method,payload:write.payload,args:write.args) {
+                        throw Message(text:"Modifica precedente senza revisione. Rivedila nelle modifiche in attesa.")
+                    }
                     if write.method == "deleteMovement" {
                         guard args.count == 2,NativeLedgerProof.valid(args[1].object) else {
                             throw Message(text: "Eliminazione precedente senza revisione. Rivedi il movimento prima di riprovare.")
@@ -774,7 +778,7 @@ import SwiftUI
                     let result = try await read(write.method, args: args)
                     // OFFLINE-109: calls queued without network keep the confirmation rule they had when sent directly.
                     let accepted = write.method == "saveExtra" ? result.object.integer("row") > 0
-                        : NativeOfflinePolicy.deferrable.contains(write.method) ? result != .bool(false) : result == .bool(true)
+                        : (NativeOfflinePolicy.deferrable.contains(write.method) || NativePersonalProof.versioned(write.method,args:write.args)) ? result != .bool(false) : result == .bool(true)
                     guard accepted else { throw Message(text: "Il server non ha confermato la modifica. La coda è conservata.") }
                     var next = state
                     if let index = next.pending.firstIndex(where: { $0.id == write.id }) { next.pending[index].accepted = true; next.pending[index].awaitingVerification = nil }
@@ -840,10 +844,12 @@ import SwiftUI
             p["source"] = .string("task"); p["sourceId"] = .int(max(0, payload.integer("id")))
             p["day"] = p["scheduled_date"]; p["start_time"] = p["scheduled_time"]
             p["completed"] = .bool(old.text("status") == "done"); p["statusIntent"] = .bool(false)
+            if let proof=old["activity_revision"] {p["expectedToken"]=proof}
             try await perform("saveActivity", p); return
         }
         if method == "saveActivity" { try NativeActivityDraft.validate(payload) }
         if ["setTaskStatus", "setEventOccurrence"].contains(method), payload.integer("id") < 0 {
+            if NativeLifeProof.supported(life) {throw Message(text:"Attendi la conferma della nuova attività prima di modificarla.")}
             let row = (tasks + events).first { $0.integer("id") == payload.integer("id") }
             guard var p = row else { throw Message(text: "Attività locale non trovata.") }
             p["uid"] = p["activity_uid"]; p["source"] = .string(method == "setTaskStatus" ? "task" : "event"); p["sourceId"] = .int(0)
@@ -871,12 +877,14 @@ import SwiftUI
             operationReceipt = NativeOperationReceipt(.local)
             return
         }
+        payload = try NativeLifeProof.prepare(method,payload:payload,args:args,life:life)
         try NativeServerFeaturePolicy.validate(method, payload: payload, life: life)
         if method == "saveActivity" {
             guard server != nil else { throw Message(text: "Collega il server per sincronizzare le attività.") }
             guard life.record("capabilities").integer("unifiedActivities") >= 1 else { throw Message(text: "Il server deve essere aggiornato per conservare attività ed eventi unificati. I dati restano nell’editor.") }
             var next = state, p = payload
-            let request = UUID().uuidString
+            let request = p.text("requestId",fallback:UUID().uuidString)
+            if NativeLifeProof.supported(life),next.pending.contains(where:{$0.method=="saveActivity" && $0.payload.text("uid")==p.text("uid")}) {throw Message(text:"Attendi la conferma della modifica precedente a questa attività.")}
             p["requestId"] = .string(request)
             let lowest = (next.life.records("tasks") + next.life.records("events")).map { $0.integer("id") }.min() ?? 0
             p["localID"] = .int(min(-1, lowest - 1))
@@ -890,8 +898,10 @@ import SwiftUI
         if LocalLifeMutation.supports(method) {
             guard server != nil else { throw Message(text: "Collega il server per sincronizzare le modifiche.") }
             var next = state
+            let intent=PendingWrite(id:payload.text("requestId",fallback:UUID().uuidString),method:method,payload:payload)
+            if NativeLifeProof.supported(life),NativeLifeProof.protected.contains(method),next.pending.contains(where:{LocalLifeMutation.key($0)==LocalLifeMutation.key(intent)}) {throw Message(text:"Attendi la conferma della modifica precedente.")}
             try LocalLifeMutation.apply(method, payload, to: &next.life)
-            next.pending.append(PendingWrite(id: UUID().uuidString, method: method, payload: payload))
+            next.pending.append(intent)
             try save(next)
             notice = "Salvato sul dispositivo · sincronizzazione in attesa"
             operationReceipt = NativeOperationReceipt(.queued)
@@ -916,15 +926,38 @@ import SwiftUI
         while syncing { try await Task.sleep(nanoseconds: 50_000_000) }
         guard !busy else { throw Message(text: "Attendi la fine del salvataggio.") }
         busy = true; defer { busy = false }
-        // No automatic retry: these API methods do not all support request IDs.
+        // Versioned life commands have exact receipts: retain intent before sending,
+        // even online, so a lost response or process exit cannot lose the write.
+        let versioned=(NativeLifeProof.supported(life)&&NativeLifeProof.protected.contains(method))||NativePersonalProof.versioned(method,args:args)
+        let requestID=NativeLifeProof.positional.contains(method) ? (args?.last?.string ?? "") : payload.text("requestId")
+        if versioned {
+            var next=state
+            let intent=PendingWrite(id:requestID,method:method,payload:payload,args:args)
+            if let prior=next.pending.first(where:{$0.id==requestID}) {
+                guard prior.method==method,prior.payload==payload,prior.args==args else{throw Message(text:"La modifica in attesa ha un contenuto diverso.")}
+            } else {next.pending.append(intent);try save(next)}
+        }
         let result: JSONValue
         do { result = try await read(method, args: args ?? [.object(payload)]) }
-        catch let error where NativeOfflinePolicy.notSent(error) && NativeOfflinePolicy.deferrable.contains(method) {
-            try queueOffline(method, payload, args: args); return
+        catch let issue where NativeOfflinePolicy.notSent(issue) && NativeOfflinePolicy.deferrable.contains(method) {
+            if versioned {
+                var next=state
+                if let intent=next.pending.first(where:{$0.id==requestID}) {NativeOfflinePolicy.applyLocally(intent,life:&next.life,finance:&next.finance);try save(next)}
+                notice="Salvato sul dispositivo, in attesa di rete";operationReceipt=NativeOperationReceipt(.offline)
+            } else {try queueOffline(method, payload, args: args)}
+            return
+        } catch {
+            if versioned && NativeSyncPolicy.isTransient(error){scheduleSync()}
+            throw error
         }
         guard result != .bool(false) else { throw Message(text: "Il server non ha confermato la modifica.") }
+        if versioned {
+            var next=state
+            if let i=next.pending.firstIndex(where:{$0.id==requestID}) {next.pending[i].accepted=true;try save(next)}
+        }
         do {
             try await refresh(NativeSyncPolicy.scope(for: method))
+            if versioned {var next=state;next.pending.removeAll{$0.id==requestID&&$0.accepted};try save(next)}
             operationReceipt = NativeOperationReceipt(.updated)
         } catch {
             notice = "Operazione inviata. Aggiornamento non riuscito: sincronizza prima di ripetere l’azione."
@@ -936,7 +969,13 @@ import SwiftUI
         // A row created offline has no server id yet: changes to it wait for its first send.
         guard payload.integer("id") >= 0, (args?.first?.number ?? 0) >= 0 else { throw Message(text: "Attendi che la modifica precedente arrivi al server, poi riprova.") }
         var next = state
-        let write = PendingWrite(id: UUID().uuidString, method: method, payload: payload, args: args)
+        let revisioned=(NativeLifeProof.supported(life)&&NativeLifeProof.protected.contains(method))||NativePersonalProof.versioned(method,args:args)
+        let identity=revisioned ? (NativeLifeProof.positional.contains(method) ? (args?.last?.string ?? "") : payload.text("requestId")) : UUID().uuidString
+        let write = PendingWrite(id: identity, method: method, payload: payload, args: args)
+        if let prior=next.pending.first(where:{$0.id==identity}) {
+            guard prior.method==method,prior.payload==payload,prior.args==args else{throw Message(text:"La modifica in attesa ha un contenuto diverso.")}
+            notice="Modifica già in attesa di sincronizzazione";operationReceipt=NativeOperationReceipt(.offline);return
+        }
         NativeOfflinePolicy.applyLocally(write, life: &next.life, finance: &next.finance)
         next.pending.append(write)
         try save(next)

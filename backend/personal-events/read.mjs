@@ -34,8 +34,8 @@ export async function readPersonalEvents(db, principal, scope, month, reveal) {
 		entries,
 		types,
 		clientScope: await clientScope(principal),
-		expectedToken: await personalToken(source),
-		expectedTypeToken: await typeToken(source, typeRow),
+		expectedToken: await personalToken(source, principal),
+		expectedTypeToken: await typeToken(source, typeRow, principal),
 	};
 }
 export async function handlePersonalEvents(request, { DB, principal, ledgerScope }) {

@@ -1,3 +1,4 @@
+import { stableJSON } from '../../common/canonical-json.mjs';
 import { sha256 } from '../../common/hash.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../../common/legacy-scope.mjs';
 import { validCommandId, receiptQuery, checkReceipt, calendarCommit } from './calendar-commit.mjs';
@@ -24,7 +25,7 @@ export async function writeTaskOrder(db, principal, scope, input) {
 	)
 		throw Error('Invalid activity order');
 	const rid = 'task-order:' + input.requestId,
-		fp = await sha256(JSON.stringify(input));
+		fp = await sha256(stableJSON(input));
 	const [owners, prior, tasks] = await db.batch([
 		db.prepare(scopeQuery),
 		receiptQuery(db, rid),
@@ -83,7 +84,7 @@ export async function writeTaskDelete(db, principal, scope, input) {
 		throw Error('Invalid activity delete');
 	const id = input.sourceId,
 		rid = 'task-delete:' + input.requestId,
-		fp = await sha256(JSON.stringify(input));
+		fp = await sha256(stableJSON(input));
 	const { row, identity } = await readTaskForDelete(db, principal, scope, id),
 		prior = await receiptQuery(db, rid).first();
 	if (prior) return checkReceipt(prior, fp);
@@ -116,12 +117,12 @@ export async function legacyTaskOrder(db, principal, scope, input) {
 export async function legacyTaskDelete(db, principal, scope, id, expectedToken, requestId) {
 	if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid task identity');
 	const { row, identity, deleted } = await readTaskForDelete(db, principal, scope, id);
-	if (deleted && !row) return true;
-	if (!row || typeof expectedToken !== 'string' || !validCommandId(requestId)) throw Error('Task delete needs current revision');
+	if ((!row && !deleted) || typeof expectedToken !== 'string' || !validCommandId(requestId))
+		throw Error('Task delete needs current revision');
 	const r = await writeTaskDelete(db, principal, scope, {
 		type: 'task_delete',
 		sourceId: id,
-		uid: identity?.uid ?? 'task:' + id,
+		uid: identity?.uid ?? deleted?.uid ?? 'task:' + id,
 		expectedToken,
 		requestId,
 	});

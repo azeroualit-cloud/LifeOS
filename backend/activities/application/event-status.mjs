@@ -70,21 +70,12 @@ export async function writeEventStatus(db, principal, scope, input) {
 	);
 }
 export async function legacyEventStatus(db, principal, scope, input) {
-	const id = Number(input?.id),
-		day = civilDay(input?.day);
-	if (!Number.isSafeInteger(id) || id < 1 || !statuses.includes(input.status)) throw Error('Invalid activity occurrence');
-	const [owners, events, states, identities] = await db.batch([db.prepare(scopeQuery), ...reads(db, id, day)]);
-	requireSinglePrincipal(scope, owners.results, principal);
-	const e = events.results[0],
-		o = states.results[0];
-	if (!validDate(e, day)) throw Error('Invalid activity occurrence');
-	if ((o?.status ?? 'open') === input.status) return true;
 	const result = await writeEventStatus(db, principal, scope, {
-		requestId: crypto.randomUUID(),
-		sourceId: id,
-		day,
-		status: input.status,
-		expectedToken: await eventToken(e, o, identities.results[0]),
+		requestId: input?.requestId,
+		sourceId: Number(input?.id),
+		day: input?.day,
+		status: input?.status,
+		expectedToken: input?.expectedToken,
 	});
 	if (result.status !== 'applied') throw Error('Stale event occurrence');
 	return true;

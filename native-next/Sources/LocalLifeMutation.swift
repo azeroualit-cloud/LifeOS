@@ -40,9 +40,9 @@ enum LocalLifeMutation {
             if p.text("kind") != "erase" { rows.append(p) }
             life["shifts"] = .array(rows.map(JSONValue.object))
         case "setEventOccurrence":
-            guard p.integer("id") > 0, validDay(p.text("day")), ["open", "done"].contains(p.text("status")) else { throw Message(text: "Occorrenza non valida.") }
+            guard p.integer("id") > 0, validDay(p.text("day")), ["open", "done", "skipped"].contains(p.text("status")) else { throw Message(text: "Occorrenza non valida.") }
             for key in ["events", "upcomingEvents", "activityEvents"] {
-                life[key] = .array(life.records(key).map { event in
+                life[key] = .array(life.records(key).filter { event in !(p.text("status")=="skipped" && event.integer("id")==p.integer("id") && event.text("day")==p.text("day")) }.map { event in
                     var row = event
                     if row.integer("id") == p.integer("id") && row.text("day") == p.text("day") { row["occurrence_status"] = p["status"] }
                     return .object(row)

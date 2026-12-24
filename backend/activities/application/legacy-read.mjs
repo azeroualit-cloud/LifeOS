@@ -1,5 +1,6 @@
+import { eventToken, shiftToken } from '../domain/calendar-token.mjs';
 import { activeHabitDay, addHabitDays } from '../../habits/domain/day.mjs';
-import { routineDayQuery } from '../../habits/application/read.mjs';
+import { routineDayQuery, routineToken } from '../../habits/application/read.mjs';
 import { configToken } from '../../habits/application/config.mjs';
 import { seriesTokens } from '../domain/series-token.mjs';
 import { taskOrderTokens } from './task-commands.mjs';
@@ -56,7 +57,18 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 			...(kind === 'event' ? { series_revision: series.get(row.id) } : {}),
 		};
 	};
+	const stateByDay = new Map(occurrences.results.map((o) => [o.event_id + ':' + o.day, o]));
 	const status = new Map(occurrences.results.map((o) => [o.event_id + ':' + o.day, o.status]));
+	const eventTokens = new Map();
+	const enrichEvent = async (row) => {
+		const key = row.id + ':' + row.day;
+		if (!eventTokens.has(key)) eventTokens.set(key, eventToken(row, stateByDay.get(key), identity.get('event:' + row.id)));
+		return { ...enrich(row, 'event'), occurrence_revision: await eventTokens.get(key) };
+	};
+	const shiftByDay = new Map(shifts.results.map((r) => [r.day, r])),
+		shiftDays = new Set([today, tomorrow]);
+	for (let d = low; d < high; d = plusDays(d, 1)) shiftDays.add(d);
+	const shiftTokens = Object.fromEntries(await Promise.all([...shiftDays].map(async (d) => [d, await shiftToken(d, shiftByDay.get(d))])));
 	const project = (row) => ({
 		...row,
 		occurrence_status:
@@ -69,25 +81,25 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 	const activityEvents = expandEvents(events.results, today, next)
 		.map(project)
 		.filter((e) => e.occurrence_status === 'open');
+	const calendarRows = await Promise.all(expandEvents(events.results, low, high).map(project).map(enrichEvent));
+	const activeRows = await Promise.all(activityEvents.map(enrichEvent));
+	const occurrenceTokens = Object.fromEntries(await Promise.all([...eventTokens].map(async ([key, value]) => [key, await value])));
+	const catalogRevision = await categoryToken(categories.results);
 	return {
 		month,
 		today,
 		tasks: await Promise.all(
 			tasks.results.map(async (r) => ({ ...enrich(r, 'task'), activity_revision: await taskToken(r, identity.get('task:' + r.id)) })),
 		),
-		categories: categories.results,
-		categoryToken: await categoryToken(categories.results),
+		categories: categories.results.map((r) => ({ ...r, category_revision: catalogRevision })),
+		categoryToken: catalogRevision,
 		taskOrderTokens: await taskOrderTokens(tasks.results, categories.results),
 		shifts: shifts.results,
-		events: expandEvents(events.results, low, high)
-			.map(project)
-			.filter((e) => e.occurrence_status !== 'skipped')
-			.map((r) => enrich(r, 'event')),
-		activityEvents: activityEvents.map((r) => enrich(r, 'event')),
-		upcomingEvents: activityEvents
-			.filter((e) => e.day > today || !e.start_time || e.start_time >= clock)
-			.slice(0, 48)
-			.map((r) => enrich(r, 'event')),
+		shiftTokens,
+		events: calendarRows.filter((e) => e.occurrence_status !== 'skipped'),
+		activityEvents: activeRows,
+		occurrenceTokens,
+		upcomingEvents: activeRows.filter((e) => e.day > today || !e.start_time || e.start_time >= clock).slice(0, 48),
 		habitDay,
 		routines: await Promise.all(
 			routines.results.map(async (r) => ({
@@ -97,6 +109,7 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 				schedule: habitSchedule(r.schedule_json),
 				checked: habitChecked.has(r.id + ':' + today) ? 1 : 0,
 				previousChecked: habitChecked.has(r.id + ':' + yesterday) ? 1 : 0,
+				habit_revision: await routineToken(r, habitDay),
 				routine_revision: await configToken({ ...r, title: r.raw_title, schedule_json: r.raw_schedule_json }),
 				...(r.raw_title !== r.title || r.raw_schedule_json !== r.schedule_json
 					? { pendingTitle: r.raw_title, pendingSchedule: habitSchedule(r.raw_schedule_json), effectiveDay: r.latest_day }
@@ -104,6 +117,6 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 			})),
 		),
 		routineScheduleVersion: 1,
-		capabilities: { routineSchedules: true, taskNotificationTimes: true, unifiedActivities: 1 },
+		capabilities: { routineSchedules: true, taskNotificationTimes: true, unifiedActivities: 1, activityRevisions: 1 },
 	};
 }

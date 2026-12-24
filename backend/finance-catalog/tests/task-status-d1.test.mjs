@@ -32,7 +32,14 @@ test('web task status uses CAS with a persistent retry receipt, native reads sam
 		assert.equal(row.status, 'done');
 		assert.ok(row.completed_at);
 		assert.equal(row.section_status, 'todo');
-		assert.equal((await post('/api/setTaskStatus', [{ id: t.id, status: 'waiting' }])).status, 200);
+		assert.equal((await post('/api/setTaskStatus', [{ id: t.id, status: 'waiting' }])).status, 409);
+		assert.equal(
+			(await post('/api/setTaskStatus', [{ id: t.id, status: 'waiting', requestId: 'native-status-old', expectedToken: t.token }])).status,
+			409,
+		);
+		const native = { id: t.id, status: 'waiting', requestId: 'native-status-new', expectedToken: row.activity_revision };
+		assert.equal((await post('/api/setTaskStatus', [native])).status, 200);
+		assert.equal((await post('/api/setTaskStatus', [native])).status, 200);
 		const fresh = await (await get()).json();
 		assert.equal(fresh.tasks.find((x) => x.id === t.id).status, 'waiting');
 		assert.equal((await stage.DB.prepare('SELECT completed_at FROM os_tasks WHERE id=?').bind(t.id).first()).completed_at, null);

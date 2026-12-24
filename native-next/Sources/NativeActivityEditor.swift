@@ -99,10 +99,10 @@ struct NativeActivityEditor: View {
             if record.integer("id") > 0, source == "event" {
                 Section {
                     Button(record.text("occurrence_status") == "done" ? "Riapri questa occorrenza" : "Segna fatta questa occorrenza") {
-                        Task { await store.run("setEventOccurrence", ["id": .int(record.integer("id")), "day": .string(record.text("day")), "status": .string(record.text("occurrence_status") == "done" ? "open" : "done")]); if store.error == nil { cancelAlarmAndDismiss() } }
+                        Task { await store.run("setEventOccurrence", ["id": .int(record.integer("id")), "day": .string(record.text("day")), "status": .string(record.text("occurrence_status") == "done" ? "open" : "done"), "expectedToken": .string(record.text("occurrence_revision"))]); if store.error == nil { cancelAlarmAndDismiss() } }
                     }
                     Button("Elimina solo questa occorrenza", role: .destructive) {
-                        Task { await store.run("setEventOccurrence", ["id": .int(record.integer("id")), "day": .string(record.text("day")), "status": .string("skipped")]); if store.error == nil { cancelAlarmAndDismiss() } }
+                        Task { await store.run("setEventOccurrence", ["id": .int(record.integer("id")), "day": .string(record.text("day")), "status": .string("skipped"), "expectedToken": .string(record.text("occurrence_revision"))]); if store.error == nil { cancelAlarmAndDismiss() } }
                     }
                     Button("Elimina intera serie", role: .destructive) { deleteSeries = true }
                 }.listRowBackground(NativeDesign.surface).id("actions")
@@ -121,11 +121,11 @@ struct NativeActivityEditor: View {
             .loSheet()
             .alert("Eliminare questa attività?", isPresented: $deleteTask) {
                 Button("Annulla", role: .cancel) {}
-                Button("Elimina attività", role: .destructive) { Task { await store.run("deleteTask", args: [.int(record.integer("id"))]); if store.error == nil { cancelAlarmAndDismiss() } } }
+                Button("Elimina attività", role: .destructive) { Task { await store.run("deleteTask", args: NativeLifeProof.deleteArgs(record.integer("id"),token:record.text("activity_revision"))); if store.error == nil { cancelAlarmAndDismiss() } } }
             }
             .alert("Eliminare la serie e tutti gli stati delle occorrenze?", isPresented: $deleteSeries) {
                 Button("Annulla", role: .cancel) {}
-                Button("Elimina serie", role: .destructive) { Task { await store.run("deleteEvent", args: [.int(record.integer("id"))]); if store.error == nil { cancelAlarmAndDismiss() } } }
+                Button("Elimina serie", role: .destructive) { Task { await store.run("deleteEvent", args: NativeLifeProof.deleteArgs(record.integer("id"),token:record.text("series_revision"))); if store.error == nil { cancelAlarmAndDismiss() } } }
             }
     }
     private var endEnabled: Binding<Bool> {
@@ -212,6 +212,7 @@ struct NativeActivityEditor: View {
     private func save() async {
         saving = true; defer { saving = false }
         var p: Record = ["uid": .string(identity), "source": .string(source), "sourceId": .int(max(0, record.integer("id"))), "title": .string(title), "notes": .string(notes), "location": .string(location), "list_kind": .string(category), "day": hasDate ? .string(CivilDate.day(date)) : .null, "due_date": hasDue ? .string(CivilDate.day(due)) : .null, "start_time": hasDate && hasTime ? .string(clock(start)) : .null, "end_time": hasDate && hasTime && hasEnd ? .string(clock(end)) : .null, "scheduled_time": hasTime && (hasDate || hasDue) ? .string(clock(start)) : .null, "frequency": .string(frequency), "until_day": hasUntil ? .string(CivilDate.day(until)) : .null, "completed": .bool(record.text("status") == "done" || record.text("occurrence_status") == "done")]
+        if record.integer("id") > 0 {p["expectedToken"] = .string(record.text(source == "event" ? "series_revision" : "activity_revision"))}
         do {
             if hasDate && hasDue && CivilDate.day(due) < CivilDate.day(date) { throw Message(text: "La scadenza deve seguire la data iniziale.") }
             if fromHere {
