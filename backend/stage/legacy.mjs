@@ -1,3 +1,4 @@
+import { nutritionSetting, legacyNutritionSetting, readNutritionSetting } from '../nutrition/application/goals.mjs';
 import { legacySaveBloom, legacyTrashBloom, legacyDeleteBloom } from '../bloom/application/legacy.mjs';
 import { legacyPersonalEvents } from '../personal-events/legacy.mjs';
 import { legacyPersonalTypes } from '../personal-events/types.mjs';
@@ -68,6 +69,10 @@ export async function handleLegacy(request, context) {
 			ledgerScope: context.ledgerScope,
 		});
 		if (r.handled) return json(r.data);
+		if (method === 'getSettings' && nutritionSetting(args[0]))
+			return json(await readNutritionSetting(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'saveSettings' && nutritionSetting(args[0]))
+			return json(await legacyNutritionSetting(context.DB, context.principal, context.ledgerScope, ...args));
 		const resultContext = [context.DB, context.principal, context.ledgerScope, args[0]];
 		if (method === 'changeExpenseDestination' || method === 'changeUtilityBill')
 			return json(await changeExistingExpense(...resultContext, romeDay()));

@@ -1,3 +1,4 @@
+import { GoalsPanel } from './GoalsPanel';
 import { NutritionStatistics } from './NutritionStatistics';
 import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -51,6 +52,8 @@ export default function NutritionPage() {
 	const [day, setDay] = useState(todayRome),
 		[editor, setEditor] = useState<Editing | null>(null),
 		[stats, setStats] = useState(false),
+		[goals, setGoals] = useState(false),
+		[goalNotice, setGoalNotice] = useState(''),
 		[scope, setScope] = useState<string | null>(null);
 	const { data, loading, error, refresh } = useQuery('/api/v2/nutrition/day?' + new URLSearchParams({ day }), isNutritionDay);
 	useEffect(() => {
@@ -85,15 +88,15 @@ export default function NutritionPage() {
 									setEditor(null);
 								}
 							}}
-							disabled={saving || !!pending}
+							disabled={saving || !!pending || goals}
 						/>
 					</label>
-					<Button onClick={refresh} disabled={loading || saving}>
+					<Button onClick={refresh} disabled={loading || saving || goals}>
 						Aggiorna
 					</Button>
 					<Button
 						variant="primary"
-						disabled={blocked || !data}
+						disabled={blocked || !data || goals}
 						onClick={() => {
 							setStats(false);
 							setEditor({ mode: 'create' });
@@ -104,12 +107,22 @@ export default function NutritionPage() {
 				</div>
 			</header>
 			<div className="actions" role="group" aria-label="Vista nutrizione">
+				<Button
+					disabled={blocked || !data || !!editor || goals}
+					onClick={() => {
+						setStats(false);
+						setGoalNotice('');
+						setGoals(true);
+					}}
+				>
+					Obiettivi
+				</Button>
 				<Button variant={!stats ? 'primary' : 'secondary'} onClick={() => setStats(false)}>
 					Diario
 				</Button>
 				<Button
 					variant={stats ? 'primary' : 'secondary'}
-					disabled={saving || !!pending}
+					disabled={saving || !!pending || goals}
 					onClick={() => {
 						setEditor(null);
 						setStats(true);
@@ -118,6 +131,18 @@ export default function NutritionPage() {
 					Statistiche
 				</Button>
 			</div>
+			{goalNotice && <p role="status">{goalNotice}</p>}
+			{goals && data && (
+				<GoalsPanel
+					nutrients={data.nutrients}
+					onSaved={() => {
+						setGoals(false);
+						setGoalNotice('Obiettivi salvati.');
+						refresh();
+					}}
+					onCancel={() => setGoals(false)}
+				/>
+			)}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
@@ -145,11 +170,16 @@ export default function NutritionPage() {
 							<NutritionMetrics data={data} />
 						</div>
 						<div className="nutrition-stack">
-							<EntryList title="Alimenti" entries={data.entries.filter((e) => e.kind === 'food')} block={blocked} onEdit={setEditor} />
+							<EntryList
+								title="Alimenti"
+								entries={data.entries.filter((e) => e.kind === 'food')}
+								block={blocked || goals}
+								onEdit={setEditor}
+							/>
 							<EntryList
 								title="Integratori"
 								entries={data.entries.filter((e) => e.kind === 'supplement')}
-								block={blocked}
+								block={blocked || goals}
 								onEdit={setEditor}
 							/>
 						</div>

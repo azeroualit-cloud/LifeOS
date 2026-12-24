@@ -552,7 +552,7 @@
   "limitations": [
     "Direct static RPC literals only",
     "Recognized is not verified: payload coverage, offline retry, old clients, Swift compilation, physical device, HealthKit and Widget remain separate gates",
-    "saveSettings only covers read-only legacy category compatibility; arbitrary settings not ported",
+    "saveSettings covers guarded nutrition goals/targets and read-only legacy category compatibility; other settings not ported",
     "direct plan attachment verified for compatible current or savings movement; recovery with existing movement still restricted"
   ]
 }

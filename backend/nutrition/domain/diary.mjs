@@ -1,3 +1,4 @@
+import { effectiveTargets, validateGoalDoc } from './goals.mjs';
 import { romeDay } from '../../common/civil-date.mjs';
 const isRecord = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -137,5 +138,7 @@ export function decodeGoals(rows) {
 	)
 		throw Error('Invalid nutrition targets');
 	if (Object.hasOwn(goals, 'micro') && !isRecord(goals.micro)) throw Error('Invalid micronutrient goals');
-	return { targets, goals };
+	validateGoalDoc(goals);
+
+	return { targets: effectiveTargets(goals, targets), goals };
 }

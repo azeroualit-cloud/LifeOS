@@ -83,3 +83,17 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr));
 	}
 }
+.nutrition-goal-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+	gap: var(--s3);
+	margin-block: var(--s3);
+}
+.nutrition-goal-grid label {
+	min-inline-size: 0;
+}
+.nutrition-goal-grid input,
+.nutrition-goal-grid select {
+	width: 100%;
+	min-inline-size: 0;
+}

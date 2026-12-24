@@ -1,3 +1,4 @@
+import { handleGoals } from '../nutrition/http/goals.mjs';
 import { handlePersonalEvents } from '../personal-events/read.mjs';
 import { problem } from '../common/http.mjs';
 import { handleFinance } from '../finance-catalog/http/finance.mjs';
@@ -26,6 +27,7 @@ const modules = [
 			'/api/v2/finance/expense-routing',
 		],
 	],
+	[handleGoals, ['/api/v2/nutrition/goals']],
 	[handleActivities, ['/api/v2/activities']],
 	[handlePersonalEvents, ['/api/v2/personal-events']],
 	[handleNutrition, ['/api/v2/nutrition/day', '/api/v2/nutrition/foods', '/api/v2/nutrition/period']],
