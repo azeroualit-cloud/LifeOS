@@ -150,3 +150,81 @@ test('production-shaped Worker with real Workerd rate-limit binding accepts old 
 		await mf.dispose();
 	}
 });
+test('production-shaped site writes while the old native origin is strictly read-only against the same D1', async () => {
+	const stage = await startStageWorker({ seed });
+	try {
+		const webOrigin = 'https://website-verify.invalid',
+			nativeOrigin = 'https://native-verify.invalid';
+		const env = {
+			DB: stage.DB,
+			LIFEOS_RELEASE_MODE: 'production',
+			LIFEOS_DATASET_ID: dataset,
+			DATASET_PRINCIPAL: principal,
+			LIFEOS_ALLOWED_ORIGINS: JSON.stringify([webOrigin, nativeOrigin]),
+			LIFEOS_RELEASE_ACCESS: 'normal',
+			APP_PASSWORD: stage.password,
+			AUTH_LIMITER: {
+				async limit() {
+					return { success: true };
+				},
+			},
+		};
+		const request = (origin, path, body, access = 'normal', scope) =>
+			production.fetch(
+				new Request(origin + path, {
+					method: body === undefined ? 'GET' : 'POST',
+					headers: {
+						authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+						origin,
+						'content-type': 'application/json',
+						'x-lifeos-plans-version': '2',
+						...(scope ? { 'x-lifeos-scope': scope } : {}),
+					},
+					...(body === undefined ? {} : { body: JSON.stringify(body) }),
+				}),
+				{ ...env, LIFEOS_RELEASE_ACCESS: access },
+			);
+		const first = await (await request(webOrigin, '/api/v2/nutrition/stacks')).json();
+		const stack = { id: 'synthetic-prod-stack', name: 'Morning', items: [{ foodID: 'fixture', name: 'Test', quantity: 3 }] };
+		const save = await request(
+			webOrigin,
+			'/api/v2/nutrition/stacks',
+			{ expectedToken: first.token, stacks: [stack] },
+			'normal',
+			first.clientScope,
+		);
+		assert.equal(save.status, 200);
+		const old = await request(nativeOrigin, '/api/getSettings', ['supplement-stacks'], 'read-only');
+		assert.equal(old.status, 200);
+		assert.deepEqual((await old.json()).doc.stacks, [stack]);
+		for (const path of [
+			'saveSettings',
+			'saveFood',
+			'deleteFood',
+			'importFoods',
+			'saveTransaction',
+			'applyEventOps',
+			'saveBloomItem',
+			'saveMovement',
+			'importHealthSamples',
+			'deleteHealthSamples',
+			'importFoodDiary',
+			'addAlertLog',
+		]) {
+			const rejected = await request(nativeOrigin, '/api/' + path, [], 'read-only');
+			assert.equal(rejected.status, 503, path);
+			assert.match((await rejected.json()).error, /read-only/);
+		}
+		const rejected = await request(
+			nativeOrigin,
+			'/api/v2/nutrition/stacks',
+			{ expectedToken: first.token, stacks: [] },
+			'read-only',
+			first.clientScope,
+		);
+		assert.equal(rejected.status, 503);
+		assert.deepEqual((await (await request(webOrigin, '/api/v2/nutrition/stacks')).json()).stacks, [stack]);
+	} finally {
+		await stage.close();
+	}
+});
