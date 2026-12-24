@@ -1,8 +1,8 @@
 :root {
-	--lifeos-glass-float: rgb(19 26 34 / 46%);
+	--lifeos-glass-float: rgb(19 26 34 / 74%);
 	--lifeos-glass-float-solid: #1b222a;
 	--lifeos-glass-edge: rgb(184 214 231 / 14%);
-	--lifeos-glass-nav-ink: #a4b0ba;
+	--lifeos-glass-nav-ink: #e4e9ef;
 	--lifeos-glass-shadow: 0 8px 28px rgb(0 0 0 / 20%);
 	--lifeos-glass-rim: 1;
 	--lifeos-glass-blur: 18px;
@@ -45,10 +45,10 @@
 }
 @media (prefers-color-scheme: light) {
 	:root {
-		--lifeos-glass-float: rgb(250 253 255 / 62%);
+		--lifeos-glass-float: rgb(250 253 255 / 78%);
 		--lifeos-glass-float-solid: #f2f6f9;
 		--lifeos-glass-edge: rgb(103 129 148 / 20%);
-		--lifeos-glass-nav-ink: #505d68;
+		--lifeos-glass-nav-ink: #36434f;
 		--lifeos-glass-shadow: 0 8px 28px rgb(44 71 94 / 11%);
 		--lifeos-glass-rim: 0.7;
 	}

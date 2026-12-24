@@ -8,30 +8,50 @@
 .bloom-detail {
 	min-inline-size: 0;
 }
-.bloom-list-item {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 4px;
+.bloom-list-entry {
+	position: relative;
+	display: grid;
 	padding: var(--s3);
 	border: 1px solid var(--line);
 	border-radius: var(--r-md);
 	background: var(--surface);
+	margin-block: var(--s2);
+	min-inline-size: 0;
+}
+.bloom-list-item {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: var(--tap);
+	padding: 0;
+	border: 0;
+	background: transparent;
 	text-align: left;
 	overflow-wrap: anywhere;
-	width: 100%;
-	margin-block: var(--s2);
-	min-height: var(--tap);
+	min-inline-size: 0;
 }
-.bloom-list-item[aria-current='true'] {
+.bloom-list-item::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+.bloom-list-entry:has(.bloom-list-item[aria-current='true']) {
 	background: var(--surface-2);
 	border-color: var(--accent);
 }
-.bloom-list-item small {
+.bloom-list-preview {
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+.bloom-list-entry:has(.bloom-list-item:focus-visible) {
+	outline: 2px solid var(--focus);
+	outline-offset: 3px;
+}
+.bloom-list-item:focus-visible {
+	outline: none;
 }
 .bloom-form {
 	display: grid;

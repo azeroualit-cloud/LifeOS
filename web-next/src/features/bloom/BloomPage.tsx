@@ -209,24 +209,28 @@ export default function BloomPage() {
 							<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
 						</label>
 						{data?.items.map((i) => (
-							<button
-								type="button"
-								className="bloom-list-item"
-								aria-label={i.title || 'Senza titolo'}
-								aria-current={chosen === i.id ? 'true' : undefined}
-								disabled={saving || !!pending}
-								key={i.id}
-								onClick={() => {
-									if (chosen === i.id) return;
-									if (!allowLeave()) return;
-									setDirty(false);
-									setChosen(i.id);
-									setNewNote(false);
-								}}
-							>
-								<strong>{i.title || 'Senza titolo'}</strong>
-								<small>{i.preview}</small>
-							</button>
+							<div className="bloom-list-entry" key={i.id}>
+								<button
+									type="button"
+									className="bloom-list-item"
+									aria-label={i.title || 'Senza titolo'}
+									aria-describedby={i.preview ? 'bloom-preview-' + i.id : undefined}
+									aria-current={chosen === i.id ? 'true' : undefined}
+									disabled={saving || !!pending}
+									onClick={() => {
+										if (chosen === i.id) return;
+										if (!allowLeave()) return;
+										setDirty(false);
+										setChosen(i.id);
+										setNewNote(false);
+									}}
+								>
+									<strong>{i.title || 'Senza titolo'}</strong>
+								</button>
+								<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
+									{i.preview}
+								</small>
+							</div>
 						))}
 						{data && !data.items.length && <p className="muted">Nessuna nota in questa vista.</p>}
 						<div className="actions">

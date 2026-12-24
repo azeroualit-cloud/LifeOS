@@ -1,3 +1,4 @@
+import { civilDay, record, nonnegative, nonnegativeInt, nullableAmount } from '../../core/dto';
 import { postJSON } from '../../core/transport';
 export type MacroKey = 'calories' | 'protein' | 'carbohydrate' | 'fat' | 'fibre';
 export const macroLabels: Record<MacroKey, string> = {
@@ -8,6 +9,41 @@ export const macroLabels: Record<MacroKey, string> = {
 	fibre: 'Fibre',
 };
 export const macroKeys = Object.keys(macroLabels) as MacroKey[];
+// Wire identifiers promised by NutritionDay v2. Values, goals and calculations
+// are authoritative on the backend, not duplicated in the client.
+const nutrientKeysV2 = new Set([
+	'vitaminC',
+	'zinc',
+	'vitaminA',
+	'vitaminD',
+	'vitaminE',
+	'vitaminK',
+	'vitaminK1',
+	'vitaminK2',
+	'vitaminB1',
+	'vitaminB2',
+	'vitaminB3',
+	'vitaminB5',
+	'vitaminB6',
+	'folate',
+	'vitaminB12',
+	'calcium',
+	'chloride',
+	'copper',
+	'iron',
+	'iodine',
+	'magnesium',
+	'manganese',
+	'phosphorus',
+	'potassium',
+	'selenium',
+	'sodium',
+	'ala',
+	'epaDha',
+	'epa',
+	'dha',
+]);
+
 export interface Metric {
 	amount: number | null;
 	goal: number | null;
@@ -88,13 +124,12 @@ interface Receipt {
 	status: 'applied' | 'stale' | 'conflict';
 	id?: string;
 }
-const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const numberOrNull = (v: unknown) => v === null || (typeof v === 'number' && Number.isFinite(v));
+const numberOrNull = nullableAmount;
 const strings = (v: unknown, keys: string[]) => record(v) && keys.every((k) => typeof v[k] === 'string');
 export function isNutritionDay(v: unknown): v is NutritionDay {
 	if (
 		!record(v) ||
-		typeof v.day !== 'string' ||
+		!civilDay(v.day) ||
 		typeof v.clientScope !== 'string' ||
 		!Array.isArray(v.entries) ||
 		!Array.isArray(v.nutrients) ||
@@ -103,12 +138,46 @@ export function isNutritionDay(v: unknown): v is NutritionDay {
 	)
 		return false;
 	const macros = v.macros,
-		health = v.health;
+		health = v.health,
+		entries = v.entries;
+	const ids = new Set<string>(),
+		keys = new Set<string>();
+	const validUnits = ['gram', 'millilitre', 'capsule', 'tablet', 'legacyServing', 'boneGram', 'cocktailServing'];
+
 	return (
-		v.entries.every((e) => strings(e, ['id', 'token', 'name', 'at', 'day', 'kind']) && numberOrNull(e.quantity) && record(e.app)) &&
-		v.nutrients.length === 30 &&
+		entries.every(
+			(e) =>
+				strings(e, ['id', 'token', 'name', 'at', 'day', 'kind']) &&
+				!ids.has(e.id.toLowerCase()) &&
+				!!ids.add(e.id.toLowerCase()) &&
+				e.day === v.day &&
+				Number.isFinite(Date.parse(e.at)) &&
+				['food', 'supplement'].includes(e.kind) &&
+				numberOrNull(e.quantity) &&
+				(e.unit === null || validUnits.includes(e.unit)) &&
+				(e.kind !== 'supplement' || (e.quantity !== null && e.quantity > 0 && e.unit !== null)) &&
+				[e.calories, e.protein, e.carbohydrate, e.fat].every(nonnegative) &&
+				numberOrNull(e.fibre) &&
+				(e.manual === undefined || typeof e.manual === 'boolean') &&
+				record(e.app),
+		) &&
+		v.nutrients.length === nutrientKeysV2.size &&
 		v.nutrients.every(
-			(n) => strings(n, ['key', 'name', 'unit']) && numberOrNull(n.amount) && numberOrNull(n.percent) && typeof n.goal === 'number',
+			(n) =>
+				strings(n, ['key', 'name', 'unit']) &&
+				nutrientKeysV2.has(n.key) &&
+				!keys.has(n.key) &&
+				!!keys.add(n.key) &&
+				['mg', 'µg'].includes(n.unit) &&
+				numberOrNull(n.amount) &&
+				(n.percent === null || nonnegativeInt(n.percent)) &&
+				nonnegative(n.goal) &&
+				n.goal > 0 &&
+				typeof n.partial === 'boolean' &&
+				typeof n.estimated === 'boolean' &&
+				nonnegativeInt(n.observedEntries) &&
+				n.observedEntries <= entries.length &&
+				(n.amount === null) === (n.percent === null),
 		) &&
 		macroKeys.every((k) => {
 			const m = macros[k],
@@ -120,7 +189,8 @@ export function isNutritionDay(v: unknown): v is NutritionDay {
 				record(h) &&
 				numberOrNull(h.mirrored) &&
 				numberOrNull(h.external) &&
-				numberOrNull(h.observedTotal)
+				numberOrNull(h.observedTotal) &&
+				typeof h.uncertain === 'boolean'
 			);
 		})
 	);
@@ -137,7 +207,18 @@ export function isFoods(v: unknown): v is Foods {
 				record(f.per100) &&
 				Object.values(f.per100).every((v) => typeof v === 'number' && Number.isFinite(v)) &&
 				record(f.macro) &&
-				Object.values(f.macro).every(numberOrNull) &&
+				['calories', 'protein', 'carbohydrate', 'fat', 'fibre'].every((k) => numberOrNull(f.macro[k])) &&
+				numberOrNull(f.defaultQuantity) &&
+				typeof f.notDeclared === 'boolean' &&
+				(f.boneInEdiblePercent === undefined ||
+					f.boneInEdiblePercent === null ||
+					(nonnegative(f.boneInEdiblePercent) && f.boneInEdiblePercent <= 100)) &&
+				(f.cocktail === undefined ||
+					f.cocktail === null ||
+					(record(f.cocktail) &&
+						nonnegative(f.cocktail.volumeML) &&
+						nonnegative(f.cocktail.alcoholGrams) &&
+						typeof f.cocktail.source === 'string')) &&
 				Array.isArray(f.aliases) &&
 				f.aliases.every((a: unknown) => typeof a === 'string') &&
 				record(f.app) &&

@@ -10,7 +10,7 @@ import { isDashboard, writeHabit, type HabitCommand } from './api';
 import './dashboard.css';
 function MetricLink({ title, value, href, kind }: { title: string; value: string | null; href: string; kind: string }) {
 	return (
-		<a className="dashboard-metric" href={href} aria-label={'Apri ' + title} data-dashboard-metric={kind}>
+		<a className="dashboard-metric" href={href} data-dashboard-metric={kind}>
 			<small>{title}</small>
 			<strong>{value === null ? '—' : <Odometer text={value} />}</strong>
 		</a>

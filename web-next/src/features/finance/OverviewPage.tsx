@@ -1,5 +1,6 @@
 import { PlanningSettings } from './PlanningSettings';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { civilDay, record, cents, nullableCents, nonnegativeInt } from '../../core/dto';
 import { useQuery } from '../../core/useQuery';
 import { money } from '../../core/format';
 import { Button, Panel, Metric } from '../../ui/primitives';
@@ -14,13 +15,44 @@ interface Overview {
 	cashflow: { incomeCents: number; expenseCents: number; refundCents: number; netCents: number; count: number } | null;
 }
 function isOverview(v: unknown): v is Overview {
-	if (!v || typeof v !== 'object') return false;
-	const r = v as Record<string, unknown>;
+	if (!record(v) || !civilDay(v.day) || !Array.isArray(v.balances) || !nullableCents(v.totalCents)) return false;
+	const seen = new Set<string>();
+	if (
+		!v.balances.every(
+			(b) =>
+				record(b) &&
+				typeof b.account === 'string' &&
+				!seen.has(b.account) &&
+				!!seen.add(b.account) &&
+				nullableCents(b.cents) &&
+				(b.anchorDay === null || civilDay(b.anchorDay)),
+		)
+	)
+		return false;
+	if (v.balances.length === 0) return false;
+	const known = v.balances.every((b) => b.cents !== null);
+	if (known ? v.totalCents !== v.balances.reduce((sum, b) => sum + b.cents, 0) : v.totalCents !== null) return false;
+	if (
+		v.position !== null &&
+		v.position !== undefined &&
+		(!record(v.position) ||
+			!nullableCents(v.position.tradeRepublicCents) ||
+			!nullableCents(v.position.committedCents) ||
+			!nullableCents(v.position.freeCents))
+	)
+		return false;
+	if (v.budget !== null && (!record(v.budget) || !nullableCents(v.budget.remainingCents) || typeof v.budget.complete !== 'boolean'))
+		return false;
+	const flow = v.cashflow;
 	return (
-		typeof r.day === 'string' &&
-		Array.isArray(r.balances) &&
-		(r.totalCents === null || typeof r.totalCents === 'number') &&
-		r.balances.every((b) => b && typeof b.account === 'string' && (b.cents === null || typeof b.cents === 'number'))
+		flow === null ||
+		(record(flow) &&
+			nonnegativeInt(flow.incomeCents) &&
+			nonnegativeInt(flow.expenseCents) &&
+			nonnegativeInt(flow.refundCents) &&
+			cents(flow.netCents) &&
+			nonnegativeInt(flow.count) &&
+			flow.netCents === flow.incomeCents - flow.expenseCents + flow.refundCents)
 	);
 }
 function Amount({ value }: { value: number | null }) {
@@ -29,6 +61,10 @@ function Amount({ value }: { value: number | null }) {
 export default function OverviewPage() {
 	const [day, setDay] = useState(todayRome),
 		{ data, loading, error, refresh } = useQuery('/api/v2/finance/overview?' + new URLSearchParams({ day }), isOverview);
+	const [planningReady, setPlanningReady] = useState(false);
+	useEffect(() => {
+		if (data || error) setPlanningReady(true);
+	}, [data, error]);
 	return (
 		<main className="page">
 			<header className="page-header">
@@ -122,7 +158,7 @@ export default function OverviewPage() {
 					</Panel>
 				</>
 			)}
-			<PlanningSettings />
+			{(planningReady || data || error) && <PlanningSettings />}
 		</main>
 	);
 }

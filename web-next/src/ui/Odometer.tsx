@@ -19,7 +19,7 @@ function Digit({ char }: { char: string }) {
 export function Odometer({ text }: { text: string }) {
 	const parts = Array.from(text);
 	return (
-		<span className="odometer" aria-label={text}>
+		<span className="odometer" role="img" aria-label={text}>
 			<span aria-hidden="true">
 				{parts.map((char, i) => (
 					<Digit char={char} key={parts.length - i} />
