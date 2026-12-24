@@ -7,6 +7,13 @@ export async function importReceipt(db, principal) {
 	]);
 	return result.results[0] ?? null;
 }
+export async function importState(db, principal) {
+	const [receipt, version] = await db.batch([
+		db.prepare('SELECT plan_hash,revision FROM finance_catalog_imports_v2 WHERE account_id=?').bind(principal),
+		db.prepare('SELECT revision FROM finance_catalog_revision WHERE account_id=?').bind(principal),
+	]);
+	return { receipt: receipt.results[0] ?? null, initialized: version.results.length > 0 };
+}
 export async function commitImport(db, principal, hash, source, plan) {
 	const attempt = crypto.randomUUID(),
 		guard = sourceGuard(source),
