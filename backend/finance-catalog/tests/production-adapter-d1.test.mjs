@@ -258,3 +258,145 @@ test('identical setting snapshots on two datasets have different revision tokens
 		await stage.close();
 	}
 });
+
+test('both production-shaped origins are writable with exact shared receipts; stale native drafts do not overwrite web', async () => {
+	const web = 'https://production-shaped.invalid',
+		native = 'https://native-production-shaped.invalid',
+		secret = 'synthetic-auth-' + randomUUID();
+	const mf = new Miniflare(
+		convertV4MiniflareOptions({
+			modulesRoot: fileURLToPath(new URL('../../../', import.meta.url)),
+			modules: process.env.LIFEOS_PRODUCTION_SHAPE_BUNDLE
+				? [
+						{
+							type: 'ESModule',
+							path: fileURLToPath(new URL('../../production/worker.mjs', import.meta.url)),
+							contents: await readFile(process.env.LIFEOS_PRODUCTION_SHAPE_BUNDLE, 'utf8'),
+						},
+					]
+				: await collectModules(fileURLToPath(new URL('../../production/worker.mjs', import.meta.url))),
+			compatibilityDate: '2026-12-01',
+			d1Databases: { DB: 'both-origins-' + randomUUID() },
+			d1Persist: false,
+			ratelimits: { AUTH_LIMITER: { namespace_id: '12346', simple: { limit: 5, period: 60 } } },
+			bindings: {
+				APP_PASSWORD: secret,
+				LIFEOS_RELEASE_MODE: 'production',
+				LIFEOS_DATASET_ID: dataset,
+				DATASET_PRINCIPAL: principal,
+				LIFEOS_ALLOWED_ORIGINS: JSON.stringify([web, native]),
+				LIFEOS_RELEASE_ACCESS: 'normal',
+			},
+		}),
+	);
+	try {
+		await seed(await mf.getD1Database('DB'));
+		const cookies = new Map();
+		for (const site of [web, native]) {
+			const r = await mf.dispatchFetch(site + '/auth/login', {
+				method: 'POST',
+				headers: { origin: site, 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.5' },
+				body: JSON.stringify({ user: 'nas', password: secret }),
+			});
+			assert.equal(r.status, 200);
+			cookies.set(site, r.headers.get('set-cookie').split(';')[0]);
+		}
+		const request = (origin, path, body, scope) =>
+			mf.dispatchFetch(origin + path, {
+				method: body === undefined ? 'GET' : 'POST',
+				headers: {
+					cookie: cookies.get(origin),
+					origin,
+					'content-type': 'application/json',
+					'x-lifeos-plans-version': '2',
+					'cf-connecting-ip': '192.0.2.5',
+					...(scope ? { 'x-lifeos-scope': scope } : {}),
+				},
+				...(body === undefined ? {} : { body: JSON.stringify(body) }),
+			});
+		const json = async (...args) => {
+			const r = await request(...args);
+			assert.equal(r.status, 200);
+			assert.equal(r.headers.get('x-lifeos-data-source'), 'shared');
+			return r.json();
+		};
+		const getStack = () => json(web, '/api/v2/nutrition/stacks');
+		const getNativeStack = () => json(native, '/api/getSettings', ['supplement-stacks']);
+		const first = await getStack(),
+			n0 = await getNativeStack();
+		const stack = { id: 'both-live-fixture', name: 'Morning', items: [{ foodID: 'fixture', name: 'Test', quantity: 1 }] };
+		assert.equal(
+			(await request(web, '/api/v2/nutrition/stacks', { expectedToken: first.token, stacks: [stack] }, first.clientScope)).status,
+			200,
+		);
+		const n1 = await getNativeStack();
+		assert.deepEqual(n1.doc.stacks, [stack]);
+		const edit = { ...stack, items: [{ ...stack.items[0], quantity: 2 }] };
+		assert.equal((await request(native, '/api/saveSettings', ['supplement-stacks', { stacks: [edit] }, Date.now(), n0.token])).status, 409);
+		assert.equal((await request(native, '/api/saveSettings', ['supplement-stacks', { stacks: [edit] }, Date.now(), n1.token])).status, 200);
+		assert.deepEqual((await getStack()).stacks, [edit]);
+		const initial = {
+			uid: 'both-origins-task',
+			source: 'task',
+			sourceId: 0,
+			title: 'Native created',
+			notes: 'Original',
+			list_kind: 'action',
+			requestId: 'both-origin-task-create',
+		};
+		assert.equal((await request(native, '/api/saveActivity', [initial])).status, 200);
+		const getLife = () => json(web, '/api/v2/activities?month=2026-10');
+		const a = await getLife(),
+			task = a.tasks.find((t) => t.uid === initial.uid),
+			nativeLife = await json(native, '/api/getLifeData', ['2026-10']);
+		assert.equal(nativeLife.tasks.find((t) => t.id === task.id).activity_revision, task.token);
+		const webEdit = {
+			type: 'edit_task',
+			requestId: 'both-origin-task-edit',
+			uid: task.uid,
+			sourceId: task.id,
+			expectedToken: task.token,
+			title: 'Web changed',
+			notes: 'New note',
+			category: 'action',
+		};
+		assert.equal((await request(web, '/api/v2/activities', webEdit, a.clientScope)).status, 200);
+		assert.equal(
+			(
+				await request(native, '/api/saveActivity', [
+					{ ...initial, sourceId: task.id, requestId: 'both-origin-stale-task', expectedToken: task.token, title: 'Stale native' },
+				])
+			).status,
+			409,
+		);
+		assert.equal((await getLife()).tasks.find((t) => t.id === task.id).title, 'Web changed');
+		const entry = { id: 'both-private-fixture', day: '2026-10-12', type: 'incontro', note: 'Native fixture' };
+		assert.equal((await request(native, '/api/applyEventOps', [[{ op: 'add', entry }], { requestId: 'both-personal-add' }])).status, 200);
+		const p = await json(web, '/api/v2/personal-events?month=2026-10&reveal=1'),
+			np = await json(native, '/api/getSettings', ['private-log']);
+		assert.equal(np.token, p.expectedToken);
+		assert.equal(
+			(
+				await request(
+					web,
+					'/api/v2/personal-events?month=2026-10&reveal=1',
+					{ type: 'update', id: entry.id, requestId: 'both-personal-web', expectedToken: p.expectedToken, patch: { note: 'Web fixture' } },
+					p.clientScope,
+				)
+			).status,
+			200,
+		);
+		assert.equal(
+			(
+				await request(native, '/api/applyEventOps', [
+					[{ op: 'update', id: entry.id, patch: { note: 'Stale' } }],
+					{ requestId: 'both-personal-stale', expectedToken: np.token },
+				])
+			).status,
+			409,
+		);
+		assert.equal((await json(native, '/api/getSettings', ['private-log'])).doc.entries.find((e) => e.id === entry.id).note, 'Web fixture');
+	} finally {
+		await mf.dispose();
+	}
+});

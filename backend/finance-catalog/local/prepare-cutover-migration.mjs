@@ -1,3 +1,4 @@
+import { typedD1Batches } from './d1-typed-transport.mjs';
 import { openBackupClone, sqliteAdapter } from './sqlite-clone.mjs';
 import { applyBackupCloneMigrations } from './migrate-synthetic.mjs';
 import { readLegacyMigrationSource } from '../infrastructure/legacy-source.mjs';
@@ -66,7 +67,8 @@ try {
 	// Independently replay the exact parameterized batches on a second untouched
 	// copy, not the database on which the plan was generated.
 	verifier = openBackupClone(folder, { candidateName: 'migration-candidate-replay-' + dataset + '.sqlite' });
-	for (const batch of batches) {
+	const transportBatches = typedD1Batches(batches);
+	for (const batch of transportBatches) {
 		for (const s of batch) assert.ok(!/lifeos_clone_identity|lifeos_stage_identity/i.test(s.sql), 'Local fixture guard leaked');
 		await verifier.adapter.batch(batch.map((s) => verifier.adapter.prepare(s.sql).bind(...s.params)));
 	}
@@ -79,7 +81,7 @@ try {
 		dataset,
 		principal,
 		backupHash: c.expectedHash,
-		batches,
+		batches: transportBatches,
 		legacyFingerprints: before,
 		resultFingerprints: after,
 	};
@@ -93,6 +95,7 @@ try {
 				legacyRows: Object.values(before).reduce((n, r) => n + r.count, 0),
 				identityVerified: true,
 				exactReplay: true,
+				typedRestReplay: true,
 				maxParamBytes: Math.max(...batches.flatMap((b) => b.flatMap((s) => s.params.map((v) => Buffer.byteLength(String(v)))))),
 			},
 			null,
