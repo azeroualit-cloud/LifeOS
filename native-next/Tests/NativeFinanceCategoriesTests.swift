@@ -18,7 +18,15 @@ final class NativeFinanceCategoriesTests: XCTestCase {
         XCTAssertNil(NativeCategoryTree.guess("Esso Pontedera"))
         XCTAssertEqual(NativeCategoryCatalog.choices(type: "Spesa", current: "Palestra").last, "Palestra", "an old category stays selectable on its movement")
         XCTAssertEqual(NativeCategoryCatalog.incomeChoices, ["Stipendio", "Altre entrate"])
+        // Missing/malformed transport is not an authoritative catalog reset.
+        let confirmed = NativeFinanceCategories.current
         NativeFinanceCategories.store([:])
+        XCTAssertEqual(NativeFinanceCategories.current, confirmed)
+        NativeFinanceCategories.store(["groups": .string("invalid")])
+        XCTAssertEqual(NativeFinanceCategories.current, confirmed)
+        XCTAssertNil(NativeCategoryTree.guess("Esso Pontedera"))
+        // A well-formed explicit empty legacy catalog retains the original reset behavior.
+        NativeFinanceCategories.store(["groups": .array([])])
         XCTAssertNil(NativeFinanceCategories.current)
         XCTAssertEqual(NativeCategoryTree.guess("Esso Pontedera"), "Benzina")
     }

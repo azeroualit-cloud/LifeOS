@@ -57,7 +57,7 @@ enum NativeFinanceCategories {
               let doc = try? JSONDecoder().decode(NativeFinanceCategoryDoc.self, from: data), doc.catalogVersion == 2 || !doc.groups.isEmpty else { return nil }
         return doc
     }
-    /// Server doc → local copy; an empty or missing doc goes back to the built-in list.
+    /// Server doc → local copy; an explicit empty legacy list resets; malformed or missing transport preserves the last valid catalog.
     static func store(_ doc: Record) {
         guard let data = try? JSONEncoder().encode(JSONValue.object(doc)),
               let decoded = try? JSONDecoder().decode(NativeFinanceCategoryDoc.self, from: data) else {
