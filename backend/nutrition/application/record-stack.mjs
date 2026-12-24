@@ -44,7 +44,7 @@ export async function recordStack(db, principal, scope, input) {
 	const records = [];
 	for (const item of stack.items) {
 		const row = byId.get(item.foodID);
-		const food = await decodeFood(row);
+		const food = await decodeFood(row, principal);
 		if (food.family !== 'supplement' || food.token !== input.foodTokens[item.foodID]) return { status: 'stale' };
 		const child = await itemId(id, item.foodID);
 		records.push({

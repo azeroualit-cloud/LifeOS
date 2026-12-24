@@ -1,4 +1,5 @@
-import { listFoods, listFoodChanges } from '../bloom-foods/legacy/foods.mjs';
+import { listFoodChanges } from '../bloom-foods/legacy/foods.mjs';
+import { foodToken } from '../nutrition/domain/food.mjs';
 import {
 	listFoodDiary,
 	listFoodDiaryDays,
@@ -18,9 +19,13 @@ import {
 import { scopeQuery, requireSinglePrincipal } from '../common/legacy-scope.mjs';
 // Reviewed compatibility readers/writers only. Never dispatch arbitrary names
 // through the historical facade. Other domains have explicit canonical handlers.
+const catalogDelta = async (e, since) => ({
+	...(await listFoodChanges(e, since, async (row, legacy) => ({ ...legacy, token: await foodToken(row, e.principal) }))),
+	revisioned: true,
+});
 const handlers = Object.freeze({
-	listFoods: (e) => listFoods(e),
-	listFoodChanges: (e, a) => listFoodChanges(e, a[0]),
+	listFoods: (e) => catalogDelta(e, null),
+	listFoodChanges: (e, a) => catalogDelta(e, a[0]),
 	listFoodDiary: (e, a) => listFoodDiary(e, a[0], a[1]),
 	listFoodDiaryDays: (e, a) => listFoodDiaryDays(e, a[0], a[1]),
 	saveFoodDiaryEntry: (e, a) => saveFoodDiaryEntry(e, a[0]),
@@ -40,5 +45,5 @@ export async function runRemainingLegacy(context, method, args) {
 	const owner = await context.DB.prepare(scopeQuery).all();
 	requireSinglePrincipal(context.ledgerScope, owner.results, context.principal);
 	if (!remainingLegacyMethod(method)) throw Error('Unknown compatibility method');
-	return handlers[method]({ DB: context.DB, LIFEOS_SCHEMA_READY: true }, args);
+	return handlers[method]({ DB: context.DB, LIFEOS_SCHEMA_READY: true, principal: context.principal }, args);
 }

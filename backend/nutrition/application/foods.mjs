@@ -14,5 +14,8 @@ export async function searchFoods(db, principal, scope, q, family = null) {
 			.bind(family, family, term, term, term),
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
-	return { foods: await Promise.all(result.results.slice(0, 50).map(decodeFood)), more: result.results.length > 50 };
+	return {
+		foods: await Promise.all(result.results.slice(0, 50).map((row) => decodeFood(row, principal))),
+		more: result.results.length > 50,
+	};
 }

@@ -123,7 +123,7 @@ async function nbFoodBoundary(rows, gone, time, previous = '') {
 	return { token: hashes.join(','), skip: new Set(items.filter((_, i) => known.has(hashes[i]))) };
 }
 
-export async function listFoodChanges(env, since) {
+export async function listFoodChanges(env, since, project) {
 	await nbTables(env);
 	const raw = typeof since === 'string' ? since : '';
 	const [, time, previous] = /^v2\|([^|]+)\|([a-f0-9,]{0,1039})$/.exec(raw) || [];
@@ -159,7 +159,14 @@ export async function listFoodChanges(env, since) {
 	for (const { at } of gone) if (at > last) last = at;
 	const boundary = await nbFoodBoundary(rows, gone, from, previous);
 	const next = last === from ? boundary : await nbFoodBoundary(rows, gone, last);
-	const foods = rows.filter((r) => !boundary.skip.has(r)).map((r) => ({ ...nbFoodRow(r), app: nbJson(r.extra, {}) }));
+	const foods = await Promise.all(
+		rows
+			.filter((r) => !boundary.skip.has(r))
+			.map(async (r) => {
+				const legacy = { ...nbFoodRow(r), app: nbJson(r.extra, {}) };
+				return project ? project(r, legacy) : legacy;
+			}),
+	);
 	const deleted = from ? gone.filter((r) => !boundary.skip.has(r)).map((r) => r.id) : [];
 	return { full: !from, foods, deleted, stamp: 'v2|' + last + '|' + next.token };
 }

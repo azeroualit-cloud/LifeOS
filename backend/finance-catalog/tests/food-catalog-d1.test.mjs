@@ -139,3 +139,41 @@ test('bulk initial native import writes once, a conflicting row aborts the whole
 		await stage.close();
 	}
 });
+test('native catalog delta carries exact canonical revision and rejects a stale edit from the previous snapshot', async () => {
+	const stage = await startStageWorker();
+	try {
+		const origin = 'https://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin,
+				'content-type': 'application/json',
+				'x-lifeos-plans-version': '2',
+			};
+		const post = (path, input, extra = {}) =>
+			stage.mf.dispatchFetch(origin + path, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(input) });
+		assert.equal((await post('/api/saveFood', [example])).status, 200);
+		const old = await (await post('/api/listFoodChanges', [null])).json();
+		const native = old.foods.find((f) => f.id === example.id);
+		const web = await (await stage.mf.dispatchFetch(origin + '/api/v2/nutrition/foods?id=' + example.id, { headers })).json();
+		assert.equal(native.token, web.food.token);
+		assert.equal(typeof native.token, 'string');
+		const changed = { ...example, name: 'Web confirmed' };
+		const write = {
+			requestId: '00000000-0000-4000-8000-000000000921',
+			type: 'edit',
+			id: example.id,
+			expectedToken: web.food.token,
+			food: changed,
+		};
+		assert.equal((await post('/api/v2/nutrition/foods', write, { 'x-lifeos-scope': web.clientScope })).status, 200);
+		assert.equal((await post('/api/saveFood', [{ ...example, name: 'Stale phone' }, native.token])).status, 409);
+		const delta = await (await post('/api/listFoodChanges', [old.stamp])).json();
+		const fresh = delta.foods.find((f) => f.id === example.id);
+		assert.notEqual(fresh.token, native.token);
+		const accepted = await post('/api/saveFood', [{ ...example, name: 'New phone edit' }, fresh.token]);
+		assert.equal(accepted.status, 200);
+		assert.equal((await accepted.json()).saved, true);
+	} finally {
+		await stage.close();
+	}
+});

@@ -20,7 +20,7 @@ export async function inspectFood(db, principal, scope, id) {
 }
 export async function foodDetail(db, principal, scope, id) {
 	const { row } = await inspectFood(db, principal, scope, id);
-	return { food: row ? await decodeFood(row) : null };
+	return { food: row ? await decodeFood(row, principal) : null };
 }
 async function stamp(db) {
 	const at = (await db.prepare(watermarkSQL).first()).at;
@@ -48,7 +48,7 @@ export async function writeCatalogFood(db, principal, scope, input) {
 	const { row, deleted } = await inspectFood(db, principal, scope, input.id);
 	const prior = await receipt(db).bind(requestID).first();
 	if (prior) return prior.fingerprint === fingerprint ? JSON.parse(prior.result) : { status: 'conflict' };
-	if (input.type === 'create' ? row || deleted : !row || deleted || input.expectedToken !== (await foodToken(row)))
+	if (input.type === 'create' ? row || deleted : !row || deleted || input.expectedToken !== (await foodToken(row, principal)))
 		return { status: 'stale' };
 	const next = input.type === 'delete' ? null : normalizeFood({ ...input.food, id: input.id }, row ? JSON.parse(row.extra ?? '{}') : {});
 	const when = await stamp(db),
@@ -115,8 +115,8 @@ export async function legacyFoodSave(db, principal, scope, input, expectedToken)
 	const { row, deleted } = await inspectFood(db, principal, scope, input?.id);
 	if (deleted) throw Error('Food deleted');
 	const next = normalizeFood(input, row ? JSON.parse(row.extra ?? '{}') : {});
-	if (row && foodContentEqual(row, next)) return { ...(await decodeFood(row)), saved: true };
-	if (row && expectedToken !== (await foodToken(row))) throw new FoodRevisionRequired('Food edit needs current revision');
+	if (row && foodContentEqual(row, next)) return { ...(await decodeFood(row, principal)), saved: true };
+	if (row && expectedToken !== (await foodToken(row, principal))) throw new FoodRevisionRequired('Food edit needs current revision');
 	const result = await writeCatalogFood(db, principal, scope, {
 		requestId: crypto.randomUUID(),
 		type: row ? 'edit' : 'create',
@@ -130,7 +130,7 @@ export async function legacyFoodSave(db, principal, scope, input, expectedToken)
 export async function legacyFoodDelete(db, principal, scope, id, expectedToken) {
 	const { row, deleted } = await inspectFood(db, principal, scope, id);
 	if (deleted) return { ok: true };
-	if (!row || expectedToken !== (await foodToken(row))) throw new FoodRevisionRequired('Food delete needs current revision');
+	if (!row || expectedToken !== (await foodToken(row, principal))) throw new FoodRevisionRequired('Food delete needs current revision');
 	const result = await writeCatalogFood(db, principal, scope, { requestId: crypto.randomUUID(), type: 'delete', id, expectedToken });
 	if (result.status !== 'applied') throw Error('Food delete conflict');
 	return { ok: true };

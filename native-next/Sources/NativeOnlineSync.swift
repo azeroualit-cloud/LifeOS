@@ -14,6 +14,8 @@ import Foundation
     @Published private(set) var lastError: String?
     /// BLOOM-SYNC-CONTRACT: why Bloom changes did not reach the server, shown in the Bloom screen. Nil when all is sent.
     @Published private(set) var bloomProblem: String?
+    @Published private(set) var foodProblem: String?
+    @Published private(set) var foodConflictIDs: [String] = []
 
     static let foodsKey = "lifeos-personal-foods-v1"
     static let foodsTransferredKey = "lifeos-online-foods-transferred-93"
@@ -26,10 +28,13 @@ import Foundation
     var bloomReadInterval: TimeInterval = 300
     private let defaults: UserDefaults
     private let bloom: NativeBloomStore
+    private let foodJournal: NativeFoodCatalogJournal
 
     init(defaults: UserDefaults = .standard, bloom: NativeBloomStore? = nil) {
         self.defaults = defaults
         self.bloom = bloom ?? .shared
+        self.foodJournal = NativeFoodCatalogJournal(defaults: defaults)
+        self.foodProblem = foodJournal.problem
     }
 
     func connect(_ reader: @escaping Reader) {
@@ -73,7 +78,8 @@ import Foundation
             again = false
             guard let reader else { return }
             do {
-                try await syncFoods(reader)
+                do { try await syncFoods(reader) }
+                catch { foodProblem = "Archivio alimenti: sincronizzazione da riprovare." }
                 try await syncBloom(reader)
                 try await NativeFoodDiarySync.shared.sync(reader)
                 online = true; lastSync = Date(); lastError = nil
@@ -91,84 +97,27 @@ import Foundation
     }
 
     // MARK: Foods
+    static let foodsStampKey = "lifeos-online-foods-stamp-95"
+    static let foodsCheckInterval: TimeInterval = 300
 
-    struct FoodChange: Codable { var id: String; var delete: Bool }
+    func foodRevision(_ id: String) -> String? { foodJournal.revision(id) }
 
-    private var pendingFoods: [FoodChange] {
-        get { (defaults.data(forKey: Self.foodsPendingKey)).flatMap { try? JSONDecoder().decode([FoodChange].self, from: $0) } ?? [] }
-        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.foodsPendingKey) }
-    }
-
-    /// Called by the food list after it saved its cache.
-    func foodsChanged(old: [NativeGenericFood], new: [NativeGenericFood]) {
-        let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
-        let before = Dictionary(old.map { ($0.id, (try? encoder.encode($0)) ?? Data()) }, uniquingKeysWith: { a, _ in a })
-        let after = Set(new.map(\.id))
-        var pending = pendingFoods
-        for food in new where before[food.id] != (try? encoder.encode(food)) { pending.removeAll { $0.id == food.id }; pending.append(.init(id: food.id, delete: false)) }
-        for id in before.keys where !after.contains(id) { pending.removeAll { $0.id == id }; pending.append(.init(id: id, delete: true)) }
-        pendingFoods = pending
+    func foodsChanged(old: [NativeGenericFood], new: [NativeGenericFood], basedOn: [String: String?] = [:]) {
+        foodJournal.edited(old: old, new: new, basedOn: basedOn)
+        foodProblem = foodJournal.problem
         soon()
     }
 
-    private func localFoods() -> [NativeGenericFood] {
-        guard let data = defaults.data(forKey: Self.foodsKey), !data.isEmpty else { return [] }
-        return (try? JSONDecoder().decode([NativeGenericFood].self, from: data)) ?? []
+    func resolveFoodConflict(_ id: String, keepLocal: Bool) {
+        foodJournal.resolve(id: id, keepLocal: keepLocal)
+        foodProblem = foodJournal.problem
+        foodConflictIDs = foodJournal.conflictIDs
+        soon()
     }
-
-    private func appJSON(_ food: NativeGenericFood) throws -> JSONValue {
-        try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(food))
-    }
-
-    /// FOOD-SYNC-DELTA-2026-11-25: the phone keeps its copy and asks only for what changed since the
-    /// last stamp (site or app edits and deletions). The server checks the last timestamp for ties and sends no unchanged batch. The check
-    /// runs at most every few minutes unless this phone has edits to send; it never blocks the app.
-    static let foodsStampKey = "lifeos-online-foods-stamp-95"
-    private static let foodsCheckedKey = "lifeos-online-foods-checked-95"
-    static let foodsCheckInterval: TimeInterval = 300
 
     private func syncFoods(_ read: Reader) async throws {
-        if !defaults.bool(forKey: Self.foodsTransferredKey) {
-            _ = try await read("listFoods", []) // also tells whether the server offers these methods
-            let foods = localFoods()
-            for start in stride(from: 0, to: foods.count, by: 200) {
-                let chunk = try foods[start..<min(foods.count, start + 200)].map(appJSON)
-                _ = try await read("importFoods", [.array(chunk)])
-            }
-            defaults.set(true, forKey: Self.foodsTransferredKey)
-            pendingFoods = []
-        }
-        let local = Dictionary(localFoods().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var remaining: [FoodChange] = []
-        let hadPending = !pendingFoods.isEmpty
-        for change in pendingFoods {
-            do {
-                if change.delete { _ = try await read("deleteFood", [.string(change.id)]) }
-                else if let food = local[change.id] { _ = try await read("saveFood", [try appJSON(food)]) }
-            } catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") {
-                continue // A rejected food is dropped: the server copy is read back below.
-            } catch { remaining.append(change) }
-        }
-        pendingFoods = remaining
-        let stamp = defaults.string(forKey: Self.foodsStampKey)
-        let checked = defaults.double(forKey: Self.foodsCheckedKey)
-        let now = Date().timeIntervalSince1970
-        guard hadPending || stamp == nil || now - checked >= Self.foodsCheckInterval else { return }
-        let value: JSONValue
-        do { value = try await read("listFoodChanges", [stamp.map(JSONValue.string) ?? .null]) }
-        catch let error as NativeRequestRejected where error.message.contains("Operazione non disponibile") {
-            // Gateway not updated yet: the old full download, without blocking local edits.
-            let all = try await read("listFoods", [])
-            if remaining.isEmpty { defaults.set(try JSONEncoder().encode(all.object.records("foods").compactMap(Self.food)), forKey: Self.foodsKey) }
-            return
-        }
-        defaults.set(now, forKey: Self.foodsCheckedKey)
-        let changes = value.object
-        let unsent = Set(remaining.map(\.id)) // edits still on this phone win until they reach the server
-        let merged = Self.merge(local: localFoods(), changes: changes, keeping: unsent)
-        if let merged { defaults.set(try JSONEncoder().encode(merged), forKey: Self.foodsKey) }
-        let next = changes.text("stamp")
-        if !next.isEmpty { defaults.set(next, forKey: Self.foodsStampKey) }
+        defer { foodProblem = foodJournal.problem; foodConflictIDs = foodJournal.conflictIDs }
+        try await foodJournal.sync(read)
     }
 
     /// Applies a server answer to the phone copy: a full list replaces it, a delta adds, updates and
@@ -433,7 +382,7 @@ import Foundation
     func fullBackup(app: Data?) throws -> Data {
         var out: Record = ["format": .string("LifeOS"), "version": .int(93), "createdAt": .string(ISO8601DateFormatter().string(from: Date()))]
         out["bloom"] = try JSONDecoder().decode(JSONValue.self, from: bloom.export())
-        out["personalFoods"] = .array(try localFoods().map(appJSON))
+        out["personalFoods"] = .array(try foodJournal.exportedFoods())
         if let app, let value = try? JSONDecoder().decode(JSONValue.self, from: app) { out["app"] = value }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(JSONValue.object(out))

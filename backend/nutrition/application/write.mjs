@@ -39,7 +39,7 @@ export async function writeDiary(db, principal, scope, input) {
 	if (previous) return previous.fingerprint === signature ? JSON.parse(previous.result) : { status: 'conflict' };
 	const row = foods.results[0];
 	if (!row) return { status: 'stale' };
-	const food = await decodeFood(row);
+	const food = await decodeFood(row, principal);
 	if (food.token !== input.foodToken) return { status: 'stale' };
 	const value = portion(row, food, input.quantity, id, at, Date.now(), input.servingMode ?? 'standard'),
 		result = { status: 'applied', id },

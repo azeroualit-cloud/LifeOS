@@ -20,8 +20,9 @@ export const foodFields = [
 	'note',
 	'updated_at',
 ];
-export const foodToken = (row) => sha256(JSON.stringify([...foodFields.map((k) => row[k] ?? null), row.extra ?? null]));
-export async function decodeFood(row) {
+export const foodToken = (row, principal) =>
+	sha256(JSON.stringify([principal, ...foodFields.map((k) => row[k] ?? null), row.extra ?? null]));
+export async function decodeFood(row, principal) {
 	const micro = JSON.parse(row.micro),
 		app = JSON.parse(row.extra ?? '{}');
 	if (!obj(micro) || !obj(app) || Object.values(micro).some((v) => !numeric(v))) throw Error('Invalid food data');
@@ -41,7 +42,7 @@ export async function decodeFood(row) {
 		family: row.family,
 		unit,
 		...serving,
-		token: await foodToken(row),
+		token: await foodToken(row, principal),
 		per100: micro,
 		basis: row.basis,
 		aliases: JSON.parse(row.aliases),
