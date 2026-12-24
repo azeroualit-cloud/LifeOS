@@ -6,7 +6,7 @@ import { createReceipt, latestSnapshot, commitCreate } from '../infrastructure/c
 const result = (r, hash) =>
 	r.request_hash === hash ? { status: 'applied', rowIds: JSON.parse(r.row_ids_json) } : { status: 'request_conflict' };
 const kinds = { Spesa: ['expense'], Entrata: ['income'], Rimborso: ['expense', 'income'], Trasferimento: ['transfer'] };
-export async function createTransaction(db, principal, request, scope, today, legacyOverride) {
+export async function createTransaction(db, principal, request, scope, today, legacyOverride, routeWrite) {
 	const input = normalizeCreate(request, today),
 		[owners] = await db.batch([db.prepare(scopeQuery)]);
 	requireSinglePrincipal(scope, owners.results, principal);
@@ -26,7 +26,14 @@ export async function createTransaction(db, principal, request, scope, today, le
 		!catalog.groups.some((g) => g.id === category.groupId && !g.archived)
 	)
 		throw Error('Invalid active category for movement');
-	const policy = policyFor(input, category.name);
+	const refundRole =
+		input.type === 'Entrata' &&
+		input.budgetTreatment !== 'auto' &&
+		!!(await db
+			.prepare("SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='refund'")
+			.bind(principal, category.id)
+			.first());
+	const policy = policyFor(input, refundRole);
 	let snapshot = null;
 	if (input.includedInSnapshot) {
 		snapshot = await latestSnapshot(db, input.account);
@@ -34,7 +41,7 @@ export async function createTransaction(db, principal, request, scope, today, le
 	}
 	const rows = movementRows(input, category.name, crypto.randomUUID()),
 		legacyHash = legacyOverride ?? legacyFingerprint(input, category.name, policy);
-	const stored = await commitCreate(db, principal, input, hash, category, rows, policy, legacyHash, snapshot);
+	const stored = await commitCreate(db, principal, input, hash, category, rows, policy, legacyHash, snapshot, undefined, routeWrite);
 	if (stored) return result(stored, hash);
 	const [legacy] = await db.batch([db.prepare('SELECT 1 FROM finance_write_requests WHERE id=?').bind(input.requestId)]);
 	return { status: legacy.results.length ? 'legacy_request_exists' : 'stale' };

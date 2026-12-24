@@ -12,7 +12,7 @@ function cents(value) {
 // Callback AFTER the trusted expenseRouting service has selected destination,
 // never a raw dispatcher for plan payments/utility settlement. Preserves the
 // old legacy request fingerprint for retries even if the category was renamed.
-export async function recordLegacyTransaction(db, principal, payload, scope, today) {
+export async function recordLegacyTransaction(db, principal, payload, scope, today, routeWrite) {
 	if (scope !== 'single-principal') throw Error('Unverified ledger scope');
 	if (payload?.expenseDestination === 'plan') throw Error('Plan transaction requires plan service');
 	const catalog = await readCatalog(db, principal);
@@ -47,7 +47,8 @@ export async function recordLegacyTransaction(db, principal, payload, scope, tod
 		...(payload.recoveryAmount == null || payload.recoveryAmount === '' ? {} : { recoveryAmountCents: cents(payload.recoveryAmount) }),
 	};
 	const normalized = normalizeCreate(candidate, today),
-		policy = policyFor(normalized, categoryName);
+		// Receipt fingerprint is checked before current role validation; actual new write still validates role in createTransaction.
+		policy = policyFor(normalized, true);
 	const legacyHash = JSON.stringify({
 		type: payload.type,
 		amount: amountCents / 100,
@@ -80,7 +81,7 @@ export async function recordLegacyTransaction(db, principal, payload, scope, tod
 	let matches = eligible.filter((c) => c.name === categoryName || c.legacyKeys.includes(categoryName));
 	if (payload.type === 'Trasferimento' && matches.length === 0 && eligible.length === 1) matches = eligible;
 	if (matches.length !== 1) throw Error('Invalid or ambiguous canonical category; refresh');
-	const reply = await createTransaction(db, principal, { ...candidate, categoryId: matches[0].id }, scope, today, legacyHash);
+	const reply = await createTransaction(db, principal, { ...candidate, categoryId: matches[0].id }, scope, today, legacyHash, routeWrite);
 	if (reply.status !== 'applied') throw Error('Request not applied: ' + reply.status);
 	return true;
 }

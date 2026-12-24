@@ -23,7 +23,7 @@ export function EditMovement({
 		[date, setDate] = useState(row.date),
 		[category, setCategory] = useState(row.categoryId ?? ''),
 		[confirm, setConfirm] = useState(false);
-	const kinds = row.type === 'Entrata' ? ['income'] : row.type === 'Spesa' && row.amountCents > 0 ? ['expense', 'income'] : ['expense'];
+	const kinds = row.allowedCategoryKinds;
 	const choices = catalog.categories.filter(
 			(c) => !c.archived && kinds.includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 		),

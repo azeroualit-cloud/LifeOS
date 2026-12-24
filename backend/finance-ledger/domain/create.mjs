@@ -94,10 +94,10 @@ export function normalizeCreate(input, today) {
 		recoveryAmountCents,
 	};
 }
-export function policyFor(input, categoryName) {
+export function policyFor(input, refundRole = false) {
 	const { type, budgetTreatment: treatment, recoveryMonths, recoveryAmountCents } = input;
 	if (type !== 'Spesa' && treatment !== 'auto') {
-		const refund = type === 'Rimborso' || (type === 'Entrata' && /^rimbors[oi]$/i.test(categoryName.trim()));
+		const refund = type === 'Rimborso' || (type === 'Entrata' && refundRole === true);
 		if (!refund || !['ordinary', 'savings'].includes(treatment)) throw Error('Invalid budget treatment for movement');
 	}
 	return {

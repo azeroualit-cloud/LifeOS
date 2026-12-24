@@ -3,7 +3,7 @@ import { balance } from '../../finance-budget/domain/plans.mjs';
 import { lifeosLevelEstimate95 } from '../../utilities/levelling.mjs';
 import { utilityPeriod } from '../../utilities/competence.mjs';
 const month = (value) => typeof value === 'string' && /^20\d\d-(0[1-9]|1[0-2])$/.test(value);
-function cycleKey(plan, cycle) {
+export function cycleKey(plan, cycle) {
 	if (plan.kind !== 'fixed' || plan.intervalMonths === 1) return cycle;
 	const anchor = plan.intervalAnchor ?? plan.startMonth,
 		[y, n] = anchor.split('-').map(Number),

@@ -59,7 +59,11 @@ export async function editOrDeleteMovement(db, principal, input, scope, today) {
 		const category = catalog.categories.find((c) => c.id === core.categoryId);
 		if (!category || category.archived || !catalog.groups.some((g) => g.id === category.groupId && !g.archived))
 			throw Error('Invalid active category');
-		edited = prepareEdit(core, old, category, today);
+		const refundRole = !!(await db
+			.prepare("SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='refund'")
+			.bind(principal, category.id)
+			.first());
+		edited = prepareEdit(core, old, category, today, refundRole);
 	}
 	const stored = await commitEdit(db, principal, core, hash, old, edited);
 	return stored ? result(stored, hash) : { status: 'stale' };

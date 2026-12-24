@@ -16,6 +16,14 @@ export interface CreateCommand {
 	budgetTreatment: 'auto' | 'ordinary' | 'savings' | 'recovery';
 	recoveryMonths?: string[];
 	recoveryAmountCents?: number;
+	expenseRoutingVersion?: 1;
+	expenseDestination?: 'ordinary' | 'savings' | 'plan';
+	planId?: string;
+	expectedAvailableCents?: number;
+	competenceStartMonth?: string;
+	competenceEndMonth?: string;
+	utilitySavingsCents?: number;
+	billBudgetMonths?: string[];
 }
 export type CreateReceipt = { status: 'applied'; rowIds: number[] } | { status: 'stale' | 'request_conflict' | 'legacy_request_exists' };
 function validReceipt(x: unknown): x is CreateReceipt {

@@ -3,7 +3,7 @@ import { normalizeCreate, policyFor, movementRows, legacyFingerprint } from '../
 import { commitCreate, latestSnapshot } from '../../finance-ledger/infrastructure/create-write.mjs';
 import { canonicalPlanState } from '../../finance-budget/application/legacy-plan-adapter.mjs';
 import { preparePayment } from '../domain/payment.mjs';
-export async function payPlan(db, principal, snap, input, command, signature, today) {
+export async function payPlan(db, principal, snap, input, command, signature, today, routeWrite) {
 	const canonical = canonicalPlanState(snap.state, snap.catalog, snap.aliases),
 		plan = canonical.plans[command.planId];
 	if (!plan) throw Error('Invalid plan ID');
@@ -31,7 +31,7 @@ export async function payPlan(db, principal, snap, input, command, signature, to
 		},
 		today,
 	);
-	const policy = policyFor(request, category.name);
+	const policy = policyFor(request);
 	let snapshot = null;
 	if (request.includedInSnapshot) {
 		snapshot = await latestSnapshot(db, request.account);
@@ -48,5 +48,6 @@ export async function payPlan(db, principal, snap, input, command, signature, to
 		legacyFingerprint(request, category.name, policy),
 		snapshot,
 		{ revision: snap.revision, document: next, paymentId: payment.id },
+		routeWrite,
 	);
 }

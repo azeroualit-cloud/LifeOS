@@ -1,25 +1,10 @@
+import { initializeSyntheticDB } from './schema.mjs';
 import { dispatchAPI } from '../../http/dispatcher.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 const dist = new URL('../../../web-next/dist/', import.meta.url);
-const scripts = [
-	'./ledger.sql',
-	'../infrastructure/001-catalog.sql',
-	'../infrastructure/003-classification.sql',
-	'../../finance-ledger/infrastructure/004-create-receipts.sql',
-	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
-	'../../finance-budget/infrastructure/006-budget-profile.sql',
-	'./fixture.sql',
-	'../../activities/infrastructure/local.sql',
-	'../../nutrition/infrastructure/local.sql',
-	'../../nutrition/infrastructure/007-diary-receipts.sql',
-	'../../bloom/infrastructure/local.sql',
-	'../../bloom/infrastructure/008-bloom-receipts.sql',
-	'../../habits/infrastructure/local.sql',
-	'../../habits/infrastructure/009-habit-receipts.sql',
-	'../../alerts/local.sql',
-];
+
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.
 export async function startLocal(port = 0) {
 	const mf = new Miniflare(
@@ -34,16 +19,7 @@ export async function startLocal(port = 0) {
 	let server;
 	try {
 		const DB = await mf.getD1Database('DB');
-		for (const name of scripts) {
-			const source = (await readFile(new URL(name, import.meta.url), 'utf8')).replace(/^\s*--.*$/gm, '');
-			await DB.batch(
-				source
-					.split(';')
-					.map((s) => s.trim())
-					.filter(Boolean)
-					.map((s) => DB.prepare(s)),
-			);
-		}
+		await initializeSyntheticDB(DB);
 		server = createServer(async (req, res) => {
 			try {
 				const host = req.headers.host ?? '';

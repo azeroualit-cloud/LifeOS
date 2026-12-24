@@ -1,3 +1,5 @@
+import { useExpenseQuote } from './routing-api';
+import { ExpenseRouteFields, type RoutingChoice, type BillDraft } from './ExpenseRouteFields';
 import { parseMoney } from '../../core/format';
 import { useState } from 'react';
 import type { Summary } from './report-types';
@@ -37,17 +39,30 @@ export function CreateMovement({
 		[date, setDate] = useState(today),
 		[category, setCategory] = useState(''),
 		[note, setNote] = useState(''),
-		[treatment, setTreatment] = useState<CreateCommand['budgetTreatment']>('ordinary'),
+		[treatment, setTreatment] = useState<RoutingChoice>('ordinary'),
 		[months, setMonths] = useState(1),
 		[recovery, setRecovery] = useState(''),
 		[recoveryAmount, setRecoveryAmount] = useState(''),
-		[snapshot, setSnapshot] = useState(false);
+		[snapshot, setSnapshot] = useState(false),
+		[planId, setPlanId] = useState(''),
+		[planRecovery, setPlanRecovery] = useState(false),
+		[bill, setBill] = useState<BillDraft>({
+			enabled: false,
+			start: today().slice(0, 7),
+			end: today().slice(0, 7),
+			savings: '',
+			budgetMonths: '',
+		});
 	const available = catalog.categories.filter(
 			(c) => !c.archived && kinds[type].includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 		),
 		chosen = available.some((c) => c.id === category) ? category : (available[0]?.id ?? ''),
 		cents = parseMoney(amount),
 		recoverCents = recoveryAmount ? parseMoney(recoveryAmount) : null;
+	const quote = useExpenseQuote(type === 'Spesa', chosen, date, cents, bill.enabled ? { start: bill.start, end: bill.end } : null);
+	const selectedPlan = quote.data?.plans.find((p) => p.id === planId) ?? (quote.data?.plans.length === 1 ? quote.data.plans[0] : undefined);
+	const split = treatment === 'recovery' || (treatment === 'plan' && planRecovery && !bill.enabled);
+	const savingCents = bill.savings.trim() == '' || Number(bill.savings.replace(',', '.')) === 0 ? 0 : parseMoney(bill.savings);
 	const recoveryMonths = recovery
 		.split(',')
 		.map((s) => s.trim())
@@ -57,7 +72,18 @@ export function CreateMovement({
 		!date ||
 		!chosen ||
 		!cents ||
-		(treatment === 'recovery' && (!recoveryMonths.length || (recoveryAmount.length > 0 && recoverCents === null)));
+		(split && (!recoveryMonths.length || (recoveryAmount.length > 0 && recoverCents === null))) ||
+		(type === 'Spesa' &&
+			(quote.loading ||
+				!quote.data ||
+				quote.data.catalogRevision !== revision ||
+				(treatment === 'plan' && !selectedPlan) ||
+				(bill.enabled &&
+					(savingCents === null ||
+						savingCents > (treatment === 'plan' ? (selectedPlan?.fromSavingsCents ?? 0) : (cents ?? 0)) ||
+						!bill.start ||
+						!bill.end ||
+						bill.start > bill.end))));
 	function submit() {
 		if (invalid || !cents) return;
 		onSave({
@@ -73,8 +99,33 @@ export function CreateMovement({
 			months,
 			note,
 			includedInSnapshot: snapshot,
-			budgetTreatment: treatment,
-			...(treatment === 'recovery' ? { recoveryMonths, ...(recoverCents ? { recoveryAmountCents: recoverCents } : {}) } : {}),
+			budgetTreatment: split ? 'recovery' : treatment === 'plan' ? 'ordinary' : treatment,
+			...(type === 'Spesa'
+				? {
+						expenseRoutingVersion: 1 as const,
+						expenseDestination:
+							treatment === 'plan' ? ('plan' as const) : treatment === 'savings' ? ('savings' as const) : ('ordinary' as const),
+						...(treatment === 'plan' && selectedPlan
+							? { planId: selectedPlan.id, expectedAvailableCents: selectedPlan.availableCents }
+							: {}),
+						...(bill.enabled
+							? {
+									competenceStartMonth: bill.start,
+									competenceEndMonth: bill.end,
+									utilitySavingsCents: savingCents ?? 0,
+									...(bill.budgetMonths.trim()
+										? {
+												billBudgetMonths: bill.budgetMonths
+													.split(',')
+													.map((s) => s.trim())
+													.filter(Boolean),
+											}
+										: {}),
+								}
+							: {}),
+					}
+				: {}),
+			...(split ? { recoveryMonths, ...(recoverCents ? { recoveryAmountCents: recoverCents } : {}) } : {}),
 		});
 	}
 	return (
@@ -98,6 +149,9 @@ export function CreateMovement({
 								setCategory('');
 								setTreatment(t === 'Spesa' ? 'ordinary' : 'auto');
 								setSnapshot(false);
+								setPlanId('');
+								setPlanRecovery(false);
+								setBill((x) => ({ ...x, enabled: false }));
 							}}
 						>
 							{Object.keys(kinds).map((k) => (
@@ -121,7 +175,18 @@ export function CreateMovement({
 					</label>
 					<div>
 						<label htmlFor="create-category">Categoria movimento</label>
-						<select id="create-category" value={chosen} disabled={disabled} onChange={(e) => setCategory(e.target.value)}>
+						<select
+							id="create-category"
+							value={chosen}
+							disabled={disabled}
+							onChange={(e) => {
+								setCategory(e.target.value);
+								setPlanId('');
+								setPlanRecovery(false);
+								setBill((x) => ({ ...x, enabled: false }));
+								if (type === 'Spesa') setTreatment('ordinary');
+							}}
+						>
 							{available.length === 0 && <option value="">Nessuna categoria disponibile</option>}
 							{available.map((c) => (
 								<option key={c.id} value={c.id}>
@@ -136,7 +201,35 @@ export function CreateMovement({
 					Note
 					<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} disabled={disabled} />
 				</label>
-				{(type === 'Spesa' || type === 'Rimborso') && (
+				{type === 'Spesa' && (
+					<ExpenseRouteFields
+						choice={treatment}
+						onChoice={(v) => {
+							setTreatment(v);
+							setPlanRecovery(false);
+							if (v === 'savings' || v === 'recovery') setBill((x) => ({ ...x, enabled: false }));
+						}}
+						quote={quote.data}
+						loading={quote.loading}
+						error={quote.error}
+						refresh={quote.refresh}
+						planId={planId}
+						onPlan={setPlanId}
+						selected={selectedPlan}
+						bill={bill}
+						onBill={(b) => {
+							setBill(b);
+							if (b.enabled) {
+								if (treatment === 'savings' || treatment === 'recovery') setTreatment('ordinary');
+								setPlanRecovery(false);
+							}
+						}}
+						planRecovery={planRecovery}
+						onPlanRecovery={setPlanRecovery}
+						disabled={disabled}
+					/>
+				)}
+				{type === 'Rimborso' && (
 					<>
 						<label htmlFor="movement-treatment">Destinazione</label>
 						<select
@@ -148,17 +241,16 @@ export function CreateMovement({
 							<option value="auto">Automatica</option>
 							<option value="ordinary">Budget ordinario</option>
 							<option value="savings">Risparmi</option>
-							{type === 'Spesa' && <option value="recovery">Recupero su più mesi</option>}
 						</select>
 					</>
 				)}
-				{type === 'Spesa' && (
+				{type === 'Spesa' && !bill.enabled && (
 					<label>
 						Mesi di competenza
 						<input type="number" min="1" max="12" value={months} onChange={(e) => setMonths(Number(e.target.value))} disabled={disabled} />
 					</label>
 				)}
-				{treatment === 'recovery' && (
+				{split && (
 					<>
 						<label>
 							Mesi di recupero (AAAA-MM, separati da virgola)

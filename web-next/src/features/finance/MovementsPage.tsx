@@ -1,3 +1,5 @@
+import { RoutingEditor } from './RoutingEditor';
+import { changeDestination, type DestinationCommand } from './destination-api';
 import { EditMovement } from './EditMovement';
 import { editLedger, type EditCommand } from './edit-api';
 import { CreateMovement } from './CreateMovement';
@@ -10,14 +12,6 @@ import { isMovementPage } from './report-types';
 import { CategorySelect } from './CategorySelect';
 import { classify } from './classification-api';
 import { Button, Panel } from '../../ui/primitives';
-const kindByType: Record<string, string> = {
-	Spesa: 'expense',
-	Entrata: 'income',
-	Rimborso: 'income',
-	Trasferimento: 'transfer',
-	Investimento: 'other',
-	'Da verificare': 'other',
-};
 export default function MovementsPage() {
 	const [month, setMonth] = useState(currentMonth),
 		[category, setCategory] = useState(''),
@@ -41,11 +35,16 @@ export default function MovementsPage() {
 	const [creating, setCreating] = useState(false);
 	const write = useCommandMutation(createTransaction, refresh, scope, 'create');
 	const changes = useCommandMutation(editLedger, refresh, scope, 'edit');
+	const routing = useCommandMutation(changeDestination, refresh, scope, 'destination');
+	const [routingId, setRoutingId] = useState<number | null>(null);
 	const [editId, setEditId] = useState<number | null>(null);
 	const blocked =
 		!ready ||
 		!write.ready ||
 		!changes.ready ||
+		!routing.ready ||
+		routing.saving ||
+		!!routing.pending ||
 		saving ||
 		!!pending ||
 		loading ||
@@ -53,7 +52,11 @@ export default function MovementsPage() {
 		!!write.pending ||
 		changes.saving ||
 		!!changes.pending;
-	const monetaryRow = data?.rows.find((r) => r.row === editId);
+	const monetaryRow = data?.rows.find((r) => r.row === editId),
+		routingRow = data?.rows.find((r) => r.row === routingId);
+	async function route(command?: DestinationCommand) {
+		if (await routing.run(command)) setRoutingId(null);
+	}
 	async function change(command?: EditCommand) {
 		if (await changes.run(command)) setEditId(null);
 	}
@@ -88,6 +91,7 @@ export default function MovementsPage() {
 			setCursors([]);
 			setEditing(null);
 			setEditId(null);
+			setRoutingId(null);
 		}
 	}
 	return (
@@ -103,6 +107,7 @@ export default function MovementsPage() {
 						disabled={blocked || !data}
 						onClick={() => {
 							setEditId(null);
+							setRoutingId(null);
 							setCreating(true);
 							setEditing(null);
 						}}
@@ -148,6 +153,22 @@ export default function MovementsPage() {
 				<Button disabled={changes.saving || loading} onClick={() => void change()}>
 					Riprova modifica
 				</Button>
+			)}
+			{routing.notice && <p role="status">{routing.notice}</p>}
+			{routing.pending && (
+				<Button disabled={routing.saving || loading} onClick={() => void route()}>
+					Riprova destinazione
+				</Button>
+			)}
+			{routingRow && data && (
+				<RoutingEditor
+					key={routingRow.row}
+					row={routingRow}
+					revision={data.revision}
+					disabled={blocked}
+					onSave={(c) => void route(c)}
+					onCancel={() => setRoutingId(null)}
+				/>
 			)}
 			{monetaryRow && data && (
 				<EditMovement
@@ -198,7 +219,9 @@ export default function MovementsPage() {
 							{data.catalog.categories
 								.filter(
 									(c) =>
-										!c.archived && c.kind === kindByType[row.type] && data.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
+										!c.archived &&
+										row.allowedCategoryKinds.includes(c.kind) &&
+										data.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 								)
 								.map((c) => (
 									<option key={c.id} value={c.id}>
@@ -235,9 +258,11 @@ export default function MovementsPage() {
 											{r.historicalCategory && r.categoryName !== r.historicalCategory && <small> · Storico: {r.historicalCategory}</small>}
 										</p>
 										<Button
-											disabled={blocked || !r.editable || !kindByType[r.type]}
+											disabled={blocked || !r.editable || !r.allowedCategoryKinds.length}
 											onClick={() => {
 												setCreating(false);
+												setRoutingId(null);
+												setEditId(null);
 												setEditing(r.row);
 												setNewCategory(r.categoryId ?? '');
 											}}
@@ -249,11 +274,25 @@ export default function MovementsPage() {
 											onClick={() => {
 												setEditing(null);
 												setCreating(false);
+												setRoutingId(null);
 												setEditId(r.row);
 											}}
 										>
 											Modifica movimento
 										</Button>
+										{r.routing.eligible && (
+											<Button
+												disabled={blocked}
+												onClick={() => {
+													setCreating(false);
+													setEditing(null);
+													setEditId(null);
+													setRoutingId(r.row);
+												}}
+											>
+												Cambia destinazione
+											</Button>
+										)}
 									</div>
 									<span className="number">{money(r.amountCents)}</span>
 								</li>

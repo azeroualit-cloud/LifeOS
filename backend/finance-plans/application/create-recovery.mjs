@@ -38,7 +38,7 @@ export async function createRecovery(db, principal, snap, input, c, sig, today, 
 		},
 		today,
 	);
-	const policy = policyFor(request, category.name);
+	const policy = policyFor(request);
 	return commitCreate(
 		db,
 		principal,

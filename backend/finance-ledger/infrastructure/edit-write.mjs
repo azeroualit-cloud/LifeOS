@@ -1,7 +1,7 @@
 import { fingerprintSQL, fingerprintJoins } from '../../finance-catalog/infrastructure/movement-fingerprint.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../finance-catalog/infrastructure/ledger-scope.mjs';
 // Only standalone rows. Plan payments and transfer mirrors have separate domain invariants.
-import { unlinked } from '../../common/ledger-link-sql.mjs';
+import { unlinked, safeExtra } from '../../common/ledger-link-sql.mjs';
 export async function editReceipt(db, principal, id) {
 	const [r] = await db.batch([
 		db
@@ -15,7 +15,7 @@ export async function readEditState(db, principal, row, scope) {
 		db.prepare(scopeQuery),
 		db
 			.prepare(
-				`SELECT m.*,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,link.category_id prior_category_id,COALESCE(v.version,0) version,COALESCE(policy.treatment,'auto') treatment,COALESCE(policy.recovery_json,'[]') recovery_json FROM movements m ${fingerprintJoins} WHERE m.source_row=?`,
+				`SELECT m.*,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,(${safeExtra}) safe_extra,link.category_id prior_category_id,COALESCE(v.version,0) version,COALESCE(policy.treatment,'auto') treatment,COALESCE(policy.recovery_json,'[]') recovery_json FROM movements m ${fingerprintJoins} WHERE m.source_row=?`,
 			)
 			.bind(principal, principal, row),
 	]);
@@ -28,6 +28,9 @@ export async function commitEdit(db, principal, input, hash, movement, edited) {
 		claim = 'EXISTS(SELECT 1 FROM finance_ledger_edit_receipts_v2 WHERE account_id=? AND request_id=? AND request_hash=? AND attempt_id=?)';
 	const active = edited
 		? 'AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.name=? AND c.archived=0 AND g.archived=0)'
+		: '';
+	const refundGuard = edited?.requiresRefundRole
+		? "AND EXISTS(SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='refund')"
 		: '';
 	const args = [
 		...token,
@@ -45,11 +48,12 @@ export async function commitEdit(db, principal, input, hash, movement, edited) {
 		input.row,
 		movement.fingerprint,
 		...(edited ? [principal, edited.category.id, edited.category.name] : []),
+		...(refundGuard ? [principal, edited.category.id] : []),
 	];
 	const statements = [
 		db
 			.prepare(
-				`INSERT INTO finance_ledger_edit_receipts_v2(account_id,request_id,request_hash,attempt_id,movement_source_row,action,prior_token,prior_amount_cents,new_amount_cents,prior_category_id,new_category_id) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM movements m ${fingerprintJoins} WHERE m.source_row=? AND ${fingerprintSQL}=? AND ${unlinked}) ${active} ON CONFLICT(account_id,request_id) DO NOTHING`,
+				`INSERT INTO finance_ledger_edit_receipts_v2(account_id,request_id,request_hash,attempt_id,movement_source_row,action,prior_token,prior_amount_cents,new_amount_cents,prior_category_id,new_category_id) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM movements m ${fingerprintJoins} WHERE m.source_row=? AND ${fingerprintSQL}=? AND ${unlinked}) ${active} ${refundGuard} ON CONFLICT(account_id,request_id) DO NOTHING`,
 			)
 			.bind(...args),
 	];

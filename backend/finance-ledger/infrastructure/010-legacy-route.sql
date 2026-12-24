@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS finance_legacy_route_v2(account_id TEXT NOT NULL REFERENCES finance_catalog_revision(account_id),request_id TEXT NOT NULL,signature TEXT NOT NULL,destination TEXT NOT NULL,attempt_id TEXT NOT NULL DEFAULT '',movement_row INTEGER,status TEXT NOT NULL CHECK(status IN('applied','cancelled')),PRIMARY KEY(account_id,request_id));

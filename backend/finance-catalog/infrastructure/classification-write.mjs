@@ -17,7 +17,7 @@ export async function readClassificationState(db, principal, row, categoryId, sc
 		db.prepare(scopeQuery),
 		db
 			.prepare(
-				`SELECT m.movement_type type,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,COALESCE(v.version,0) version,link.category_id prior_category_id,COALESCE(link.label_at_write,m.category,'') prior_label FROM movements m ${fingerprintJoins} WHERE m.source_row=?`,
+				`SELECT m.movement_type type,m.amount,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,COALESCE(v.version,0) version,link.category_id prior_category_id,COALESCE(link.label_at_write,m.category,'') prior_label FROM movements m ${fingerprintJoins} WHERE m.source_row=?`,
 			)
 			.bind(principal, principal, row),
 		db
@@ -41,7 +41,7 @@ export async function commitClassification(db, principal, command, hash, state) 
 		db
 			.prepare(
 				`INSERT INTO finance_classification_receipts_v2(account_id,request_id,request_hash,attempt_id,movement_source_row,prior_category_id,prior_label,new_category_id,new_label,version)
- SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM movements m ${fingerprintJoins} WHERE m.source_row=? AND ${fingerprintSQL}=? AND ${unlinked}) AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.archived=0 AND g.archived=0 AND c.name=?) ON CONFLICT(account_id,request_id) DO NOTHING`,
+ SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM movements m ${fingerprintJoins} WHERE m.source_row=? AND ${fingerprintSQL}=? AND ${unlinked}) AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.archived=0 AND g.archived=0 AND c.name=? AND c.kind=?) ON CONFLICT(account_id,request_id) DO NOTHING`,
 			)
 			.bind(
 				...token,
@@ -60,6 +60,7 @@ export async function commitClassification(db, principal, command, hash, state) 
 				principal,
 				categoryId,
 				target.name,
+				target.kind,
 			),
 		db
 			.prepare(

@@ -50,7 +50,19 @@ export interface PeriodReport {
 	months: ReportMonth[];
 	attention: { reference: string | null; focused: Focus[] };
 }
+export interface RoutingInfo {
+	eligible: boolean;
+	destination: 'ordinary' | 'savings' | 'recovery' | 'plan';
+	planId: string | null;
+	paymentId: string | null;
+	competenceMonths: number;
+	period: { start: string; end: string; count: number } | null;
+	utilitySavingsCents: number;
+	billBudgetMonths: string[];
+	recovery: { month: string; amount_cents: number }[];
+}
 export interface Movement {
+	routing: RoutingInfo;
 	row: number;
 	date: string;
 	description: string;
@@ -59,6 +71,8 @@ export interface Movement {
 	status: string;
 	type: string;
 	amountCents: number;
+	storageType: string;
+	allowedCategoryKinds: string[];
 	categoryId: string | null;
 	categoryName: string;
 	historicalCategory: string;
@@ -140,6 +154,9 @@ function movement(x: unknown): x is Movement {
 		str(x.status) &&
 		str(x.type) &&
 		int(x.amountCents) &&
+		str(x.storageType) &&
+		Array.isArray(x.allowedCategoryKinds) &&
+		x.allowedCategoryKinds.every(str) &&
 		(x.categoryId === null || str(x.categoryId)) &&
 		str(x.categoryName) &&
 		str(x.historicalCategory) &&
@@ -147,7 +164,10 @@ function movement(x: unknown): x is Movement {
 		(x.provenance === null || str(x.provenance)) &&
 		str(x.versionToken) &&
 		/^[a-f0-9]{64}$/.test(x.versionToken) &&
-		bool(x.editable)
+		bool(x.editable) &&
+		obj(x.routing) &&
+		bool(x.routing.eligible) &&
+		str(x.routing.destination)
 	);
 }
 export function isMovementPage(x: unknown): x is MovementPage {

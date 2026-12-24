@@ -1,3 +1,7 @@
+import { changeExistingExpense } from '../../finance-routing/change.mjs';
+import { quoteExpense } from '../../finance-routing/quote.mjs';
+import { saveRoutedExpense } from '../../finance-routing/write.mjs';
+import { createReceipt } from '../../finance-ledger/infrastructure/create-write.mjs';
 import { readOverview } from '../../finance-overview/read.mjs';
 import { readPlans, mutatePlan } from '../../finance-plans/application/service.mjs';
 import { getBudget } from '../../finance-budget/application/get-budget.mjs';
@@ -66,6 +70,23 @@ export async function handleFinance(request, context) {
 				: problem('Finance data unavailable', 503);
 		}
 	}
+	if (path === root + '/expense-routing') {
+		if (request.method !== 'GET') return problem('Method not allowed', 405);
+		try {
+			const p = url.searchParams,
+				input = {
+					categoryId: p.get('categoryId'),
+					movementId: p.get('movementId') ? Number(p.get('movementId')) : undefined,
+					date: p.get('date'),
+					amountCents: Number(p.get('amountCents')),
+					competenceStartMonth: p.get('competenceStartMonth'),
+					competenceEndMonth: p.get('competenceEndMonth'),
+				};
+			return json({ ...(await quoteExpense(DB, principal, ledgerScope, input, romeDay())), clientScope: await clientScope(principal) });
+		} catch (e) {
+			return /^Invalid/.test(e.message) ? problem('Invalid expense quote', 400) : problem('Expense routing unavailable', 503);
+		}
+	}
 	if (path === root + '/movements/create') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
 		const guard = await writeGuard(request, url, principal);
@@ -77,12 +98,45 @@ export async function handleFinance(request, context) {
 			return problem('Invalid or oversized body', 400);
 		}
 		try {
-			const reply = await createTransaction(DB, principal, input, ledgerScope, romeDay());
+			let reply;
+			if (input?.expenseRoutingVersion === 1) {
+				try {
+					await saveRoutedExpense(DB, principal, ledgerScope, input, romeDay(), true);
+					const receipt = await createReceipt(DB, principal, input.requestId);
+					if (!receipt) throw Error('Missing expense receipt');
+					reply = { status: 'applied', rowIds: JSON.parse(receipt.row_ids_json) };
+				} catch (e) {
+					if (/^Stale/.test(e.message)) reply = { status: 'stale' };
+					else if (/^Expense request already used|Legacy expense already started/.test(e.message)) reply = { status: 'request_conflict' };
+					else throw e;
+				}
+			} else reply = await createTransaction(DB, principal, input, ledgerScope, romeDay());
 			return json(reply, reply.status === 'applied' ? 200 : 409);
 		} catch (error) {
 			return /^(Invalid|Future movement)/.test(error.message)
 				? problem('Invalid transaction', 400)
 				: problem('Finance data unavailable', 503);
+		}
+	}
+	if (path === root + '/movements/destination') {
+		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		const guard = await writeGuard(request, url, principal);
+		if (guard) return guard;
+		let input;
+		try {
+			input = await boundedJSON(request);
+		} catch {
+			return problem('Invalid body', 400);
+		}
+		try {
+			await changeExistingExpense(DB, principal, ledgerScope, input, romeDay(), true);
+			return json({ status: 'applied', row: input.movementId });
+		} catch (e) {
+			if (/^Stale/.test(e.message)) return json({ status: 'stale' }, 409);
+			if (/^Expense change not applied/.test(e.message)) return json({ status: 'request_conflict' }, 409);
+			return /^Invalid|Ambiguous|Pending|Recovery/.test(e.message)
+				? problem('Invalid expense destination', 400)
+				: problem('Expense routing unavailable', 503);
 		}
 	}
 	if (path === root + '/movements/classify') {

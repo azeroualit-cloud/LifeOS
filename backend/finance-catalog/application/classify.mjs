@@ -1,13 +1,6 @@
+import { allowedCategoryKinds } from '../../finance-ledger/domain/movement-kind.mjs';
 import { sha256 } from '../infrastructure/movement-fingerprint.mjs';
 import { classificationReceipt, readClassificationState, commitClassification } from '../infrastructure/classification-write.mjs';
-const kindByType = {
-	Spesa: 'expense',
-	Entrata: 'income',
-	Rimborso: 'income',
-	Trasferimento: 'transfer',
-	Investimento: 'other',
-	'Da verificare': 'other',
-};
 const result = (receipt, hash) =>
 	receipt.request_hash === hash
 		? { status: 'applied', row: receipt.movement_source_row, version: receipt.version }
@@ -42,7 +35,12 @@ export async function classifyMovement(db, principal, command, scope) {
 		const concurrent = await classificationReceipt(db, principal, requestId);
 		return concurrent ? result(concurrent, hash) : { status: 'stale' };
 	}
-	if (!state.target || state.target.archived || state.target.group_archived || state.target.kind !== kindByType[state.movement.type])
+	if (
+		!state.target ||
+		state.target.archived ||
+		state.target.group_archived ||
+		!allowedCategoryKinds(state.movement.type, state.movement.amount).includes(state.target.kind)
+	)
 		throw Error('Invalid active category for movement type');
 	const stored = await commitClassification(db, principal, command, hash, state);
 	return stored ? result(stored, hash) : { status: 'stale' };

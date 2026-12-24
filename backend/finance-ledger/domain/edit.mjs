@@ -1,9 +1,9 @@
+import { semanticMovementType } from './movement-kind.mjs';
 import { normalizeCreate, policyFor, movementRows } from './create.mjs';
 // Standalone same-account, same-type edit; linked plans, mirrored transfers and
 // rare historical types must use separate adapters, never a partial rewrite.
-export function prepareEdit(input, old, category, today) {
-	const type =
-		old.movement_type === 'Spesa' && String(old.notes ?? '').startsWith('Rimborso / restituzione:') ? 'Rimborso' : old.movement_type;
+export function prepareEdit(input, old, category, today, refundRole = false) {
+	const type = semanticMovementType(old.movement_type, old.amount);
 	if (!['Spesa', 'Entrata', 'Rimborso'].includes(type)) throw Error('Unsupported historical movement type');
 	const recovery = JSON.parse(old.recovery_json);
 	const normalized = normalizeCreate(
@@ -27,7 +27,7 @@ export function prepareEdit(input, old, category, today) {
 	const kinds = { Spesa: ['expense'], Entrata: ['income'], Rimborso: ['expense', 'income'] };
 	if (!kinds[type].includes(category.kind)) throw Error('Invalid active category for movement');
 	const row = movementRows(normalized, category.name, null)[0],
-		policy = policyFor(normalized, category.name);
+		policy = policyFor(normalized, refundRole);
 	if (old.movement_type === 'Spesa' && old.amount > 0 && type === 'Spesa') row.amount = Math.abs(row.amount);
 	if (row.amount >= 0 && policy.treatment === 'recovery') throw Error('Invalid recovery on positive movement');
 	if (type === 'Spesa') row.monthly_share = -row.amount / normalized.months;
@@ -38,5 +38,5 @@ export function prepareEdit(input, old, category, today) {
 	}
 	row.notes = String(old.notes ?? '');
 	if (!row.notes.includes('[Categoria manuale]')) row.notes += ' [Categoria manuale]';
-	return { row, policy, category };
+	return { row, policy, category, requiresRefundRole: type === 'Entrata' && policy.treatment !== 'auto' };
 }

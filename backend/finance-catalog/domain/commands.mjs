@@ -91,6 +91,6 @@ export function applyCommand(snapshot, c) {
 	}
 	let after = candidate.categories.find((cat) => cat.id === c.id);
 	// Legacy clients write the current label. Reserve its exact key even after a later rename.
-	if (c.type === 'rename' && !after.legacyKeys.includes(after.name)) after = { ...after, legacyKeys: [...after.legacyKeys, after.name] };
+	if (c.type === 'rename') after = { ...after, legacyKeys: [...new Set([...after.legacyKeys, before.name, after.name])] };
 	return { category: { before, after } };
 }

@@ -1,5 +1,5 @@
 import { fingerprintSQL, fingerprintJoins } from '../../finance-catalog/infrastructure/movement-fingerprint.mjs';
-const safeExtra = `NOT EXISTS(SELECT 1 FROM extraordinary_movement_links e WHERE e.movement_source_row=m.source_row) AND NOT EXISTS(SELECT 1 FROM extraordinary_settlements e WHERE e.movement_source_row=m.source_row)`;
+import { safeExtra } from '../../common/ledger-link-sql.mjs';
 export async function planCashState(db, principal, row) {
 	const [r] = await db.batch([
 		db

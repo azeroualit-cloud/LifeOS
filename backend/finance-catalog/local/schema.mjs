@@ -1,0 +1,31 @@
+import { readFile } from 'node:fs/promises';
+const scripts = [
+	'./ledger.sql',
+	'../infrastructure/001-catalog.sql',
+	'../infrastructure/003-classification.sql',
+	'../../finance-ledger/infrastructure/004-create-receipts.sql',
+	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
+	'../../finance-ledger/infrastructure/010-legacy-route.sql',
+	'../../finance-budget/infrastructure/006-budget-profile.sql',
+	'./fixture.sql',
+	'../../activities/infrastructure/local.sql',
+	'../../nutrition/infrastructure/local.sql',
+	'../../nutrition/infrastructure/007-diary-receipts.sql',
+	'../../bloom/infrastructure/local.sql',
+	'../../bloom/infrastructure/008-bloom-receipts.sql',
+	'../../habits/infrastructure/local.sql',
+	'../../habits/infrastructure/009-habit-receipts.sql',
+	'../../alerts/local.sql',
+];
+export async function initializeSyntheticDB(DB) {
+	for (const name of scripts) {
+		const source = (await readFile(new URL(name, import.meta.url), 'utf8')).replace(/^\s*--.*$/gm, '');
+		await DB.batch(
+			source
+				.split(';')
+				.map((s) => s.trim())
+				.filter(Boolean)
+				.map((s) => DB.prepare(s)),
+		);
+	}
+}

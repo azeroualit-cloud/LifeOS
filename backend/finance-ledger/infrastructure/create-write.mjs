@@ -13,7 +13,7 @@ export async function latestSnapshot(db, account) {
 	]);
 	return r.results[0] ?? null;
 }
-export async function commitCreate(db, principal, input, hash, category, rows, policy, legacyHash, snapshot, planWrite) {
+export async function commitCreate(db, principal, input, hash, category, rows, policy, legacyHash, snapshot, planWrite, routeWrite) {
 	const attempt = crypto.randomUUID(),
 		token = [principal, input.requestId, hash, attempt],
 		claim =
@@ -21,11 +21,18 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 	const snapshotGuard = snapshot
 		? 'AND ?=(SELECT id FROM account_balance_snapshots WHERE account=? ORDER BY as_of_day DESC,id DESC LIMIT 1) AND EXISTS(SELECT 1 FROM account_balance_snapshots WHERE id=? AND as_of_day>=?)'
 		: '';
-	const categoryGuard = planWrite ? '' : 'AND c.archived=0 AND g.archived=0';
+	const categoryGuard = planWrite?.paymentId ? '' : 'AND c.archived=0 AND g.archived=0';
 	const planGuard = planWrite
 		? planWrite.exists === false
 			? 'AND NOT EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1)'
 			: 'AND EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1 AND revision=?)'
+		: '';
+	const refundGuard =
+		input.type === 'Entrata' && policy.treatment !== 'auto'
+			? "AND EXISTS(SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='refund')"
+			: '';
+	const utilityGuard = routeWrite?.requireUtilityRole
+		? "AND EXISTS(SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='utility')"
 		: '';
 	const args = [
 		...token,
@@ -39,16 +46,28 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 		rows[0].import_id + '-PAIR',
 		...(snapshot ? [snapshot.id, input.account, snapshot.id, input.date] : []),
 		...(planWrite && planWrite.exists !== false ? [planWrite.revision] : []),
+		...(refundGuard ? [principal, category.id] : []),
+		principal,
+		input.requestId,
+		...(utilityGuard ? [principal, category.id] : []),
 	];
 	const statements = [
 		db
 			.prepare(
-				`INSERT INTO finance_ledger_create_receipts_v2(account_id,request_id,request_hash,attempt_id) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.name=? ${categoryGuard}) AND NOT EXISTS(SELECT 1 FROM finance_write_requests WHERE id=?) AND NOT EXISTS(SELECT 1 FROM movements WHERE import_id IN (?,?)) ${snapshotGuard} ${planGuard} ON CONFLICT(account_id,request_id) DO NOTHING`,
+				`INSERT INTO finance_ledger_create_receipts_v2(account_id,request_id,request_hash,attempt_id) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.name=? ${categoryGuard}) AND NOT EXISTS(SELECT 1 FROM finance_write_requests WHERE id=?) AND NOT EXISTS(SELECT 1 FROM movements WHERE import_id IN (?,?)) ${snapshotGuard} ${planGuard} ${refundGuard} AND NOT EXISTS(SELECT 1 FROM finance_legacy_route_v2 WHERE account_id=? AND request_id=?) ${utilityGuard} ON CONFLICT(account_id,request_id) DO NOTHING`,
 			)
 			.bind(...args),
 	];
 	const add = (sql, ...params) => statements.push(db.prepare(sql).bind(...params, ...token));
 	add(`INSERT INTO finance_write_requests(id,fingerprint) SELECT ?,? WHERE ${claim}`, input.requestId, legacyHash);
+	if (routeWrite)
+		add(
+			`INSERT INTO finance_legacy_route_v2(account_id,request_id,signature,destination,status) SELECT ?,?,?,?,'applied' WHERE ${claim}`,
+			principal,
+			input.requestId,
+			routeWrite.signature,
+			routeWrite.destination,
+		);
 	for (const row of rows) {
 		add(
 			`INSERT INTO movements(source_row,${movementColumns.join(',')}) SELECT MAX((SELECT COALESCE(MAX(source_row),1) FROM movements),(SELECT COALESCE(MAX(movement_source_row),1) FROM account_balance_events))+1,${movementColumns.map(() => '?').join(',')} WHERE ${claim}`,
@@ -90,7 +109,9 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 	if (planWrite) {
 		const args = [
 			JSON.stringify(planWrite.document),
-			'$.payments.' + JSON.stringify(planWrite.paymentId) + '.movementId',
+			(planWrite.expenseRoutingId
+				? '$.expenseRoutingCommands.' + JSON.stringify(planWrite.expenseRoutingId)
+				: '$.payments.' + JSON.stringify(planWrite.paymentId)) + '.movementId',
 			rows[0].import_id,
 		];
 		if (planWrite.exists === false)
