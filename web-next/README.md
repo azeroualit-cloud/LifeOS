@@ -34,3 +34,5 @@ Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. 
 - `node web-next/tests/quality-lab.mjs`: 3 cold runs for each of Dashboard, Nutrizione, Finanza with controlled mobile throttling. Local LCP/CLS and EventTiming samples, not field Core Web Vitals.
 - `node backend/finance-catalog/tests/benchmark-10k.mjs`: warm 10k synthetic movement benchmark.
 - `../docs/REWORK-1224-RELEASE-GATE.md`: explicit release gates, emergency read-only and remaining iPhone checks.
+
+- Optional actual WebKit browser gate (not native iPhone): set `PLAYWRIGHT_BROWSERS_PATH` to an isolated local cache, run `node web-next/node_modules/playwright/cli.js install webkit`, then `node --test web-next/tests/webkit-stage.test.mjs`. iPhone 15 Pro viewport emulation, 14 routes in both themes, supplement write/read and actual blur fallback. Physical Safari/HealthKit/Xcode still separate.
