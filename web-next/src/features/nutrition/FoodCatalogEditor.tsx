@@ -63,7 +63,9 @@ export function FoodCatalogEditor({
 		[notDeclared, setNotDeclared] = useState(source?.notDeclared ?? false),
 		[quantity, setQuantity] = useState(source?.defaultQuantity?.toString() ?? ''),
 		[aliases, setAliases] = useState(source?.aliases.join(', ') ?? ''),
-		[note, setNote] = useState(source?.note ?? '');
+		[note, setNote] = useState(source?.note ?? ''),
+		[bonePercent, setBonePercent] = useState(source?.boneInEdiblePercent?.toString() ?? '');
+	const cocktail = source?.cocktail;
 	const initialFactor = source ? factorFor(source.unit) : 1;
 	const [macros, setMacros] = useState<Record<string, string>>(() =>
 		Object.fromEntries(macroKeys.map((k) => [k, source?.macro[k] == null ? '' : String(source.macro[k] / initialFactor)])),
@@ -72,8 +74,9 @@ export function FoodCatalogEditor({
 		Object.fromEntries(Object.entries(source?.per100 ?? {}).map(([k, v]) => [k, String(v / initialFactor)])),
 	);
 	const factor = family === 'supplement' ? factorFor(unit) : 1;
-	const unitLabel =
-		family === 'supplement'
+	const unitLabel = cocktail
+		? 'per bicchiere'
+		: family === 'supplement'
 			? factor === 100
 				? 'per 1 ' + (units[unit] ?? unit).toLowerCase()
 				: unit === 'millilitre'
@@ -104,6 +107,9 @@ export function FoodCatalogEditor({
 				.filter(Boolean),
 			note,
 			defaultQuantity: num(quantity, 1),
+			...(bonePercent.trim() || source?.boneInEdiblePercent != null
+				? { boneInEdiblePercent: bonePercent.trim() ? Number(bonePercent) : null }
+				: {}),
 			...(family === 'supplement' ? { supplementUnit: unit } : {}),
 		};
 		onSave({
@@ -133,7 +139,7 @@ export function FoodCatalogEditor({
 					</label>
 					<label>
 						Famiglia
-						<select aria-label="Famiglia" value={family} onChange={(e) => setFamily(e.target.value)} disabled={disabled}>
+						<select aria-label="Famiglia" value={family} onChange={(e) => setFamily(e.target.value)} disabled={disabled || !!cocktail}>
 							{Object.entries(families).map(([k, v]) => (
 								<option key={k} value={k}>
 									{v}
@@ -159,7 +165,7 @@ export function FoodCatalogEditor({
 								aria-label="Base nutrizionale"
 								value={basis}
 								onChange={(e) => setBasis(e.target.value === 'ml' ? 'ml' : 'g')}
-								disabled={disabled}
+								disabled={disabled || !!cocktail}
 							>
 								<option value="g">100 g</option>
 								<option value="ml">100 ml</option>
@@ -179,6 +185,24 @@ export function FoodCatalogEditor({
 						/>
 					</label>
 				</div>
+				{cocktail ? (
+					<p className="muted">Ricetta conservata: {cocktail.volumeML} ml per bicchiere.</p>
+				) : (
+					((family !== 'supplement' && basis === 'g') || bonePercent !== '') && (
+						<label>
+							Parte edibile (%) se pesato con osso
+							<input
+								type="number"
+								min="1"
+								max="99"
+								step="1"
+								value={bonePercent}
+								disabled={disabled}
+								onChange={(e) => setBonePercent(e.target.value)}
+							/>
+						</label>
+					)
+				)}
 				<p className="muted">Valori nutrizionali {unitLabel}. Il catalogo applica la conversione una sola volta.</p>
 				<label className="checkbox-row">
 					<input type="checkbox" checked={notDeclared} onChange={(e) => setNotDeclared(e.target.checked)} disabled={disabled} />

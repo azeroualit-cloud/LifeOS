@@ -53,6 +53,8 @@ export interface NutritionDay {
 	clientScope: string;
 }
 export interface Food {
+	boneInEdiblePercent?: number | null;
+	cocktail?: { volumeML: number; alcoholGrams: number; source: string } | null;
 	id: string;
 	name: string;
 	brand: string;
@@ -74,7 +76,7 @@ export interface Foods {
 	clientScope: string;
 }
 export type DiaryCommand = { requestId: string } & (
-	| { type: 'create'; foodId: string; foodToken: string; quantity: number; day: string; time: string }
+	| { type: 'create'; foodId: string; foodToken: string; quantity: number; day: string; time: string; servingMode?: 'bone' }
 	| { type: 'rescale'; id: string; expectedToken: string; quantity: number }
 	| { type: 'delete'; id: string; expectedToken: string }
 );
@@ -142,21 +144,27 @@ export function isFoods(v: unknown): v is Foods {
 const isReceipt = (v: unknown): v is Receipt => record(v) && ['applied', 'stale', 'conflict'].includes(String(v.status));
 export const mutateDiary = (c: DiaryCommand, scope: string) => postJSON('/api/v2/nutrition/day', c, isReceipt, scope);
 export const unitLabel = (unit: string | null, quantity: number | null) =>
-	unit === 'gram'
-		? 'g'
-		: unit === 'millilitre'
-			? 'ml'
-			: unit === 'capsule'
-				? quantity === 1
-					? 'capsula'
-					: 'capsule'
-				: unit === 'tablet'
-					? quantity === 1
-						? 'compressa'
-						: 'compresse'
-					: unit === 'legacyServing'
+	unit === 'boneGram'
+		? 'g con osso'
+		: unit === 'cocktailServing'
+			? quantity === 1
+				? 'bicchiere'
+				: 'bicchieri'
+			: unit === 'gram'
+				? 'g'
+				: unit === 'millilitre'
+					? 'ml'
+					: unit === 'capsule'
 						? quantity === 1
-							? 'dose precedente'
-							: 'dosi precedenti'
-						: '';
+							? 'capsula'
+							: 'capsule'
+						: unit === 'tablet'
+							? quantity === 1
+								? 'compressa'
+								: 'compresse'
+							: unit === 'legacyServing'
+								? quantity === 1
+									? 'dose precedente'
+									: 'dosi precedenti'
+								: '';
 export { formatAmount, todayRome } from '../../core/format';

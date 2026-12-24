@@ -1,3 +1,4 @@
+import { handleSimulation } from '../health/simulation-http.mjs';
 import { handleHistory } from '../finance-overview/financial-history.mjs';
 import { handleTdee } from '../health/tdee-http.mjs';
 import { handleLegacyExtras } from '../finance-overview/legacy-extra-status.mjs';
@@ -24,6 +25,7 @@ import { handleDashboard } from '../dashboard/controller.mjs';
 import { handleHealth } from '../health/controller.mjs';
 import { handleAlerts } from '../alerts/controller.mjs';
 const modules = [
+	[handleSimulation, ['/api/v2/health/simulation']],
 	[handleHistory, ['/api/v2/finance/history']],
 	[handleTdee, ['/api/v2/health/tdee']],
 	[handleLegacyExtras, ['/api/v2/finance/legacy-extras']],

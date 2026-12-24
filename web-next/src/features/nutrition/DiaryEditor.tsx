@@ -78,14 +78,24 @@ export function DiaryEditor({
 	const entry = editor.mode === 'create' ? null : editor.entry,
 		[food, setFood] = useState<Food | null>(null),
 		[quantity, setQuantity] = useState(entry?.quantity?.toString() ?? ''),
-		[time, setTime] = useState('12:00');
+		[time, setTime] = useState('12:00'),
+		[bone, setBone] = useState(false);
 	const q = Number(quantity.replace(',', '.')),
 		valid = Number.isFinite(q) && q > 0,
-		unit = food?.unit ?? entry?.unit ?? null;
+		unit = bone ? 'boneGram' : (food?.unit ?? entry?.unit ?? null);
 	function save() {
 		const requestId = crypto.randomUUID();
 		if (editor.mode === 'create' && food && valid)
-			onSave({ requestId, type: 'create', foodId: food.id, foodToken: food.token, quantity: q, day, time });
+			onSave({
+				requestId,
+				type: 'create',
+				foodId: food.id,
+				foodToken: food.token,
+				quantity: q,
+				day,
+				time,
+				...(bone ? { servingMode: 'bone' as const } : {}),
+			});
 		else if (editor.mode === 'rescale' && entry && valid)
 			onSave({ requestId, type: 'rescale', id: entry.id, expectedToken: entry.token, quantity: q });
 		else if (editor.mode === 'delete' && entry) onSave({ requestId, type: 'delete', id: entry.id, expectedToken: entry.token });
@@ -103,10 +113,17 @@ export function DiaryEditor({
 						chosen={food}
 						onChoose={(f) => {
 							setFood(f);
+							setBone(false);
 							setQuantity(String(f.defaultQuantity ?? (['gram', 'millilitre'].includes(f.unit) ? 100 : 1)));
 						}}
 						disabled={disabled}
 					/>
+				)}
+				{editor.mode === 'create' && food?.boneInEdiblePercent != null && (
+					<label className="checkbox-row">
+						<input type="checkbox" checked={bone} disabled={disabled} onChange={(e) => setBone(e.target.checked)} />
+						Peso con osso
+					</label>
 				)}
 				{editor.mode === 'delete' ? (
 					<p>Eliminare {entry?.name} dal diario?</p>

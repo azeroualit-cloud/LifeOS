@@ -37,6 +37,10 @@ test('mobile TDEE displays native model on synced fixture and explicit criteria 
 		await page.getByLabel('Metodo TDEE', { exact: true }).selectOption('regression');
 		await page.getByRole('button', { name: 'Salva criteri TDEE', exact: true }).click();
 		await page.locator('[data-testid="tdee-value"] [aria-label="2520 kcal"]').waitFor();
+		await page.getByRole('button', { name: 'Simula peso', exact: true }).click();
+		await page.getByLabel('Introito ipotetico (kcal)', { exact: true }).fill('2520');
+		await page.getByRole('button', { name: 'Calcola scenario peso', exact: true }).click();
+		await page.getByRole('img', { name: 'Scenario condizionale del peso', exact: true }).waitFor();
 		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 	} finally {
 		await browser?.close();

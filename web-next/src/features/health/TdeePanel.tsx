@@ -1,3 +1,4 @@
+import { WeightSimulation } from './WeightSimulation';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
@@ -198,6 +199,7 @@ export function TdeePanel({ day }: { day: string }) {
 					)}
 				</div>
 			)}
+			{r && q.data && <WeightSimulation key={q.data.token + day} day={day} intake={r.averageIntake} />}
 			<a href="#nutrition">Apri diario e micronutrienti</a>
 		</Panel>
 	);

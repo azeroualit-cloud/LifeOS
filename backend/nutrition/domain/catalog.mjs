@@ -1,3 +1,4 @@
+import { servingMetadata } from './serving.mjs';
 import { stableJSON } from '../../common/canonical-json.mjs';
 const families = [
 	'bakery',
@@ -100,6 +101,7 @@ export function normalizeFood(input, previousExtra = {}) {
 		note: text(input.dataNote ?? input.note, 500),
 		extra: JSON.stringify(extra),
 	};
+	servingMetadata(row, extra);
 	return row;
 }
 export const stable = stableJSON;

@@ -50,6 +50,14 @@ test('TDEE from synced HealthKit data uses native model, shared criteria CAS, an
 		const updated = await (await get()).json();
 		assert.ok(Math.abs(updated.estimate.tdee - 2520) < 1e-6);
 		assert.equal(updated.configured, true);
+		const forecastResponse = await s.mf.dispatchFetch(base + '/api/v2/health/simulation?day=' + today + '&intake=2520&weeks=8', {
+			headers,
+		});
+		assert.equal(forecastResponse.status, 200);
+		const forecast = await forecastResponse.json();
+		assert.equal(forecast.baseline, today);
+		assert.equal(forecast.points.length, 57);
+		assert.ok(forecast.points.every((p) => Math.abs(p.value - updated.estimate.startWeight) < 1e-8));
 		await s.DB.prepare("DELETE FROM web_health_samples WHERE uuid IN ('calorie-2','calorie-3')").run();
 		assert.equal((await (await get()).json()).estimate, null);
 	} finally {

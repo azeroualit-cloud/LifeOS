@@ -9,14 +9,14 @@ export function rescaleDiary(row, entry, quantity) {
 		!valid(original) ||
 		original === 0 ||
 		quantity === original ||
-		(!['gram', 'millilitre'].includes(entry.unit) && quantity > 100) ||
-		app.cocktailServings != null ||
-		app.boneInWeightGrams != null
+		(!['gram', 'millilitre', 'boneGram'].includes(entry.unit) && quantity > 100) ||
+		(entry.unit === 'boneGram' && quantity > 9999)
 	)
 		throw Error('Invalid diary quantity');
 	const ratio = quantity / original,
 		scale = (v, d = 1000) => (valid(v) ? Math.round(v * ratio * d) / d : null);
-	const result = { ...row, grams: entry.unit === 'gram' ? quantity : null, ml: entry.unit === 'millilitre' ? quantity : null };
+	const edible = entry.unit === 'boneGram' ? scale(row.grams ?? app.portionGrams) : null;
+	const result = { ...row, grams: entry.unit === 'gram' ? quantity : edible, ml: entry.unit === 'millilitre' ? quantity : null };
 	for (const [field, key] of Object.entries({
 		kcal: 'labelCalories',
 		protein: 'protein',
@@ -27,7 +27,16 @@ export function rescaleDiary(row, entry, quantity) {
 		result[field] = scale(row[field] ?? app[key]);
 		if (app[key] != null) app[key] = scale(app[key]);
 	}
-	if (app.portionGrams != null) app.portionGrams = quantity;
+	if (entry.unit === 'boneGram') {
+		app.boneInWeightGrams = quantity;
+		app.portionGrams = edible;
+	} else if (app.portionGrams != null) app.portionGrams = quantity;
+	if (entry.unit === 'cocktailServing') {
+		app.cocktailServings = quantity;
+		app.alcoholGrams = scale(app.alcoholGrams, 10000);
+		delete app.portionGrams;
+		delete app.portionMillilitres;
+	}
 	if (app.portionMillilitres != null) app.portionMillilitres = quantity;
 	if (entry.kind === 'supplement') {
 		app.supplementQuantity = quantity;

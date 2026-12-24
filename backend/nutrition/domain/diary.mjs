@@ -1,3 +1,4 @@
+import { specialDiaryServing } from './serving.mjs';
 import { effectiveTargets, validateGoalDoc } from './goals.mjs';
 import { romeDay } from '../../common/civil-date.mjs';
 const isRecord = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
@@ -46,6 +47,9 @@ export function decodeDiary(rows, day) {
 			'portionGrams',
 			'portionMillilitres',
 			'supplementQuantity',
+			'boneInWeightGrams',
+			'cocktailServings',
+			'alcoholGrams',
 		])
 			if (app[field] != null && !valid(app[field])) throw Error('Invalid diary numeric field');
 		if (
@@ -63,24 +67,29 @@ export function decodeDiary(rows, day) {
 			calories = number(r, app, 'kcal', 'labelCalories', protein * 4 + carbohydrate * 4 + fat * 9);
 		const supplement = valid(app.supplementQuantity) && app.supplementQuantity > 0 && units.includes(app.supplementUnit);
 		if ((app.supplementQuantity != null || app.supplementUnit != null) && !supplement) throw Error('Invalid supplement identity');
-		const quantity = supplement
-			? app.supplementQuantity
-			: valid(r.grams)
-				? r.grams
-				: valid(r.ml)
-					? r.ml
-					: valid(app.portionGrams)
-						? app.portionGrams
-						: valid(app.portionMillilitres)
-							? app.portionMillilitres
-							: null;
-		const unit = supplement
-			? app.supplementUnit
-			: valid(r.grams) || valid(app.portionGrams)
-				? 'gram'
-				: valid(r.ml) || valid(app.portionMillilitres)
-					? 'millilitre'
-					: null;
+		const special = specialDiaryServing(app, r, supplement);
+		const quantity = special
+			? special.quantity
+			: supplement
+				? app.supplementQuantity
+				: valid(r.grams)
+					? r.grams
+					: valid(r.ml)
+						? r.ml
+						: valid(app.portionGrams)
+							? app.portionGrams
+							: valid(app.portionMillilitres)
+								? app.portionMillilitres
+								: null;
+		const unit = special
+			? special.unit
+			: supplement
+				? app.supplementUnit
+				: valid(r.grams) || valid(app.portionGrams)
+					? 'gram'
+					: valid(r.ml) || valid(app.portionMillilitres)
+						? 'millilitre'
+						: null;
 		return {
 			id: r.id,
 			at: r.at,

@@ -12,12 +12,23 @@ export async function writeDiary(db, principal, scope, input) {
 		!uuid.test(input.requestId ?? '') ||
 		typeof input.foodId !== 'string' ||
 		typeof input.foodToken !== 'string' ||
-		!Number.isFinite(input.quantity)
+		!Number.isFinite(input.quantity) ||
+		(input.servingMode != null && !['standard', 'bone'].includes(input.servingMode))
 	)
 		throw Error('Invalid diary command');
 	const id = input.requestId.toUpperCase(),
 		at = romeInstant(input.day, input.time),
-		signature = await sha256(JSON.stringify([input.type, id, input.foodId, input.foodToken, input.quantity, at]));
+		signature = await sha256(
+			JSON.stringify([
+				input.type,
+				id,
+				input.foodId,
+				input.foodToken,
+				input.quantity,
+				at,
+				...(input.servingMode === 'bone' ? ['bone'] : []),
+			]),
+		);
 	const [owners, prior, foods] = await db.batch([
 		db.prepare(scopeQuery),
 		receipt(db).bind(id),
@@ -30,7 +41,7 @@ export async function writeDiary(db, principal, scope, input) {
 	if (!row) return { status: 'stale' };
 	const food = await decodeFood(row);
 	if (food.token !== input.foodToken) return { status: 'stale' };
-	const value = portion(row, food, input.quantity, id, at, Date.now()),
+	const value = portion(row, food, input.quantity, id, at, Date.now(), input.servingMode ?? 'standard'),
 		result = { status: 'applied', id },
 		gate = crypto.randomUUID();
 	const check =
