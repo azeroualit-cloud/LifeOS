@@ -123,6 +123,7 @@ struct NativeAlertsScreen: View {
     private func row(_ rule: Record) -> some View {
         let type = NativeAlertType.of(rule.text("type"))!
         let on = rule["enabled"]?.bool != false
+        let sourceToken = center.revisionForEdit
         return HStack(spacing: NativeDesign.Space.medium) {
             Button { editing = rule } label: {
                 HStack(spacing: NativeDesign.Space.medium) {
@@ -141,7 +142,7 @@ struct NativeAlertsScreen: View {
             Toggle(rule.text("name"), isOn: binding(rule.text("id"))).labelsHidden().accessibilityIdentifier("alerts-switch-" + rule.text("id"))
         }
         .swipeActions {
-            Button(role: .destructive) { Task { await center.delete(store, id: rule.text("id")) } } label: { Label("Elimina", systemImage: "trash") }
+            Button(role: .destructive) { Task { await center.delete(store, id: rule.text("id"), basedOn: sourceToken) } } label: { Label("Elimina", systemImage: "trash") }
         }
     }
 }
