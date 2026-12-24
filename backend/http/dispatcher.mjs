@@ -1,3 +1,4 @@
+import { handleImport } from '../imports/http.mjs';
 import { handleBloomTools } from '../bloom/application/tools.mjs';
 import { handleSimulation } from '../health/simulation-http.mjs';
 import { handleHistory } from '../finance-overview/financial-history.mjs';
@@ -26,6 +27,7 @@ import { handleDashboard } from '../dashboard/controller.mjs';
 import { handleHealth } from '../health/controller.mjs';
 import { handleAlerts } from '../alerts/controller.mjs';
 const modules = [
+	[handleImport, ['/api/v2/bloom/import', '/api/v2/nutrition/import']],
 	[handleBloomTools, ['/api/v2/bloom/places', '/api/v2/bloom/purge']],
 	[handleSimulation, ['/api/v2/health/simulation']],
 	[handleHistory, ['/api/v2/finance/history']],

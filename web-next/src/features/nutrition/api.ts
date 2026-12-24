@@ -35,6 +35,7 @@ export interface DiaryEntry {
 	at: string;
 	day: string;
 	kind: 'food' | 'supplement';
+	manual?: boolean;
 	quantity: number | null;
 	unit: string | null;
 	calories: number;
@@ -75,7 +76,10 @@ export interface Foods {
 	more: boolean;
 	clientScope: string;
 }
+type ManualValues = { name: string; protein: number; carbohydrate: number; fat: number; fibre: number | null; calories: number | null };
 export type DiaryCommand = { requestId: string } & (
+	| (ManualValues & { type: 'create_manual'; day: string; time: string })
+	| (ManualValues & { type: 'edit_manual'; id: string; expectedToken: string })
 	| { type: 'create'; foodId: string; foodToken: string; quantity: number; day: string; time: string; servingMode?: 'bone' }
 	| { type: 'rescale'; id: string; expectedToken: string; quantity: number }
 	| { type: 'delete'; id: string; expectedToken: string }

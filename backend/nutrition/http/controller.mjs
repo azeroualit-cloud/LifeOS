@@ -1,3 +1,4 @@
+import { writeManualDiary } from '../application/manual.mjs';
 import { foodDetail, writeCatalogFood } from '../application/catalog.mjs';
 import { readNutritionPeriod } from '../application/period.mjs';
 import { changeDiary } from '../application/change.mjs';
@@ -36,12 +37,15 @@ export async function handleNutrition(request, { DB, principal, ledgerScope }) {
 		return problem('Invalid body', 400);
 	}
 	try {
-		const r = await (url.pathname.endsWith('/foods') ? writeCatalogFood : input?.type === 'create' ? writeDiary : changeDiary)(
-			DB,
-			principal,
-			ledgerScope,
-			input,
-		);
+		const r = await (
+			url.pathname.endsWith('/foods')
+				? writeCatalogFood
+				: ['create_manual', 'edit_manual'].includes(input?.type)
+					? writeManualDiary
+					: input?.type === 'create'
+						? writeDiary
+						: changeDiary
+		)(DB, principal, ledgerScope, input);
 		return json(r, r.status === 'applied' ? 200 : 409);
 	} catch (e) {
 		return /^Invalid (diary|food|or ambiguous diary|date)/.test(e.message)

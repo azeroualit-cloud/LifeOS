@@ -5,6 +5,7 @@ import { referenceRevisionStatements } from '../../stage/reference-revisions.mjs
 import { readFile } from 'node:fs/promises';
 const scripts = [
 	'./ledger.sql',
+	'../../common/026-import-gates.sql',
 	'../infrastructure/001-catalog.sql',
 	'../infrastructure/003-classification.sql',
 	'../infrastructure/023-classification-batches.sql',

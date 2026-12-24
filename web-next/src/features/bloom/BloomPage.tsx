@@ -1,3 +1,4 @@
+import { ImportPanel } from '../imports/ImportPanel';
 import { BloomTools } from './BloomTools';
 import { BloomCollections } from './BloomCollections';
 import { useEffect, useState } from 'react';
@@ -241,6 +242,15 @@ export default function BloomPage() {
 							)}
 						</div>
 					</Panel>
+					<ImportPanel
+						kind="bloom"
+						scope={scope}
+						disabled={blocked || detail || dirty}
+						onImported={() => {
+							setOffset(0);
+							refresh();
+						}}
+					/>
 					<BloomTools
 						disabled={blocked || detail || dirty}
 						onChanged={() => {

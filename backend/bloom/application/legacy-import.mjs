@@ -1,3 +1,4 @@
+import { guardedImport, snapshotMatch } from '../../common/import-gate.mjs';
 import { normalizeLegacyBloom } from '../../bloom-foods/legacy/bloom.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../../common/legacy-scope.mjs';
 import { stableJSON } from '../../common/canonical-json.mjs';
@@ -110,33 +111,50 @@ export async function legacyBloomImport(db, principal, scope, payload) {
 			if (!sameItem(old, next)) throw Error('Bloom import item conflict');
 		} else newI.push(next);
 	}
-	// One atomic batch. INSERT (not upsert) means an intervening writer or a tombstone aborts the whole initial transfer.
-	const steps = [];
-	if (newC.length)
-		steps.push(
-			db
-				.prepare(
-					"INSERT INTO web_bloom_collections(id,name,doc,updated_at) SELECT json_extract(value,'$.id'),json_extract(value,'$.name'),json_extract(value,'$.doc'),json_extract(value,'$.updated_at') FROM json_each(?)",
-				)
-				.bind(JSON.stringify(newC)),
-		);
-	if (newI.length) {
-		steps.push(
-			db
-				.prepare(
-					'INSERT INTO web_bloom_items(' +
-						itemFields.join(',') +
-						') SELECT ' +
-						itemFields.map((k) => `json_extract(value,'$.${k}')`).join(',') +
-						' FROM json_each(?)',
-				)
-				.bind(JSON.stringify(newI)),
-			db
-				.prepare("INSERT INTO web_bloom_app(id,app) SELECT json_extract(value,'$.id'),json_extract(value,'$.extra') FROM json_each(?)")
-				.bind(JSON.stringify(newI.map(({ id, extra }) => ({ id, extra })))),
-		);
+	if (newC.length || newI.length) {
+		const ccheck = snapshotMatch('web_bloom_collections c', 'c', ['id', 'name', 'doc', 'updated_at'], [...currentC.values()]);
+		const icheck = snapshotMatch('web_bloom_items i', 'i', itemFields, [...currentI.values()], {
+			column: 'a.app',
+			key: 'extra',
+			join: 'LEFT JOIN web_bloom_app a ON a.id=i.id',
+		});
+		await guardedImport(db, principal, ccheck.sql + ' AND ' + icheck.sql, [ccheck.args, icheck.args], (guard, proof) => {
+			const steps = [];
+			if (newC.length)
+				steps.push(
+					db
+						.prepare(
+							"INSERT INTO web_bloom_collections(id,name,doc,updated_at) SELECT json_extract(value,'$.id'),json_extract(value,'$.name'),json_extract(value,'$.doc'),json_extract(value,'$.updated_at') FROM json_each(?) WHERE " +
+								guard,
+						)
+						.bind(JSON.stringify(newC), ...proof),
+				);
+			if (newI.length) {
+				steps.push(
+					db
+						.prepare(
+							'INSERT INTO web_bloom_items(' +
+								itemFields.join(',') +
+								') SELECT ' +
+								itemFields.map((k) => `json_extract(value,'$.${k}')`).join(',') +
+								' FROM json_each(?) WHERE ' +
+								guard,
+						)
+						.bind(JSON.stringify(newI), ...proof),
+				);
+				steps.push(
+					db
+						.prepare(
+							"INSERT INTO web_bloom_app(id,app) SELECT json_extract(value,'$.id'),json_extract(value,'$.extra') FROM json_each(?) WHERE " +
+								guard,
+						)
+						.bind(JSON.stringify(newI.map(({ id, extra }) => ({ id, extra }))), ...proof),
+				);
+			}
+			return steps;
+		});
 	}
-	if (steps.length) await db.batch(steps);
+
 	return {
 		added: newI.length,
 		updated: 0,

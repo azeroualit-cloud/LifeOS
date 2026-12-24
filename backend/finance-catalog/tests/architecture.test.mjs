@@ -33,6 +33,7 @@ test('new backend modules never import frontend/native source', () => {
 	const base = resolve(root, 'backend');
 	for (const d of [
 		'admin',
+		'imports',
 		'finance-catalog',
 		'finance-ledger',
 		'finance-budget',

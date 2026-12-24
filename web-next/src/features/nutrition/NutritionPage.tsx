@@ -7,7 +7,9 @@ import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
 import { todayRome, formatAmount, unitLabel, isNutritionDay, mutateDiary, type DiaryEntry, type DiaryCommand } from './api';
-import { DiaryEditor, type Editing } from './DiaryEditor';
+import { DiaryEditor, type PortionEditing } from './DiaryEditor';
+import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
+type Editing = PortionEditing | ManualEditing;
 import { NutritionMetrics } from './NutritionMetrics';
 import './nutrition.css';
 const time = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
@@ -30,13 +32,16 @@ function EntryList({
 						<div>
 							<strong>{e.name || 'Voce senza nome'}</strong>
 							<p className="muted">
-								{time.format(new Date(e.at))} · {formatAmount(e.quantity)} {unitLabel(e.unit, e.quantity)}
+								{time.format(new Date(e.at))} · {e.manual ? 'Macro a mano' : `${formatAmount(e.quantity)} ${unitLabel(e.unit, e.quantity)}`}
 							</p>
 							<small>{e.app.nutritionNotDeclared === true ? 'Energia e macro non dichiarati' : `${formatAmount(e.calories)} kcal`}</small>
 						</div>
 						<div className="actions">
-							<Button disabled={block || e.quantity === null} onClick={() => onEdit({ mode: 'rescale', entry: e })}>
-								Modifica quantità
+							<Button
+								disabled={block || (!e.manual && e.quantity === null)}
+								onClick={() => onEdit(e.manual ? { mode: 'manual-edit', entry: e } : { mode: 'rescale', entry: e })}
+							>
+								{e.manual ? 'Modifica macro' : 'Modifica quantità'}
 							</Button>
 							<Button disabled={block} onClick={() => onEdit({ mode: 'delete', entry: e })}>
 								Elimina voce
@@ -108,6 +113,16 @@ export default function NutritionPage() {
 					>
 						Aggiungi voce
 					</Button>
+					<Button
+						disabled={blocked || !data || goals}
+						onClick={() => {
+							setStats(false);
+							setCatalog(false);
+							setEditor({ mode: 'manual-create' });
+						}}
+					>
+						Macro a mano
+					</Button>
 				</div>
 			</header>
 			<div className="actions" role="group" aria-label="Vista nutrizione">
@@ -173,16 +188,27 @@ export default function NutritionPage() {
 					Riprova
 				</Button>
 			)}
-			{editor && data && (
-				<DiaryEditor
-					key={editor.mode + (editor.mode === 'create' ? '' : editor.entry.id)}
-					editor={editor}
-					day={day}
-					disabled={blocked}
-					onSave={(c) => void save(c)}
-					onCancel={() => setEditor(null)}
-				/>
-			)}
+			{editor &&
+				data &&
+				(editor.mode === 'manual-create' || editor.mode === 'manual-edit' ? (
+					<ManualDiaryEditor
+						key={editor.mode + (editor.mode === 'manual-edit' ? editor.entry.id : '')}
+						editor={editor}
+						day={day}
+						disabled={blocked}
+						onSave={(c) => void save(c)}
+						onCancel={() => setEditor(null)}
+					/>
+				) : (
+					<DiaryEditor
+						key={editor.mode + (editor.mode === 'create' ? '' : editor.entry.id)}
+						editor={editor}
+						day={day}
+						disabled={blocked}
+						onSave={(c) => void save(c)}
+						onCancel={() => setEditor(null)}
+					/>
+				))}
 			{catalog && data ? (
 				<FoodCatalog nutrients={data.nutrients} />
 			) : stats ? (

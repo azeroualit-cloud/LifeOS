@@ -1,3 +1,4 @@
+import { ImportPanel } from '../imports/ImportPanel';
 import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
@@ -87,6 +88,7 @@ export function FoodCatalog({ nutrients }: { nutrients: Nutrient[] }) {
 				{!editor && q.data?.more && <p className="muted">Mostrati i primi 50 risultati. Affina la ricerca.</p>}
 				{!editor && q.data && !q.data.foods.length && <p>Nessun alimento trovato.</p>}
 			</Panel>
+			{!editor && <ImportPanel kind="foods" scope={scope} disabled={blocked} onImported={q.refresh} />}
 			{stale && (
 				<Panel title="Alimento aggiornato altrove">
 					<p>La bozza è ancora visibile. Rileggi il dato condiviso prima di modificare.</p>

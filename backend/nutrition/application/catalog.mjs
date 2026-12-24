@@ -1,3 +1,4 @@
+import { guardedImport, snapshotMatch } from '../../common/import-gate.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../../common/legacy-scope.mjs';
 import { sha256 } from '../../common/hash.mjs';
 import { foodFields, foodToken, decodeFood } from '../domain/food.mjs';
@@ -178,25 +179,31 @@ export async function legacyFoodImport(db, principal, scope, list) {
 		} else pending.push(next);
 	}
 	if (!pending.length) return { imported: list.length };
-	const when = await stamp(db);
-	await db.batch(
-		pending.flatMap((v) => [
-			db
-				.prepare(
-					'INSERT INTO web_foods(' +
-						foodFields.join(',') +
-						') SELECT ' +
-						foodFields
-							.slice(0, -1)
-							.map(() => '?')
-							.join(',') +
-						',CASE WHEN COALESCE((' +
-						watermarkSQL +
-						"),'')<=? THEN ? ELSE NULL END",
-				)
-				.bind(...values(v, when).slice(0, -1), when, when),
-			db.prepare('INSERT INTO web_foods_app(id,app) VALUES(?,?)').bind(v.id, v.extra),
-		]),
-	);
+	const when = await stamp(db),
+		check = snapshotMatch('web_foods f', 'f', foodFields, [...found.values()], {
+			column: 'a.app',
+			key: 'extra',
+			join: 'LEFT JOIN web_foods_app a ON a.id=f.id',
+		}),
+		batchRows = JSON.stringify(pending.map((v) => ({ ...v, updated_at: when })));
+	await guardedImport(db, principal, check.sql + ' AND COALESCE((' + watermarkSQL + "),'')<=?", [check.args, when], (guard, proof) => [
+		db
+			.prepare(
+				'INSERT INTO web_foods(' +
+					foodFields.join(',') +
+					') SELECT ' +
+					foodFields.map((k) => `json_extract(value,'$.${k}')`).join(',') +
+					' FROM json_each(?) WHERE ' +
+					guard,
+			)
+			.bind(batchRows, ...proof),
+		db
+			.prepare(
+				"INSERT INTO web_foods_app(id,app) SELECT json_extract(value,'$.id'),json_extract(value,'$.extra') FROM json_each(?) WHERE " +
+					guard,
+			)
+			.bind(batchRows, ...proof),
+	]);
+
 	return { imported: list.length };
 }

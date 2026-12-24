@@ -96,6 +96,7 @@ export function decodeDiary(rows, day) {
 			day: r.day,
 			name: r.name || app.foodName || '',
 			kind: supplement ? 'supplement' : 'food',
+			manual: !supplement && quantity === null && !app.foodID,
 			quantity,
 			unit,
 			calories,

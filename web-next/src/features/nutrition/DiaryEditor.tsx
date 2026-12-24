@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel } from '../../ui/primitives';
 import { isFoods, unitLabel, type DiaryCommand, type Food, type DiaryEntry } from './api';
-export type Editing = { mode: 'create' } | { mode: 'rescale' | 'delete'; entry: DiaryEntry };
+export type PortionEditing = { mode: 'create' } | { mode: 'rescale' | 'delete'; entry: DiaryEntry };
 function FoodPicker({ chosen, onChoose, disabled }: { chosen: Food | null; onChoose: (food: Food) => void; disabled: boolean }) {
 	const [query, setQuery] = useState(''),
 		[search, setSearch] = useState('');
@@ -69,7 +69,7 @@ export function DiaryEditor({
 	onSave,
 	onCancel,
 }: {
-	editor: Editing;
+	editor: PortionEditing;
 	day: string;
 	disabled: boolean;
 	onSave: (c: DiaryCommand) => void;
