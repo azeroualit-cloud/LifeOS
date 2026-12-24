@@ -1,0 +1,3 @@
+-- Additive, month-effective fixed budget estimates. Original baseline stays immutable.
+CREATE TABLE IF NOT EXISTS finance_budget_fixed_changes_v2(account_id TEXT NOT NULL,category_id TEXT NOT NULL,from_month TEXT NOT NULL,estimate_cents INTEGER NOT NULL CHECK(estimate_cents>=0),PRIMARY KEY(account_id,category_id,from_month),FOREIGN KEY(account_id,category_id) REFERENCES finance_categories_v2(account_id,id));
+CREATE TABLE IF NOT EXISTS finance_budget_settings_receipts_v2(account_id TEXT NOT NULL,request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL,gate TEXT NOT NULL,PRIMARY KEY(account_id,request_id));

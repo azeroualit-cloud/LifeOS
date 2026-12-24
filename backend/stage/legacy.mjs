@@ -76,6 +76,7 @@ export async function handleLegacy(request, context) {
 			return json(await readNutritionSetting(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveSettings' && nutritionSetting(args[0]))
 			return json(await legacyNutritionSetting(context.DB, context.principal, context.ledgerScope, ...args));
+		if (method === 'saveEstimate') return problem('Explicit budget estimate revision required', 409);
 		const resultContext = [context.DB, context.principal, context.ledgerScope, args[0]];
 		if (method === 'changeExpenseDestination' || method === 'changeUtilityBill')
 			return json(await changeExistingExpense(...resultContext, romeDay()));

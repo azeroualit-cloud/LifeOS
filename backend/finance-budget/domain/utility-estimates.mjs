@@ -8,17 +8,27 @@ export function effectiveFixedEstimates({
 	utilityContext,
 	utilitySettings = [],
 	rentSplits = [],
+	fixedChanges = [],
 }) {
 	const configs = new Map(utilitySettings.map((c) => [c.categoryId, c])),
 		splits = new Map(rentSplits.map((s) => [s.categoryId, s])),
 		billById = new Map((utilityContext?.bills ?? []).map((b) => [b.movementId, b]));
-	return fixed.map((r) => {
-		let estimate = r.estimateCents;
+	const manualById = new Map();
+	for (const change of fixedChanges.filter((c) => c.month <= month).sort((a, b) => a.month.localeCompare(b.month)))
+		manualById.set(change.categoryId, change);
+	const rows = new Map(fixed.map((r) => [r.categoryId, r]));
+	for (const [categoryId, change] of manualById)
+		if (!rows.has(categoryId)) rows.set(categoryId, { categoryId, estimateCents: change.cents });
+	return [...rows.values()].map((r) => {
+		const explicit = manualById.get(r.categoryId);
+		let estimate = explicit?.cents ?? r.estimateCents;
 		const split = splits.get(r.categoryId);
-		if (split && month >= split.fromMonth && estimate === split.sourceCents) estimate = split.rentCents;
+		if (!explicit && split && month >= split.fromMonth && estimate === split.sourceCents) estimate = split.rentCents;
 		if (!roles.utility.has(r.categoryId)) return { ...r, estimateCents: estimate };
 		const config = configs.get(r.categoryId) ?? {},
-			changes = (config.changes ?? []).filter((c) => c.month <= month).sort((a, b) => a.month.localeCompare(b.month)),
+			changes = [...(config.changes ?? []), ...fixedChanges.filter((c) => c.categoryId === r.categoryId)]
+				.filter((c) => c.month <= month)
+				.sort((a, b) => a.month.localeCompare(b.month)),
 			manual = changes.at(-1),
 			fallback = manual?.cents ?? config.baseCents ?? estimate;
 		const history = config.manualOnly

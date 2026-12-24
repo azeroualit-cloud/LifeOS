@@ -1,3 +1,4 @@
+import { handleBudgetSettings } from '../finance-budget/http/settings.mjs';
 import { handleAppLayout } from '../preferences/app-layout-http.mjs';
 import { handleCustomDrafts } from '../alerts/custom-http.mjs';
 import { handleAlertSettings } from '../alerts/settings-http.mjs';
@@ -44,6 +45,7 @@ const modules = [
 	[handleAlertSettings, ['/api/v2/alerts/settings']],
 	[handleCustomDrafts, ['/api/v2/alerts/drafts', '/api/v2/alerts/evaluate']],
 	[handleAppLayout, ['/api/v2/settings/app-layout']],
+	[handleBudgetSettings, ['/api/v2/finance/budget-settings']],
 ];
 const routes = new Map();
 for (const [handler, paths] of modules)

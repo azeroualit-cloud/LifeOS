@@ -25,6 +25,7 @@ export async function readBudgetInputs(db, principal, month, scope, overviewToda
 		categories,
 		utility,
 		rentSplits,
+		fixedChanges,
 		overviewBalances,
 		overviewSettlements,
 		overviewLinks,
@@ -60,6 +61,10 @@ export async function readBudgetInputs(db, principal, month, scope, overviewToda
 		...summaryQueries(db, principal),
 		q('SELECT * FROM finance_budget_utility_v2 WHERE account_id=?', principal),
 		q('SELECT * FROM finance_budget_rent_split_v2 WHERE account_id=?', principal),
+		q(
+			'SELECT category_id,from_month,estimate_cents FROM finance_budget_fixed_changes_v2 WHERE account_id=? ORDER BY category_id,from_month',
+			principal,
+		),
 		...(overviewToday
 			? [
 					db.prepare(anchors).bind(overviewToday, overviewToday),
@@ -158,6 +163,7 @@ export async function readBudgetInputs(db, principal, month, scope, overviewToda
 					},
 				}
 			: {}),
+		fixedChanges: fixedChanges.results.map((r) => ({ categoryId: r.category_id, month: r.from_month, cents: r.estimate_cents })),
 		utilitySettings: utility.results.map((r) => ({
 			categoryId: r.category_id,
 			baseCents: r.base_cents,

@@ -1,3 +1,4 @@
+import { BudgetSettings } from './BudgetSettings';
 import { useState } from 'react';
 import { currentMonth, money } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
@@ -107,6 +108,7 @@ export default function BudgetPage() {
 					</div>
 				</>
 			)}
+			<BudgetSettings onChanged={refresh} />
 		</main>
 	);
 }
