@@ -1,3 +1,4 @@
+import { readLegacyStacks, writeLegacyStacks } from '../nutrition/application/stacks.mjs';
 import { legacySaveTask } from '../activities/application/legacy-task-save.mjs';
 import { resumeLegacyPayment } from '../finance-plans/application/resume.mjs';
 import { legacyDeleteMovement } from '../finance-ledger/application/legacy-delete.mjs';
@@ -57,6 +58,10 @@ export async function handleLegacy(request, context) {
 			ledgerScope: context.ledgerScope,
 		});
 		if (r.handled) return json(r.data);
+		if (method === 'getSettings' && args[0] === 'supplement-stacks')
+			return json(await readLegacyStacks(context.DB, context.principal, context.ledgerScope));
+		if (method === 'saveSettings' && args[0] === 'supplement-stacks')
+			return json(await writeLegacyStacks(context.DB, context.principal, context.ledgerScope, ...args.slice(1)));
 		if (method === 'getSettings' && nutritionSetting(args[0]))
 			return json(await readNutritionSetting(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveSettings' && nutritionSetting(args[0]))

@@ -1,3 +1,4 @@
+import { handleStacks } from '../nutrition/http/stacks.mjs';
 import { handleGoals } from '../nutrition/http/goals.mjs';
 import { handlePersonalEvents } from '../personal-events/read.mjs';
 import { problem } from '../common/http.mjs';
@@ -28,6 +29,7 @@ const modules = [
 		],
 	],
 	[handleGoals, ['/api/v2/nutrition/goals']],
+	[handleStacks, ['/api/v2/nutrition/stacks']],
 	[handleActivities, ['/api/v2/activities']],
 	[handlePersonalEvents, ['/api/v2/personal-events']],
 	[handleNutrition, ['/api/v2/nutrition/day', '/api/v2/nutrition/foods', '/api/v2/nutrition/period']],
