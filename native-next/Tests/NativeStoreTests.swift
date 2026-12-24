@@ -129,7 +129,7 @@ private final class MockAPI: URLProtocol {
         defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
         let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
         try store.configure("https://lifeos-test.invalid")
-        let expected: Record = ["ledgerToken": .string(String(repeating: "a", count: 64)), "catalogRevision": .int(4)]
+        let expected: [String: JSONValue] = ["ledgerToken": .string(String(repeating: "a", count: 64)), "catalogRevision": .int(4)]
         let proof = try XCTUnwrap(NativeLedgerProof.command(expected, requestID: "delete-fixture-5"))
         let args: [JSONValue] = [.int(5), .object(proof)]
         MockAPI.timeoutOnce = "deleteMovement"
