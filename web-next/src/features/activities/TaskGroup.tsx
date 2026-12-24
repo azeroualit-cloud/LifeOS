@@ -1,6 +1,7 @@
 import { CompletedTasksDelete } from './CompletedTasksDelete';
 import { useState } from 'react';
 import { Panel, Button } from '../../ui/primitives';
+import { SwipeGesture } from '../../ui/SwipeGesture';
 import { Checkmark } from '../../ui/Checkmark';
 import { ReorderList } from '../../ui/ReorderList';
 import type { ActivityView, ActivityCommand, Task, Category } from './api';
@@ -23,6 +24,14 @@ export function TaskGroup({
 		[deleting, setDeleting] = useState<Task | null>(null),
 		[bulk, setBulk] = useState<Task[] | null>(null);
 	const token = view.taskOrderTokens[category.key];
+	const toggleStatus = (t: Task) =>
+		void onSave({
+			type: 'task_status',
+			requestId: crypto.randomUUID(),
+			sourceId: t.id,
+			expectedToken: t.token,
+			status: t.status === 'done' ? (t.sectionStatus === 'waiting' ? 'waiting' : 'todo') : 'done',
+		});
 	const order = (ids: string[]) => {
 		if (token)
 			void onSave({
@@ -51,7 +60,13 @@ export function TaskGroup({
 				/>
 			) : (
 				tasks.map((t) => (
-					<div className="category-row" key={t.uid}>
+					<SwipeGesture
+						className="category-row"
+						key={t.uid}
+						disabled={disabled || !!deleting || !!bulk}
+						onRight={() => toggleStatus(t)}
+						onLeft={() => onEdit(t)}
+					>
 						<div>
 							<strong>{t.title}</strong>
 							{t.notes && <p className="muted">{t.notes}</p>}
@@ -64,15 +79,7 @@ export function TaskGroup({
 								title={t.status === 'done' ? 'Riapri' : 'Completa'}
 								aria-pressed={t.status === 'done'}
 								disabled={disabled || !!deleting || !!bulk}
-								onClick={() =>
-									void onSave({
-										type: 'task_status',
-										requestId: crypto.randomUUID(),
-										sourceId: t.id,
-										expectedToken: t.token,
-										status: t.status === 'done' ? (t.sectionStatus === 'waiting' ? 'waiting' : 'todo') : 'done',
-									})
-								}
+								onClick={() => toggleStatus(t)}
 							>
 								<Checkmark checked={t.status === 'done'} />
 							</Button>
@@ -83,7 +90,7 @@ export function TaskGroup({
 								Elimina
 							</Button>
 						</div>
-					</div>
+					</SwipeGesture>
 				))
 			)}
 			{!reorder && (

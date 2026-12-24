@@ -343,10 +343,10 @@ select {
 	inset: 0;
 }
 .digit--rolling .digit-next {
-	animation: digit-in 0.38s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+	animation: digit-in var(--lifeos-release-time, 450ms) var(--lifeos-spring-release, cubic-bezier(0.2, 1.35, 0.4, 1)) both;
 }
 .digit--rolling .digit-prev {
-	animation: digit-out 0.38s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+	animation: digit-out var(--lifeos-release-time, 450ms) var(--lifeos-spring-release, cubic-bezier(0.2, 1.35, 0.4, 1)) both;
 }
 @keyframes digit-in {
 	from {
@@ -414,4 +414,27 @@ select {
 	min-block-size: var(--tap);
 	min-inline-size: var(--tap);
 	color: var(--ink);
+}
+
+/* Shared touch targets, including the label hit area on compact controls. */
+label:has(input[type='checkbox']) {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--s3);
+	min-block-size: var(--tap);
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+input[type='checkbox'] {
+	inline-size: 1.15rem;
+	block-size: 1.15rem;
+	flex-shrink: 0;
+	accent-color: var(--accent);
+}
+summary {
+	min-block-size: var(--tap);
+	padding-block: calc((var(--tap) - 1.45em) / 2);
+	cursor: pointer;
 }

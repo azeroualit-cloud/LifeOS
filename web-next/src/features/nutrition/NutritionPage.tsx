@@ -5,6 +5,7 @@ import { NutritionStatistics } from './NutritionStatistics';
 import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
+import { SwipeGesture } from '../../ui/SwipeGesture';
 import { Button, Panel } from '../../ui/primitives';
 import { todayRome, formatAmount, unitLabel, isNutritionDay, mutateDiary, type DiaryEntry, type DiaryCommand } from './api';
 import { DiaryEditor, type PortionEditing } from './DiaryEditor';
@@ -28,7 +29,13 @@ function EntryList({
 		<Panel title={title}>
 			{entries.length ? (
 				entries.map((e) => (
-					<div className="diary-entry" data-diary-entry key={e.id}>
+					<SwipeGesture
+						className="diary-entry"
+						data-diary-entry
+						key={e.id}
+						disabled={block || (!e.manual && e.quantity === null)}
+						onLeft={() => onEdit(e.manual ? { mode: 'manual-edit', entry: e } : { mode: 'rescale', entry: e })}
+					>
 						<div>
 							<strong>{e.name || 'Voce senza nome'}</strong>
 							<p className="muted">
@@ -47,7 +54,7 @@ function EntryList({
 								Elimina voce
 							</Button>
 						</div>
-					</div>
+					</SwipeGesture>
 				))
 			) : (
 				<p className="muted">Nessuna voce registrata.</p>

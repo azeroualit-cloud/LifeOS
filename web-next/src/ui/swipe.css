@@ -1,0 +1,19 @@
+.swipe-gesture {
+	touch-action: pan-y;
+	overflow-x: clip;
+	overflow-clip-margin: 4px;
+	min-inline-size: 0;
+}
+.swipe-surface {
+	transform: translateX(var(--swipe-offset, 0px));
+	transition: transform var(--lifeos-release-time, 450ms) var(--lifeos-spring-release, ease-out);
+}
+.swipe-gesture--drag .swipe-surface {
+	transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.swipe-surface {
+		transform: none;
+		transition: none;
+	}
+}
