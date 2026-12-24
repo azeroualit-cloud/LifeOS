@@ -42,6 +42,7 @@ export async function legacyEditMovement(db, principal, scope, payload, today) {
 			...(typeof payload.note === 'string' ? { note: payload.note } : {}),
 			type: payload.type,
 			account: payload.account,
+			counterpart: payload.counterpart,
 		},
 		scope,
 		today,

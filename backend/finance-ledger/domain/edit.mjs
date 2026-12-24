@@ -6,7 +6,7 @@ export function prepareEdit(input, old, category, today, refundRole = false) {
 	const oldType = semanticMovementType(old.movement_type, old.amount),
 		type = input.type ?? oldType;
 	if (
-		!['Spesa', 'Entrata', 'Rimborso'].includes(oldType) ||
+		!['Spesa', 'Entrata', 'Rimborso', 'Investimento', 'Da verificare'].includes(oldType) ||
 		!['Spesa', 'Entrata', 'Rimborso'].includes(type) ||
 		(input.account !== undefined && input.account !== old.account)
 	)

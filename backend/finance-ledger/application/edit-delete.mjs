@@ -1,3 +1,5 @@
+import { prepareSpecialEdit, specialEdit } from '../domain/special-edit.mjs';
+import { readTransferContext, editToken } from '../infrastructure/transfer-context.mjs';
 import { prepareEdit } from '../domain/edit.mjs';
 import { sha256 } from '../../finance-catalog/infrastructure/movement-fingerprint.mjs';
 import { readCatalog } from '../../finance-catalog/infrastructure/read.mjs';
@@ -37,6 +39,7 @@ export async function editOrDeleteMovement(db, principal, input, scope, today) {
 					note: input.note,
 					type: input.type,
 					account: input.account,
+					counterpart: input.counterpart,
 				}
 			: {}),
 	};
@@ -49,13 +52,15 @@ export async function editOrDeleteMovement(db, principal, input, scope, today) {
 		const concurrent = await editReceipt(db, principal, core.requestId);
 		return concurrent ? result(concurrent, hash) : { status: 'not_found' };
 	}
-	if (state.revision !== core.expectedRevision || (await sha256(old.fingerprint)) !== core.expectedToken) {
+	const transfer = old.movement_type === 'Trasferimento' ? await readTransferContext(db, principal, old) : null;
+	if (state.revision !== core.expectedRevision || (await editToken(old, transfer)) !== core.expectedToken) {
 		const concurrent = await editReceipt(db, principal, core.requestId);
 		return concurrent ? result(concurrent, hash) : { status: 'stale' };
 	}
-	if (!old.unlinked) throw Error('Linked plan or transfer requires dedicated edit flow');
+	if (transfer ? !transfer.valid : !old.unlinked) throw Error('Linked plan or invalid transfer requires dedicated edit flow');
 	if (!Number.isFinite(old.amount) || !Number.isSafeInteger(Math.round(old.amount * 100))) throw Error('Invalid historical amount');
-	let edited = null;
+	let edited = null,
+		mirrorEdited = null;
 	if (core.action === 'edit') {
 		const catalog = await readCatalog(db, principal);
 		if (catalog.revision !== core.expectedRevision) return { status: 'stale' };
@@ -70,8 +75,27 @@ export async function editOrDeleteMovement(db, principal, input, scope, today) {
 			.prepare("SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='refund'")
 			.bind(principal, category.id)
 			.first());
-		edited = prepareEdit(core, old, category, today, refundRole);
+		const type = core.type ?? old.movement_type;
+		if ((transfer && type !== 'Trasferimento') || (!transfer && type === 'Trasferimento'))
+			throw Error('Unsupported transfer type transition');
+		edited = specialEdit(type) ? prepareSpecialEdit(core, old, category, today) : prepareEdit(core, old, category, today, refundRole);
+		if (transfer?.mirror) {
+			mirrorEdited = prepareSpecialEdit(
+				{
+					...core,
+					type,
+					account: transfer.mirror.account,
+					counterpart: transfer.mirror.counterparty_account,
+					name: transfer.mirror.description || transfer.mirror.merchant || 'Trasferimento',
+					note: undefined,
+				},
+				transfer.mirror,
+				category,
+				today,
+				true,
+			);
+		}
 	}
-	const stored = await commitEdit(db, principal, core, hash, old, edited);
+	const stored = await commitEdit(db, principal, core, hash, old, edited, transfer, mirrorEdited);
 	return stored ? result(stored, hash) : { status: 'stale' };
 }

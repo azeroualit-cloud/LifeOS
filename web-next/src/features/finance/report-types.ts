@@ -80,6 +80,7 @@ export interface Movement {
 	provenance: string | null;
 	versionToken: string;
 	editable: boolean;
+	pairedTransfer?: boolean;
 }
 export interface MovementPage {
 	version: 2;
@@ -165,6 +166,7 @@ function movement(x: unknown): x is Movement {
 		str(x.versionToken) &&
 		/^[a-f0-9]{64}$/.test(x.versionToken) &&
 		bool(x.editable) &&
+		(x.pairedTransfer === undefined || bool(x.pairedTransfer)) &&
 		obj(x.routing) &&
 		bool(x.routing.eligible) &&
 		str(x.routing.destination)

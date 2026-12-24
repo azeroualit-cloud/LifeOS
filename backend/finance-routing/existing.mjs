@@ -1,3 +1,4 @@
+import { readTransferContext, editToken } from '../finance-ledger/infrastructure/transfer-context.mjs';
 import { storedCivilDay } from '../common/civil-date.mjs';
 import { sha256 } from '../common/hash.mjs';
 import { readEditState } from '../finance-ledger/infrastructure/edit-write.mjs';
@@ -52,14 +53,17 @@ export async function readLegacyMovement(db, principal, scope, row) {
 	if (!m || read.revision !== snap.catalogRevision) throw Error('Movement unavailable');
 	const { payment, bill } = links(snap.state, row),
 		category = snap.catalog.categories.find((c) => c.id === m.prior_category_id);
-	const { fingerprint, unlinked, safe_extra, prior_category_id, version, treatment, recovery_json, ...raw } = m;
+	const transfer = m.movement_type === 'Trasferimento' ? await readTransferContext(db, principal, m) : null;
+	const { fingerprint, unlinked, reference_safe, safe_extra, prior_category_id, version, treatment, recovery_json, ...raw } = m;
 	return {
 		...raw,
 		actual_date: raw.actual_date ? storedCivilDay(raw.actual_date) : raw.actual_date,
 		category: category?.name ?? m.category,
 		categoryId: m.prior_category_id,
 		catalogRevision: read.revision,
-		ledgerToken: await sha256(fingerprint),
+		ledgerToken: await editToken(m, transfer),
+		editable: transfer ? transfer.valid : Boolean(unlinked),
+		pairedTransfer: !!transfer?.mirror,
 		unresolvedCategory: !category,
 		historicalCategory: m.category,
 		budget_treatment: treatment,

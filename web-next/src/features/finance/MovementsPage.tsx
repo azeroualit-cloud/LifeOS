@@ -271,7 +271,7 @@ export default function MovementsPage() {
 											{r.historicalCategory && r.categoryName !== r.historicalCategory && <small> · Storico: {r.historicalCategory}</small>}
 										</p>
 										<Button
-											disabled={blocked || !r.editable || !r.allowedCategoryKinds.length}
+											disabled={blocked || !r.editable || r.storageType === 'Trasferimento' || !r.allowedCategoryKinds.length}
 											onClick={() => {
 												setCreating(false);
 												setRoutingId(null);

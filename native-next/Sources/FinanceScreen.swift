@@ -407,6 +407,13 @@ struct MovementEditor: View {
     @State private var confirmDelete = false
     @State private var requestID = UUID().uuidString
     private var linkedPayment: Bool { !detail.text("financePlanPaymentId").isEmpty }
+    private var transferEditing: Bool { editing && detail.text("movement_type",fallback:record.text("movement_type")) == "Trasferimento" }
+    private var restrictedEdit: Bool { editing && !store.isDemo && detail["editable"]?.bool == false }
+    private var movementTypes: [String] {
+        if transferEditing { return ["Trasferimento"] }
+        if editing { return ["Spesa","Entrata","Rimborso","Investimento","Da verificare"] }
+        return ["Spesa","Entrata","Rimborso","Trasferimento"]
+    }
     private var editing: Bool { record.integer("row") > 0 }
     private var options: [String] {
         NativeCategoryCatalog.choices(type: type, current: category)
@@ -472,12 +479,18 @@ struct MovementEditor: View {
                         category = transfers.count==1 ? transfers[0].name : ""
                     } else if !choices.contains(category) { category = NativeFinanceCategories.current?.catalogVersion == 2 ? "" : "Altro" }
                 })) {
-                    ForEach(editing ? ["Spesa", "Entrata", "Rimborso", "Trasferimento", "Investimento", "Da verificare"] : ["Spesa", "Entrata", "Rimborso", "Trasferimento"], id: \.self) { Text($0) }
+                    ForEach(movementTypes, id: \.self) { Text($0) }
                 }.accessibilityIdentifier("movement-type")
                 DatePicker("Data", selection: $date, in: ...Date(), displayedComponents: .date)
                 // SINGLE-ACCOUNT-100: only Trade Republic is used, so no «Conto» row; the stored account stays in the data.
                 // ACCOUNT-ROW-2026-11-23: a new movement always uses the one account, so no «Conto» row.
-                if type == "Trasferimento" { Picker("Destinazione", selection: $counterpart) { ForEach(editing ? ["Trade Republic", "Revolut", "IsyBank"] : ["Trade Republic"], id: \.self) { Text($0) } } }
+                if type == "Trasferimento" {
+                    if transferEditing {
+                        LabeledContent("Destinazione",value:detail.text("counterparty_account",fallback:"Non registrata"))
+                        if detail.flag("pairedTransfer") {Text("Importo e data verranno aggiornati su entrambe le registrazioni.").font(NativeDesign.metadata)}
+                        if restrictedEdit {Text("Trasferimento incompleto o collegato: non è possibile modificarlo senza riconciliare il collegamento.").font(NativeDesign.metadata)}
+                    } else {Picker("Destinazione",selection:$counterpart){Text("Trade Republic").tag("Trade Republic")}}
+                }
                 else {
                     // REFERENCE-GAPS-95: two rows like the reference, Categoria (the group) and Voce (the item stored).
                     // Incomes have no groups: each income category is its own «Categoria».
@@ -561,7 +574,7 @@ struct MovementEditor: View {
             }
             Section("Note") { TextField("Note", text: $note, axis: .vertical).focused($editingInput, equals: .note).disabled(linkedPayment) }.listRowBackground(NativeDesign.surface)
             if let error { NativeInlineMessage(text: error) }
-            if editing && !linkedPayment && record["expected110"] == nil { Section { Button("Elimina movimento", role: .destructive) { confirmDelete = true }.disabled(saving || store.busy || !loaded) }.listRowBackground(NativeDesign.surface) }
+            if editing && !linkedPayment && !restrictedEdit && record["expected110"] == nil { Section { Button("Elimina movimento", role: .destructive) { confirmDelete = true }.disabled(saving || store.busy || !loaded) }.listRowBackground(NativeDesign.surface) }
         }
     }
     var body: some View {
@@ -586,9 +599,9 @@ struct MovementEditor: View {
         .navigationTitle(editing ? "Modifica movimento" : "Nuovo movimento").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-            ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(saving: saving) { Task { await save() } }.disabled(linkedPayment || saving || store.busy || !loaded || (!editing && type == "Spesa" && (!routeReady || destination.isEmpty)) || (!store.isDemo && NativeFinanceCategories.current?.catalogVersion == 2 && category.isEmpty) || Input.cents(amount) == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+            ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(saving: saving) { Task { await save() } }.disabled(linkedPayment || restrictedEdit || saving || store.busy || !loaded || (!editing && type == "Spesa" && (!routeReady || destination.isEmpty)) || (!store.isDemo && NativeFinanceCategories.current?.catalogVersion == 2 && category.isEmpty) || Input.cents(amount) == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
         }
-        .confirmationDialog("Eliminare il movimento? Eventuali collegamenti finanziari saranno aggiornati dal server.", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog(detail.flag("pairedTransfer") ? "Eliminare entrambe le registrazioni del trasferimento?" : "Eliminare il movimento? Eventuali collegamenti finanziari saranno aggiornati dal server.", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Elimina", role: .destructive) { Task { do {
                 guard !saving else { return }
                 saving = true; defer { saving = false }

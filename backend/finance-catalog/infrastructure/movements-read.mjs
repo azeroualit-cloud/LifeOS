@@ -1,7 +1,8 @@
+import { readTransferContexts, editToken } from '../../finance-ledger/infrastructure/transfer-context.mjs';
 import { storedCivilDay } from '../../common/civil-date.mjs';
 import { destinationView } from '../../finance-routing/view.mjs';
 import { semanticMovementType, allowedCategoryKinds } from '../../finance-ledger/domain/movement-kind.mjs';
-import { unlinked, safeExtra } from '../../common/ledger-link-sql.mjs';
+import { unlinked, safeExtra, referenceSafe } from '../../common/ledger-link-sql.mjs';
 import { fingerprintSQL, fingerprintJoins, sha256 } from './movement-fingerprint.mjs';
 import { summaryQueries, catalogSummary } from './catalog-summary.mjs';
 import { civilDay, requireSinglePrincipal, scopeQuery } from './ledger-scope.mjs';
@@ -36,9 +37,9 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 		db.prepare(scopeQuery),
 		db
 			.prepare(
-				`SELECT m.source_row,m.actual_date,m.account,m.status,m.movement_type,m.category,m.transfer_id,m.competence_months,COALESCE(policy.treatment,'auto') treatment,COALESCE(policy.recovery_json,'[]') recovery_json,COALESCE(m.description,'') description,COALESCE(m.merchant,'') merchant,
+				`SELECT m.source_row,m.actual_date,m.account,m.status,m.movement_type,m.category,m.transfer_id,m.counterparty_account,m.source_name,m.amount,m.competence_months,COALESCE(policy.treatment,'auto') treatment,COALESCE(policy.recovery_json,'[]') recovery_json,COALESCE(m.description,'') description,COALESCE(m.merchant,'') merchant,
  CASE WHEN typeof(m.amount) IN ('integer','real') THEN CAST(ROUND(m.amount*100) AS INTEGER) ELSE NULL END cents,
- link.category_id,link.label_at_write,link.provenance,c.name,c.archived,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,(${safeExtra}) safe_extra FROM movements m ${fingerprintJoins} LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${conditions} ORDER BY substr(m.actual_date,1,10) DESC,m.source_row DESC LIMIT ?`,
+ link.category_id,link.label_at_write,link.provenance,c.name,c.archived,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,(${referenceSafe}) reference_safe,(${safeExtra}) safe_extra FROM movements m ${fingerprintJoins} LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${conditions} ORDER BY substr(m.actual_date,1,10) DESC,m.source_row DESC LIMIT ?`,
 			)
 			.bind(...args, limit + 1),
 		...summaryQueries(db, principal),
@@ -47,6 +48,11 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 	requireSinglePrincipal(scope, owners.results, principal);
 	const slice = result.results.slice(0, limit),
 		state = planState.results[0] ? JSON.parse(planState.results[0].document) : {};
+	const transfers = await readTransferContexts(
+		db,
+		principal,
+		slice.filter((r) => r.movement_type === 'Trasferimento'),
+	);
 	const rows = await Promise.all(
 		slice.map(async (r) => {
 			if (!Number.isSafeInteger(r.cents) || !Number.isSafeInteger(r.source_row)) throw Error('Invalid ledger values');
@@ -66,9 +72,13 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 				historicalCategory: r.label_at_write ?? r.category ?? '',
 				archived: Boolean(r.archived),
 				provenance: r.provenance ?? null,
-				versionToken: await sha256(r.fingerprint),
+				versionToken: await editToken(r, transfers.get(r.source_row)),
+				pairedTransfer: !!transfers.get(r.source_row)?.mirror,
 				routing: destinationView(state, r),
-				editable: Boolean(r.unlinked) && ['Spesa', 'Entrata', 'Rimborso'].includes(r.movement_type),
+				editable:
+					r.movement_type === 'Trasferimento'
+						? Boolean(transfers.get(r.source_row)?.valid)
+						: Boolean(r.unlinked) && ['Spesa', 'Entrata', 'Rimborso', 'Investimento', 'Da verificare'].includes(r.movement_type),
 			};
 		}),
 	);

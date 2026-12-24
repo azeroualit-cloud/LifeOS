@@ -27,7 +27,7 @@ export function EditMovement({
 	const choices = catalog.categories.filter(
 			(c) => !c.archived && kinds.includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 		),
-		chosen = choices.some((c) => c.id === category) ? category : '',
+		chosen = choices.some((c) => c.id === category) || category === row.categoryId ? category : '',
 		cents = parseMoney(amount);
 	const base = () => ({ requestId: crypto.randomUUID(), row: row.row, expectedRevision: revision, expectedToken: row.versionToken });
 	return (
@@ -35,7 +35,8 @@ export function EditMovement({
 			{confirm ? (
 				<>
 					<p>
-						Eliminare {row.description || row.categoryName} del {row.date} ({money(row.amountCents)})? Il saldo verrà ricalcolato.
+						Eliminare {row.description || row.categoryName} del {row.date} ({money(row.amountCents)})? Il saldo verrà ricalcolato.{' '}
+						{row.pairedTransfer && 'Verranno eliminate entrambe le registrazioni del trasferimento.'}
 					</p>
 					<div className="actions">
 						<Button variant="primary" disabled={disabled} onClick={() => onSave({ ...base(), action: 'delete' })}>
@@ -68,13 +69,19 @@ export function EditMovement({
 					<label htmlFor="edit-movement-category">Categoria modifica</label>
 					<select id="edit-movement-category" value={chosen} onChange={(e) => setCategory(e.target.value)} disabled={disabled}>
 						<option value="">Seleziona</option>
+						{row.categoryId && !choices.some((c) => c.id === row.categoryId) && (
+							<option value={row.categoryId}>{row.categoryName} (storica)</option>
+						)}
 						{choices.map((c) => (
 							<option key={c.id} value={c.id}>
 								{c.name}
 							</option>
 						))}
 					</select>
-					<p className="muted">Conto, tipo e destinazione restano invariati.</p>
+					<p className="muted">
+						Conto, tipo e destinazione restano invariati.{' '}
+						{row.pairedTransfer && 'Importo e data verranno aggiornati su entrambe le registrazioni.'}
+					</p>
 					<div className="actions">
 						<Button type="submit" variant="primary" disabled={disabled || !name.trim() || !date || !cents || !chosen}>
 							Salva movimento
