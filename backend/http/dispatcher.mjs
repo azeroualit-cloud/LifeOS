@@ -29,7 +29,7 @@ const modules = [
 		],
 	],
 	[handleGoals, ['/api/v2/nutrition/goals']],
-	[handleStacks, ['/api/v2/nutrition/stacks']],
+	[handleStacks, ['/api/v2/nutrition/stacks', '/api/v2/nutrition/stacks/record']],
 	[handleActivities, ['/api/v2/activities']],
 	[handlePersonalEvents, ['/api/v2/personal-events']],
 	[handleNutrition, ['/api/v2/nutrition/day', '/api/v2/nutrition/foods', '/api/v2/nutrition/period']],

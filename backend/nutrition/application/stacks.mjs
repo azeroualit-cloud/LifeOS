@@ -13,7 +13,7 @@ const stable = (v) =>
 				)
 			: v;
 const equal = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
-async function snapshot(db, principal, scope) {
+export async function snapshot(db, principal, scope) {
 	const [owner, rows] = await db.batch([db.prepare(scopeQuery), db.prepare('SELECT doc,modified FROM web_settings WHERE key=?').bind(key)]);
 	requireSinglePrincipal(scope, owner.results, principal);
 	const row = rows.results[0];
