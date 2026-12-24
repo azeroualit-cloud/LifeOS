@@ -32,6 +32,15 @@ function reconcileAdvance(movements, month, todayDay, gross, cfg) {
 	}
 	return { returnedCents: cfg.returnedCents, covered };
 }
+// Only entries explicitly captured during migration retain legacy budget intent.
+function legacyTreatment(row, byRow) {
+	const entry = byRow.get(row.row);
+	if (!entry || (row.policy?.treatment ?? 'auto') !== 'auto') return null;
+	if (!['ordinary', 'refund'].includes(entry.treatment)) throw Error('Invalid historical budget treatment');
+	for (const key of ['categoryId', 'historicalCategory', 'amountCents', 'type', 'account', 'date'])
+		if (entry[key] !== row[key]) return null;
+	return entry.treatment;
+}
 // Pure monthly budget, following monthlyBudgetAmounts/augmentFinance from the
 // frozen Worker. Roles are explicitly bound to stable IDs; labels are display only.
 export function computeMonthlyBudget({
@@ -59,6 +68,7 @@ export function computeMonthlyBudget({
 		gross = sum(activeAllocations.filter((a) => a.kind === 'budget_advance' && a.status === 'Anticipato').map((a) => a.amount_cents));
 	const reconciliation = reconcileAdvance(movements, month, todayDay, gross, privateRules.reconciliation),
 		advances = gross - reconciliation.returnedCents;
+	const legacyByRow = new Map((privateRules.legacyBudget ?? []).map((r) => [r.row, r]));
 	const linkMap = new Map();
 	for (const l of links)
 		if (l.role === 'payment')
@@ -70,12 +80,13 @@ export function computeMonthlyBudget({
 		recoveries = [];
 	for (const row of movements) {
 		if (!['Revolut', 'Trade Republic'].includes(row.account) || row.status !== 'Eseguito' || row.date > todayDay) continue;
-		if (row.type !== 'Spesa' && !(row.type === 'Entrata' && roles.refund.has(row.categoryId))) continue;
+		const inherited = legacyTreatment(row, legacyByRow);
+		if (row.type !== 'Spesa' && !(row.type === 'Entrata' && (roles.refund.has(row.categoryId) || inherited === 'refund'))) continue;
 		if (row.policy?.treatment === 'recovery')
 			for (const q of row.policy.recovery ?? [])
 				if (q.month === month) recoveries.push({ row: row.row, name: row.description ?? '', cents: q.amountCents });
 		if (reconciliation.covered.has(row.row) || hasUtilityBill(utilityContext, row.row)) continue;
-		const mode = row.policy?.treatment ?? 'auto',
+		const mode = inherited ? 'ordinary' : (row.policy?.treatment ?? 'auto'),
 			inMonth = row.date.slice(0, 7) === month;
 		if (inMonth && !row.categoryId && mode === 'auto') {
 			unknown += -row.amountCents;

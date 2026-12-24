@@ -13,13 +13,35 @@ export const legacyQueries = Object.freeze({
     FROM movements m LEFT JOIN movement_financial_categories c ON m.source_row=c.movement_source_row ORDER BY m.source_row`,
 });
 export async function readLegacyMigrationSource(db) {
-	const [settings, groups, mappings, rules, movements] = await db.batch(Object.values(legacyQueries).map((sql) => db.prepare(sql)));
+	const [presence] = await db.batch([db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='finance_plans_v2_state'")]);
+	const hasPlanTable = presence.results.length === 1;
+	const [settings, groups, mappings, rules, movements, plans] = await db.batch([
+		...Object.values(legacyQueries).map((sql) => db.prepare(sql)),
+		...(hasPlanTable ? [db.prepare('SELECT revision,document FROM finance_plans_v2_state WHERE id=1')] : []),
+	]);
+	const planSnapshot = hasPlanTable ? { table: true, row: plans.results[0] ?? null } : { table: false, row: null };
+	const planKeys = new Set();
+	if (planSnapshot.row) {
+		const doc = JSON.parse(planSnapshot.row.document);
+		const add = (label) => {
+			if (typeof label === 'string' && label.trim()) planKeys.add(label);
+		};
+		for (const plan of Object.values(doc.plans ?? {})) {
+			if (plan.categoryId == null) add(plan.category);
+			if (plan.legacy?.type === 'recurring' && plan.legacy.categoryId == null) add(plan.legacy.name);
+		}
+		for (const item of [...Object.values(doc.payments ?? {}), ...Object.values(doc.expenseRoutingCommands ?? {})])
+			if (item.categoryId == null) add(item.category);
+	}
+
 	if (settings.results.length !== 1) throw Error('Legacy picker unavailable: explicit inventory required');
 	const entry = settings.results[0];
 	const picker = JSON.parse(entry.doc);
 	return {
 		picker,
 		pickerRevision: entry.modified,
+		planSnapshot,
+		planKeys: [...planKeys].sort(),
 		groups: groups.results.map((g) => ({ id: g.id, name: g.name, sortOrder: g.sort_order })),
 		mappings: mappings.results.map((m) => ({ key: m.key, group: m.group_name })),
 		rules: rules.results.map((r) => ({ id: String(r.id), pattern: r.pattern, targetKey: r.detail_category, priority: r.priority })),

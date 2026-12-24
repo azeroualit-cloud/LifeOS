@@ -4,6 +4,18 @@ export function civilDay(value) {
 	if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw Error('Invalid date');
 	return value;
 }
+// Historic ledger dates are civil dates, even when stored with an ISO time.
+export function storedCivilDay(value) {
+	if (typeof value !== 'string') throw Error('Invalid date');
+	const day = civilDay(value.slice(0, 10));
+	if (
+		value !== day &&
+		(!/^20\d\d-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?$/.test(value) ||
+			!Number.isFinite(Date.parse(value)))
+	)
+		throw Error('Invalid date');
+	return day;
+}
 export function romeDay(now = new Date()) {
 	const parts = new Intl.DateTimeFormat('en-CA', {
 		timeZone: 'Europe/Rome',

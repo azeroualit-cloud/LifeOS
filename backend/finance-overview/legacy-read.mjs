@@ -1,7 +1,7 @@
 import { mergeAnalytics } from './analytics.mjs';
 import { financePosition } from './position.mjs';
 import { projectLegacyAllocations } from '../finance-budget/domain/legacy-allocations.mjs';
-import { civilDay, romeDay } from '../common/civil-date.mjs';
+import { storedCivilDay, romeDay } from '../common/civil-date.mjs';
 import { links } from '../finance-routing/existing.mjs';
 import { canonicalPlanState } from '../finance-budget/application/legacy-plan-adapter.mjs';
 
@@ -25,7 +25,7 @@ function legacyTransactions(data, month) {
 	return data.rawMovements
 		.filter((r) => r.status === 'Eseguito' && r.actual_date?.slice(0, 7) === month)
 		.map((r) => {
-			const day = civilDay(r.actual_date),
+			const day = storedCivilDay(r.actual_date),
 				desc = r.description;
 			if (typeof desc !== 'string' || !desc.trim() || !Number.isSafeInteger(r.source_row) || r.source_row < 1)
 				throw Error('Finance overview incomplete');
@@ -94,7 +94,22 @@ export async function legacyFinanceOverview(db, principal, scope, year, monthNum
 }
 function projectLegacyOverview(position, year, monthNumber, today, month, currentMonth, analytics) {
 	const { data, selected, current, tr, revolut, reserve, free } = position;
-	if (!selected.complete || !current.complete || tr?.cents == null || revolut?.cents == null || !reserve || free === null)
+	// IPA112 historically used zero salary before the first observed receipt.
+	// Keep its historical rows accessible, without changing the v2 unknown value.
+	const legacyUnobservedSalary =
+		month < currentMonth &&
+		!selected.salaryWindow.known &&
+		selected.unknownCount === 0 &&
+		selected.coverage.profileVerified &&
+		!selected.coverage.unknownIncome;
+	if (
+		(!selected.complete && !legacyUnobservedSalary) ||
+		!current.complete ||
+		tr?.cents == null ||
+		revolut?.cents == null ||
+		!reserve ||
+		free === null
+	)
 		throw Error('Finance overview incomplete');
 	const commitments = reserve.items.map(({ estimateCents, paidCents, remainingCents, ...item }) => ({
 		...item,
@@ -117,10 +132,11 @@ function projectLegacyOverview(position, year, monthNumber, today, month, curren
 		appVersion: 'lifeos-rework-stage',
 		reports110: true,
 		summary: {
-			monthlySalary: euros(selected.salaryCents),
+			monthlySalary: euros(legacyUnobservedSalary ? 0 : selected.salaryCents),
+			salaryObservationAvailable: !legacyUnobservedSalary,
 			monthlyCommitted: euros(selected.committedCents),
 			monthlySpent: euros(selected.spentCents),
-			monthlyRemaining: euros(selected.remainingCents),
+			monthlyRemaining: euros(legacyUnobservedSalary ? -selected.committedCents - selected.spentCents : selected.remainingCents),
 			monthlyBudgetBreakdown: budgetBreakdown(data, selected),
 			budget,
 			committedCurrent: euros(committedCents),

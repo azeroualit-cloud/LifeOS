@@ -74,6 +74,18 @@ export async function applySyntheticMigrations(db) {
 		.catch(() => ({ results: [] }));
 	if (marker.results.length !== 1 || marker.results[0].id !== 'lifeos-rework-1224-synthetic' || marker.results[0].kind !== 'synthetic')
 		throw Error('Unverified synthetic database');
+	return applyMigrations(db);
+}
+// This path accepts only the local file adapter created for a verified private
+// backup copy. It is not exported by the HTTP service or any remote migration.
+export async function applyBackupCloneMigrations(db, expectedHash) {
+	if (db.localBackupClone !== true || !/^([a-f0-9]{64})$/i.test(expectedHash)) throw Error('Verified local backup clone required');
+	const marker = await db.prepare('SELECT kind,backup_hash FROM lifeos_clone_identity').all();
+	if (marker.results.length !== 1 || marker.results[0].kind !== 'backup-clone' || marker.results[0].backup_hash !== expectedHash)
+		throw Error('Unverified backup clone identity');
+	return applyMigrations(db);
+}
+async function applyMigrations(db) {
 	const manifest = await Promise.all(migrationManifest.map(load));
 	const priorTable = await db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='lifeos_migration_log'").first();
 	const prior = priorTable ? (await db.prepare('SELECT id,hash,position FROM lifeos_migration_log ORDER BY position').all()).results : [];

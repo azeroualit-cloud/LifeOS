@@ -1,3 +1,4 @@
+import { storedCivilDay } from '../../common/civil-date.mjs';
 import { anchors } from '../../finance-overview/balances.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../finance-catalog/infrastructure/ledger-scope.mjs';
 import { summaryQueries, catalogSummary } from '../../finance-catalog/infrastructure/catalog-summary.mjs';
@@ -97,8 +98,9 @@ export async function readBudgetInputs(db, principal, month, scope, overviewToda
 			if (!Number.isSafeInteger(r.cents) || !Number.isSafeInteger(r.source_row)) throw Error('Invalid budget ledger values');
 			return {
 				row: r.source_row,
-				date: r.actual_date,
+				date: r.actual_date == null || r.actual_date === '' ? r.actual_date : storedCivilDay(r.actual_date),
 				categoryId: r.category_id ?? null,
+				historicalCategory: r.category ?? '',
 				amountCents: r.cents,
 				account: r.account,
 				status: r.status,

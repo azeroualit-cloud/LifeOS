@@ -57,6 +57,23 @@ export async function planLegacyCatalog(source, decisions = {}) {
 			item.group = decision;
 		}
 	}
+	// Explicit historical-only records: never infer a new active category from
+	// a missing legacy key. Retain the exact old label and stable archived ID.
+	const historicalKeys = decisions.historicalKeys ?? [];
+	if (!Array.isArray(historicalKeys)) throw Error('Invalid historical category decisions');
+	for (const item of historicalKeys) {
+		if (
+			!item ||
+			!valid(item.key) ||
+			!valid(item.group) ||
+			!['expense', 'income', 'transfer', 'other'].includes(item.kind) ||
+			items.has(item.key) ||
+			(!rows.some((r) => r.rawKey === item.key && (r.detailKey === null || r.detailKey === item.key)) &&
+				!(source.planKeys ?? []).includes(item.key))
+		)
+			throw Error('Invalid historical category decision');
+		addItem(item.key, item.group, item.kind, true);
+	}
 	const groupList = [];
 	for (const group of groups.values()) groupList.push({ ...group, id: await id('g', group.name) });
 	const groupIds = new Map(groupList.map((g) => [g.name, g.id])),

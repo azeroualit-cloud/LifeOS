@@ -149,3 +149,56 @@ test('refund descriptions cannot change budget semantics for an unrelated income
 	assert.equal(value.spentCents, -500);
 	assert.equal(value.remainingCents, 125500);
 });
+test('migrated historical budget intent survives display recategorization without applying to new or changed movements', () => {
+	const row = {
+		row: 7,
+		categoryId: 'rent',
+		historicalCategory: 'legacy-other',
+		amountCents: -925,
+		type: 'Spesa',
+		account: 'Trade Republic',
+		status: 'Eseguito',
+		date: '2026-10-10',
+		policy: { treatment: 'auto', recovery: [] },
+	};
+	const refund = { ...row, row: 8, categoryId: 'car', historicalCategory: 'legacy-refund', amountCents: 300, type: 'Entrata' };
+	const legacyBudget = [
+		{
+			row: 7,
+			categoryId: row.categoryId,
+			historicalCategory: row.historicalCategory,
+			amountCents: row.amountCents,
+			type: row.type,
+			account: row.account,
+			date: row.date,
+			treatment: 'ordinary',
+		},
+		{
+			row: 8,
+			categoryId: refund.categoryId,
+			historicalCategory: refund.historicalCategory,
+			amountCents: refund.amountCents,
+			type: refund.type,
+			account: refund.account,
+			date: refund.date,
+			treatment: 'refund',
+		},
+	];
+	const calculate = (movements) => computeMonthlyBudget({ ...base, movements, privateRules: { legacyBudget } });
+	assert.equal(calculate([row, refund]).spentCents, 625);
+	assert.equal(
+		calculate([
+			{ ...row, row: 17 },
+			{ ...refund, row: 18 },
+		]).spentCents,
+		0,
+	);
+	assert.equal(
+		calculate([
+			{ ...row, amountCents: -1000 },
+			{ ...refund, categoryId: 'other' },
+		]).spentCents,
+		0,
+	);
+	assert.equal(calculate([{ ...row, policy: { treatment: 'planned', recovery: [] } }]).spentCents, 0);
+});

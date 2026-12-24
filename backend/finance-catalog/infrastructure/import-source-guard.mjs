@@ -21,9 +21,19 @@ const snapshots = [
 ];
 export function sourceGuard(source) {
 	const args = [source.pickerRevision, JSON.stringify(source.picker), ...snapshots.map((x) => JSON.stringify(x.values(source)))];
+	let planGuard = '1=1';
+	if (source.planSnapshot) {
+		if (!source.planSnapshot.table)
+			planGuard = "NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='finance_plans_v2_state')";
+		else if (!source.planSnapshot.row) planGuard = 'NOT EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1)';
+		else {
+			planGuard = 'EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1 AND revision=? AND document=?)';
+			args.push(source.planSnapshot.row.revision, source.planSnapshot.row.document);
+		}
+	}
 	// Fail closed rather than exceed D1's bound-value/row size. Large imports need a separately tested offline partition strategy.
 	if (args.some((v) => typeof v === 'string' && new TextEncoder().encode(v).byteLength > 1_500_000))
 		throw Error('Legacy snapshot exceeds bounded atomic import limit');
-	const sql = `EXISTS (SELECT 1 FROM web_settings WHERE key='finance-categories' AND modified=? AND json(doc)=json(?)) AND ${snapshots.map((x) => `(${x.sql})=?`).join(' AND ')}`;
+	const sql = `EXISTS (SELECT 1 FROM web_settings WHERE key='finance-categories' AND modified=? AND json(doc)=json(?)) AND ${snapshots.map((x) => `(${x.sql})=?`).join(' AND ')} AND ${planGuard}`;
 	return { sql, args };
 }

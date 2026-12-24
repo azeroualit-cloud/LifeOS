@@ -3,7 +3,7 @@ import { civilDay, romeDay } from '../common/civil-date.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../common/legacy-scope.mjs';
 import { getBudget } from '../finance-budget/application/get-budget.mjs';
 import { anchors, projectBalances } from './balances.mjs';
-const cashflow = `SELECT COUNT(*) n,COALESCE(SUM(CASE WHEN movement_type='Entrata' AND amount>0 THEN CAST(ROUND(amount*100) AS INTEGER) ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN movement_type='Spesa' AND amount<0 THEN -CAST(ROUND(amount*100) AS INTEGER) ELSE 0 END),0) expenses,COALESCE(SUM(CASE WHEN movement_type='Spesa' AND amount>0 THEN CAST(ROUND(amount*100) AS INTEGER) ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN typeof(amount) NOT IN ('integer','real') THEN 1 ELSE 0 END),0) invalid FROM movements WHERE account IN ('Trade Republic','Revolut') AND status='Eseguito' AND actual_date>=? AND actual_date<=?`;
+const cashflow = `SELECT COUNT(*) n,COALESCE(SUM(CASE WHEN movement_type='Entrata' AND amount>0 THEN CAST(ROUND(amount*100) AS INTEGER) ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN movement_type='Spesa' AND amount<0 THEN -CAST(ROUND(amount*100) AS INTEGER) ELSE 0 END),0) expenses,COALESCE(SUM(CASE WHEN movement_type='Spesa' AND amount>0 THEN CAST(ROUND(amount*100) AS INTEGER) ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN typeof(amount) NOT IN ('integer','real') THEN 1 ELSE 0 END),0) invalid FROM movements WHERE account IN ('Trade Republic','Revolut') AND status='Eseguito' AND actual_date>=? AND substr(actual_date,1,10)<=?`;
 export async function readOverview(db, principal, scope, rawDay, today = romeDay()) {
 	const day = civilDay(rawDay);
 	if (day > today) throw Error('Invalid date');

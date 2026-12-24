@@ -1,3 +1,4 @@
+import { storedCivilDay } from '../../common/civil-date.mjs';
 import { destinationView } from '../../finance-routing/view.mjs';
 import { semanticMovementType, allowedCategoryKinds } from '../../finance-ledger/domain/movement-kind.mjs';
 import { unlinked, safeExtra } from '../../common/ledger-link-sql.mjs';
@@ -28,7 +29,7 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 		args.push(categoryId);
 	}
 	if (after) {
-		conditions += ' AND (m.actual_date<? OR (m.actual_date=? AND m.source_row<?))';
+		conditions += ' AND (substr(m.actual_date,1,10)<? OR (substr(m.actual_date,1,10)=? AND m.source_row<?))';
 		args.push(after.date, after.date, after.row);
 	}
 	const [owners, result, groups, categories, planState] = await db.batch([
@@ -37,7 +38,7 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 			.prepare(
 				`SELECT m.source_row,m.actual_date,m.account,m.status,m.movement_type,m.category,m.transfer_id,m.competence_months,COALESCE(policy.treatment,'auto') treatment,COALESCE(policy.recovery_json,'[]') recovery_json,COALESCE(m.description,'') description,COALESCE(m.merchant,'') merchant,
  CASE WHEN typeof(m.amount) IN ('integer','real') THEN CAST(ROUND(m.amount*100) AS INTEGER) ELSE NULL END cents,
- link.category_id,link.label_at_write,link.provenance,c.name,c.archived,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,(${safeExtra}) safe_extra FROM movements m ${fingerprintJoins} LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${conditions} ORDER BY m.actual_date DESC,m.source_row DESC LIMIT ?`,
+ link.category_id,link.label_at_write,link.provenance,c.name,c.archived,${fingerprintSQL} fingerprint,(${unlinked}) unlinked,(${safeExtra}) safe_extra FROM movements m ${fingerprintJoins} LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${conditions} ORDER BY substr(m.actual_date,1,10) DESC,m.source_row DESC LIMIT ?`,
 			)
 			.bind(...args, limit + 1),
 		...summaryQueries(db, principal),
@@ -51,7 +52,7 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 			if (!Number.isSafeInteger(r.cents) || !Number.isSafeInteger(r.source_row)) throw Error('Invalid ledger values');
 			return {
 				row: r.source_row,
-				date: r.actual_date,
+				date: storedCivilDay(r.actual_date),
 				account: r.account,
 				status: r.status,
 				type: semanticMovementType(r.movement_type, r.cents),

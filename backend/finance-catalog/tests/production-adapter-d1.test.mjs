@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID, createHmac } from 'node:crypto';
+import { randomUUID, createHmac, createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { fileURLToPath } from 'node:url';
 import { collectModules } from '../local/stage-worker.mjs';
@@ -89,12 +90,27 @@ test('production adapter rejects unverified binding/origin and never issues shar
 });
 
 test('production-shaped Worker with real Workerd rate-limit binding accepts old signed cookie and rejects repeated login guesses', async () => {
+	if (process.env.LIFEOS_PRODUCTION_SHAPE_BUNDLE)
+		console.log(
+			'production-shape dry-run bundle sha256',
+			createHash('sha256')
+				.update(await readFile(process.env.LIFEOS_PRODUCTION_SHAPE_BUNDLE))
+				.digest('hex'),
+		);
 	const secret = 'synthetic-auth-' + randomUUID(),
 		base = 'https://localhost';
 	const mf = new Miniflare(
 		convertV4MiniflareOptions({
 			modulesRoot: fileURLToPath(new URL('../../../', import.meta.url)),
-			modules: await collectModules(fileURLToPath(new URL('../../production/worker.mjs', import.meta.url))),
+			modules: process.env.LIFEOS_PRODUCTION_SHAPE_BUNDLE
+				? [
+						{
+							type: 'ESModule',
+							path: fileURLToPath(new URL('../../production/worker.mjs', import.meta.url)),
+							contents: await readFile(process.env.LIFEOS_PRODUCTION_SHAPE_BUNDLE, 'utf8'),
+						},
+					]
+				: await collectModules(fileURLToPath(new URL('../../production/worker.mjs', import.meta.url))),
 			compatibilityDate: '2026-12-01',
 			d1Databases: { DB: 'production-shaped-' + randomUUID() },
 			d1Persist: false,

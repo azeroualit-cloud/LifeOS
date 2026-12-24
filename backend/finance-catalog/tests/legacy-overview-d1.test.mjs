@@ -215,3 +215,46 @@ test('reference revision stamps advance on actual storage mutations and roll bac
 		await stage.close();
 	}
 });
+test('legacy history remains accessible before the first observed income; v2 keeps missing salary unknown', async () => {
+	const stage = await startStageWorker();
+	try {
+		const today = romeDay();
+		await stage.DB.batch([
+			stage.DB.prepare("UPDATE movements SET description='Fuel' WHERE source_row=1"),
+			stage.DB.prepare(
+				"INSERT INTO movements(source_row,category,amount,actual_date,account,status,movement_type,description) VALUES(2,'Stipendio',1200,'2026-10-10','Trade Republic','Eseguito','Entrata','October pay'),(3,'Benzina',-10,'2026-09-10','Trade Republic','Eseguito','Spesa','Historical fuel')",
+			),
+			stage.DB.prepare(
+				"INSERT INTO finance_movement_category_v2 VALUES('synthetic',2,'salary','Stipendio','manual',1),('synthetic',3,'fuel','Benzina','manual',1)",
+			),
+			stage.DB.prepare("INSERT INTO account_balance_snapshots VALUES(1,'Trade Republic',?,100000,0),(2,'Revolut',?,20000,0)").bind(
+				today,
+				today,
+			),
+		]);
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const v2 = await (await stage.mf.dispatchFetch(base + '/api/v2/finance/budget?month=2026-09', { headers })).json();
+		assert.equal(v2.salaryCents, null);
+		assert.equal(v2.remainingCents, null);
+		assert.equal(v2.spentCents, 1000);
+		const old = await stage.mf.dispatchFetch(base + '/api/getFinanceOverview', {
+			method: 'POST',
+			headers,
+			body: JSON.stringify([2026, 9]),
+		});
+		assert.equal(old.status, 200);
+		const response = await old.json();
+		assert.equal(response.summary.salaryObservationAvailable, false);
+		assert.equal(response.summary.monthlySalary, 0);
+		assert.equal(response.summary.monthlySpent, 10);
+		assert.equal(response.summary.monthlyRemaining, -560);
+		assert.equal(response.transactions[0].row, 3);
+	} finally {
+		await stage.close();
+	}
+});
