@@ -1,3 +1,4 @@
+import { readCategoryUsage } from '../finance-catalog/infrastructure/category-usage.mjs';
 import { readLegacyAppLayout, writeLegacyAppLayout } from '../preferences/app-layout.mjs';
 import { readLegacyAlerts, writeLegacyAlerts } from '../alerts/settings.mjs';
 import { readLegacyStacks, writeLegacyStacks } from '../nutrition/application/stacks.mjs';
@@ -105,6 +106,7 @@ export async function handleLegacy(request, context) {
 			return json(await legacyPlanPositional(context.DB, context.principal, context.ledgerScope, method, args, romeDay()));
 		if (isLegacyPlanMethod(method))
 			return json(await legacyPlanWrite(context.DB, context.principal, context.ledgerScope, method, args[0], romeDay()));
+		if (method === 'getFinanceCategoryUsage') return json(await readCategoryUsage(context.DB, context.principal, context.ledgerScope));
 		if (method === 'getFinanceRaw') return json(await financeRaw(...resultContext));
 		if (method === 'getFinanceMeta') return json(await financeMeta(context.DB, context.principal, context.ledgerScope));
 		if (method === 'getReportSpending110')

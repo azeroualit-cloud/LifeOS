@@ -1,3 +1,4 @@
+import { CategoryUsage } from './CategoryUsage';
 import { AppLayoutSettings } from '../preferences/AppLayoutSettings';
 import { useState } from 'react';
 import { useCatalog } from './useCatalog';
@@ -86,6 +87,7 @@ export function CatalogPage() {
 					</div>
 				</>
 			)}
+			<CategoryUsage />
 			<AppLayoutSettings />
 		</main>
 	);

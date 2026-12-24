@@ -1,3 +1,4 @@
+import { handleCategoryUsage } from '../finance-catalog/http/category-usage.mjs';
 import { handleBudgetSettings } from '../finance-budget/http/settings.mjs';
 import { handleAppLayout } from '../preferences/app-layout-http.mjs';
 import { handleCustomDrafts } from '../alerts/custom-http.mjs';
@@ -46,6 +47,7 @@ const modules = [
 	[handleCustomDrafts, ['/api/v2/alerts/drafts', '/api/v2/alerts/evaluate']],
 	[handleAppLayout, ['/api/v2/settings/app-layout']],
 	[handleBudgetSettings, ['/api/v2/finance/budget-settings']],
+	[handleCategoryUsage, ['/api/v2/finance/catalog/usage']],
 ];
 const routes = new Map();
 for (const [handler, paths] of modules)
