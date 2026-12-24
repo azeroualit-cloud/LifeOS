@@ -1,0 +1,85 @@
+name: LifeOS 112 iPhone delivery
+on:
+  push:
+    branches: [dot/lifeos-112]
+    paths: ['.github/workflows/lifeos-112-delivery.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Require exact green preflight and unused tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/51473406044 | jq -e '.conclusion=="success" and .head_sha=="789ba9d32b023af2f90758242793a2603c92c778" and .head_branch=="dot/lifeos-112" and .path==".github/workflows/lifeos-112-check.yml"'
+          gh api repos/$GITHUB_REPOSITORY/git/matching-refs/tags/build-112 | jq -e 'map(select(.ref=="refs/tags/build-112"))|length==0'
+  package:
+    needs: preflight
+    runs-on: macos-15-intel
+    timeout-minutes: 100
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 789ba9d32b023af2f90758242793a2603c92c778
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: package
+      - name: Archive and verify the unsigned iPhone IPA
+        working-directory: app
+        run: |
+          set -euo pipefail
+          xcodebuild archive -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -configuration Release -destination 'generic/platform=iOS' -archivePath build/LifeOS.xcarchive CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=0.10.49 CURRENT_PROJECT_VERSION=112 > build/archive112.log 2>&1 || { grep -E 'error:' build/archive112.log | head -n 60; tail -n 60 build/archive112.log; exit 1; }
+          mkdir -p build/Payload download
+          cp -R build/LifeOS.xcarchive/Products/Applications/LifeOSProbe.app build/Payload/
+          (cd build && zip -qr ../download/LifeOS-112.ipa Payload)
+          python3 ../scripts/verify-native-package.py download/LifeOS-112.ipa --version 0.10.49 --build 112
+          python3 ../scripts/verify-startup-imports.py download/LifeOS-112.ipa
+          (cd .. && python3 scripts/verify-ipa101-absent.py app/download/LifeOS-112.ipa)
+          (cd .. && python3 scripts/verify-candidate99.py ipa --ipa app/download/LifeOS-112.ipa)
+          python3 - <<'PY'
+          import zipfile, pathlib, json
+          with zipfile.ZipFile("download/LifeOS-112.ipa") as z:
+              root = "Payload/LifeOSProbe.app/"
+              assert root + "PlugIns/LifeOSShare.appex/Info.plist" in z.namelist()
+              assert json.loads(z.read(root+"portions110.json")) == json.loads(pathlib.Path("Resources/portions110.json").read_bytes())
+              assert not any(n.endswith((".p12",".mobileprovision",".sqlite",".env")) for n in z.namelist())
+          PY
+          (cd download && shasum -a 256 LifeOS-112.ipa > SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-112-789ba9d32b023af2f90758242793a2603c92c778
+          if-no-files-found: error
+          path: app/download/
+
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LifeOS-112-789ba9d32b023af2f90758242793a2603c92c778
+      - name: Publish once and verify downloaded bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256.txt
+          gh api repos/$GITHUB_REPOSITORY/git/matching-refs/tags/build-112 | jq -e 'map(select(.ref=="refs/tags/build-112"))|length==0'
+          gh release create build-112 LifeOS-112.ipa SHA256.txt --target 789ba9d32b023af2f90758242793a2603c92c778 --repo "$GITHUB_REPOSITORY" --title "LifeOS 0.10.49 • 112" --notes "IPA non firmata per iPhone. Conferma della copia dal giorno precedente, feedback di salvataggio e sincronizzazione, diario e integratori, categorie e avvisi. Test mirati su simulatore. Verifica su iPhone fisico ancora necessaria."
+          mkdir verify
+          gh release download build-112 --repo "$GITHUB_REPOSITORY" --pattern LifeOS-112.ipa --dir verify
+          (cd verify && sha256sum -c ../SHA256.txt)
+          cat SHA256.txt
