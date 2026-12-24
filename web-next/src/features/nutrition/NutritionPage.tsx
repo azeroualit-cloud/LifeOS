@@ -1,3 +1,4 @@
+import { FoodCatalog } from './FoodCatalog';
 import { GoalsPanel } from './GoalsPanel';
 import { NutritionStatistics } from './NutritionStatistics';
 import { useEffect, useState } from 'react';
@@ -52,6 +53,7 @@ export default function NutritionPage() {
 	const [day, setDay] = useState(todayRome),
 		[editor, setEditor] = useState<Editing | null>(null),
 		[stats, setStats] = useState(false),
+		[catalog, setCatalog] = useState(false),
 		[goals, setGoals] = useState(false),
 		[goalNotice, setGoalNotice] = useState(''),
 		[scope, setScope] = useState<string | null>(null);
@@ -99,6 +101,7 @@ export default function NutritionPage() {
 						disabled={blocked || !data || goals}
 						onClick={() => {
 							setStats(false);
+							setCatalog(false);
 							setEditor({ mode: 'create' });
 						}}
 					>
@@ -108,16 +111,33 @@ export default function NutritionPage() {
 			</header>
 			<div className="actions" role="group" aria-label="Vista nutrizione">
 				<Button
+					variant={catalog ? 'primary' : 'secondary'}
+					disabled={blocked || !!editor || goals}
+					onClick={() => {
+						setStats(false);
+						setCatalog(true);
+					}}
+				>
+					Catalogo alimenti
+				</Button>
+				<Button
 					disabled={blocked || !data || !!editor || goals}
 					onClick={() => {
 						setStats(false);
+						setCatalog(false);
 						setGoalNotice('');
 						setGoals(true);
 					}}
 				>
 					Obiettivi
 				</Button>
-				<Button variant={!stats ? 'primary' : 'secondary'} onClick={() => setStats(false)}>
+				<Button
+					variant={!stats && !catalog ? 'primary' : 'secondary'}
+					onClick={() => {
+						setCatalog(false);
+						setStats(false);
+					}}
+				>
 					Diario
 				</Button>
 				<Button
@@ -125,6 +145,7 @@ export default function NutritionPage() {
 					disabled={saving || !!pending || goals}
 					onClick={() => {
 						setEditor(null);
+						setCatalog(false);
 						setStats(true);
 					}}
 				>
@@ -161,7 +182,9 @@ export default function NutritionPage() {
 					onCancel={() => setEditor(null)}
 				/>
 			)}
-			{stats ? (
+			{catalog && data ? (
+				<FoodCatalog nutrients={data.nutrients} />
+			) : stats ? (
 				<NutritionStatistics day={day} />
 			) : (
 				data && (

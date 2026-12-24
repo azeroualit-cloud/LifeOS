@@ -1,3 +1,4 @@
+import { foodDetail, writeCatalogFood } from '../application/catalog.mjs';
 import { readNutritionPeriod } from '../application/period.mjs';
 import { changeDiary } from '../application/change.mjs';
 import { clientScope } from '../../common/hash.mjs';
@@ -11,7 +12,9 @@ export async function handleNutrition(request, { DB, principal, ledgerScope }) {
 	if (request.method === 'GET') {
 		try {
 			const data = url.pathname.endsWith('/foods')
-				? await searchFoods(DB, principal, ledgerScope, url.searchParams.get('q') ?? '')
+				? url.searchParams.has('id')
+					? await foodDetail(DB, principal, ledgerScope, url.searchParams.get('id'))
+					: await searchFoods(DB, principal, ledgerScope, url.searchParams.get('q') ?? '')
 				: url.pathname.endsWith('/period')
 					? await readNutritionPeriod(DB, principal, ledgerScope, url.searchParams.get('from'), url.searchParams.get('to'))
 					: await readNutritionDay(DB, principal, ledgerScope, url.searchParams.get('day'));
@@ -22,20 +25,26 @@ export async function handleNutrition(request, { DB, principal, ledgerScope }) {
 				: problem('Nutrition unavailable', 503);
 		}
 	}
-	if (request.method !== 'POST' || !url.pathname.endsWith('/day')) return problem('Method not allowed', 405);
+	if (request.method !== 'POST' || !(url.pathname.endsWith('/day') || url.pathname.endsWith('/foods')))
+		return problem('Method not allowed', 405);
 	const guard = await writeGuard(request, url, principal);
 	if (guard) return guard;
 	let input;
 	try {
-		input = await boundedJSON(request);
+		input = await boundedJSON(request, url.pathname.endsWith('/foods') ? 64000 : undefined);
 	} catch {
 		return problem('Invalid body', 400);
 	}
 	try {
-		const r = await (input?.type === 'create' ? writeDiary : changeDiary)(DB, principal, ledgerScope, input);
+		const r = await (url.pathname.endsWith('/foods') ? writeCatalogFood : input?.type === 'create' ? writeDiary : changeDiary)(
+			DB,
+			principal,
+			ledgerScope,
+			input,
+		);
 		return json(r, r.status === 'applied' ? 200 : 409);
 	} catch (e) {
-		return /^Invalid (diary|food quantity|or ambiguous diary|date)/.test(e.message)
+		return /^Invalid (diary|food|or ambiguous diary|date)/.test(e.message)
 			? problem('Invalid diary command', 400)
 			: problem('Nutrition unavailable', 503);
 	}

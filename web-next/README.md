@@ -8,17 +8,17 @@ The new web source is React + strict TypeScript + Vite. Its build does **not** i
 - `src/ui/`: common controls, spacing/colour tokens, per-digit odometer, charts.
 - `src/core/`: transport and typed response validation helpers, command journal/retry, day/money formatting.
 - `src/features/<domain>/`: page layout and interaction, not financial/nutrition policy.
-- `../backend/http/dispatcher.mjs`: 25 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; the production adapter is not yet ported.
+- `../backend/http/dispatcher.mjs`: 26 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; the production adapter is not yet ported.
 - `../backend/<domain>/domain`: pure rules and calculations; `application`: use cases; `infrastructure`: D1 boundaries/migrations; `http`: DTO/controller.
 - `finance-catalog`, `finance-ledger`, `finance-budget`, `finance-plans`, `finance-overview`: stable category IDs and cents, ledger/receipts, budget, plans and balances respectively.
-- `nutrition`: native-compatible portion and nutrient calculations, diary edits, HealthKit mirror distinction; `bloom`: notes and collections; `activities`, `personal-events`, `habits`, `dashboard`, `health`, `alerts`: corresponding domains. The local stage includes explicitly reviewed legacy RPCs; full native compatibility is not yet complete.
+- `nutrition`: native-compatible portion and nutrient calculations, shared goal settings, catalog CAS/receipts, diary edits, HealthKit mirror distinction; `bloom`: notes and collections; `activities`, `personal-events`, `habits`, `dashboard`, `health`, `alerts`: corresponding domains. The local stage includes explicitly reviewed legacy RPCs; full native compatibility is not yet complete.
 
 ## Run (synthetic only)
 
 - `npm ci --prefix web-next`, `npm ci --prefix backend/finance-catalog`.
 - `npm run build --prefix web-next` (strict TS + Vite).
 - `npm test --prefix backend/finance-catalog` (Node and isolated Workerd D1).
-- `node --test --test-concurrency=2 web-next/tests/*browser.test.mjs` (Chrome installed locally).
+- `node --test --test-concurrency=1 web-next/tests/*browser.test.mjs` (Chrome installed locally).
 - `python -X utf8 scripts/build-worker-68.py`, `node --test backend/activities/tests/*.test.mjs` (generated offline legacy activity integration).
 - `node --test web/tests/alert-draft.test.mjs` (same shared evaluator).
 

@@ -61,6 +61,12 @@ export interface Food {
 	token: string;
 	defaultQuantity: number | null;
 	notDeclared: boolean;
+	per100: Record<string, number>;
+	macro: { calories: number | null; protein: number | null; carbohydrate: number | null; fat: number | null; fibre: number | null };
+	aliases: string[];
+	note: string;
+	basis: 'g' | 'ml';
+	app: Record<string, unknown>;
 }
 export interface Foods {
 	foods: Food[];
@@ -119,7 +125,18 @@ export function isFoods(v: unknown): v is Foods {
 		typeof v.clientScope === 'string' &&
 		typeof v.more === 'boolean' &&
 		Array.isArray(v.foods) &&
-		v.foods.every((f) => strings(f, ['id', 'name', 'brand', 'family', 'unit', 'token']))
+		v.foods.every(
+			(f) =>
+				strings(f, ['id', 'name', 'brand', 'family', 'unit', 'token', 'note']) &&
+				record(f.per100) &&
+				Object.values(f.per100).every((v) => typeof v === 'number' && Number.isFinite(v)) &&
+				record(f.macro) &&
+				Object.values(f.macro).every(numberOrNull) &&
+				Array.isArray(f.aliases) &&
+				f.aliases.every((a: unknown) => typeof a === 'string') &&
+				record(f.app) &&
+				['g', 'ml'].includes(String(f.basis)),
+		)
 	);
 }
 const isReceipt = (v: unknown): v is Receipt => record(v) && ['applied', 'stale', 'conflict'].includes(String(v.status));

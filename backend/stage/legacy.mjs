@@ -1,3 +1,4 @@
+import { legacyFoodSave, legacyFoodDelete, legacyFoodImport } from '../nutrition/application/catalog.mjs';
 import { nutritionSetting, legacyNutritionSetting, readNutritionSetting } from '../nutrition/application/goals.mjs';
 import { legacySaveBloom, legacyTrashBloom, legacyDeleteBloom } from '../bloom/application/legacy.mjs';
 import { legacyPersonalEvents } from '../personal-events/legacy.mjs';
@@ -111,6 +112,9 @@ export async function handleLegacy(request, context) {
 		if (method === 'saveTransaction' || method === 'saveUtilityBill') return json(await saveRoutedExpense(...resultContext, romeDay()));
 		if (method === 'applyEventOps') return json(await legacyPersonalEvents(...resultContext));
 		if (method === 'applyTypeOps') return json(await legacyPersonalTypes(...resultContext));
+		if (method === 'saveFood') return json(await legacyFoodSave(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
+		if (method === 'deleteFood') return json(await legacyFoodDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
+		if (method === 'importFoods') return json(await legacyFoodImport(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveBloomItem') return json(await legacySaveBloom(...resultContext));
 		if (method === 'trashBloomItem')
 			return json(await legacyTrashBloom(context.DB, context.principal, context.ledgerScope, args[0], args[1] !== false));

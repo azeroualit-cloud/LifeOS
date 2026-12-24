@@ -40,3 +40,8 @@
 3. Separare file senza cambiare interfaccia nativa dove non necessario; ogni modifica deve eliminare duplicazione reale e mantenere test.
 4. Xcode build/XCTest sul commit esatto, simulatori e device fisico/HealthKit. Il precedente esito dei test di un altro IPA non dimostra il nuovo sorgente.
 5. Staging isolato con rollback dati e compatibility matrix IPA installata, nuova app e sito; rilascio coordinato solo dopo accettazione.
+
+## Gate aggiunti durante porting Nutrizione
+- [ ] NativeHub95.swift: la versione attuale continua a inviare il documento con clock client, non token letto. Portare expectedToken/receipt lato iPhone e gestire conflitti espliciti. Se regole dinamiche cambiano, non mostrare target incompatibili finche TDEE/peso verificati non li aggiornano.
+- [ ] NativeOnlineSync.swift (syncFoods): saveFood e deleteFood legacy non inviano revisione; oggi un HTTP 409 viene considerato rifiuto e pending viene scartato. Il nuovo stage consente create/import nuovi id e no-op identici, esige token per edit/delete, non risuscita ID cancellati; non rilasciare finche l'app riconosce conflitto, conserva bozza, rilegge catalogo e propone risoluzione esplicita. Import iniziale divergente va riconciliato, non sovrascritto.
+- [ ] NativePersonalFoodEditor.swift: stessi unit/basis, capsule/tablet per unita in UI, conversione per100 una sola volta, precisione dei micro e campi sconosciuti. Assenza != zero; `folateMass` nell'app e `folate` in tabella preservano un solo valore. Verificare anche alimento con cocktail/porzione osso, barcode e metadati ignoti; non abilitare dal web porzioni non supportate silenziosamente.

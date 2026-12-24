@@ -34,6 +34,10 @@ export async function decodeFood(row) {
 		unit,
 		token: await foodToken(row),
 		per100: micro,
+		basis: row.basis,
+		aliases: JSON.parse(row.aliases),
+		note: row.note,
+		app,
 		macro: { calories: row.kcal, protein: row.protein, carbohydrate: row.carbs, fat: row.fat, fibre: row.fibre },
 		notDeclared: row.not_declared === 1,
 		defaultQuantity: numeric(app.defaultQuantity) && app.defaultQuantity > 0 ? app.defaultQuantity : null,
@@ -72,15 +76,14 @@ export function portion(row, food, quantity, id, at, modified) {
 		...(kcal === null ? {} : { labelCalories: kcal }),
 		...(food.notDeclared ? { nutritionNotDeclared: true } : {}),
 		nutrientValues: Object.fromEntries(
-			Object.entries(food.per100).map(([k, v]) => [
-				k,
-				{
-					amount: Math.round(v * factor * 10000) / 10000,
-					...(typeof extra.nutrientEstimateFrom === 'string' && extra.nutrientEstimateFrom
-						? { estimateSource: extra.nutrientEstimateFrom }
-						: {}),
-				},
-			]),
+			Object.entries(food.per100).map(([k, v]) => {
+				const key = k === 'folate' ? 'folateMass' : k;
+				const source = extra.nutrientValues?.[key]?.estimateSource ?? extra.nutrientEstimateFrom;
+				return [
+					key,
+					{ amount: Math.round(v * factor * 10000) / 10000, ...(typeof source === 'string' && source ? { estimateSource: source } : {}) },
+				];
+			}),
 		),
 	};
 	const grams = food.unit === 'gram' ? quantity : null,

@@ -67,7 +67,7 @@
     }
   ],
   "methods": 65,
-  "recognized": 46,
+  "recognized": 49,
   "unported": [
     {
       "method": "addAlertLog",
@@ -105,13 +105,6 @@
       ]
     },
     {
-      "method": "deleteFood",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
-      ]
-    },
-    {
       "method": "deleteMovement",
       "recognized": false,
       "files": [
@@ -132,13 +125,6 @@
       "files": [
         "native-next/Sources/NativeActivityEditor.swift",
         "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "importFoods",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
       ]
     },
     {
@@ -172,13 +158,6 @@
     },
     {
       "method": "saveBloomCollection",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
-      ]
-    },
-    {
-      "method": "saveFood",
       "recognized": false,
       "files": [
         "native-next/Sources/NativeOnlineSync.swift"
@@ -247,6 +226,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlanPaymentDetail.swift"
+      ]
+    },
+    {
+      "method": "deleteFood",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
       ]
     },
     {
@@ -407,6 +393,13 @@
       ]
     },
     {
+      "method": "importFoods",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
       "method": "importHealthSamples",
       "recognized": true,
       "files": [
@@ -482,6 +475,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "saveFood",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
       ]
     },
     {
