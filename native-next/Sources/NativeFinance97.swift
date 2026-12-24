@@ -217,6 +217,8 @@ struct NativeNormalMonthCard: View {
     let months: Int
     let loading: Bool
     let hidden: Bool
+    var canonical:Record?=nil
+    var canonicalMode=false
     static let excluded = ["trasferim", "investiment", "risparmi", "giroconto", "accantonament"]
     static func spending(_ rows: [Record]) -> [(name: String, amount: Double)] {
         rows.map { (name: $0.text("name", fallback: "Altro"), amount: $0.amount("amount")) }
@@ -228,6 +230,15 @@ struct NativeNormalMonthCard: View {
         let perMonth = spending.reduce(0) { $0 + $1.amount } / count
         LOAnalysisCard(title: "Spese di un mese normale", trailing: months == 1 ? "ultimo mese" : "ultimi " + String(months) + " mesi", identifier: "finance-normal-month") {
             if loading && rows.isEmpty { ProgressView().frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget) }
+            else if canonicalMode {
+                if let canonical,canonical.flag("available") {
+                    Text(hidden ? "•••• €" : canonical.amount("averageAmount").euro).font(.title.bold()).monospacedDigit()
+                    Text("Media delle spese registrate su " + (canonical.integer("observations")==1 ? "1 mese chiuso osservato" : "\(canonical.integer("observations")) mesi chiusi osservati") + ", esclusi i risparmi.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                    ForEach(Array(canonical.records("top").enumerated()),id:\.offset) { _,item in
+                        HStack {Text(item.text("name")).font(.subheadline);Spacer();Text(hidden ? "••••" : item.amount("averageAmount").euro + " al mese").font(.subheadline).monospacedDigit().foregroundStyle(NativeDesign.secondary)}
+                    }
+                } else{Text("Dati insufficienti nei mesi osservati").font(.subheadline).foregroundStyle(NativeDesign.secondary)}
+            }
             else if spending.isEmpty { Text("Nessuna spesa nel periodo").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
             else {
                 Text(hidden ? "•••• €" : perMonth.euro).font(.title.bold()).monospacedDigit()

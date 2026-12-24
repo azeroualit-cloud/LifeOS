@@ -13,13 +13,13 @@ concurrency:
 jobs:
   diary:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-compat-test-1224'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 95
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: 85209f1b017937910672a874051c6e45b130492a
-      LIFEOS_EXPECTED_TEST_COUNT: '472'
+      LIFEOS_NATIVE_TREE: 702a5b080e3dd90fcd578f59a5e5cbbde4bb5dbb
+      LIFEOS_EXPECTED_TEST_COUNT: '473'
     steps:
       - uses: actions/checkout@v5
         with:

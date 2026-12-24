@@ -8,6 +8,8 @@ struct FinanceAnalysisScreen: View {
     @State private var categoryCache = NativeCategoryPeriodCache()
     @State private var categoryLoadedMonths = 0
     @State private var categoryRows: [Record] = []
+    @State private var canonicalCategoryReport:NativeCategoryReportV2?
+    private var canonicalCategories:Bool {!store.isDemo && NativeFinanceCategories.current?.catalogVersion == 2}
     @State private var categoryLoading = false
     @State private var categoryError: String?
     @State private var retry = 0
@@ -70,7 +72,7 @@ struct FinanceAnalysisScreen: View {
                 salary
                 // ANALYSIS-CLARITY-97: «Giorno per giorno» (a sum of daily averages of every outflow, one whole read of the
                 // finance data per month) becomes the spending of a normal month, from the category totals already loaded.
-                NativeNormalMonthCard(rows: categoryRows, months: categoryRange, loading: categoryLoading, hidden: hidden)
+                NativeNormalMonthCard(rows: categoryRows, months: categoryRange, loading: categoryLoading, hidden: hidden,canonical:canonicalCategoryReport?.normal,canonicalMode:canonicalCategories)
                 wealth
             }
             .padding(.horizontal, NativeDesign.Layout.screenInset)
@@ -90,10 +92,18 @@ struct FinanceAnalysisScreen: View {
         return NativeFinanceAnalysis93.shortMonth(first) + " – " + NativeFinanceAnalysis93.shortMonth(last)
     }
     @AppStorage("lifeos-analysis-categories") private var chosenCategoriesText = ""
-    private var chosenCategories: Set<String> { NativeCategoryChoice.decode(chosenCategoriesText) }
+    private var chosenCategories: Set<String> {
+        let raw=NativeCategoryChoice.decode(chosenCategoriesText)
+        guard canonicalCategories else{return raw}
+        return Set(raw.map{key in if categoryRows.contains(where:{$0.text("id")==key}){return key};return NativeFinanceCategories.current?.resolve(key,kind:["expense"])?.id ?? key})
+    }
+    private func categoryLabel(_ key:String)->String {
+        categoryRows.first{$0.text("id",fallback:$0.text("name"))==key}?.text("name") ?? NativeFinanceCategories.current?.categories?.first{$0.id==key}?.name ?? key
+    }
     private var categoryPicker: some View {
-        let names = categoryRows.filter { $0.amount("amount") > 0 }.map { $0.text("name") }.sorted()
+        let names = categoryRows.filter { $0.amount("amount") > 0 }.map { $0.text("id",fallback:$0.text("name")) }.sorted{categoryLabel($0)<categoryLabel($1)}
         let chosen = chosenCategories
+        let labels=Set(chosen.map(categoryLabel))
         return Menu {
             Button { chosenCategoriesText = "" } label: {
                 if chosen.isEmpty { Label("Tutte le categorie", systemImage: "checkmark") } else { Text("Tutte le categorie") }
@@ -101,14 +111,14 @@ struct FinanceAnalysisScreen: View {
             Section("Solo queste") {
                 ForEach(names, id: \.self) { name in
                     Button { chosenCategoriesText = NativeCategoryChoice.encode(NativeCategoryChoice.toggle(name, in: chosen)) } label: {
-                        if chosen.contains(name) { Label(name, systemImage: "checkmark") } else { Text(name) }
+                        if chosen.contains(name) { Label(categoryLabel(name), systemImage: "checkmark") } else { Text(categoryLabel(name)) }
                     }
                 }
             }
         } label: {
             // REVIEW-95C: a compact header control instead of a pill floating under the segments.
             HStack(spacing: NativeDesign.Space.xs) {
-                Text(NativeCategoryChoice.shortLabel(chosen)).lineLimit(1)
+                Text(NativeCategoryChoice.shortLabel(labels)).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
             }
             .font(.subheadline.weight(.medium)).foregroundStyle(Color.primary)
@@ -119,7 +129,7 @@ struct FinanceAnalysisScreen: View {
             .contentShape(Rectangle())
         }
         .menuActionDismissBehavior(.disabled)
-        .accessibilityLabel("Categorie, " + NativeCategoryChoice.label(chosen))
+        .accessibilityLabel("Categorie, " + NativeCategoryChoice.label(labels))
         .accessibilityIdentifier("finance-category-choice")
     }
     private var categories: some View {
@@ -128,11 +138,14 @@ struct FinanceAnalysisScreen: View {
                 get: { String(categoryRange) + " mesi" },
                 set: { categoryRange = Int($0.prefix(while: { $0.isNumber })) ?? 3 }), identifierPrefix: "category-period-")
             // REVIEW-95: the categories to compare are chosen in the header (all by default); the months are the segment.
-            let shown = NativeCategoryChoice.filter(categoryRows, chosen: chosenCategories)
+            let shown = chosenCategories.isEmpty ? categoryRows : categoryRows.filter {chosenCategories.contains($0.text("id",fallback:$0.text("name")))}
             if categoryLoading || loadedKey != requestKey { ProgressView("Categorie: \(categoryLoadedMonths) di \(months.count) mesi…") }
             else if let categoryError { NativeInlineMessage(text: categoryError) }
-            else if shown.isEmpty { Text("Nessuna spesa nel periodo").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
-            else { NativeCategoryBars93(rows: shown, months: months.count, hidden: hidden) }
+            else if shown.isEmpty { Text(canonicalCategories ? "Dati insufficienti nei mesi chiusi osservati" : "Nessuna spesa nel periodo").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
+            else {
+                if let report=canonicalCategoryReport {Text("\(report.observedMonths) di \(report.requestedMonths) mesi chiusi osservati. Le categorie mancanti non valgono zero.").font(.footnote).foregroundStyle(NativeDesign.secondary)}
+                NativeCategoryBars93(rows: shown, months: canonicalCategoryReport?.observedMonths ?? months.count, hidden: hidden)
+            }
             if store.server != nil, categoryError != nil {
                 Button("Riprova") { retry &+= 1 }.disabled(categoryLoading || loadedKey != requestKey)
             }
@@ -181,7 +194,7 @@ struct FinanceAnalysisScreen: View {
     @MainActor private func loadCategories() async {
         let key = requestKey, scope = categoryScope, requested = months, token = UUID()
         activeLoad = token
-        categoryLoading = true; categoryError = nil; categoryRows = []
+        categoryLoading = true; categoryError = nil; categoryRows = [];canonicalCategoryReport=nil
         defer {
             if requestKey == key && activeLoad == token { categoryLoading = false; loadedKey = key }
         }
@@ -207,6 +220,20 @@ struct FinanceAnalysisScreen: View {
             guard store.server != nil else {
                 throw Message(text: "Collega il server per analizzare 3, 6 o 12 mesi. Lo snapshot locale non garantisce la copertura del periodo.")
             }
+            if canonicalCategories {
+                guard var revision=NativeFinanceCategories.current?.catalogRevision else{throw Message(text:"Catalogo non aggiornato. Riprova.")}
+                categoryLoadedMonths=0
+                let response=try await store.readDetailed("getFinanceCategoryPeriod",args:[.string(store.financeMonth),.int(categoryRange),.int(2)],useCache:false).value
+                try Task.checkCancellation();guard requestKey==key && activeLoad==token else{return}
+                if response.object.integer("revision") != revision {
+                    let updated=try await store.readDetailed("getSettings",args:[.string("finance-categories")],useCache:false).value.object.record("doc")
+                    try Task.checkCancellation();guard requestKey==key && activeLoad==token else{return}
+                    NativeFinanceCategories.store(updated)
+                    guard let next=NativeFinanceCategories.current?.catalogRevision else{throw Message(text:"Catalogo non aggiornato.")};revision=next
+                }
+                let report=try NativeCategoryReportV2(response,expectedMonths:requested,revision:revision)
+                canonicalCategoryReport=report;categoryRows=report.rows;categoryLoadedMonths=report.observedMonths;return
+            }
             if store.analysisIsCurrent, case .array(let rows)? = store.finance["categories"] {
                 try categoryCache.store(rows.map(\.object), month: store.financeMonth)
             }
@@ -231,7 +258,7 @@ struct FinanceAnalysisScreen: View {
         }
     }
     private func updateCurrentMonth() {
-        guard !store.isDemo, categoryCache.scope == categoryScope, store.analysisIsCurrent,
+        guard !store.isDemo,!canonicalCategories, categoryCache.scope == categoryScope, store.analysisIsCurrent,
               case .array(let rows)? = store.finance["categories"] else { return }
         do {
             try categoryCache.store(rows.map(\.object), month: store.financeMonth)
