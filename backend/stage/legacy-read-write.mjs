@@ -40,5 +40,5 @@ export async function runRemainingLegacy(context, method, args) {
 	const owner = await context.DB.prepare(scopeQuery).all();
 	requireSinglePrincipal(context.ledgerScope, owner.results, context.principal);
 	if (!remainingLegacyMethod(method)) throw Error('Unknown compatibility method');
-	return handlers[method]({ DB: context.DB }, args);
+	return handlers[method]({ DB: context.DB, LIFEOS_SCHEMA_READY: true }, args);
 }

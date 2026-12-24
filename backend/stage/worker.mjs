@@ -1,3 +1,5 @@
+import { readonlyDB } from './readonly-db.mjs';
+import { emergencyResponse } from './emergency.mjs';
 import { dispatchAPI } from '../http/dispatcher.mjs';
 import { boundedJSON, problem, json } from '../common/http.mjs';
 import { authenticate, passwordMatches, sessionCookie } from './auth.mjs';
@@ -55,6 +57,9 @@ async function fetchStage(request, env) {
 		return problem('Synthetic stage identity unavailable', 503);
 	}
 	if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return problem('Origin not allowed', 403);
+	const frozen = emergencyResponse(request, env.LIFEOS_STAGE_ACCESS);
+	if (frozen) return frozen;
+	if (env.LIFEOS_STAGE_ACCESS === 'read-only') context = { ...context, DB: readonlyDB(context.DB) };
 	if (path.startsWith('/api/v2/')) return dispatchAPI(request, context);
 	if (path.startsWith('/api/')) return handleLegacy(request, context);
 	if (request.method === 'GET' && (path === '/' || /^\/assets\/[A-Za-z0-9._-]+\.(js|css)$/.test(path)) && env.ASSETS)

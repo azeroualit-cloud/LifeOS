@@ -5,6 +5,9 @@ export function resetBloomFoodsForTests() {
 	hsReady = null;
 }
 export async function nbTables(env) {
+	// The modular stage applies schema before accepting traffic; legacy bootstrap
+	// must not alter tables, tombstones or timestamps during a request.
+	if (env.LIFEOS_SCHEMA_READY === true) return;
 	if (!nbReady) {
 		nbReady = env.DB.batch([
 			env.DB.prepare(
@@ -48,6 +51,9 @@ export async function nbTables(env) {
 }
 let hubReady = null;
 export async function hubTables(env) {
+	// The modular stage applies schema before accepting traffic; legacy bootstrap
+	// must not alter tables, tombstones or timestamps during a request.
+	if (env.LIFEOS_SCHEMA_READY === true) return;
 	if (!hubReady) {
 		hubReady = env.DB.batch([
 			env.DB.prepare(
@@ -66,6 +72,9 @@ export async function hubTables(env) {
 }
 let hsReady = null;
 export async function hsTables(env) {
+	// The modular stage applies schema before accepting traffic; legacy bootstrap
+	// must not alter tables, tombstones or timestamps during a request.
+	if (env.LIFEOS_SCHEMA_READY === true) return;
 	if (!hsReady) {
 		hsReady = env.DB.batch([
 			env.DB.prepare(
