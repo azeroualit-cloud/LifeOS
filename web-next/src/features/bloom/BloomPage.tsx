@@ -1,3 +1,4 @@
+import { BloomTools } from './BloomTools';
 import { BloomCollections } from './BloomCollections';
 import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -50,6 +51,7 @@ export default function BloomPage() {
 		[query, setQuery] = useState(''),
 		[search, setSearch] = useState(''),
 		[filter, setFilter] = useState(''),
+		[uncategorized, setUncategorized] = useState(false),
 		[offset, setOffset] = useState(0),
 		[chosen, setChosen] = useState<string | null>(null),
 		[newNote, setNewNote] = useState(false),
@@ -65,7 +67,8 @@ export default function BloomPage() {
 		return () => clearTimeout(t);
 	}, [query]);
 	const { data, loading, error, refresh } = useQuery(
-		'/api/v2/bloom?' + new URLSearchParams({ view, q: search, offset: String(offset), collection: filter }),
+		'/api/v2/bloom?' +
+			new URLSearchParams({ view, q: search, offset: String(offset), collection: filter, uncategorized: uncategorized ? '1' : '0' }),
 		isBloomList,
 	);
 	useEffect(() => {
@@ -159,11 +162,23 @@ export default function BloomPage() {
 							filter={filter}
 							onFilter={(id) => {
 								setFilter(id);
+								setUncategorized(false);
 								setOffset(0);
 							}}
 							refresh={refresh}
 							disabled={saving || !!pending}
 						/>
+						<Button
+							aria-pressed={uncategorized}
+							disabled={saving || !!pending}
+							onClick={() => {
+								setFilter('');
+								setUncategorized((v) => !v);
+								setOffset(0);
+							}}
+						>
+							Non categorizzate
+						</Button>
 						<div role="group" aria-label="Vista libreria" className="actions">
 							{[
 								['active', 'Note'],
@@ -178,6 +193,7 @@ export default function BloomPage() {
 										if (!allowLeave()) return;
 										setDirty(false);
 										setView(key!);
+										setUncategorized(false);
 										setOffset(0);
 										setChosen(null);
 										setNewNote(false);
@@ -225,6 +241,13 @@ export default function BloomPage() {
 							)}
 						</div>
 					</Panel>
+					<BloomTools
+						disabled={blocked || detail || dirty}
+						onChanged={() => {
+							setOffset(0);
+							refresh();
+						}}
+					/>
 				</aside>
 				<div className="bloom-detail">
 					{newNote ? (
