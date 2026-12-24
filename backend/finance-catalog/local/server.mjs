@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { handleCatalog } from '../http/controller.mjs';
+import { handleFinance } from '../http/finance.mjs';
 const dist = new URL('../../../web-next/dist/', import.meta.url);
-const scripts = ['./ledger.sql', '../infrastructure/001-catalog.sql', './fixture.sql'];
+const scripts = ['./ledger.sql', '../infrastructure/001-catalog.sql', '../infrastructure/003-classification.sql', './fixture.sql'];
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.
 export async function startLocal(port = 0) {
 	const mf = new Miniflare(
@@ -54,7 +54,7 @@ export async function startLocal(port = 0) {
 						headers: req.headers,
 						...(parts.length ? { body: Buffer.concat(parts) } : {}),
 					});
-					const reply = await handleCatalog(request, { DB, principal: 'synthetic' });
+					const reply = await handleFinance(request, { DB, principal: 'synthetic', ledgerScope: 'single-principal' });
 					res.writeHead(reply.status, Object.fromEntries(reply.headers));
 					res.end(Buffer.from(await reply.arrayBuffer()));
 					return;

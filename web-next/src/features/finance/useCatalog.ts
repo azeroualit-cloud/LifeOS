@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchCatalog, mutateCatalog, RejectedMutation } from './catalog-api';
-import type { Catalog, Command, Mutation } from './catalog-types';
+import { fetchCatalog, mutateCatalog } from './catalog-api';
+import { useCommandMutation } from '../../core/useCommandMutation';
+import type { Catalog, Command } from './catalog-types';
 export function useCatalog() {
 	const [catalog, setCatalog] = useState<Catalog | null>(null),
 		[error, setError] = useState(''),
-		[loading, setLoading] = useState(true),
-		[saving, setSaving] = useState(false),
-		[notice, setNotice] = useState(''),
-		[pending, setPending] = useState<Mutation | null>(null);
-	const reader = useRef<AbortController | null>(null),
-		inFlight = useRef(false),
-		pendingRef = useRef<Mutation | null>(null);
+		[loading, setLoading] = useState(true);
+	const reader = useRef<AbortController | null>(null);
 	const refresh = useCallback(async () => {
 		reader.current?.abort();
 		const abort = new AbortController();
@@ -30,42 +26,10 @@ export function useCatalog() {
 		void refresh();
 		return () => reader.current?.abort();
 	}, [refresh]);
-	function hold(req: Mutation | null) {
-		pendingRef.current = req;
-		setPending(req);
-	}
+	const { saving, notice, pending, run } = useCommandMutation(mutateCatalog, refresh);
 	async function save(command?: Command): Promise<boolean> {
-		if (!catalog || inFlight.current || loading || error) return false;
-		const request =
-			pendingRef.current ?? (command ? { requestId: crypto.randomUUID(), expectedRevision: catalog.revision, command } : null);
-		if (!request) return false;
-		inFlight.current = true;
-		hold(request);
-		setSaving(true);
-		setNotice('');
-		try {
-			const reply = await mutateCatalog(request);
-			if (reply.status === 'applied') {
-				hold(null);
-				setNotice('Modifica salvata.');
-				await refresh();
-				return true;
-			}
-			hold(null);
-			if (reply.status === 'stale') {
-				setNotice('Catalogo aggiornato altrove. Bozza conservata: verifica prima di salvare nuovamente.');
-				await refresh();
-			} else setNotice('Modifica non accettata. Nessun aggiornamento confermato.');
-		} catch (e) {
-			if (e instanceof RejectedMutation) {
-				hold(null);
-				setNotice('Modifica non valida o non autorizzata. Correggi la bozza.');
-			} else setNotice('Risposta non ricevuta. Riprova lo stesso salvataggio senza duplicarlo.');
-		} finally {
-			inFlight.current = false;
-			setSaving(false);
-		}
-		return false;
+		if (!catalog || loading || error) return false;
+		return run(command ? { requestId: crypto.randomUUID(), expectedRevision: catalog.revision, command } : undefined);
 	}
 	return { catalog, error, loading, saving, notice, pending, refresh, save };
 }

@@ -1,0 +1,61 @@
+import { handleCatalog } from './controller.mjs';
+import { readPeriodReport } from '../infrastructure/period-report.mjs';
+import { focusTrends, currentRomeMonth } from '../domain/trends.mjs';
+import { listMovements } from '../infrastructure/movements-read.mjs';
+import { classifyMovement } from '../application/classify.mjs';
+import { json, problem, boundedJSON, writeGuard } from './json.mjs';
+const root = '/api/v2/finance';
+export async function handleFinance(request, context) {
+	const { DB, principal, ledgerScope } = context;
+	const url = new URL(request.url),
+		path = url.pathname;
+	if (path === root + '/catalog' || path === root + '/catalog/legacy') return handleCatalog(request, context);
+	if (typeof principal !== 'string' || !principal.trim()) return problem('Unauthorized', 401);
+	if (path === root + '/movements/classify') {
+		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		const guard = writeGuard(request, url);
+		if (guard) return guard;
+		let input;
+		try {
+			input = await boundedJSON(request);
+		} catch {
+			return problem('Invalid or oversized body', 400);
+		}
+		try {
+			const reply = await classifyMovement(DB, principal, input, ledgerScope);
+			return json(reply, reply.status === 'applied' ? 200 : reply.status === 'not_found' ? 404 : 409);
+		} catch (error) {
+			return /^Invalid (classification request|active category for movement type)$/.test(error.message)
+				? problem('Invalid classification', 400)
+				: problem('Finance data unavailable', 503);
+		}
+	}
+	if (path !== root + '/period' && path !== root + '/movements') return problem('Not found', 404);
+	if (request.method !== 'GET') return problem('Method not allowed', 405);
+	try {
+		const p = url.searchParams;
+		if (path.endsWith('/period')) {
+			const last = p.get('last'),
+				report = await readPeriodReport(DB, principal, last, Number(p.get('count')), ledgerScope);
+			return json({ ...report, attention: focusTrends(report.months, last, currentRomeMonth()) });
+		}
+		return json(
+			await listMovements(
+				DB,
+				principal,
+				{
+					from: p.get('from'),
+					to: p.get('to'),
+					categoryId: p.get('categoryId'),
+					cursor: p.get('cursor'),
+					limit: p.has('limit') ? Number(p.get('limit')) : 50,
+				},
+				ledgerScope,
+			),
+		);
+	} catch (error) {
+		return /^Invalid (date|period|cursor|limit|category ID)$/.test(error.message)
+			? problem('Invalid finance query', 400)
+			: problem('Finance data unavailable', 503);
+	}
+}

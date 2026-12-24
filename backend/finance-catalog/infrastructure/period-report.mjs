@@ -1,3 +1,5 @@
+import { summaryQueries, catalogSummary } from './catalog-summary.mjs';
+import { requireSinglePrincipal, scopeQuery } from './ledger-scope.mjs';
 const filter = `m.account IN ('Trade Republic','Revolut') AND m.status='Eseguito' AND m.movement_type='Spesa' AND m.amount<0 AND m.actual_date>=? AND m.actual_date<?`;
 const cents = 'CAST(ROUND(-m.amount*100) AS INTEGER)';
 function dates(last, count) {
@@ -15,8 +17,8 @@ const safe = (x) => {
 export async function readPeriodReport(db, principal, last, count, ledgerScope) {
 	if (ledgerScope !== 'single-principal') throw Error('Unverified ledger scope');
 	const { months, from, to } = dates(last, count);
-	const [owners, totals, cats] = await db.batch([
-		db.prepare('SELECT account_id,revision FROM finance_catalog_revision'),
+	const [owners, totals, cats, groups, categories] = await db.batch([
+		db.prepare(scopeQuery),
 		db
 			.prepare(
 				`SELECT substr(m.actual_date,1,7) month,COUNT(*) n,SUM(${cents}) total_cents,SUM(CASE WHEN c.id IS NULL THEN ${cents} ELSE 0 END) unresolved_cents,SUM(CASE WHEN c.id IS NULL THEN 1 ELSE 0 END) unresolved_n
@@ -28,8 +30,9 @@ export async function readPeriodReport(db, principal, last, count, ledgerScope) 
 				`SELECT substr(m.actual_date,1,7) month,c.id,c.name,c.group_id,c.archived,SUM(${cents}) cents FROM movements m JOIN finance_movement_category_v2 link ON link.movement_source_row=m.source_row AND link.account_id=? JOIN finance_categories_v2 c ON c.id=link.category_id AND c.account_id=link.account_id WHERE ${filter} GROUP BY substr(m.actual_date,1,7),c.id,c.name,c.group_id,c.archived ORDER BY month,cents DESC,c.id`,
 			)
 			.bind(principal, from, to),
+		...summaryQueries(db, principal),
 	]);
-	if (owners.results.length !== 1 || owners.results[0].account_id !== principal) throw Error('Unverified single principal');
+	requireSinglePrincipal(ledgerScope, owners.results, principal);
 	const counts = new Map(totals.results.map((r) => [r.month, r])),
 		byMonth = new Map();
 	for (const c of cats.results) {
@@ -58,6 +61,7 @@ export async function readPeriodReport(db, principal, last, count, ledgerScope) 
 	return {
 		version: 2,
 		revision: owners.results[0].revision,
+		catalog: catalogSummary(groups, categories),
 		complete: report.every((r) => r.complete),
 		coverage: 'recorded-ledger-classification-only',
 		months: report,

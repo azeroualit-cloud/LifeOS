@@ -166,3 +166,128 @@ select {
 		transform: none;
 	}
 }
+.app-shell {
+	display: grid;
+	grid-template-columns: 224px minmax(0, 1fr);
+	min-height: 100dvh;
+}
+.navigation {
+	background: var(--surface);
+	border-inline-end: 1px solid var(--line);
+	display: flex;
+	flex-direction: column;
+	gap: var(--s2);
+	padding: var(--s4);
+	position: sticky;
+	top: 0;
+	height: 100dvh;
+	align-self: start;
+}
+.navigation a {
+	color: var(--ink-2);
+	min-height: var(--tap);
+	display: flex;
+	align-items: center;
+	padding: var(--s2) var(--s3);
+	border-radius: var(--r-md);
+	text-decoration: none;
+}
+.navigation a[aria-current] {
+	background: var(--surface-2);
+	color: var(--ink);
+	font-weight: 600;
+}
+.brand {
+	font-weight: 700;
+	font-size: 18px;
+	padding: var(--s3);
+}
+.view {
+	min-width: 0;
+}
+.filter-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+	gap: var(--s3);
+	align-items: end;
+}
+.filter-grid > div {
+	display: grid;
+	gap: var(--s2);
+	min-width: 0;
+}
+.number {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.trend-list,
+.movement-list {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	display: grid;
+	gap: var(--s3);
+}
+.trend-list li {
+	display: grid;
+	grid-template-columns: minmax(62px, auto) minmax(0, 1fr) max-content;
+	gap: var(--s3);
+	align-items: center;
+}
+.trend-track {
+	height: 8px;
+	background: var(--surface-2);
+	border-radius: 999px;
+	overflow: hidden;
+}
+.trend-bar {
+	height: 100%;
+	background: var(--accent);
+	border-radius: 999px;
+}
+.movement-list li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--s3);
+	border-bottom: 1px solid var(--line);
+	padding-block: var(--s3);
+}
+.movement-list li > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.movement-list li:last-child {
+	border-bottom: 0;
+}
+@media (max-width: 767px) {
+	.app-shell {
+		display: block;
+		padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+	}
+	.navigation {
+		position: fixed;
+		inset: auto var(--s3) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+		height: auto;
+		max-width: 520px;
+		margin-inline: auto;
+		flex-direction: row;
+		justify-content: space-around;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		padding: var(--s2);
+		z-index: 5;
+	}
+	.navigation a {
+		justify-content: center;
+		flex: 1;
+		min-width: 0;
+		padding-inline: var(--s2);
+	}
+	.brand {
+		display: none;
+	}
+	.trend-list li {
+		grid-template-columns: minmax(60px, auto) minmax(0, 1fr) auto;
+	}
+}

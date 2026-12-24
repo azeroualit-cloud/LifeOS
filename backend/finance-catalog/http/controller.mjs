@@ -2,33 +2,7 @@ import { readCatalog } from '../infrastructure/read.mjs';
 import { changeCatalog } from '../application/mutate.mjs';
 import { legacyPicker } from '../application/legacy-picker.mjs';
 const root = '/api/v2/finance/catalog';
-const json = (value, status = 200) =>
-	Response.json(value, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
-const problem = (error, status) => json({ error }, status);
-const MAX = 16 * 1024;
-async function boundedJSON(request) {
-	const reader = request.body?.getReader();
-	if (!reader) throw Error('Missing body');
-	const decoder = new TextDecoder('utf-8', { fatal: true });
-	let text = '',
-		size = 0;
-	try {
-		for (;;) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			size += value.byteLength;
-			if (size > MAX) {
-				await reader.cancel();
-				throw Error('Too large');
-			}
-			text += decoder.decode(value, { stream: true });
-		}
-		text += decoder.decode();
-		return JSON.parse(text);
-	} finally {
-		reader.releaseLock();
-	}
-}
+import { json, problem, boundedJSON, writeGuard } from './json.mjs';
 // Caller is a trusted auth adapter. No identity from query, body or headers.
 // This controller is not yet attached to any deployed Worker.
 export async function handleCatalog(request, { DB, principal }) {
@@ -43,9 +17,8 @@ export async function handleCatalog(request, { DB, principal }) {
 			return json(path.endsWith('/legacy') ? legacyPicker(catalog) : catalog);
 		}
 		if (request.method !== 'POST' || path !== root) return problem('Method not allowed', 405);
-		if (request.headers.has('origin') && request.headers.get('origin') !== url.origin) return problem('Origin not allowed', 403);
-		if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
-			return problem('JSON required', 415);
+		const guard = writeGuard(request, url);
+		if (guard) return guard;
 		let input;
 		try {
 			input = await boundedJSON(request);

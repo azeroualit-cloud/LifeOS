@@ -1,0 +1,36 @@
+import { lazy, Suspense, useSyncExternalStore } from 'react';
+const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => ({ default: m.CatalogPage })));
+const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
+const Movements = lazy(() => import('./features/finance/MovementsPage'));
+const routes = [
+	{ id: 'movements', label: 'Movimenti', Page: Movements },
+	{ id: 'analysis', label: 'Analisi', Page: Analysis },
+	{ id: 'catalog', label: 'Categorie', Page: Catalog },
+];
+const subscribe = (cb: () => void) => {
+	window.addEventListener('hashchange', cb);
+	return () => window.removeEventListener('hashchange', cb);
+};
+const snapshot = () => window.location.hash.slice(1) || 'catalog';
+export function App() {
+	const id = useSyncExternalStore(subscribe, snapshot),
+		route = routes.find((r) => r.id === id) ?? routes[2]!;
+	const Page = route.Page;
+	return (
+		<div className="app-shell">
+			<nav className="navigation" aria-label="Finanza">
+				<span className="brand">LifeOS</span>
+				{routes.map((r) => (
+					<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
+						{r.label}
+					</a>
+				))}
+			</nav>
+			<div className="view">
+				<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
+					<Page />
+				</Suspense>
+			</div>
+		</div>
+	);
+}

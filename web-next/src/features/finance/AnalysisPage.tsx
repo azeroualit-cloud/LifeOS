@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { useQuery } from '../../core/useQuery';
+import { currentMonth, monthLabel, money } from '../../core/format';
+import { isPeriodReport } from './report-types';
+import { CategorySelect } from './CategorySelect';
+import { Button, Panel } from '../../ui/primitives';
+export default function AnalysisPage() {
+	const [month, setMonth] = useState(currentMonth),
+		[count, setCount] = useState(6),
+		[selected, setSelected] = useState('');
+	const { data, loading, error, refresh } = useQuery(
+		`/api/v2/finance/period?${new URLSearchParams({ last: month, count: String(count) })}`,
+		isPeriodReport,
+	);
+	const defaultId =
+		data?.attention.focused[0]?.id ??
+		data?.months.at(-1)?.categories[0]?.id ??
+		data?.catalog.categories.find((c) => c.kind === 'expense' && !c.archived)?.id ??
+		'';
+	const id = data?.catalog.categories.some((c) => c.id === selected) ? selected : defaultId;
+	const category = data?.catalog.categories.find((c) => c.id === id);
+	const values = (data?.months ?? []).map((m) => ({
+		month: m.month,
+		value: m.complete ? (m.categories.find((c) => c.id === id)?.cents ?? null) : null,
+		complete: m.complete,
+	}));
+	const max = Math.max(1, ...values.map((v) => v.value ?? 0));
+	return (
+		<main className="page">
+			<header className="page-header">
+				<div>
+					<p className="eyebrow">Finanza</p>
+					<h1>Analisi</h1>
+				</div>
+				<Button onClick={refresh} disabled={loading}>
+					Aggiorna
+				</Button>
+			</header>
+			<Panel title="Periodo">
+				<div className="filter-grid">
+					<label>
+						Mese
+						<input
+							type="month"
+							value={month}
+							onChange={(e) => {
+								if (e.target.value) setMonth(e.target.value);
+							}}
+						/>
+					</label>
+					<div>
+						<label htmlFor="period-count">Periodo</label>
+						<select id="period-count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+							<option value={3}>3 mesi</option>
+							<option value={6}>6 mesi</option>
+							<option value={12}>12 mesi</option>
+						</select>
+					</div>
+					{data && (
+						<div>
+							<CategorySelect catalog={data.catalog} value={id} onChange={setSelected} all={false} />
+						</div>
+					)}
+				</div>
+			</Panel>
+			{loading && <p role="status">Caricamento…</p>}
+			{error && <p role="alert">{error}</p>}
+			{data && (
+				<>
+					{!data.complete && (
+						<Panel title="Registro da verificare">
+							<p>Alcune spese non sono classificate. I totali per categoria non sono completi.</p>
+						</Panel>
+					)}
+					{data.attention.focused.length > 0 && (
+						<Panel title="Da tenere d'occhio">
+							<div className="catalog-grid">
+								{data.attention.focused.map((f) => (
+									<Button key={f.id} onClick={() => setSelected(f.id)}>
+										{f.name} · {money(f.deltaCents)} rispetto alla media
+									</Button>
+								))}
+							</div>
+						</Panel>
+					)}
+					{category && (
+						<Panel title={category.name}>
+							<p className="muted">{data.attention.focused[0]?.id === id ? 'Trend da osservare' : 'Andamento delle spese registrate'}</p>
+							<ul className="trend-list">
+								{values.map((v) => (
+									<li key={v.month}>
+										<span>{monthLabel(v.month)}</span>
+										<div className="trend-track">
+											<div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />
+										</div>
+										<span className="number">{v.complete ? (v.value === null ? 'Non osservato' : money(v.value)) : 'Non completo'}</span>
+									</li>
+								))}
+							</ul>
+							<p className="muted">L'assenza di movimenti non equivale a zero. Il mese corrente non genera segnalazioni.</p>
+						</Panel>
+					)}
+					<Panel title="Riepilogo del periodo">
+						<ul className="trend-list">
+							{data.months.map((m) => (
+								<li key={m.month}>
+									<span>{monthLabel(m.month)}</span>
+									<span className="number">{m.observed ? money(m.totalCents) : '—'}</span>
+									{!m.complete && <small>Non classificato: {money(m.unresolvedCents)}</small>}
+								</li>
+							))}
+						</ul>
+					</Panel>
+				</>
+			)}
+		</main>
+	);
+}

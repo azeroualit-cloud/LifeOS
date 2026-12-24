@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {startLocal} from '../local/server.mjs';
+const api='/api/v2/finance';
+test('finance HTTP: movement rows with canonical labels, stable ID filter, pagination and explicit unresolved; report uses same identity',async()=>{const app=await startLocal();try{const db=app.DB;
+ await db.prepare("INSERT INTO movements(source_row,category,amount,actual_date,account,status,movement_type,description,merchant,notes) VALUES(2,'Unknown',-12.5,'2026-10-15','Revolut','Eseguito','Spesa','Snack','Test vendor','')").run();
+ const query='?from=2026-10-01&to=2026-11-01&limit=1';const first=await (await fetch(app.url+api+'/movements'+query)).json();assert.equal(first.rows.length,1);assert.equal(first.rows[0].row,2);assert.equal(first.rows[0].categoryId,null);assert.equal(first.rows[0].amountCents,-1250);assert.equal(first.rows[0].description,'Snack');assert.ok(first.nextCursor);
+ const second=await (await fetch(app.url+api+'/movements'+query+'&cursor='+encodeURIComponent(first.nextCursor))).json();assert.equal(second.rows[0].row,1);assert.equal(second.rows[0].categoryId,'fuel');assert.equal(second.rows[0].categoryName,'Benzina');assert.equal(second.nextCursor,null);
+ const post=await fetch(app.url+api+'/catalog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:'ren',expectedRevision:1,command:{type:'rename',id:'fuel',name:'Carburante',aliasPreviousName:true}})});assert.equal(post.status,200);
+ const filtered=await (await fetch(app.url+api+'/movements?from=2026-10-01&to=2026-11-01&categoryId=fuel')).json();assert.equal(filtered.rows.length,1);assert.equal(filtered.rows[0].categoryName,'Carburante');assert.equal(filtered.rows[0].historicalCategory,'Benzina');
+ const report=await (await fetch(app.url+api+'/period?last=2026-10&count=3')).json();assert.equal(report.complete,false);assert.equal(report.months[2].categories[0].name,'Carburante');assert.equal(report.months[2].unresolvedCents,1250);
+ for(const q of ['?from=2026-02-30&to=2026-11-01','?from=2026-10-01&to=2026-11-01&limit=1000','?from=2026-10-01&to=2026-11-01&cursor=garbage'])assert.equal((await fetch(app.url+api+'/movements'+q)).status,400);
+ }finally{await app.close()}});
