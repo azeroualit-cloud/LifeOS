@@ -29,6 +29,6 @@ jobs:
       - uses: ./.github/actions/native-compat76
         with:
           variant: primary
-      - name: Isolated diary UI confirmation after 474 canonical tests passed on identical tree
+      - name: Isolated diary UI confirmation after 474 canonical tests passed on identical tree (Bash 3.2 selector fix)
         run: bash scripts/test-native-diary-simulator.sh
       # No artifact upload, signing secrets, release, IPA or service action.

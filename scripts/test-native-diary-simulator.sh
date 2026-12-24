@@ -70,7 +70,9 @@ assert count+1==int(sys.argv[1]),(count,sys.argv[1])
 Path('build/native-test-selectors.txt').write_text('\n'.join(sorted(classes))+'\n')
 print('Canonical test classes',len(classes),'unit tests expected',count)
 PYTEST
-selectors=()
+# Keep the selector array nonempty even in UI mode: macOS ships Bash 3.2,
+# which treats empty arrays as unbound under set -u.
+selectors=("-only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testWorkerCapsulesShowInSupplementsAndUpdateBothGoals")
 expected_run_count="$LIFEOS_EXPECTED_TEST_COUNT"
 case "${LIFEOS_TEST_MODE:-full}" in
   full) while IFS= read -r class; do selectors+=("-only-testing:LifeOSProbeTests/$class"); done < build/native-test-selectors.txt ;;
@@ -81,7 +83,6 @@ case "${LIFEOS_TEST_MODE:-full}" in
 esac
 xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 \
   "${selectors[@]}" \
-  -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testWorkerCapsulesShowInSupplementsAndUpdateBothGoals \
   -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || {
   # Preserve every failing assertion (rather than the last 55 passing/failing lines).
   grep -Ei 'error|fail|timed out|test runner|authorization|unable|did not|Executed .* tests' build/diary-parity-test.log | tail -n 150 || true
