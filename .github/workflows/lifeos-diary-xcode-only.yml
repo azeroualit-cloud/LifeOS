@@ -1,9 +1,9 @@
 # Example only: NOT under .github/workflows. Activate only after explicit approval
 # of this exact test-only branch, remote exposure, trigger review and runner use.
-name: LifeOS isolated diary parity simulator verification
+name: LifeOS isolated native settings compatibility verification
 on:
   push:
-    branches: ['dot/diary-xcode-test-1222']
+    branches: ['dot/native-compat-test-1224']
     paths: ['.github/workflows/lifeos-diary-xcode-only.yml']
 permissions:
   contents: read
@@ -12,14 +12,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   diary:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/diary-xcode-test-1222'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-compat-test-1224'
     runs-on: macos-15-intel
     timeout-minutes: 95
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: 8766af304b040f5c2ec2c808021fffb1d45c7139
-      LIFEOS_EXPECTED_TEST_COUNT: '86'
+      LIFEOS_NATIVE_TREE: 3658a43d9ab6c4f3a2ed7c80f277c115c8b364da
+      LIFEOS_EXPECTED_TEST_COUNT: '97'
     steps:
       - uses: actions/checkout@v5
         with:

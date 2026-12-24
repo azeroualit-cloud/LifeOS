@@ -315,7 +315,7 @@ struct NativePlanEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) {
-                    NativeSheetConfirm(retry: submitted) { Task { await save() } }.disabled(saving || preview.isEmpty || (draft.kind == .recovery && usesExisting && movement == nil) || store.busy || (!store.isDemo && store.finance.record("plansV2").integer("version") != 2)).accessibilityIdentifier("plan-save")
+                    NativeSheetConfirm(retry: submitted, saving: saving) { Task { await save() } }.disabled(saving || preview.isEmpty || (draft.kind == .recovery && usesExisting && movement == nil) || store.busy || (!store.isDemo && store.finance.record("plansV2").integer("version") != 2)).accessibilityIdentifier("plan-save")
                 }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
             }
@@ -494,7 +494,7 @@ struct NativePlanPaymentEditor: View {
             .onAppear { if startsWithExisting { usesExisting = true } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(title: "Conferma", retry: submitted) { Task { await save() } }.disabled(saving || amountCents == nil || (usesExisting && movement == nil) || (NativeUtilityPeriodDraft.isCostFund(plan) && bill.months == nil)).accessibilityIdentifier("plan-payment-confirm") }
+                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(title: "Conferma", retry: submitted, saving: saving) { Task { await save() } }.disabled(saving || amountCents == nil || (usesExisting && movement == nil) || (NativeUtilityPeriodDraft.isCostFund(plan) && bill.months == nil)).accessibilityIdentifier("plan-payment-confirm") }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
             }
             .task { amount = String(format: "%.2f", Double(expectedCents) / 100); competenceMonths = max(1, plan.integer("intervalMonths")); bill.prepare(day: CivilDate.day(date), required: NativeUtilityPeriodDraft.isCostFund(plan)) }
@@ -652,7 +652,7 @@ private struct NativePlanQuotaEditor: View {
         }.modifier(NativeListAppearance()).navigationTitle("Modifica piano").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(retry: submitted) { Task { await save() } }.disabled(saving || Input.cents(amount) == nil).accessibilityIdentifier("plan-edit-save") }
+                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(retry: submitted, saving: saving) { Task { await save() } }.disabled(saving || Input.cents(amount) == nil).accessibilityIdentifier("plan-edit-save") }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
             }
             .task { first = max(first, plan.text("startMonth")); amount = String(format: "%.2f", Double(NativePlanRules.rate(plan, month: first)) / 100); last = max(first, plan.text("endMonth")) }

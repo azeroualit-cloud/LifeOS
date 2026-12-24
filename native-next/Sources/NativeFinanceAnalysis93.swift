@@ -331,33 +331,35 @@ struct NativeDailySpendCard: View {
         let typicalMonth = typical.values.reduce(0, +)
         LOAnalysisCard(title: "Giorno per giorno", trailing: monthCount > 0 ? (monthCount == 1 ? "1 mese" : String(monthCount) + " mesi") : "", identifier: "finance-daily") {
             if loading && typical.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-            }
-            LazyVGrid(columns: columns, spacing: NativeDesign.Space.xs) {
-                ForEach(1...31, id: \.self) { number in
-                    let value = typical[number] ?? 0
-                    Button { selected = number } label: {
-                        Text(String(number)).font(.footnote.weight(number == day ? .bold : .regular)).monospacedDigit()
-                            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-                            .background(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
-                                .fill(value > 0 ? NativeDesign.financeBudget[0].opacity(0.18 + 0.62 * value / top) : NativeDesign.barTrack.opacity(0.5)))
-                            .overlay(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
-                                .strokeBorder(number == day ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+                NativeLoadingGrid(label: "Caricamento spese giornaliere", columns: 7, count: 31)
+            } else {
+                LazyVGrid(columns: columns, spacing: NativeDesign.Space.xs) {
+                    ForEach(1...31, id: \.self) { number in
+                        let value = typical[number] ?? 0
+                        Button { selected = number } label: {
+                            Text(String(number)).font(.footnote.weight(number == day ? .bold : .regular)).monospacedDigit()
+                                .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+                                .background(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
+                                    .fill(value > 0 ? NativeDesign.financeBudget[0].opacity(0.18 + 0.62 * value / top) : NativeDesign.barTrack.opacity(0.5)))
+                                .overlay(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
+                                    .strokeBorder(number == day ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+                        }
+                        .buttonStyle(NativePressStyle())
+                        .accessibilityLabel("Giorno " + String(number) + (hidden ? "" : ", di solito " + value.euro))
+                        .accessibilityAddTraits(number == day ? .isSelected : [])
                     }
-                    .buttonStyle(NativePressStyle())
-                    .accessibilityLabel("Giorno " + String(number) + (hidden ? "" : ", di solito " + value.euro))
-                    .accessibilityAddTraits(number == day ? .isSelected : [])
                 }
-            }
-            HStack {
-                Text("Il " + String(day) + " del mese").font(.subheadline)
-                Spacer()
-                Text(hidden ? "••••" : (typical[day] ?? 0).euro).font(.subheadline.weight(.semibold)).monospacedDigit()
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("finance-daily-selected")
-            if !hidden, monthCount > 0 {
-                Text("di solito, sulla media dei mesi scelti · in un mese tipo " + typicalMonth.euro).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                HStack {
+                    Text("Il " + String(day) + " del mese").font(.subheadline)
+                    Spacer()
+                    Text(hidden ? "••••" : (typical[day] ?? 0).euro).font(.subheadline.weight(.semibold))
+                        .modifier(NativeNumericFeedback(value: hidden ? 0 : (typical[day] ?? 0), enabled: !hidden))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("finance-daily-selected")
+                if !hidden, monthCount > 0 {
+                    Text("di solito, sulla media dei mesi scelti · in un mese tipo " + typicalMonth.euro).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
             }
         }
     }

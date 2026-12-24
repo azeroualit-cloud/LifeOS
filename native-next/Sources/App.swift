@@ -150,6 +150,11 @@ struct NativeRoot: View {
     @ObservedObject private var layout = NativeAppLayout.shared
     var body: some View {
         nativeTabs
+        .overlay(alignment: .bottom) {
+            NativeOperationFeedback()
+                .padding(.bottom, NativeDesign.Layout.scrollClearance)
+                .allowsHitTesting(false)
+        }
         .symbolVariant(.none).symbolRenderingMode(.monochrome)
         .font(NativeDesign.body)
         .environment(\.defaultMinListRowHeight, NativeDesign.Layout.touchTarget)

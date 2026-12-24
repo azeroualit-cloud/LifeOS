@@ -5,7 +5,12 @@ import SwiftUI
 struct NativeNutritionGoalsSheet: View {
     @ObservedObject var health: NativeHealthStore
     @ObservedObject private var preferences = NativeHealthPreferences.shared
+    @ObservedObject private var journal = NativeHub95.shared.goalJournal
     @Environment(\.dismiss) private var dismiss
+    @State private var initial = NativeHealthPreferences.shared.goals
+    @State private var initialFibre = NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre
+    @State private var editToken = NativeHub95.shared.goalJournal.confirmedToken
+    @State private var resolvingConflict = false
     @State private var draft = NativeHealthPreferences.shared.goals
     @State private var fibre = NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre
 
@@ -17,6 +22,13 @@ struct NativeNutritionGoalsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
+                    if journal.state != .synced {
+                        HStack {
+                            Text(journal.state == .conflict ? "Obiettivi locali e sito diversi" : "Obiettivi in attesa di sincronizzazione")
+                                .font(.footnote).foregroundStyle(NativeDesign.secondary)
+                            if journal.state == .conflict { Button("Risolvi") { resolvingConflict = true }.font(.footnote) }
+                        }
+                    }
                     calories
                     macros
                     fibreCard
@@ -33,17 +45,28 @@ struct NativeNutritionGoalsSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     NativeSheetConfirm {
-                        preferences.goals = draft
-                        if fibre != NativeHub95.shared.fibreGoal { NativeHub95.shared.setFibreGoal(fibre) }
+                        NativeHub95.shared.saveGoalDraft(draft, initial: initial, fibre: fibre, initialFibre: initialFibre, basedOn: editToken)
                         dismiss()
                     }
                         .fontWeight(.semibold).accessibilityIdentifier("goals-save")
                 }
             }
         }
+        .confirmationDialog("Quali obiettivi mantenere?", isPresented: $resolvingConflict, titleVisibility: .visible) {
+            Button("Mantieni le modifiche locali", role: .destructive) { resolve(keepLocal: true) }
+            Button("Usa gli obiettivi del sito", role: .destructive) { resolve(keepLocal: false) }
+            Button("Annulla", role: .cancel) {}
+        } message: { Text("La scelta sostituisce i valori in conflitto. Le modifiche locali restano salvate finche non scegli.") }
         .presentationDetents([.large])
         .loSheet()
         .accessibilityIdentifier("nutrition-goals-sheet")
+    }
+
+    private func resolve(keepLocal: Bool) {
+        NativeHub95.shared.resolveGoalConflict(keepLocal: keepLocal)
+        initial = preferences.goals; draft = initial
+        initialFibre = NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre; fibre = initialFibre
+        editToken = journal.confirmedToken
     }
 
     /// FIBRE-GOAL-2026-11-24: grams of fibre per day, 10–60 g in steps of 1 g.

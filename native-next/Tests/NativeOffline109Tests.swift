@@ -124,6 +124,8 @@ private final class OfflineAPI: URLProtocol {
         XCTAssertTrue(store.tasks.contains { $0.integer("id") == 7 })
         setOffline(true)
         try await store.perform("deleteTask", args: [.number(7)])
+        XCTAssertEqual(store.operationReceipt?.result, .offline)
+        XCTAssertEqual(store.operationReceipt?.symbol, "wifi.slash")
         XCTAssertFalse(store.tasks.contains { $0.integer("id") == 7 }, "Eliminata subito sul telefono")
         XCTAssertTrue(store.tasks.contains { $0.integer("id") == 8 })
         XCTAssertEqual(store.state.pending.map(\.method), ["deleteTask"])
@@ -152,6 +154,16 @@ private final class OfflineAPI: URLProtocol {
         XCTAssertEqual(store.life.text("month"), next, "Copia del mese visto online")
         XCTAssertNil(store.error)
         XCTAssertTrue(store.syncStatus.contains("rete") || store.syncStatus.contains("riprovo"), store.syncStatus)
+    }
+
+    func testPendingAndUnverifiedWritesNeverShowSuccess() {
+        let success = NativeOperationReceipt(.updated)
+        for result in [NativeOperationReceipt.Result.queued, .offline, .refreshRequired] {
+            let event = NativeOperationReceipt(result)
+            XCTAssertNotEqual(event.symbol, success.symbol)
+            XCTAssertNotEqual(event.title, success.title)
+            XCTAssertNotEqual(event.id, NativeOperationReceipt(result).id)
+        }
     }
 
     func testOnlyUnsentErrorsQueueWrites() {
