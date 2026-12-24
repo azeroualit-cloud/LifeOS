@@ -1,3 +1,4 @@
+import { seriesTokens } from '../domain/series-token.mjs';
 import { taskOrderTokens } from './task-commands.mjs';
 import { categorySQL, categoryToken } from './categories.mjs';
 import { shiftToken, eventToken } from '../domain/calendar-token.mjs';
@@ -15,13 +16,19 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 				'SELECT e.*,r.frequency,r.until_day FROM os_events e LEFT JOIN os_event_repeat r ON r.event_id=e.id WHERE e.day<? ORDER BY e.day',
 			)
 			.bind(high),
-		db.prepare('SELECT event_id,day,status,updated_at FROM os_event_occurrences WHERE day>=? AND day<?').bind(low, high),
+		db
+			.prepare(
+				'SELECT o.event_id,o.day,o.status,o.updated_at FROM os_event_occurrences o JOIN os_events e ON e.id=o.event_id WHERE e.day<? LIMIT 50001',
+			)
+			.bind(high),
 		db.prepare(categorySQL),
 		db.prepare('SELECT day,kind,updated_at FROM os_shifts WHERE day>=? AND day<? ORDER BY day').bind(low, high),
 		db.prepare('SELECT uid,kind,source_id,metadata FROM os_activity_identity'),
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
 	const identity = new Map(identities.results.map((r) => [r.kind + ':' + r.source_id, r]));
+	if (states.results.length > 50000) throw Error('Activity series capacity');
+	const series = await seriesTokens(events.results, identity, states.results);
 	const status = new Map(states.results.map((r) => [r.event_id + ':' + r.day, r]));
 	async function task(r) {
 		const i = identity.get('task:' + r.id),
@@ -53,6 +60,7 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 			dueDate: m.due_date ?? null,
 			day: r.day,
 			seriesDay: r.series_day,
+			seriesToken: series.get(r.id),
 			token: await eventToken(r, status.get(r.id + ':' + r.day), i),
 			startTime: r.start_time,
 			endTime: r.end_time,

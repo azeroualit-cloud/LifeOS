@@ -1,3 +1,4 @@
+import { activeHabitDay } from '../habits/domain/day.mjs';
 import { civilDay, romeDay } from '../common/civil-date.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../common/legacy-scope.mjs';
 import { getBudget } from '../finance-budget/application/get-budget.mjs';
@@ -16,7 +17,7 @@ export async function readDashboard(db, principal, scope, rawDay) {
 			getBudget(db, principal, day.slice(0, 7), scope, today),
 			readNutritionDay(db, principal, scope, day),
 			readActivities(db, principal, scope, day.slice(0, 7), today),
-			readHabits(db, principal, scope, day),
+			(day === today ? activeHabitDay(db) : Promise.resolve(day)).then((habitDay) => readHabits(db, principal, scope, habitDay)),
 		]),
 		budget = value(b),
 		nutrition = value(n),

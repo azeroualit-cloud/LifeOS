@@ -1,3 +1,5 @@
+import { RoutineManager } from './RoutineManager';
+import { EventSeriesEditor } from './EventSeriesEditor';
 import { ActivityCategories } from './ActivityCategories';
 import { PersonalEventsPanel, type PersonalMode } from './personal/PersonalEventsPanel';
 import { isPersonalSummary, personalPath } from './personal/api';
@@ -8,16 +10,18 @@ import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
-import { isActivityView, createActivity, type ActivityCommand, type Task } from './api';
+import { isActivityView, createActivity, type ActivityCommand, type Task, type Event } from './api';
 import { ActivityEditor } from './ActivityEditor';
 import { MonthGrid } from './MonthGrid';
 import './activities.css';
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<true | Task | null>(null),
+		[eventEditor, setEventEditor] = useState<Event | null>(null),
 		[scope, setScope] = useState<string | null>(null),
 		[shiftOpen, setShiftOpen] = useState(false),
 		[showCategories, setShowCategories] = useState(false),
+		[showHabits, setShowHabits] = useState(false),
 		[personal, setPersonal] = useState<PersonalMode | null>(null);
 	const personalSummary = useQuery(personalPath(month), isPersonalSummary, calendar);
 	const { data, loading, error, refresh } = useQuery('/api/v2/activities?' + new URLSearchParams({ month }), isActivityView);
@@ -51,6 +55,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 								onChange={(e) => {
 									if (e.target.value) {
 										setMonth(e.target.value);
+										setEventEditor(null);
 										setPersonal(null);
 										setEditor(null);
 									}
@@ -63,7 +68,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						Aggiorna
 					</Button>
 					{calendar && (
-						<Button onClick={() => setShiftOpen((v) => !v)} disabled={blocked || !data}>
+						<Button onClick={() => setShiftOpen((v) => !v)} disabled={blocked || !data || !!eventEditor}>
 							Modifica turno
 						</Button>
 					)}
@@ -71,24 +76,48 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						<>
 							<Button
 								onClick={() => setPersonal({ mode: 'list', day: data?.today.slice(0, 7) === month ? data.today : month + '-01' })}
-								disabled={!data || blocked}
+								disabled={!data || blocked || !!eventEditor}
 							>
 								Mostra incontri personali
 							</Button>
 							<Button
 								onClick={() => setPersonal({ mode: 'add', day: data?.today.slice(0, 7) === month ? data.today : month + '-01' })}
-								disabled={!data || blocked}
+								disabled={!data || blocked || !!eventEditor}
 							>
 								Nuovo incontro personale
 							</Button>
 						</>
 					)}
 					{!calendar && (
-						<Button disabled={blocked || !data} onClick={() => setShowCategories(true)}>
+						<Button
+							disabled={blocked || !data || !!eventEditor}
+							onClick={() => {
+								setShowHabits(false);
+								setShowCategories(true);
+							}}
+						>
 							Gestisci categorie
 						</Button>
 					)}
-					<Button variant="primary" onClick={() => setEditor(true)} disabled={blocked || !data}>
+					{!calendar && (
+						<Button
+							disabled={blocked || !!editor}
+							onClick={() => {
+								setShowCategories(false);
+								setShowHabits(true);
+							}}
+						>
+							Gestisci abitudini
+						</Button>
+					)}
+					<Button
+						variant="primary"
+						onClick={() => {
+							setShowHabits(false);
+							setEditor(true);
+						}}
+						disabled={blocked || !data || !!eventEditor}
+					>
 						{calendar ? 'Nuovo incontro' : 'Nuova attività'}
 					</Button>
 				</div>
@@ -116,6 +145,16 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			{showCategories && !calendar && data && (
 				<ActivityCategories view={data} disabled={blocked} onSave={save} onClose={() => setShowCategories(false)} />
 			)}
+			{eventEditor && data && (
+				<EventSeriesEditor
+					key={eventEditor.uid + ':' + eventEditor.day}
+					event={eventEditor}
+					view={data}
+					disabled={blocked}
+					onSave={save}
+					onCancel={() => setEventEditor(null)}
+				/>
+			)}
 			{editor && data && (
 				<ActivityEditor
 					key={editor === true ? 'new' : editor.uid}
@@ -127,9 +166,23 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					onCancel={() => setEditor(null)}
 				/>
 			)}
-			{data &&
+			{showHabits && !calendar ? (
+				<RoutineManager onClose={() => setShowHabits(false)} />
+			) : (
+				data &&
 				(calendar ? (
-					<MonthGrid view={data} disabled={blocked} onSave={(c) => void save(c)} personalDays={personalSummary.data?.days ?? []} />
+					<MonthGrid
+						view={data}
+						disabled={blocked || !!eventEditor}
+						onOpen={(e) => {
+							setEditor(null);
+							setPersonal(null);
+							setShiftOpen(false);
+							setEventEditor(e);
+						}}
+						onSave={(c) => void save(c)}
+						personalDays={personalSummary.data?.days ?? []}
+					/>
 				) : (
 					<div className="catalog-grid">
 						{data.categories.map((c) => (
@@ -144,7 +197,8 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 								</Panel>
 							))}
 					</div>
-				))}
+				))
+			)}
 		</main>
 	);
 }

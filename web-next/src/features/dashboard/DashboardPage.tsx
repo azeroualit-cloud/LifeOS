@@ -131,7 +131,8 @@ export default function DashboardPage() {
 							{data.habits ? (
 								<>
 									<p className="muted">
-										{data.habits.done} di {data.habits.total} completate
+										{data.habits.done} di {data.habits.total} completate{' '}
+										{data.habits.day !== day ? ' · giorno abitudini ' + data.habits.day : ''}
 									</p>
 									{data.habits.routines.map((h) => (
 										<button
@@ -141,7 +142,15 @@ export default function DashboardPage() {
 											aria-label={h.title}
 											aria-pressed={h.checked}
 											disabled={blocked}
-											onClick={() => check({ requestId: crypto.randomUUID(), id: h.id, day, checked: !h.checked, expectedToken: h.token })}
+											onClick={() =>
+												check({
+													requestId: crypto.randomUUID(),
+													id: h.id,
+													day: data.habits!.day,
+													checked: !h.checked,
+													expectedToken: h.token,
+												})
+											}
 										>
 											<Checkmark checked={h.checked} />
 											<strong>{h.title}</strong>

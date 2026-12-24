@@ -1,3 +1,5 @@
+import { legacyRoutineSave, legacyRoutineDelete } from '../habits/application/config.mjs';
+import { legacySeriesDelete, legacySeriesSplit } from '../activities/application/series.mjs';
 import { legacyTaskOrder, legacyTaskDelete } from '../activities/application/task-commands.mjs';
 import { categoryMethod, legacyActivityCategory } from '../activities/application/categories.mjs';
 import { writeAlertLog, legacyAlertLog } from '../alerts/log.mjs';
@@ -82,8 +84,14 @@ export async function handleLegacy(request, context) {
 			return json(await changeExistingExpense(...resultContext, romeDay()));
 		if (categoryMethod(method))
 			return json(await legacyActivityCategory(context.DB, context.principal, context.ledgerScope, method, args[0]));
+		if (method === 'saveRoutine') return json(await legacyRoutineSave(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'deleteRoutine')
+			return json(await legacyRoutineDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
 		if (method === 'setRoutineCheck') return json(await legacyHabitCheck(...resultContext));
 		if (method === 'paintShift') return json(await legacyShift(...resultContext));
+		if (method === 'deleteEvent')
+			return json(await legacySeriesDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
+		if (method === 'splitEventSeries') return json(await legacySeriesSplit(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
 		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
 		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));

@@ -67,15 +67,8 @@
     }
   ],
   "methods": 65,
-  "recognized": 52,
+  "recognized": 60,
   "unported": [
-    {
-      "method": "addCategory",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
     {
       "method": "deleteBloomCollection",
       "recognized": false,
@@ -84,46 +77,11 @@
       ]
     },
     {
-      "method": "deleteCategory",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "deleteEvent",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeActivityEditor.swift"
-      ]
-    },
-    {
       "method": "deleteMovement",
       "recognized": false,
       "files": [
         "native-next/Sources/FinanceScreen.swift",
         "native-next/Sources/NativeStore.swift"
-      ]
-    },
-    {
-      "method": "deleteRoutine",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "renameCategory",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "reorderCategories",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {
@@ -142,24 +100,10 @@
       ]
     },
     {
-      "method": "saveRoutine",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
       "method": "saveTask",
       "recognized": false,
       "files": [
         "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "splitEventSeries",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeActivityEditor.swift"
       ]
     }
   ],
@@ -169,6 +113,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativeHub95.swift"
+      ]
+    },
+    {
+      "method": "addCategory",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {
@@ -207,6 +158,20 @@
       ]
     },
     {
+      "method": "deleteCategory",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "deleteEvent",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift"
+      ]
+    },
+    {
       "method": "deleteFinancePlanPayment",
       "recognized": true,
       "files": [
@@ -232,6 +197,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativeHealthServerSync.swift"
+      ]
+    },
+    {
+      "method": "deleteRoutine",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {
@@ -442,10 +414,24 @@
       ]
     },
     {
+      "method": "renameCategory",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
       "method": "renameFinancePlan",
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlanDetail96.swift"
+      ]
+    },
+    {
+      "method": "reorderCategories",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {
@@ -492,6 +478,13 @@
       ]
     },
     {
+      "method": "saveRoutine",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
       "method": "saveSettings",
       "recognized": true,
       "files": [
@@ -532,6 +525,13 @@
       "files": [
         "native-next/Sources/NativeActivityEditor.swift",
         "native-next/Sources/TasksScreen.swift"
+      ]
+    },
+    {
+      "method": "splitEventSeries",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift"
       ]
     },
     {

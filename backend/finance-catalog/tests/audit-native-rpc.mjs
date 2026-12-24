@@ -1,3 +1,4 @@
+import { categoryMethod } from '../../activities/application/categories.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,7 @@ const stageMethods = new Set(
 			strings(plans.match(/const methods = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? ''),
 			[...catalog.matchAll(/method\s*===\s*'([A-Za-z0-9_]+)'/g)].map((m) => m[1]),
 			['saveSettings'],
+			...(stage.includes('categoryMethod(method)') ? [...refs.keys()].filter(categoryMethod) : []),
 		),
 );
 const rows = [...refs]

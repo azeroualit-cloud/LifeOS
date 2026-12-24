@@ -1,6 +1,6 @@
 import { Checkmark } from '../../ui/Checkmark';
 import { shiftLabels } from './ShiftEditor';
-import type { ActivityView, ActivityCommand } from './api';
+import type { ActivityView, ActivityCommand, Event } from './api';
 import { Panel, Button } from '../../ui/primitives';
 const weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
@@ -8,11 +8,13 @@ export function MonthGrid({
 	view,
 	disabled,
 	onSave,
+	onOpen,
 	personalDays = [],
 }: {
 	view: ActivityView;
 	disabled: boolean;
 	onSave: (c: ActivityCommand) => void;
+	onOpen: (e: Event) => void;
 	personalDays?: { day: string; count: number }[];
 }) {
 	const [y, m] = view.month.split('-').map(Number),
@@ -56,7 +58,9 @@ export function MonthGrid({
 							)}
 							{events.map((e) => (
 								<div className="event-chip" key={e.uid + ':' + e.day}>
-									<strong>{e.title}</strong>
+									<Button className="event-title" aria-label={'Apri incontro ' + e.title} disabled={disabled} onClick={() => onOpen(e)}>
+										{e.title}
+									</Button>
 									{e.day >= view.today && (
 										<Button
 											className="event-check"

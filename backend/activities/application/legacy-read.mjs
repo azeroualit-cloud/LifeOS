@@ -1,3 +1,7 @@
+import { activeHabitDay, addHabitDays } from '../../habits/domain/day.mjs';
+import { routineDayQuery } from '../../habits/application/read.mjs';
+import { configToken } from '../../habits/application/config.mjs';
+import { seriesTokens } from '../domain/series-token.mjs';
 import { taskOrderTokens } from './task-commands.mjs';
 import { taskToken } from '../domain/task-token.mjs';
 import { categorySQL, categoryToken } from './categories.mjs';
@@ -20,27 +24,37 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 	const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
 		now,
 	);
-	const [owners, tasks, categories, shifts, events, routines, occurrences, identities] = await db.batch([
+	const habitDay = await activeHabitDay(db, now),
+		yesterday = addHabitDays(today, -1);
+	const [owners, tasks, categories, shifts, events, routines, occurrences, identities, habitChecks] = await db.batch([
 		db.prepare(scopeQuery),
 		db.prepare("SELECT * FROM os_tasks ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END,sort_order,id"),
 		db.prepare('SELECT * FROM os_categories ORDER BY position,label'),
 		db.prepare('SELECT * FROM os_shifts WHERE (day>=? AND day<?) OR day=? OR day=? ORDER BY day').bind(low, high, today, tomorrow),
 		db.prepare(eventSelect + ' WHERE e.day<? ORDER BY e.day').bind(high > next ? high : next),
+		routineDayQuery(db, habitDay),
 		db
 			.prepare(
-				'SELECT r.id,r.title,r.position,r.schedule_json,CASE WHEN c.routine_id IS NULL THEN 0 ELSE 1 END AS checked FROM os_routines r LEFT JOIN os_routine_checks c ON c.routine_id=r.id AND c.day=? ORDER BY r.position,r.id',
+				'SELECT o.event_id,o.day,o.status,o.updated_at FROM os_event_occurrences o JOIN os_events e ON e.id=o.event_id WHERE e.day<? LIMIT 50001',
 			)
-			.bind(today),
-		db
-			.prepare('SELECT event_id,day,status FROM os_event_occurrences WHERE (day>=? AND day<?) OR (day>=? AND day<?)')
-			.bind(low, high, today, next),
+			.bind(high > next ? high : next),
 		db.prepare('SELECT * FROM os_activity_identity'),
+		db.prepare('SELECT routine_id,day FROM os_routine_checks WHERE day IN (?,?)').bind(today, yesterday),
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
+	const habitChecked = new Set(habitChecks.results.map((r) => r.routine_id + ':' + r.day));
 	const identity = new Map(identities.results.map((r) => [r.kind + ':' + r.source_id, r]));
+	if (occurrences.results.length > 50000) throw Error('Activity series capacity');
+	const series = await seriesTokens(events.results, identity, occurrences.results);
 	const enrich = (row, kind) => {
 		const entry = identity.get(kind + ':' + row.id);
-		return { ...(entry ? JSON.parse(entry.metadata) : {}), ...row, activity_uid: entry?.uid ?? kind + ':' + row.id, activity_source: kind };
+		return {
+			...(entry ? JSON.parse(entry.metadata) : {}),
+			...row,
+			activity_uid: entry?.uid ?? kind + ':' + row.id,
+			activity_source: kind,
+			...(kind === 'event' ? { series_revision: series.get(row.id) } : {}),
+		};
 	};
 	const status = new Map(occurrences.results.map((o) => [o.event_id + ':' + o.day, o.status]));
 	const project = (row) => ({
@@ -74,7 +88,21 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 			.filter((e) => e.day > today || !e.start_time || e.start_time >= clock)
 			.slice(0, 48)
 			.map((r) => enrich(r, 'event')),
-		routines: routines.results.map(({ schedule_json, ...r }) => ({ ...r, schedule: habitSchedule(schedule_json) })),
+		habitDay,
+		routines: await Promise.all(
+			routines.results.map(async (r) => ({
+				id: r.id,
+				title: r.title,
+				position: r.position,
+				schedule: habitSchedule(r.schedule_json),
+				checked: habitChecked.has(r.id + ':' + today) ? 1 : 0,
+				previousChecked: habitChecked.has(r.id + ':' + yesterday) ? 1 : 0,
+				routine_revision: await configToken({ ...r, title: r.raw_title, schedule_json: r.raw_schedule_json }),
+				...(r.raw_title !== r.title || r.raw_schedule_json !== r.schedule_json
+					? { pendingTitle: r.raw_title, pendingSchedule: habitSchedule(r.raw_schedule_json), effectiveDay: r.latest_day }
+					: {}),
+			})),
+		),
 		routineScheduleVersion: 1,
 		capabilities: { routineSchedules: true, taskNotificationTimes: true, unifiedActivities: 1 },
 	};

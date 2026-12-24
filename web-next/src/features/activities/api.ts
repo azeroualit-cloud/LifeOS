@@ -23,6 +23,7 @@ export interface Event {
 	dueDate: string | null;
 	day: string;
 	seriesDay: string;
+	seriesToken: string;
 	startTime: string | null;
 	endTime: string | null;
 	location: string;
@@ -66,6 +67,23 @@ export interface CreateActivity {
 	untilDay: string | null;
 }
 export type ActivityCommand =
+	| ({ requestId: string; sourceId: number; uid: string; expectedToken: string } & (
+			| { type: 'event_delete' }
+			| {
+					type: 'event_edit' | 'event_split';
+					from?: string;
+					title: string;
+					day: string;
+					category: string;
+					dueDate: string | null;
+					startTime: string | null;
+					endTime: string | null;
+					frequency: string;
+					untilDay: string | null;
+					notes: string;
+					location: string;
+			  }
+	  ))
 	| { type: 'task_reorder'; requestId: string; category: string; ids: number[]; expectedToken: string }
 	| { type: 'task_delete'; requestId: string; sourceId: number; uid: string; expectedToken: string }
 	| ({ requestId: string; expectedToken: string } & (
@@ -93,7 +111,7 @@ export function isActivityView(v: unknown): v is ActivityView {
 		typeof r.today === 'string' &&
 		typeof r.clientScope === 'string' &&
 		records(r.tasks, ['uid', 'title', 'notes', 'category', 'status', 'token']) &&
-		records(r.events, ['uid', 'title', 'notes', 'day', 'seriesDay', 'frequency', 'status', 'token']) &&
+		records(r.events, ['uid', 'title', 'notes', 'day', 'seriesDay', 'seriesToken', 'frequency', 'status', 'token']) &&
 		records(r.categories, ['key', 'label']) &&
 		typeof r.categoryToken === 'string' &&
 		!!r.taskOrderTokens &&

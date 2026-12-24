@@ -1,13 +1,15 @@
-import { romeDay } from '../../common/civil-date.mjs';
+import { activeHabitDay } from '../domain/day.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../common/legacy-scope.mjs';
-import { routineSelect, routineToken } from './read.mjs';
+import { routineDayQuery, routineToken } from './read.mjs';
 import { habitDue } from '../domain/schedule.mjs';
 import { writeHabit } from './write.mjs';
 export async function legacyHabitCheck(db, principal, scope, input) {
-	const day = romeDay(),
+	const now = typeof input?.habitAt === 'number' && Number.isFinite(input.habitAt) ? new Date(input.habitAt * 1000) : new Date();
+	if (!Number.isFinite(+now) || +now > Date.now() + 60000) throw Error('Invalid habit instant');
+	const day = await activeHabitDay(db, now),
 		id = Number(input?.id);
 	if (input?.day !== day || !Number.isSafeInteger(id) || id < 1 || typeof input.checked !== 'boolean') throw Error('Invalid habit command');
-	const [owners, rows] = await db.batch([db.prepare(scopeQuery), db.prepare(routineSelect + ' WHERE r.id=?').bind(day, id)]);
+	const [owners, rows] = await db.batch([db.prepare(scopeQuery), routineDayQuery(db, day, id)]);
 	requireSinglePrincipal(scope, owners.results, principal);
 	const r = rows.results[0];
 	if (!r || (input.checked && !habitDue(r.schedule_json, day))) throw Error('Invalid habit command');
