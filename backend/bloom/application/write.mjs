@@ -63,7 +63,7 @@ export async function writeBloom(db, principal, scope, input) {
 		if (input.type === 'restore') next.trashed_at = null;
 	}
 	const scopeCheck =
-		'(SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=?)';
+		'(SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=?) AND NOT EXISTS(SELECT 1 FROM web_bloom_v2_tombstones WHERE id=?)';
 	const identityCheck = create
 		? 'NOT EXISTS(SELECT 1 FROM web_bloom_items WHERE id=?) AND NOT EXISTS(SELECT 1 FROM web_bloom_app WHERE id=?)'
 		: 'EXISTS(SELECT 1 FROM web_bloom_items WHERE ' +
@@ -81,7 +81,7 @@ export async function writeBloom(db, principal, scope, input) {
 	const steps = [
 		db
 			.prepare('INSERT OR IGNORE INTO web_bloom_v2_receipts(request_id,fingerprint,result,gate) SELECT ?,?,?,? WHERE ' + checks)
-			.bind(requestId, signature, JSON.stringify(result), gate, principal, ...identityArgs, ...selected),
+			.bind(requestId, signature, JSON.stringify(result), gate, principal, id, ...identityArgs, ...selected),
 	];
 	const gateSql = 'EXISTS(SELECT 1 FROM web_bloom_v2_receipts WHERE request_id=? AND gate=?)';
 	if (create)

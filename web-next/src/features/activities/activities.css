@@ -97,3 +97,17 @@ textarea {
 	min-inline-size: var(--tap);
 	padding-inline: var(--s2);
 }
+.personal-editor {
+	display: grid;
+	gap: var(--s3);
+}
+.personal-badge {
+	display: block;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	border-inline-start: 3px solid #bca9f0;
+	background: var(--surface-2);
+	border-radius: 6px;
+	padding: 5px 7px;
+	font-size: 0.86em;
+}

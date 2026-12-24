@@ -40,6 +40,7 @@ test('new backend modules never import frontend/native source', () => {
 		'finance-routing',
 		'stage',
 		'activities',
+		'personal-events',
 		'nutrition',
 		'bloom',
 		'habits',

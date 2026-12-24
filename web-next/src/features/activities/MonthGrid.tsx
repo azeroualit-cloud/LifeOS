@@ -4,7 +4,17 @@ import type { ActivityView, ActivityCommand } from './api';
 import { Panel, Button } from '../../ui/primitives';
 const weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
-export function MonthGrid({ view, disabled, onSave }: { view: ActivityView; disabled: boolean; onSave: (c: ActivityCommand) => void }) {
+export function MonthGrid({
+	view,
+	disabled,
+	onSave,
+	personalDays = [],
+}: {
+	view: ActivityView;
+	disabled: boolean;
+	onSave: (c: ActivityCommand) => void;
+	personalDays?: { day: string; count: number }[];
+}) {
 	const [y, m] = view.month.split('-').map(Number),
 		count = new Date(Date.UTC(y!, m!, 0)).getUTCDate(),
 		offset = (new Date(Date.UTC(y!, m! - 1, 1)).getUTCDay() + 6) % 7;
@@ -22,12 +32,13 @@ export function MonthGrid({ view, disabled, onSave }: { view: ActivityView; disa
 				{Array.from({ length: count }, (_, i) => {
 					const day = view.month + '-' + String(i + 1).padStart(2, '0'),
 						events = view.events.filter((e) => e.day === day),
-						shift = view.shifts.find((s) => s.day === day);
+						shift = view.shifts.find((s) => s.day === day),
+						personalCount = personalDays.find((p) => p.day === day)?.count ?? 0;
 					return (
 						<section
 							className={
 								'calendar-day' +
-								(!events.length && !shift ? ' calendar-day--empty' : '') +
+								(!events.length && !shift && !personalCount ? ' calendar-day--empty' : '') +
 								(day === view.today ? ' calendar-day--today' : '')
 							}
 							key={day}
@@ -38,6 +49,11 @@ export function MonthGrid({ view, disabled, onSave }: { view: ActivityView; disa
 								<small className="calendar-mobile-weekday"> {weekdays[(offset + i) % 7]}</small>
 							</strong>
 							{shift && <span className={'shift shift--' + shift.kind}>{shiftLabels[shift.kind] ?? shift.kind}</span>}
+							{personalCount > 0 && (
+								<span className="personal-badge">
+									{personalCount} {personalCount === 1 ? 'personale' : 'personali'}
+								</span>
+							)}
 							{events.map((e) => (
 								<div className="event-chip" key={e.uid + ':' + e.day}>
 									<strong>{e.title}</strong>
@@ -73,7 +89,7 @@ export function MonthGrid({ view, disabled, onSave }: { view: ActivityView; disa
 					);
 				})}
 			</div>
-			{!view.events.length && !view.shifts.length && <p className="muted">Nessun incontro o turno nel mese.</p>}
+			{!view.events.length && !view.shifts.length && !personalDays.length && <p className="muted">Nessun incontro o turno nel mese.</p>}
 		</Panel>
 	);
 }

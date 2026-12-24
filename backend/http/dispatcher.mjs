@@ -1,3 +1,4 @@
+import { handlePersonalEvents } from '../personal-events/read.mjs';
 import { problem } from '../common/http.mjs';
 import { handleFinance } from '../finance-catalog/http/finance.mjs';
 import { handleActivities } from '../activities/http/controller.mjs';
@@ -26,6 +27,7 @@ const modules = [
 		],
 	],
 	[handleActivities, ['/api/v2/activities']],
+	[handlePersonalEvents, ['/api/v2/personal-events']],
 	[handleNutrition, ['/api/v2/nutrition/day', '/api/v2/nutrition/foods', '/api/v2/nutrition/period']],
 	[handleBloom, ['/api/v2/bloom', '/api/v2/bloom/item', '/api/v2/bloom/collection']],
 	[handleHabits, ['/api/v2/habits']],

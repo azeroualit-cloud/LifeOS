@@ -1,3 +1,4 @@
+import { bloomIntegrityStatements } from '../../bloom/infrastructure/integrity.mjs';
 import { referenceRevisionStatements } from '../../stage/reference-revisions.mjs';
 import { readFile } from 'node:fs/promises';
 const scripts = [
@@ -15,9 +16,12 @@ const scripts = [
 	'../../nutrition/infrastructure/007-diary-receipts.sql',
 	'../../bloom/infrastructure/local.sql',
 	'../../bloom/infrastructure/008-bloom-receipts.sql',
+	'../../bloom/infrastructure/014-tombstones.sql',
 	'../../habits/infrastructure/local.sql',
 	'../../habits/infrastructure/009-habit-receipts.sql',
 	'../../alerts/local.sql',
+	'../../personal-events/012-receipts.sql',
+	'../../personal-events/013-identity.sql',
 ];
 export async function initializeSyntheticDB(DB) {
 	for (const name of scripts) {
@@ -30,5 +34,5 @@ export async function initializeSyntheticDB(DB) {
 				.map((s) => DB.prepare(s)),
 		);
 	}
-	await DB.batch(referenceRevisionStatements().map((sql) => DB.prepare(sql)));
+	await DB.batch([...referenceRevisionStatements(), ...bloomIntegrityStatements()].map((sql) => DB.prepare(sql)));
 }

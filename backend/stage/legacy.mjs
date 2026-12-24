@@ -1,3 +1,6 @@
+import { legacySaveBloom, legacyTrashBloom, legacyDeleteBloom } from '../bloom/application/legacy.mjs';
+import { legacyPersonalEvents } from '../personal-events/legacy.mjs';
+import { legacyPersonalTypes } from '../personal-events/types.mjs';
 import { legacyReferenceRevisions } from './reference-revisions.mjs';
 import { nativeSpending, nativeMovementIdentity, nativePlanMovements } from '../finance-overview/legacy-reports.mjs';
 import { financeRaw, financeMeta } from '../finance-overview/legacy-archive.mjs';
@@ -101,6 +104,12 @@ export async function handleLegacy(request, context) {
 		if (method === 'getExpenseRequestStatus') return json(await expenseStatus(...resultContext));
 		if (method === 'cancelExpenseRequest') return json(await cancelExpense(...resultContext));
 		if (method === 'saveTransaction' || method === 'saveUtilityBill') return json(await saveRoutedExpense(...resultContext, romeDay()));
+		if (method === 'applyEventOps') return json(await legacyPersonalEvents(...resultContext));
+		if (method === 'applyTypeOps') return json(await legacyPersonalTypes(...resultContext));
+		if (method === 'saveBloomItem') return json(await legacySaveBloom(...resultContext));
+		if (method === 'trashBloomItem')
+			return json(await legacyTrashBloom(context.DB, context.principal, context.ledgerScope, args[0], args[1] !== false));
+		if (method === 'deleteBloomItem') return json(await legacyDeleteBloom(...resultContext));
 		if (known.has(method)) {
 			const data = await bloomFoodsAction({ DB: context.DB }, method, args);
 			if (data !== undefined) return json(data);

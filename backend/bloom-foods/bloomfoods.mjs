@@ -277,6 +277,10 @@ async function getBloomItem(env, id) {
   const extra = await env.DB.prepare("SELECT app FROM web_bloom_app WHERE id=?").bind(row.id).first();
   return { ...nbItemRow(row, true), app: extra ? nbJson(extra.app, {}) : {} };
 }
+export function normalizeLegacyBloom(input) {
+  const item=nbCleanItem(input);
+  return {item,extras:nbExtras(input,NB_ITEM_CANONICAL)};
+}
 async function saveBloomItem(env, input) {
   await nbTables(env);
   const item = nbCleanItem({ ...input, modifiedAt: Math.floor(Date.now() / 1000) });
@@ -607,8 +611,8 @@ async function listAlertLog(env, limit) {
 const EV_DAY = /^\d{4}-\d{2}-\d{2}$/, EV_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EV_PEOPLE_MODES = ["none", "optional", "required"];
 const EV_KINDS = ["text", "number", "duration", "choice", "multi", "bool", "rating"];
-function evStr(v, max) { return String(v ?? "").trim().slice(0, max); }
-function evPeopleList(v) {
+export function evStr(v, max) { return String(v ?? "").trim().slice(0, max); }
+export function evPeopleList(v) {
   const seen = new Set(), out = [];
   for (const n of Array.isArray(v) ? v : []) { const s = evStr(n, 60); if (s && !seen.has(s)) { seen.add(s); out.push(s); } if (out.length >= 12) break; }
   return out;
@@ -626,7 +630,7 @@ function evValues(v) {
   return out;
 }
 /** Normalizza un evento. Con partial=true restituisce solo i campi presenti (null = toglie il campo). */
-function evCleanEntry(e, partial) {
+export function evCleanEntry(e, partial) {
   if (!e || typeof e !== "object") throw Error("Evento non valido.");
   const out = {}, has = (k) => Object.prototype.hasOwnProperty.call(e, k);
   if (!partial || has("day")) { const d = evStr(e.day, 10); if (!EV_DAY.test(d) || !Number.isFinite(Date.parse(d+"T12:00:00Z")) || new Date(d+"T12:00:00Z").toISOString().slice(0,10)!==d) throw Error("Giorno non valido."); out.day = d; }
@@ -644,7 +648,7 @@ function evCleanEntry(e, partial) {
   }
   return out;
 }
-function evApply(entry, patch) {
+export function evApply(entry, patch) {
   const next = { ...entry };
   for (const [k, v] of Object.entries(patch)) {
     if (v == null || (Array.isArray(v) && !v.length && k === "labels") || (k === "values" && !Object.keys(v).length)) delete next[k]; else next[k] = v;
@@ -693,7 +697,7 @@ async function applyEventOps(env, ops) {
     return { changed, doc: { ...doc, entries }, result: { missing } };
   });
 }
-function evCleanType(t, old) {
+export function evCleanType(t, old) {
   if (!t || typeof t !== "object") throw Error("Tipo non valido.");
   const name = evStr(t.name, 40); if (!name) throw Error("Il tipo ha bisogno di un nome.");
   const id = evStr(t.id, 60) || (name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "tipo") + "-" + Math.random().toString(36).slice(2, 6);

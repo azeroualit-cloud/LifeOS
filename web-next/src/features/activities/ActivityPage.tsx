@@ -1,3 +1,5 @@
+import { PersonalEventsPanel, type PersonalMode } from './personal/PersonalEventsPanel';
+import { isPersonalSummary, personalPath } from './personal/api';
 import { ShiftEditor } from './ShiftEditor';
 import { Checkmark } from '../../ui/Checkmark';
 import { useState, useEffect } from 'react';
@@ -13,7 +15,9 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<true | Task | null>(null),
 		[scope, setScope] = useState<string | null>(null),
-		[shiftOpen, setShiftOpen] = useState(false);
+		[shiftOpen, setShiftOpen] = useState(false),
+		[personal, setPersonal] = useState<PersonalMode | null>(null);
+	const personalSummary = useQuery(personalPath(month), isPersonalSummary, calendar);
 	const { data, loading, error, refresh } = useQuery('/api/v2/activities?' + new URLSearchParams({ month }), isActivityView);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
@@ -43,6 +47,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 								onChange={(e) => {
 									if (e.target.value) {
 										setMonth(e.target.value);
+										setPersonal(null);
 										setEditor(null);
 									}
 								}}
@@ -58,6 +63,22 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							Modifica turno
 						</Button>
 					)}
+					{calendar && (
+						<>
+							<Button
+								onClick={() => setPersonal({ mode: 'list', day: data?.today.slice(0, 7) === month ? data.today : month + '-01' })}
+								disabled={!data || blocked}
+							>
+								Mostra incontri personali
+							</Button>
+							<Button
+								onClick={() => setPersonal({ mode: 'add', day: data?.today.slice(0, 7) === month ? data.today : month + '-01' })}
+								disabled={!data || blocked}
+							>
+								Nuovo incontro personale
+							</Button>
+						</>
+					)}
 					<Button variant="primary" onClick={() => setEditor(true)} disabled={blocked || !data}>
 						{calendar ? 'Nuovo incontro' : 'Nuova attività'}
 					</Button>
@@ -70,6 +91,15 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				<Button onClick={() => void save()} disabled={saving || loading}>
 					Riprova
 				</Button>
+			)}
+			{personal && calendar && (
+				<PersonalEventsPanel
+					key={personal.mode + ':' + month}
+					month={month}
+					mode={personal}
+					onClose={() => setPersonal(null)}
+					onChanged={personalSummary.refresh}
+				/>
 			)}
 			{shiftOpen && calendar && data && (
 				<ShiftEditor key={data.month} view={data} disabled={blocked} onSave={(c) => void save(c)} onCancel={() => setShiftOpen(false)} />
@@ -87,7 +117,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			)}
 			{data &&
 				(calendar ? (
-					<MonthGrid view={data} disabled={blocked} onSave={(c) => void save(c)} />
+					<MonthGrid view={data} disabled={blocked} onSave={(c) => void save(c)} personalDays={personalSummary.data?.days ?? []} />
 				) : (
 					<div className="catalog-grid">
 						{data.categories.map((c) => (

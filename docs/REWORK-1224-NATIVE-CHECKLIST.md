@@ -1,0 +1,42 @@
+# LifeOS iPhone - checklist per compatibilita e rework
+**24/12/2026, audit statico.** Non e un changelog IPA e non una certificazione di compilazione Swift. Nessun file iPhone modificato. La produzione resta invariata.
+
+## Contratti da chiudere prima della migrazione
+- [ ] **Categorie Finanza:** sostituire i fallback e liste per nome in NativeCategoryTree102.swift, NativeExpenseGroups.swift e FinanceScreen.swift (risparmio: Assicurazione/Bollo/Manutenzione auto/Dentista/Straordinarie) con ID, ruoli e gruppi forniti dal backend. Preservare categorie custom/archiviate/unknown, rinomina e cambio gruppo senza modificare lo storico. Verificare che un aggiornamento cache non riporti un elenco vecchio.
+- [ ] **Utenze/piani:** NativeUtilityCompetence.swift contiene una lista statica di categorie. Usare ruolo utility e contratto quote del backend, mantenendo label come presentazione. Test bolletta ordinaria e collegata al fondo, risparmi e recuperi, quote future e periodi civili, cambio categoria e storico non riscritto.
+- [ ] **DTO Finance:** NativeModels.swift / NativeValidation.financeResponse accettano solo budget, committedCurrent, remainingFree numerici; il nuovo backend distingue dato sconosciuto. Versionare il contratto e rendere esplicito unavailable senza trasformarlo in 0. Conservare compatibilita con IPA112 tramite adapter finche installata.
+- [ ] **Sync e offline:** NativeStore.swift, NativeOnlineSync.swift, NativeOffline109.swift: ricevute con requestId stabile, retry dopo crash, risposta persa, cambi account/server, token/revisioni, conflitto leggibile. Nessuna auto-applicazione a dati privati non confermati. Le vecchie RPC posizionali o senza token non possono garantire CAS end-to-end.
+- [ ] **Bloom:** NativeOnlineSync.swift forza la riscrittura rimuovendo expectModifiedAt se l'orologio locale appare piu recente; sostituire con snapshot/token esplicito e conflitto/draft conservato. Verificare modifiedAt frazionario, tombstone, import vecchio, metadati e allegati locali. Editor strutturato e Markdown coerente con web senza fondere Testo/Appunti.
+- [ ] **Eventi personali:** NativePersonal100.swift, NativeActivityEditor.swift: aggiunta rapida come nuovo web, scelta tipo dinamica, campi/custom people, badge e privacy. applyEventOps usa patch per ID ma update senza revision/requestId non garantisce replay tardivo sicuro; usare nuovo contratto CAS/receipt mantenendo Face ID. Rinomina persona atomica nei due documenti, archivia tipo preservando incontri, cancellazione definitiva non deve risorgere.
+- [ ] **Calendario/attivita:** stabilita UID attraverso conversione task/incontro, status, ricorrenze e split, timezone Roma/DST, turni, drag e ordinamento. Test interazione tastiera/VoiceOver su iPhone.
+- [ ] **Alimentazione:** NativeFoodDiarySync.swift e NativeMicronutrients.swift: un'unica classificazione alimento/integratore, quantita porzione e unita, K1/K2 ed EPA/DHA, tutti 30 micro, zero vs assente, stessi target e percentuali per web/iPhone, peso osso/ricette/cocktail e stack. Aggiungi integratore nel web, leggi e modifica da iPhone, rileggi web, una sola riga. Verificare magnesio/potassio e mancata duplicazione HealthKit.
+- [ ] **Salute:** NativeHealthSummary.swift, NativeStats100Screen.swift, NativeNutritionStats.swift: HealthKit autorizzazioni e campioni esterni vs mirror app, sincronizzazione differenziale, TDEE e trend, giorni mancanti, peso/sonno/attivita; niente valori stimati presentati come osservati. Test fisico indispensabile.
+- [ ] **Avvisi:** NativeAlerts109.swift: soglie adattive su periodi osservati e ID stabili, niente avviso Benzina falso quando nuovo livello e gia consueto; IF/AND/OR versione condivisa, no ore se dati finanziari hanno solo giorno civile, deduplica e onboarding no spam.
+- [ ] **Widget / Siri / Share / app lifecycle:** verifica access token, cache condivisa, background/foreground, offline, reinstallazione, dati privati; app non deve scrivere a un D1 di produzione quando configurata in staging.
+- [ ] **Design:** riuso NativeDesign, odometer per cifra, press spring, drag lift, swipe solo quando abbrevia azioni, checkmark dopo conferma, Dynamic Type e Reduce Motion; no shadow decorativa sulle card statiche. Safe area e touch 44pt; categorie/card senza overflow.
+- [ ] **Sicurezza:** scope auth per account e dataset; nessun dato sintetico in prod o viceversa; errori privati non loggati; confermare X-LifeOS-Data-Source solo dopo binding verificati.
+
+## File sorgente >500 righe, responsabilita da separare (non auto-split)
+- NativeStore.swift (1118): orchestrazione API, state/cache, sync queue, refresh e recovery.
+- CalendarScreen.swift (1034): calendario, agenda giornaliera, turni, editor/modal e privacy.
+- NativeNutritionStats.swift (782): aggregazione, chart, selettori, UI.
+- FinanceScreen.swift (752): overview, lista movimenti, editor/destinazione, validation.
+- NativePlansViews.swift (740): lista, detail, quote, fondi, editor pagamento.
+- NativeWrappedView.swift (687): rendering/visualizzazioni e navigation.
+- NativeMicronutrients.swift (644): definizioni, calcolo, visualizzazione.
+- NativeHealthSummary.swift (622): proiezione dati, sezioni e grafica.
+- NativeStats100Screen.swift (603): metriche e schermata.
+- NativeFoodPicker.swift (602): catalogo, ricerca, porzioni e inserimento.
+- TasksScreen.swift (589): liste, categorie, status e drag.
+- NativeFoodDiarySync.swift (568): contratto diario, journal, merge e HealthKit.
+- NativeAlerts109.swift (551): regole, valutazione, log e UI.
+- NativeFinance93.swift (546): proiezione/contratti, UI Finanza.
+- NativePersonal100.swift (537): API, privacy, editor dinamico.
+- NativeBloomScreen.swift (504): lista, dettaglio, categorie.
+
+## Gate, non percentuale stimata
+1. Elencare tutte le RPC effettive e DTO; aggiornare REWORK-1224-NATIVE-AUDIT.json. I 65 nomi letterali sono solo inferiore bound, non copertura completa.
+2. Fixture indipendenti sullo stesso dataset sintetico: risultati web/legacy API e test Swift devono coincidere in centesimi/quantita/date, inclusi unknown, concurrency e retry.
+3. Separare file senza cambiare interfaccia nativa dove non necessario; ogni modifica deve eliminare duplicazione reale e mantenere test.
+4. Xcode build/XCTest sul commit esatto, simulatori e device fisico/HealthKit. Il precedente esito dei test di un altro IPA non dimostra il nuovo sorgente.
+5. Staging isolato con rollback dati e compatibility matrix IPA installata, nuova app e sito; rilascio coordinato solo dopo accettazione.

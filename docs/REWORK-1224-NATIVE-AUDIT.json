@@ -67,7 +67,7 @@
     }
   ],
   "methods": 65,
-  "recognized": 43,
+  "recognized": 46,
   "unported": [
     {
       "method": "addAlertLog",
@@ -85,13 +85,6 @@
     },
     {
       "method": "deleteBloomCollection",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
-      ]
-    },
-    {
-      "method": "deleteBloomItem",
       "recognized": false,
       "files": [
         "native-next/Sources/NativeOnlineSync.swift"
@@ -185,13 +178,6 @@
       ]
     },
     {
-      "method": "saveBloomItem",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
-      ]
-    },
-    {
       "method": "saveFood",
       "recognized": false,
       "files": [
@@ -217,13 +203,6 @@
       "recognized": false,
       "files": [
         "native-next/Sources/NativeActivityEditor.swift"
-      ]
-    },
-    {
-      "method": "trashBloomItem",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeOnlineSync.swift"
       ]
     }
   ],
@@ -254,6 +233,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "deleteBloomItem",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
       ]
     },
     {
@@ -485,6 +471,13 @@
       ]
     },
     {
+      "method": "saveBloomItem",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
+      ]
+    },
+    {
       "method": "saveFinancePlan",
       "recognized": true,
       "files": [
@@ -546,6 +539,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
+      "method": "trashBloomItem",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeOnlineSync.swift"
       ]
     }
   ],
