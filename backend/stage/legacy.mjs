@@ -21,7 +21,7 @@ import { legacySeriesDelete, legacySeriesSplit } from '../activities/application
 import { legacyTaskOrder, legacyTaskDelete } from '../activities/application/task-commands.mjs';
 import { categoryMethod, legacyActivityCategory } from '../activities/application/categories.mjs';
 import { writeAlertLog, legacyAlertLog } from '../alerts/log.mjs';
-import { legacyFoodSave, legacyFoodDelete, legacyFoodImport } from '../nutrition/application/catalog.mjs';
+import { FoodRevisionRequired, legacyFoodSave, legacyFoodDelete, legacyFoodImport } from '../nutrition/application/catalog.mjs';
 import { nutritionSetting, legacyNutritionSetting, readNutritionSetting } from '../nutrition/application/goals.mjs';
 import { legacySaveBloom, legacyTrashBloom, legacyDeleteBloom } from '../bloom/application/legacy.mjs';
 import { legacyPersonalEvents } from '../personal-events/legacy.mjs';
@@ -178,6 +178,11 @@ export async function handleLegacy(request, context) {
 		if (remainingLegacyMethod(method)) return json(await runRemainingLegacy(context, method, args));
 		return problem('Legacy method not yet ported', 501);
 	} catch (e) {
+		// IPA112 sends this header and drops catalog changes on permanent HTTP
+		// rejection. Missing legacy preconditions need an upgraded client; return
+		// unavailable (not success) so the outgoing draft stays on the device.
+		if (e instanceof FoodRevisionRequired && request.headers.get('x-lifeos-plans-version') === '2' && args[1] === undefined)
+			return problem('Client revision support required; update pending', 503);
 		if (/^Finance overview incomplete/.test(e.message)) return problem('Finance overview unavailable', 503);
 		return /^Unsupported ordinary utility/.test(e.message)
 			? problem('Legacy utility method not yet ported', 501)
