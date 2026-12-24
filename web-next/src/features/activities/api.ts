@@ -42,6 +42,8 @@ export interface ActivityView {
 	tasks: Task[];
 	events: Event[];
 	categories: Category[];
+	categoryToken: string;
+	taskOrderTokens: Record<string, string>;
 	shifts: { day: string; kind: string; token: string }[];
 	shiftTokens: Record<string, string>;
 }
@@ -64,6 +66,14 @@ export interface CreateActivity {
 	untilDay: string | null;
 }
 export type ActivityCommand =
+	| { type: 'task_reorder'; requestId: string; category: string; ids: number[]; expectedToken: string }
+	| { type: 'task_delete'; requestId: string; sourceId: number; uid: string; expectedToken: string }
+	| ({ requestId: string; expectedToken: string } & (
+			| { type: 'category_create'; label: string }
+			| { type: 'category_rename'; key: string; label: string }
+			| { type: 'category_delete'; key: string; destination: string }
+			| { type: 'category_reorder'; keys: string[] }
+	  ))
 	| { type: 'paint_shift'; requestId: string; day: string; kind: string; expectedToken: string }
 	| { type: 'event_status'; requestId: string; sourceId: number; day: string; status: 'open' | 'done' | 'skipped'; expectedToken: string }
 	| CreateActivity
@@ -85,6 +95,9 @@ export function isActivityView(v: unknown): v is ActivityView {
 		records(r.tasks, ['uid', 'title', 'notes', 'category', 'status', 'token']) &&
 		records(r.events, ['uid', 'title', 'notes', 'day', 'seriesDay', 'frequency', 'status', 'token']) &&
 		records(r.categories, ['key', 'label']) &&
+		typeof r.categoryToken === 'string' &&
+		!!r.taskOrderTokens &&
+		typeof r.taskOrderTokens === 'object' &&
 		records(r.shifts, ['day', 'kind', 'token']) &&
 		!!r.shiftTokens &&
 		typeof r.shiftTokens === 'object'

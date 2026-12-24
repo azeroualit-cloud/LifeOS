@@ -1,0 +1,82 @@
+.reorder-list {
+	display: grid;
+	gap: var(--s2);
+	min-inline-size: 0;
+}
+.reorder-row {
+	display: flex;
+	align-items: center;
+	gap: var(--s2);
+	padding: var(--s2);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	background: var(--surface);
+	min-inline-size: 0;
+	transition:
+		transform 150ms,
+		opacity 150ms;
+	transition:
+		transform var(--lifeos-release-time, 450ms) var(--lifeos-spring-release, ease-out),
+		opacity var(--lifeos-press-time, 105ms) linear;
+}
+.reorder-row--lift {
+	transform: scale(1.015);
+	opacity: 0.72;
+	position: relative;
+	z-index: 1;
+}
+.reorder-handle {
+	cursor: grab;
+	min-inline-size: var(--tap);
+	min-block-size: var(--tap);
+	display: grid;
+	place-items: center;
+	user-select: none;
+	touch-action: none;
+	color: var(--ink-2);
+}
+.reorder-handle:active {
+	cursor: grabbing;
+}
+.reorder-content {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s2);
+	flex-wrap: wrap;
+}
+.reorder-buttons {
+	display: flex;
+	gap: var(--s2);
+	flex-shrink: 0;
+}
+.reorder-buttons .button {
+	min-inline-size: var(--tap);
+	padding-inline: var(--s2);
+}
+@media (max-width: 600px) {
+	.reorder-row {
+		flex-wrap: wrap;
+	}
+	.reorder-handle {
+		display: grid;
+	}
+	.reorder-content {
+		flex: 1 1 calc(100% - var(--tap) - var(--s2));
+	}
+	.reorder-buttons {
+		margin-inline-start: auto;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.reorder-row {
+		transition: none;
+	}
+	.reorder-row--lift {
+		transform: none;
+		opacity: 1;
+	}
+}

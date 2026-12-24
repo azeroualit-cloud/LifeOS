@@ -1,3 +1,5 @@
+import { taskOrderTokens } from './task-commands.mjs';
+import { categorySQL, categoryToken } from './categories.mjs';
 import { shiftToken, eventToken } from '../domain/calendar-token.mjs';
 import { taskToken } from '../domain/task-token.mjs';
 import { monthBounds, expandEvents } from '../domain/recurrence.mjs';
@@ -14,7 +16,7 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 			)
 			.bind(high),
 		db.prepare('SELECT event_id,day,status,updated_at FROM os_event_occurrences WHERE day>=? AND day<?').bind(low, high),
-		db.prepare('SELECT key,label,position FROM os_categories ORDER BY position,label'),
+		db.prepare(categorySQL),
 		db.prepare('SELECT day,kind,updated_at FROM os_shifts WHERE day>=? AND day<? ORDER BY day').bind(low, high),
 		db.prepare('SELECT uid,kind,source_id,metadata FROM os_activity_identity'),
 	]);
@@ -70,6 +72,8 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 				.map(event),
 		),
 		categories: categories.results,
+		categoryToken: await categoryToken(categories.results),
+		taskOrderTokens: await taskOrderTokens(tasks.results, categories.results),
 		shifts: await Promise.all(shifts.results.map(async (r) => ({ ...r, token: await shiftToken(r.day, r) }))),
 		shiftTokens: Object.fromEntries(
 			await Promise.all(

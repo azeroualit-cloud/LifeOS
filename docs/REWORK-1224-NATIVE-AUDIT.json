@@ -67,15 +67,8 @@
     }
   ],
   "methods": 65,
-  "recognized": 49,
+  "recognized": 52,
   "unported": [
-    {
-      "method": "addAlertLog",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeHub95.swift"
-      ]
-    },
     {
       "method": "addCategory",
       "recognized": false,
@@ -120,14 +113,6 @@
       ]
     },
     {
-      "method": "deleteTask",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeActivityEditor.swift",
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
       "method": "renameCategory",
       "recognized": false,
       "files": [
@@ -136,13 +121,6 @@
     },
     {
       "method": "reorderCategories",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "reorderTasks",
       "recognized": false,
       "files": [
         "native-next/Sources/TasksScreen.swift"
@@ -186,6 +164,13 @@
     }
   ],
   "recognizedMethods": [
+    {
+      "method": "addAlertLog",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeHub95.swift"
+      ]
+    },
     {
       "method": "applyEventOps",
       "recognized": true,
@@ -247,6 +232,14 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativeHealthServerSync.swift"
+      ]
+    },
+    {
+      "method": "deleteTask",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeActivityEditor.swift",
+        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {
@@ -453,6 +446,13 @@
       "recognized": true,
       "files": [
         "native-next/Sources/NativePlanDetail96.swift"
+      ]
+    },
+    {
+      "method": "reorderTasks",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/TasksScreen.swift"
       ]
     },
     {

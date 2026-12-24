@@ -1,7 +1,8 @@
+import { ActivityCategories } from './ActivityCategories';
 import { PersonalEventsPanel, type PersonalMode } from './personal/PersonalEventsPanel';
 import { isPersonalSummary, personalPath } from './personal/api';
 import { ShiftEditor } from './ShiftEditor';
-import { Checkmark } from '../../ui/Checkmark';
+import { TaskGroup } from './TaskGroup';
 import { useState, useEffect } from 'react';
 import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
@@ -16,6 +17,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		[editor, setEditor] = useState<true | Task | null>(null),
 		[scope, setScope] = useState<string | null>(null),
 		[shiftOpen, setShiftOpen] = useState(false),
+		[showCategories, setShowCategories] = useState(false),
 		[personal, setPersonal] = useState<PersonalMode | null>(null);
 	const personalSummary = useQuery(personalPath(month), isPersonalSummary, calendar);
 	const { data, loading, error, refresh } = useQuery('/api/v2/activities?' + new URLSearchParams({ month }), isActivityView);
@@ -24,10 +26,12 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	}, [data]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
 	async function save(c?: ActivityCommand) {
-		if (await run(c)) {
+		const applied = await run(c);
+		if (applied) {
 			setEditor(null);
 			if (c?.type === 'paint_shift') setShiftOpen(false);
 		}
+		return applied;
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	return (
@@ -79,6 +83,11 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							</Button>
 						</>
 					)}
+					{!calendar && (
+						<Button disabled={blocked || !data} onClick={() => setShowCategories(true)}>
+							Gestisci categorie
+						</Button>
+					)}
 					<Button variant="primary" onClick={() => setEditor(true)} disabled={blocked || !data}>
 						{calendar ? 'Nuovo incontro' : 'Nuova attività'}
 					</Button>
@@ -104,6 +113,9 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			{shiftOpen && calendar && data && (
 				<ShiftEditor key={data.month} view={data} disabled={blocked} onSave={(c) => void save(c)} onCancel={() => setShiftOpen(false)} />
 			)}
+			{showCategories && !calendar && data && (
+				<ActivityCategories view={data} disabled={blocked} onSave={save} onClose={() => setShowCategories(false)} />
+			)}
 			{editor && data && (
 				<ActivityEditor
 					key={editor === true ? 'new' : editor.uid}
@@ -121,43 +133,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				) : (
 					<div className="catalog-grid">
 						{data.categories.map((c) => (
-							<Panel key={c.key} title={c.label}>
-								{data.tasks
-									.filter((t) => t.category === c.key)
-									.map((t) => (
-										<div className="category-row" key={t.uid}>
-											<div>
-												<strong>{t.title}</strong>
-												{t.notes && <p className="muted">{t.notes}</p>}
-												{t.dueDate && <small>Scadenza {t.dueDate}</small>}
-											</div>
-											<small>{t.status === 'done' ? 'Completata' : t.status === 'waiting' ? 'In attesa' : 'Da fare'}</small>
-											<div className="actions task-actions">
-												<Button
-													aria-label={(t.status === 'done' ? 'Riapri ' : 'Completa ') + t.title}
-													title={t.status === 'done' ? 'Riapri' : 'Completa'}
-													aria-pressed={t.status === 'done'}
-													disabled={blocked}
-													onClick={() =>
-														void save({
-															type: 'task_status',
-															requestId: crypto.randomUUID(),
-															sourceId: t.id,
-															expectedToken: t.token,
-															status: t.status === 'done' ? (t.sectionStatus === 'waiting' ? 'waiting' : 'todo') : 'done',
-														})
-													}
-												>
-													<Checkmark checked={t.status === 'done'} />
-												</Button>
-												<Button onClick={() => setEditor(t)} disabled={blocked}>
-													Modifica
-												</Button>
-											</div>
-										</div>
-									))}
-								{!data.tasks.some((t) => t.category === c.key) && <p className="muted">Nessuna attività</p>}
-							</Panel>
+							<TaskGroup key={c.key} view={data} category={c} disabled={blocked || showCategories} onSave={save} onEdit={setEditor} />
 						))}
 						{data.tasks
 							.filter((t) => !data.categories.some((c) => c.key === t.category))

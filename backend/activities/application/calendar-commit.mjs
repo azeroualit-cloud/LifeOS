@@ -7,11 +7,12 @@ export async function calendarCommit(db, principal, id, signature, predicate, va
 	const token = crypto.randomUUID(),
 		guard = 'EXISTS(SELECT 1 FROM os_activity_requests WHERE id=? AND token=?)';
 	const owner = '(SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=?)';
+	const mutation = makeMutation(guard, id, token);
 	await db.batch([
 		db
 			.prepare('INSERT OR IGNORE INTO os_activity_requests(id,fingerprint,token) SELECT ?,?,? WHERE ' + owner + ' AND ' + predicate)
 			.bind(id, signature, token, principal, ...values),
-		makeMutation(guard, id, token),
+		...(Array.isArray(mutation) ? mutation : [mutation]),
 	]);
 	const receipt = await receiptQuery(db, id).first();
 	return receipt ? checkReceipt(receipt, signature) : { status: 'stale' };

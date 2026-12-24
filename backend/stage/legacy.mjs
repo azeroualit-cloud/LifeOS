@@ -1,3 +1,6 @@
+import { legacyTaskOrder, legacyTaskDelete } from '../activities/application/task-commands.mjs';
+import { categoryMethod, legacyActivityCategory } from '../activities/application/categories.mjs';
+import { writeAlertLog, legacyAlertLog } from '../alerts/log.mjs';
 import { legacyFoodSave, legacyFoodDelete, legacyFoodImport } from '../nutrition/application/catalog.mjs';
 import { nutritionSetting, legacyNutritionSetting, readNutritionSetting } from '../nutrition/application/goals.mjs';
 import { legacySaveBloom, legacyTrashBloom, legacyDeleteBloom } from '../bloom/application/legacy.mjs';
@@ -77,10 +80,15 @@ export async function handleLegacy(request, context) {
 		const resultContext = [context.DB, context.principal, context.ledgerScope, args[0]];
 		if (method === 'changeExpenseDestination' || method === 'changeUtilityBill')
 			return json(await changeExistingExpense(...resultContext, romeDay()));
+		if (categoryMethod(method))
+			return json(await legacyActivityCategory(context.DB, context.principal, context.ledgerScope, method, args[0]));
 		if (method === 'setRoutineCheck') return json(await legacyHabitCheck(...resultContext));
 		if (method === 'paintShift') return json(await legacyShift(...resultContext));
 		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
 		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
+		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'deleteTask')
+			return json(await legacyTaskDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
 		if (method === 'setTaskStatus') return json(await legacyTaskStatus(...resultContext));
 		if (method === 'getFinancePlans')
 			return json(await legacyPlanView(context.DB, context.principal, context.ledgerScope, args[0] ?? romeDay().slice(0, 7)));
@@ -112,6 +120,8 @@ export async function handleLegacy(request, context) {
 		if (method === 'saveTransaction' || method === 'saveUtilityBill') return json(await saveRoutedExpense(...resultContext, romeDay()));
 		if (method === 'applyEventOps') return json(await legacyPersonalEvents(...resultContext));
 		if (method === 'applyTypeOps') return json(await legacyPersonalTypes(...resultContext));
+		if (method === 'addAlertLog') return json(await writeAlertLog(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'listAlertLog') return json(await legacyAlertLog(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveFood') return json(await legacyFoodSave(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'deleteFood') return json(await legacyFoodDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'importFoods') return json(await legacyFoodImport(context.DB, context.principal, context.ledgerScope, args[0]));

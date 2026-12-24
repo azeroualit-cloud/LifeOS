@@ -1,3 +1,6 @@
+import { taskOrderTokens } from './task-commands.mjs';
+import { taskToken } from '../domain/task-token.mjs';
+import { categorySQL, categoryToken } from './categories.mjs';
 import { monthBounds, expandEvents } from '../domain/recurrence.mjs';
 import { romeDay } from '../../common/civil-date.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../common/legacy-scope.mjs';
@@ -55,8 +58,12 @@ export async function legacyLifeRead(db, principal, scope, rawMonth, now = new D
 	return {
 		month,
 		today,
-		tasks: tasks.results.map((r) => enrich(r, 'task')),
+		tasks: await Promise.all(
+			tasks.results.map(async (r) => ({ ...enrich(r, 'task'), activity_revision: await taskToken(r, identity.get('task:' + r.id)) })),
+		),
 		categories: categories.results,
+		categoryToken: await categoryToken(categories.results),
+		taskOrderTokens: await taskOrderTokens(tasks.results, categories.results),
 		shifts: shifts.results,
 		events: expandEvents(events.results, low, high)
 			.map(project)

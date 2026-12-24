@@ -1,3 +1,5 @@
+import { writeTaskOrder, writeTaskDelete } from '../application/task-commands.mjs';
+import { writeActivityCategory } from '../application/categories.mjs';
 import { writeShift } from '../application/shift.mjs';
 import { writeEventStatus } from '../application/event-status.mjs';
 import { writeTaskStatus } from '../application/task-status.mjs';
@@ -28,13 +30,19 @@ export async function handleActivities(request, { DB, principal, ledgerScope }) 
 		return problem('Invalid body', 400);
 	}
 	try {
-		const r = await (input?.type === 'task_status'
-			? writeTaskStatus(DB, principal, ledgerScope, input)
-			: input?.type === 'paint_shift'
-				? writeShift(DB, principal, ledgerScope, input)
-				: input?.type === 'event_status'
-					? writeEventStatus(DB, principal, ledgerScope, input)
-					: createActivity(DB, principal, ledgerScope, input));
+		const r = await (input?.type === 'task_reorder'
+			? writeTaskOrder(DB, principal, ledgerScope, input)
+			: input?.type === 'task_delete'
+				? writeTaskDelete(DB, principal, ledgerScope, input)
+				: typeof input?.type === 'string' && input.type.startsWith('category_')
+					? writeActivityCategory(DB, principal, ledgerScope, input)
+					: input?.type === 'task_status'
+						? writeTaskStatus(DB, principal, ledgerScope, input)
+						: input?.type === 'paint_shift'
+							? writeShift(DB, principal, ledgerScope, input)
+							: input?.type === 'event_status'
+								? writeEventStatus(DB, principal, ledgerScope, input)
+								: createActivity(DB, principal, ledgerScope, input));
 		return json(r, r.status === 'applied' ? 200 : 409);
 	} catch (e) {
 		return /^Invalid (activity|date)/.test(e.message) ? problem('Invalid activity', 400) : problem('Activities unavailable', 503);

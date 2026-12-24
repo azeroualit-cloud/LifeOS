@@ -1,3 +1,4 @@
+import { activityIntegrityStatements } from '../../activities/infrastructure/identity-integrity.mjs';
 import { foodIntegrityStatements } from '../../nutrition/infrastructure/catalog-integrity.mjs';
 import { bloomIntegrityStatements } from '../../bloom/infrastructure/integrity.mjs';
 import { referenceRevisionStatements } from '../../stage/reference-revisions.mjs';
@@ -13,6 +14,8 @@ const scripts = [
 	'../../finance-budget/infrastructure/006-budget-profile.sql',
 	'./fixture.sql',
 	'../../activities/infrastructure/local.sql',
+	'../../activities/infrastructure/016-category-tombstones.sql',
+	'../../activities/infrastructure/017-activity-tombstones.sql',
 	'../../nutrition/infrastructure/local.sql',
 	'../../nutrition/infrastructure/007-diary-receipts.sql',
 	'../../nutrition/infrastructure/015-food-catalog.sql',
@@ -37,6 +40,8 @@ export async function initializeSyntheticDB(DB) {
 		);
 	}
 	await DB.batch(
-		[...referenceRevisionStatements(), ...bloomIntegrityStatements(), ...foodIntegrityStatements()].map((sql) => DB.prepare(sql)),
+		[...referenceRevisionStatements(), ...bloomIntegrityStatements(), ...foodIntegrityStatements(), ...activityIntegrityStatements()].map(
+			(sql) => DB.prepare(sql),
+		),
 	);
 }
