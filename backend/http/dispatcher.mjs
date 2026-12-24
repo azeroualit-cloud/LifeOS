@@ -1,3 +1,5 @@
+import { handleHistory } from '../finance-overview/financial-history.mjs';
+import { handleTdee } from '../health/tdee-http.mjs';
 import { handleLegacyExtras } from '../finance-overview/legacy-extra-status.mjs';
 import { handleAdmin } from '../admin/http.mjs';
 import { handleLinkPreview } from '../bloom/application/link-preview.mjs';
@@ -22,6 +24,8 @@ import { handleDashboard } from '../dashboard/controller.mjs';
 import { handleHealth } from '../health/controller.mjs';
 import { handleAlerts } from '../alerts/controller.mjs';
 const modules = [
+	[handleHistory, ['/api/v2/finance/history']],
+	[handleTdee, ['/api/v2/health/tdee']],
 	[handleLegacyExtras, ['/api/v2/finance/legacy-extras']],
 	[handleAdmin, ['/api/v2/admin/status', '/api/v2/admin/export']],
 	[handleLinkPreview, ['/api/v2/bloom/link-preview']],

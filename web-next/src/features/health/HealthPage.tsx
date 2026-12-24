@@ -1,3 +1,4 @@
+import { TdeePanel } from './TdeePanel';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel } from '../../ui/primitives';
@@ -137,10 +138,7 @@ export default function HealthPage() {
 					</>
 				)}
 			</Panel>
-			<Panel title="TDEE">
-				<p className="muted">Il modello e la simulazione devono ancora essere verificati contro l'app iPhone. Nessuna stima inventata.</p>
-				<a href="#nutrition">Apri diario e micronutrienti</a>
-			</Panel>
+			<TdeePanel day={day} />
 		</main>
 	);
 }

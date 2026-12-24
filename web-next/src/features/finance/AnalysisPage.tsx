@@ -1,3 +1,4 @@
+import { FinancialHistory } from './FinancialHistory';
 import { ForecastSettings } from './ForecastSettings';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -115,6 +116,7 @@ export default function AnalysisPage() {
 				</>
 			)}
 			<ForecastSettings />
+			<FinancialHistory year={Math.min(Number(month.slice(0, 4)), Number(currentMonth().slice(0, 4)))} />
 		</main>
 	);
 }
