@@ -44,3 +44,37 @@ test('web forecast and planning configuration persists to legacy rows without re
 		await app.close();
 	}
 });
+test('wealth scenario displays verified future balances and refuses unknown enabled bonus', async () => {
+	const app = await startLocal();
+	let browser;
+	try {
+		const { romeDay } = await import('../../backend/common/civil-date.mjs');
+		const today = romeDay();
+		await app.DB.prepare("INSERT INTO account_balance_snapshots VALUES(1,'Trade Republic',?,100000,0)").bind(today).run();
+		await app.DB.prepare("INSERT INTO os_meta VALUES('web_forecast_settings_v1',?)")
+			.bind(JSON.stringify({ saving: 200, horizon: 6, b13: false, b14: false, a13: null, a14: null, from: null }))
+			.run();
+		browser = await chromium.launch({ channel: 'chrome', headless: true });
+		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
+		page.setDefaultTimeout(5000);
+		await page.goto(app.url);
+		await page.getByRole('link', { name: 'Finanza', exact: true }).click();
+		await page.getByRole('link', { name: 'Analisi', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Impostazioni previsione', exact: true }).click();
+		await page.getByText('Scenario a 6 mesi', { exact: true }).waitFor();
+		assert.match(await page.getByTestId('forecast-total').innerText(), /2[.\s]?200,00/);
+		await page.getByLabel('Risparmio scenario', { exact: true }).fill('300');
+		await page.getByRole('button', { name: 'Salva previsione', exact: true }).click();
+		await page.waitForFunction(() => /2[.\s]?800,00/.test(document.querySelector('[data-testid="forecast-total"]')?.textContent ?? ''));
+		await page.getByLabel('Orizzonte previsione', { exact: true }).selectOption('12');
+		await page.getByLabel('Tredicesima (dicembre)', { exact: true }).check();
+		await page.getByRole('button', { name: 'Salva previsione', exact: true }).click();
+		await page.getByText('Inserisci un importo per la tredicesima o disattivala.', { exact: true }).waitFor();
+		assert.equal(await page.getByTestId('forecast-total').count(), 0);
+
+		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+	} finally {
+		await browser?.close();
+		await app.close();
+	}
+});

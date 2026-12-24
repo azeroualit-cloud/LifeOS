@@ -1,3 +1,4 @@
+import { ForecastResult } from './ForecastResult';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
@@ -59,8 +60,9 @@ export function ForecastSettings() {
 			</Button>
 			{open && (
 				<div className="nutrition-stack">
-					<p className="muted">Salva le ipotesi dello scenario. Il calcolo della previsione non è ancora abilitato in questa anteprima.</p>
+					<p className="muted">Il risparmio ordinario esclude bonus e scadenze straordinarie, calcolati separatamente.</p>
 					{q.loading && <p role="status">Aggiornamento scenario.</p>}
+					{!q.loading && !q.error && <ForecastResult token={q.data?.token ?? null} />}
 					{q.error && (
 						<>
 							<p role="alert">{q.error}</p>

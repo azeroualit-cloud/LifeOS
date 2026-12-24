@@ -1,3 +1,4 @@
+import { handleForecast } from '../finance-overview/forecast-http.mjs';
 import { handlePlanningSettings } from '../finance-overview/settings-http.mjs';
 import { handleCategoryUsage } from '../finance-catalog/http/category-usage.mjs';
 import { handleBudgetSettings } from '../finance-budget/http/settings.mjs';
@@ -17,6 +18,7 @@ import { handleDashboard } from '../dashboard/controller.mjs';
 import { handleHealth } from '../health/controller.mjs';
 import { handleAlerts } from '../alerts/controller.mjs';
 const modules = [
+	[handleForecast, ['/api/v2/finance/forecast']],
 	[
 		handleFinance,
 		[
