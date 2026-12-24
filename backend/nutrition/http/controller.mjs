@@ -14,7 +14,7 @@ export async function handleNutrition(request, { DB, principal, ledgerScope }) {
 			const data = url.pathname.endsWith('/foods')
 				? url.searchParams.has('id')
 					? await foodDetail(DB, principal, ledgerScope, url.searchParams.get('id'))
-					: await searchFoods(DB, principal, ledgerScope, url.searchParams.get('q') ?? '')
+					: await searchFoods(DB, principal, ledgerScope, url.searchParams.get('q') ?? '', url.searchParams.get('family'))
 				: url.pathname.endsWith('/period')
 					? await readNutritionPeriod(DB, principal, ledgerScope, url.searchParams.get('from'), url.searchParams.get('to'))
 					: await readNutritionDay(DB, principal, ledgerScope, url.searchParams.get('day'));

@@ -1,3 +1,4 @@
+import { SupplementStacks } from './SupplementStacks';
 import { FoodCatalog } from './FoodCatalog';
 import { GoalsPanel } from './GoalsPanel';
 import { NutritionStatistics } from './NutritionStatistics';
@@ -205,6 +206,7 @@ export default function NutritionPage() {
 								block={blocked || goals}
 								onEdit={setEditor}
 							/>
+							<SupplementStacks day={day} onDiaryChanged={refresh} disabled={blocked || goals || !!editor} />
 						</div>
 					</div>
 				)
