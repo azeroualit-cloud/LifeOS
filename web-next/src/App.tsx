@@ -4,7 +4,11 @@ const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
 const Movements = lazy(() => import('./features/finance/MovementsPage'));
 const Budget = lazy(() => import('./features/finance/BudgetPage'));
 const Plans = lazy(() => import('./features/finance/PlansPage'));
+const Activities = lazy(() => import('./features/activities/ActivityPage').then((m) => ({ default: m.ActivitiesPage })));
+const Calendar = lazy(() => import('./features/activities/ActivityPage').then((m) => ({ default: m.CalendarPage })));
 const routes = [
+	{ id: 'activities', label: 'Attivit\u00e0', Page: Activities },
+	{ id: 'calendar', label: 'Calendario', Page: Calendar },
 	{ id: 'movements', label: 'Movimenti', Page: Movements },
 	{ id: 'budget', label: 'Budget', Page: Budget },
 	{ id: 'plans', label: 'Piani', Page: Plans },
@@ -22,7 +26,7 @@ export function App() {
 	const Page = route.Page;
 	return (
 		<div className="app-shell">
-			<nav className="navigation" aria-label="Finanza">
+			<nav className="navigation" aria-label="Navigazione">
 				<span className="brand">LifeOS</span>
 				{routes.map((r) => (
 					<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>

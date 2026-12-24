@@ -1,0 +1,85 @@
+import { postJSON } from '../../core/transport';
+export interface Task {
+	token: string;
+	id: number;
+	uid: string;
+	title: string;
+	notes: string;
+	category: string;
+	status: string;
+	dueDate: string | null;
+	scheduledDate: string | null;
+	scheduledTime: string | null;
+	location: string;
+}
+export interface Event {
+	id: number;
+	uid: string;
+	title: string;
+	notes: string;
+	category: string;
+	dueDate: string | null;
+	day: string;
+	seriesDay: string;
+	startTime: string | null;
+	endTime: string | null;
+	location: string;
+	frequency: string;
+	untilDay: string | null;
+	status: string;
+}
+export interface Category {
+	key: string;
+	label: string;
+	position: number;
+}
+export interface ActivityView {
+	month: string;
+	today: string;
+	clientScope: string;
+	tasks: Task[];
+	events: Event[];
+	categories: Category[];
+	shifts: { day: string; kind: string }[];
+}
+export interface CreateActivity {
+	type?: 'edit_task';
+	uid?: string;
+	sourceId?: number;
+	expectedToken?: string;
+	scheduledTime?: string | null;
+	requestId: string;
+	title: string;
+	notes: string;
+	category: string;
+	day: string | null;
+	dueDate: string | null;
+	startTime: string | null;
+	endTime: string | null;
+	location: string;
+	frequency: string;
+	untilDay: string | null;
+}
+interface Receipt {
+	status: 'applied' | 'conflict' | 'stale';
+	uid?: string;
+}
+function records(v: unknown, keys: string[]): boolean {
+	return Array.isArray(v) && v.every((r) => r && typeof r === 'object' && keys.every((k) => typeof r[k] === 'string'));
+}
+export function isActivityView(v: unknown): v is ActivityView {
+	if (!v || typeof v !== 'object') return false;
+	const r = v as Record<string, unknown>;
+	return (
+		typeof r.month === 'string' &&
+		typeof r.today === 'string' &&
+		typeof r.clientScope === 'string' &&
+		records(r.tasks, ['uid', 'title', 'notes', 'category', 'status', 'token']) &&
+		records(r.events, ['uid', 'title', 'notes', 'day', 'seriesDay', 'frequency', 'status']) &&
+		records(r.categories, ['key', 'label']) &&
+		records(r.shifts, ['day', 'kind'])
+	);
+}
+const isReceipt = (v: unknown): v is Receipt =>
+	!!v && typeof v === 'object' && ['applied', 'conflict', 'stale'].includes(String((v as Receipt).status));
+export const createActivity = (data: CreateActivity, scope: string) => postJSON('/api/v2/activities', data, isReceipt, scope);

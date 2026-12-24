@@ -12,7 +12,7 @@ function validActivityClockRange(start,end) {
  try {start=clock(start);end=clock(end);} catch {return false;}
  return !end || !!start && end>=start;
 }
-export async function saveActivity(db,input) {
+export async function saveActivity(db,input,guard=null) {
  await activitySchema(db);
  const p={uid:String(input.uid||''),source:String(input.source||'task'),sourceId:Number(input.sourceId||0),title:String(input.title||'').trim(),notes:String(input.notes||''),day:checkDay(input.day),due_date:checkDay(input.due_date),list_kind:String(input.list_kind||'action'),location:String(input.location||''),start_time:clock(input.start_time),end_time:clock(input.end_time),scheduled_time:clock(input.scheduled_time),frequency:input.frequency||'none',until_day:checkDay(input.until_day),completed:input.completed===true,statusIntent:input.statusIntent===true,taskStatus:input.taskStatus||'todo'};
  const requestId=String(input.requestId||'');
@@ -22,9 +22,12 @@ export async function saveActivity(db,input) {
  const signature=JSON.stringify(p), prior=await db.prepare('SELECT fingerprint FROM os_activity_requests WHERE id=?').bind(requestId).first();
  if(prior){if(prior.fingerprint!==signature)throw Error('Identificativo richiesta già usato.');return true;}
  let identity=await db.prepare('SELECT * FROM os_activity_identity WHERE uid=?').bind(p.uid).first();
+ if(guard?.createOnly&&(identity||p.sourceId))throw Error('V2 activity already exists');
  const source=identity?.kind??p.source,id=identity?.source_id??p.sourceId;
  const old=id?await db.prepare(`SELECT * FROM ${source==='task'?'os_tasks':'os_events'} WHERE id=?`).bind(id).first():null;
+ if(id&&!old&&guard?.verify)throw Error('V2 stale activity');
  if(id&&!old)throw Error('Attività non trovata.');
+ const checkedColumns=guard?.verify?await guard.verify(old,identity,source,id):null;
  const target=p.day?'event':'task',convert=old&&source!==target;
  // A recurrence with exceptions requires the existing explicit split-series flow.
  let eventDone=false;
@@ -39,6 +42,12 @@ export async function saveActivity(db,input) {
  let expected=identity?'EXISTS(SELECT 1 FROM os_activity_identity WHERE uid=? AND kind=? AND source_id=?)':'NOT EXISTS(SELECT 1 FROM os_activity_identity WHERE uid=?)';
  const expectedArgs=identity?[p.uid,identity.kind,identity.source_id]:[p.uid];
  if(old){expected+=` AND EXISTS(SELECT 1 FROM ${source==='task'?'os_tasks':'os_events'} WHERE id=?)`;expectedArgs.push(id);}
+ if(checkedColumns){
+ expected+=' AND EXISTS(SELECT 1 FROM os_tasks WHERE id=? AND '+checkedColumns.map(k=>k+' IS ?').join(' AND ')+')';expectedArgs.push(id,...checkedColumns.map(k=>old[k]??null));
+ if(identity){expected+=' AND EXISTS(SELECT 1 FROM os_activity_identity WHERE uid=? AND metadata IS ?)';expectedArgs.push(p.uid,identity.metadata);}
+ else {expected+=' AND NOT EXISTS(SELECT 1 FROM os_activity_identity WHERE kind=? AND source_id=?)';expectedArgs.push(source,id);}
+ }
+ if(guard){expected+=' AND (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=?) AND EXISTS(SELECT 1 FROM os_categories WHERE key=?)';expectedArgs.push(guard.principal,p.list_kind);}
  const args=[requestId,token],steps=[db.prepare(`INSERT OR IGNORE INTO os_activity_requests(id,fingerprint,token) SELECT ?,?,? WHERE ${expected}`).bind(requestId,signature,token,...expectedArgs)];
  const previous=identity?JSON.parse(identity.metadata):{};
  const status=p.statusIntent?p.taskStatus:(old?.status??(eventDone||input.completed?'done':(previous.task_status==='waiting'?'waiting':'todo')));

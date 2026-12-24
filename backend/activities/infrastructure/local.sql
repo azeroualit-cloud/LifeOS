@@ -1,0 +1,14 @@
+CREATE TABLE os_categories(key TEXT PRIMARY KEY,label TEXT NOT NULL COLLATE NOCASE UNIQUE,position INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE os_tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,list_kind TEXT NOT NULL DEFAULT 'action',status TEXT NOT NULL DEFAULT 'todo',due_date TEXT,scheduled_date TEXT,notes TEXT NOT NULL DEFAULT '',import_key TEXT UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,completed_at TEXT,section_status TEXT NOT NULL DEFAULT 'todo',scheduled_time TEXT,sort_order INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE os_events(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,day TEXT NOT NULL,start_time TEXT,end_time TEXT,location TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE os_event_repeat(event_id INTEGER PRIMARY KEY,frequency TEXT NOT NULL,until_day TEXT);
+CREATE TABLE os_event_occurrences(event_id INTEGER NOT NULL,day TEXT NOT NULL,status TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(event_id,day));
+CREATE TABLE os_shifts(day TEXT PRIMARY KEY,kind TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE os_activity_identity(uid TEXT PRIMARY KEY,kind TEXT NOT NULL,source_id INTEGER NOT NULL,metadata TEXT NOT NULL,UNIQUE(kind,source_id));
+CREATE TABLE os_activity_requests(id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,token TEXT NOT NULL);
+INSERT INTO os_categories VALUES('action','Attivita',0),('wishlist','Desideri',1);
+INSERT INTO os_tasks(title,list_kind,notes) VALUES('Attivita prova','action','Dettagli');
+INSERT INTO os_events(title,day,start_time,end_time,location,notes) VALUES('Serie prova','2026-10-04','09:00','10:00','Casa','') ;
+INSERT INTO os_event_repeat VALUES(1,'weekly','2026-10-25');
+INSERT INTO os_event_occurrences(event_id,day,status) VALUES(1,'2026-10-11','skipped');
+INSERT INTO os_shifts(day,kind) VALUES('2026-10-01','morning');

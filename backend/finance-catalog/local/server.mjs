@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { handleFinance } from '../http/finance.mjs';
+import { handleActivities } from '../../activities/http/controller.mjs';
 const dist = new URL('../../../web-next/dist/', import.meta.url);
 const scripts = [
 	'./ledger.sql',
@@ -11,6 +12,7 @@ const scripts = [
 	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
 	'../../finance-budget/infrastructure/006-budget-profile.sql',
 	'./fixture.sql',
+	'../../activities/infrastructure/local.sql',
 ];
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.
 export async function startLocal(port = 0) {
@@ -62,7 +64,8 @@ export async function startLocal(port = 0) {
 						headers: req.headers,
 						...(parts.length ? { body: Buffer.concat(parts) } : {}),
 					});
-					const reply = await handleFinance(request, { DB, principal: 'synthetic', ledgerScope: 'single-principal' });
+					const context = { DB, principal: 'synthetic', ledgerScope: 'single-principal' };
+					const reply = await (url.pathname === '/api/v2/activities' ? handleActivities : handleFinance)(request, context);
 					res.writeHead(reply.status, Object.fromEntries(reply.headers));
 					res.end(Buffer.from(await reply.arrayBuffer()));
 					return;
