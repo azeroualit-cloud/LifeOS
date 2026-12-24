@@ -18,7 +18,7 @@ export async function readVersionedSetting(db, principal, scope, key, { catalogB
 		modified,
 		raw,
 		catalogRevision,
-		token: await sha256(JSON.stringify([key, raw, modified, ...(catalogBound ? [catalogRevision] : [])])),
+		token: await sha256(JSON.stringify([principal, key, raw, modified, ...(catalogBound ? [catalogRevision] : [])])),
 	};
 }
 export async function compareAndSetSetting(db, principal, old, doc, modified, { catalogBound = false } = {}) {

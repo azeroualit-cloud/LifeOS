@@ -4,17 +4,17 @@ import UserNotifications
 
 /// SITE-ADMIN-HUB-2026-11-23: the site is where goals, alert rules and prayer notifications are
 /// managed; the iPhone stays light. On launch and when the app becomes active it reads the shared
-/// settings, keeps the nutrition goals in step (newest copy wins), tells the site its computed
+/// settings, keeps the nutrition goals in step (revisioned edits), tells the site its computed
 /// targets, schedules the local notifications and reports the ones already shown.
 @MainActor final class NativeHub95 {
     static let shared = NativeHub95()
     private let defaults = UserDefaults.standard
     nonisolated private static let goalsModifiedKey = "native-nutrition-goals-modified-95"
     private static let fibreGoalKey = "native-fibre-goal-95"
-    private static let targetsSentKey = "native-nutrition-targets-sent-95"
     private static let loggedKey = "native-alert-log-sent-95"
     static let prefix = "hub95-"
     private var running = false
+    let goalJournal = NativeGoalSettingJournal()
 
     /// Fibre target (FIBRE-GOAL-2026-11-24): set on the site or in Obiettivi; 30 g until one is chosen.
     static let defaultFibre = 30.0
@@ -22,10 +22,25 @@ import UserNotifications
         let value = defaults.double(forKey: Self.fibreGoalKey)
         return value > 0 ? value : nil
     }
-    /// Saved from the Obiettivi sheet; the next sync sends it to the site.
-    func setFibreGoal(_ grams: Double) {
-        defaults.set(grams, forKey: Self.fibreGoalKey)
-        Self.goalsChangedOnPhone()
+    /// The editor freezes its source revision when opened and writes only the
+    /// fields it actually changed. Journal intent precedes local UI persistence.
+    func saveGoalDraft(_ goals: NativeNutritionGoals, initial: NativeNutritionGoals, fibre: Double, initialFibre: Double, basedOn token: String?) {
+        let before = Self.record(initial), after = Self.record(goals)
+        var patch = after.filter { before[$0.key] != $0.value }
+        if fibre != initialFibre { patch["fibre"] = .number(fibre) }
+        guard !patch.isEmpty else { return }
+        goalJournal.edit(patch, basedOn: token)
+        if let pending = goalJournal.pendingPatch { applyGoalDocument(pending) }
+    }
+    func resolveGoalConflict(keepLocal: Bool) {
+        goalJournal.resolve(keepLocal: keepLocal)
+        if let replace = goalJournal.takeReplacement() { applyGoalDocument(replace, canonical: true) }
+    }
+    private func applyGoalDocument(_ doc: Record, canonical: Bool = false) {
+        let preferences = NativeHealthPreferences.shared
+        if let goals = Self.goals(from: doc, base: preferences.goals), goals != preferences.goals { preferences.goals = goals }
+        if case .number(let fibre)? = doc["fibre"], fibre.isFinite, fibre > 0 { defaults.set(fibre, forKey: Self.fibreGoalKey) }
+        else if canonical { defaults.removeObject(forKey: Self.fibreGoalKey) }
     }
 
     func refresh(store: NativeStore, health: NativeHealthStore) async {
@@ -33,6 +48,9 @@ import UserNotifications
         running = true; defer { running = false }
         await NativeIslamicDays.scheduleReminders() // CALENDAR-RAMADAN-EID-2026-11-24
         let read: (String, [JSONValue]) async throws -> JSONValue = { method, args in try await store.read(method, args: args) }
+        await syncGoals(read)
+        await NativeSupplementStackStore.shared.sync(read)
+        await publishTargets(read, health: health)
         guard let probe = try? await read("getSettings", [.string("alerts")]) else { return } // Worker not updated yet
         // ALERTS-UNIFIED-2026-12-14: document version 2 (one list of rules). An old document first takes this phone's Finance
         // alert settings (newest copy wins, as before), then is migrated and written back once.
@@ -45,13 +63,10 @@ import UserNotifications
             }
         }
         NativeAlertsStore.shared.apply(doc, modified: modified)
-        await syncGoals(read)
-        await NativeSupplementStackStore.shared.sync(read)
         // CATEGORY-ADMIN-2026-11-24: categories edited in Admin on the site.
         if let categories = try? await read("getSettings", [.string("finance-categories")]).object { NativeFinanceCategories.store(categories.record("doc")) }
         // NAV-E-SLOT-2026-11-25: fifth tab chosen in Admin on the site.
         if let layout = try? await read("getSettings", [.string("app-layout")]).object { NativeAppLayout.shared.apply(layout.record("doc")) }
-        await publishTargets(read, health: health)
         await reportDelivered(read)
         schedule(doc, store: store, health: health)
         NativeServerAlerts.scheduleNext() // SERVER-ALERTS-100
@@ -81,25 +96,18 @@ import UserNotifications
     // MARK: Goals
 
     private func syncGoals(_ read: (String, [JSONValue]) async throws -> JSONValue) async {
-        guard let remote = try? await read("getSettings", [.string("nutrition-goals")]).object else { return }
-        let remoteModified = remote.amount("modified")
-        let localModified = defaults.double(forKey: Self.goalsModifiedKey)
-        let doc = remote.record("doc")
-        NativeTrackedNutrient.cacheGoalDocument(remote, in: defaults)
-        if doc["fibre"]?.number != nil { defaults.set(doc.amount("fibre"), forKey: Self.fibreGoalKey) }
-        let preferences = NativeHealthPreferences.shared
-        if remoteModified > localModified, let goals = Self.goals(from: doc, base: preferences.goals) {
-            preferences.goals = goals
-            defaults.set(remoteModified, forKey: Self.goalsModifiedKey)
-        } else if localModified > remoteModified {
-            var merged = doc
-            for (key, value) in Self.record(preferences.goals) { merged[key] = value }
-            if let fibre = fibreGoal { merged["fibre"] = .number(fibre) }
-            _ = try? await read("saveSettings", [.string("nutrition-goals"), .object(merged), .number(localModified)])
+        if let pending = goalJournal.pendingPatch { applyGoalDocument(pending) }
+        var local = Self.record(NativeHealthPreferences.shared.goals)
+        if let fibre = fibreGoal { local["fibre"] = .number(fibre) }
+        if let document = await goalJournal.sync(local: local, legacyStamp: defaults.double(forKey: Self.goalsModifiedKey), read: read) {
+            applyGoalDocument(document, canonical: true)
+            defaults.set(0, forKey: Self.goalsModifiedKey)
+        }
+        // The current micronutrient goals belong to the server even while a macro edit is in conflict.
+        if let observed = goalJournal.lastObservedDocument {
+            NativeTrackedNutrient.cacheGoalDocument(["doc": .object(observed)], in: defaults)
         }
     }
-    /// Called when the goals change on this iPhone, so the next sync sends them to the site.
-    nonisolated static func goalsChangedOnPhone() { UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: goalsModifiedKey) }
 
     static func goals(from doc: Record, base: NativeNutritionGoals) -> NativeNutritionGoals? {
         guard !doc.isEmpty else { return nil }
@@ -119,15 +127,16 @@ import UserNotifications
     }
 
     private func publishTargets(_ read: (String, [JSONValue]) async throws -> JSONValue, health: NativeHealthStore) async {
-        guard let targets = health.goalTargets else { return }
+        guard goalJournal.state == .synced, let ruleToken = goalJournal.confirmedToken, let targets = health.goalTargets else { return }
         var doc: Record = ["calories": .number(targets.calories), "protein": .number(targets.protein), "carbohydrate": .number(targets.carbohydrate), "fat": .number(targets.fat)]
         if let tdee = health.estimate?.tdee { doc["tdee"] = .number(tdee.rounded()) }
         if let weight = health.goalWeight { doc["weight"] = .number((weight * 10).rounded() / 10) }
-        let signature = [targets.calories, targets.protein, targets.carbohydrate, targets.fat].map { String(Int($0)) }.joined(separator: "|")
-        guard defaults.string(forKey: Self.targetsSentKey) != signature else { return }
-        if (try? await read("saveSettings", [.string("nutrition-targets"), .object(doc), .number(Date().timeIntervalSince1970 * 1000)])) != nil {
-            defaults.set(signature, forKey: Self.targetsSentKey)
-        }
+        guard let remote = try? await read("getSettings", [.string("nutrition-targets")]).object,
+              remote.text("ruleToken") == ruleToken, !remote.text("token").isEmpty,
+              goalJournal.confirmedToken == ruleToken, remote.record("doc") != doc else { return }
+        // Both the observation and the rule it was computed from are checked by the server.
+        _ = try? await read("saveSettings", [.string("nutrition-targets"), .object(doc), .number(Date().timeIntervalSince1970 * 1000),
+                                             .string(remote.text("token")), .string(ruleToken)])
     }
 
     // MARK: Log of shown alerts

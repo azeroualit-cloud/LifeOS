@@ -75,3 +75,31 @@ test('native supplement stacks share a versioned web document; concurrent stale 
 		await stage.close();
 	}
 });
+test('versioned stack writes use server revision and time rather than phone wall-clock', async () => {
+	const stage = await startStageWorker();
+	try {
+		const origin = 'https://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin,
+				'content-type': 'application/json',
+				'x-lifeos-plans-version': '2',
+			};
+		const post = async (args) =>
+			stage.mf.dispatchFetch(origin + '/api/saveSettings', { method: 'POST', headers, body: JSON.stringify(args) });
+		const stack = { id: 's', name: 'Morning', items: [{ foodID: 'fixture', name: 'Mg', quantity: 2 }] };
+		const initial = await post(['supplement-stacks', { stacks: [stack] }, Date.now() - 1]);
+		assert.equal(initial.status, 200);
+		const old = await initial.json(),
+			changed = { ...stack, items: [{ ...stack.items[0], quantity: 3 }] };
+		const answer = await post(['supplement-stacks', { stacks: [changed] }, 1, old.token]);
+		assert.equal(answer.status, 200);
+		const next = await answer.json();
+		assert.equal(next.saved, true);
+		assert.ok(next.modified > old.modified);
+		assert.deepEqual(next.doc.stacks, [changed]);
+		assert.equal((await post(['supplement-stacks', { stacks: [stack] }, Date.now() + 1000, old.token])).status, 409);
+	} finally {
+		await stage.close();
+	}
+});

@@ -22,7 +22,7 @@ async function snapshot(db, principal, scope) {
 	if (out[TARGETS].raw !== null) validateTargetDoc(out[TARGETS].doc);
 	return out;
 }
-const token = (r) => sha256(JSON.stringify([r.key, r.raw, r.modified]));
+const token = (principal, r) => sha256(JSON.stringify([principal, r.key, r.raw, r.modified]));
 const same = (a, b) => {
 	if (Object.is(a, b)) return true;
 	if (!record(a) || !record(b)) return false;
@@ -31,15 +31,22 @@ const same = (a, b) => {
 		Object.keys(a).every((k) => Object.hasOwn(b, k) && (same(a[k], b[k]) || JSON.stringify(a[k]) === JSON.stringify(b[k])))
 	);
 };
-const dto = ({ key, doc, modified }) => ({ key, doc, modified });
+const dto = async (principal, r, rule) => ({
+	key: r.key,
+	doc: r.doc,
+	modified: r.modified,
+	token: await token(principal, r),
+	...(rule ? { ruleToken: await token(principal, rule) } : {}),
+});
 export async function readGoalSettings(db, principal, scope) {
 	const s = await snapshot(db, principal, scope),
 		g = s[GOALS],
 		t = s[TARGETS];
-	return { goals: g.doc, targets: effectiveTargets(g.doc, t.doc), token: await token(g), modified: g.modified };
+	return { goals: g.doc, targets: effectiveTargets(g.doc, t.doc), token: await token(principal, g), modified: g.modified };
 }
 export async function readNutritionSetting(db, principal, scope, key) {
-	return dto((await snapshot(db, principal, scope))[key]);
+	const s = await snapshot(db, principal, scope);
+	return dto(principal, s[key], key === TARGETS ? s[GOALS] : null);
 }
 // Check both snapshots inside the single D1 write, so an older target cannot follow a concurrent rule edit.
 async function save(db, key, old, other, doc, modified) {
@@ -76,29 +83,31 @@ export async function writeGoalSettings(db, principal, scope, input) {
 	const next = validateGoalDoc({ ...old.doc, ...input.goals });
 	if (!completeRule(next)) throw Error('Invalid goals command');
 	if (same(old.doc, next)) return { status: 'applied', modified: old.modified };
-	if (input.expectedToken !== (await token(old))) return { status: 'stale' };
+	if (input.expectedToken !== (await token(principal, old))) return { status: 'stale' };
 	const modified = Math.max(Date.now(), Math.floor(old.modified) + 1);
 	return (await save(db, GOALS, old, s[TARGETS], next, modified)) ? { status: 'applied', modified } : { status: 'stale' };
 }
-export async function legacyNutritionSetting(db, principal, scope, key, doc, modified, expected) {
-	if (
-		!nutritionSetting(key) ||
-		typeof modified !== 'number' ||
-		!Number.isFinite(modified) ||
-		modified <= 0 ||
-		modified > Date.now() + 86400000 ||
-		!record(doc)
-	)
+export async function legacyNutritionSetting(db, principal, scope, key, doc, modified, expected, expectedRule) {
+	if (!nutritionSetting(key) || typeof modified !== 'number' || !Number.isFinite(modified) || modified <= 0 || !record(doc))
 		throw Error('Invalid nutrition settings');
 	const s = await snapshot(db, principal, scope),
 		old = s[key],
 		other = s[key === GOALS ? TARGETS : GOALS];
 	const next = key === GOALS ? validateGoalDoc({ ...old.doc, ...doc }) : validateTargetDoc(doc);
-	if (expected !== undefined && expected !== old.modified) return { saved: false, ...dto(old) };
-	if (modified < old.modified) return { saved: false, ...dto(old) };
-	if (modified === old.modified) return { saved: same(old.doc, next), ...dto(old) };
-	if (key === TARGETS && (modified < other.modified || !matchesTarget(other.doc, next)))
-		throw Error('Invalid nutrition targets for current goals');
-	const saved = await save(db, key, old, other, next, modified);
-	return { saved, ...dto((await snapshot(db, principal, scope))[key]) };
+	const details = () => dto(principal, old, key === TARGETS ? other : null);
+	// Derived observations belong to the exact goal rule, not just a later clock.
+	if (key === TARGETS && !matchesTarget(other.doc, next)) throw Error('Invalid nutrition targets for current goals');
+	if (expected !== undefined && expected !== (await token(principal, old))) throw Error('Nutrition revision conflict');
+	if (key === TARGETS && expected !== undefined && expectedRule !== (await token(principal, other)))
+		throw Error('Nutrition goal revision conflict');
+	if (same(old.doc, next)) return { saved: true, ...(await details()) };
+	if (expected === undefined) {
+		if (modified <= old.modified) return { saved: false, ...(await details()) };
+		if (old.raw !== null || modified > Date.now() + 86400000 || (key === TARGETS && modified < other.modified))
+			throw Error('Nutrition revision required');
+	}
+	const stamp = expected === undefined ? modified : Math.max(Date.now(), Math.floor(old.modified) + 1, Math.floor(other.modified) + 1);
+	const saved = await save(db, key, old, other, next, stamp),
+		current = await snapshot(db, principal, scope);
+	return { saved, ...(await dto(principal, current[key], key === TARGETS ? current[GOALS] : null)) };
 }

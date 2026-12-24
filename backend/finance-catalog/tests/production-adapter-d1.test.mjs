@@ -228,3 +228,33 @@ test('production-shaped site writes while the old native origin is strictly read
 		await stage.close();
 	}
 });
+test('identical setting snapshots on two datasets have different revision tokens', async () => {
+	const stage = await startStageWorker({ seed });
+	try {
+		const { readVersionedSetting } = await import('../../common/versioned-setting.mjs');
+		const { readGoalSettings } = await import('../../nutrition/application/goals.mjs');
+		const other = 'nas:' + randomUUID();
+		const second = await startStageWorker({
+			seed: async (db) => {
+				await initializeLegacySyntheticDB(db);
+				await applySyntheticMigrations(db);
+				assert.equal((await applyLegacyImport(db, other, await readLegacyMigrationSource(db))).status, 'applied');
+			},
+		});
+		try {
+			const a = await readVersionedSetting(stage.DB, principal, 'single-principal', 'supplement-stacks');
+			const b = await readVersionedSetting(second.DB, other, 'single-principal', 'supplement-stacks');
+			assert.deepEqual(a.doc, b.doc);
+			assert.equal(a.modified, b.modified);
+			assert.notEqual(a.token, b.token);
+			const ga = await readGoalSettings(stage.DB, principal, 'single-principal'),
+				gb = await readGoalSettings(second.DB, other, 'single-principal');
+			assert.deepEqual(ga.goals, gb.goals);
+			assert.notEqual(ga.token, gb.token);
+		} finally {
+			await second.close();
+		}
+	} finally {
+		await stage.close();
+	}
+});
