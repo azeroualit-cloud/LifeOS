@@ -1,0 +1,130 @@
+{
+  "method": "Chromium lab; synthetic loopback, 375px, 4x CPU, 80ms latency, 1.6Mbit/s download, cold browser contexts, 3 runs/route. LCP and CLS browser observers; EventTiming sample not field INP; null below reporting threshold or no observed interaction.",
+  "measurements": [
+    {
+      "route": "dashboard",
+      "trial": 1,
+      "lcpMs": 1972,
+      "cls": 0,
+      "readyMs": 2206,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "dashboard",
+      "trial": 2,
+      "lcpMs": 2004,
+      "cls": 0,
+      "readyMs": 2241,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "dashboard",
+      "trial": 3,
+      "lcpMs": 1920,
+      "cls": 0,
+      "readyMs": 2160,
+      "interactionSamples": [
+        40,
+        40,
+        40
+      ],
+      "eventLatencyMaxMs": 40
+    },
+    {
+      "route": "nutrition",
+      "trial": 1,
+      "lcpMs": 2428,
+      "cls": 0,
+      "readyMs": 2564,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "nutrition",
+      "trial": 2,
+      "lcpMs": 2388,
+      "cls": 0,
+      "readyMs": 2544,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "nutrition",
+      "trial": 3,
+      "lcpMs": 2424,
+      "cls": 0,
+      "readyMs": 2599,
+      "interactionSamples": [
+        32,
+        32,
+        32
+      ],
+      "eventLatencyMaxMs": 32
+    },
+    {
+      "route": "overview",
+      "trial": 1,
+      "lcpMs": 1924,
+      "cls": 0.1250344827586207,
+      "readyMs": 2168,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "overview",
+      "trial": 2,
+      "lcpMs": 1944,
+      "cls": 0.1250344827586207,
+      "readyMs": 2172,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "overview",
+      "trial": 3,
+      "lcpMs": 2004,
+      "cls": 0.1250344827586207,
+      "readyMs": 2217,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    }
+  ],
+  "initialGzipBytes": 74449,
+  "allGzipBytes": 159699,
+  "candidateCommit": "b36b414",
+  "gate": {
+    "lcp": "all 9 <=2500ms",
+    "cls": "FAIL Overview all 3 ~0.13 >0.10",
+    "interaction": "max 40 ms sampled, NOT field INP"
+  }
+}

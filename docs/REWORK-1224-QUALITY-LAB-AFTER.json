@@ -1,0 +1,130 @@
+{
+  "method": "Chromium lab; synthetic loopback, 375px, 4x CPU, 80ms latency, 1.6Mbit/s download, cold browser contexts, 3 runs/route. LCP and CLS browser observers; EventTiming sample not field INP; null below reporting threshold or no observed interaction.",
+  "measurements": [
+    {
+      "route": "dashboard",
+      "trial": 1,
+      "lcpMs": 1980,
+      "cls": 0,
+      "readyMs": 2216,
+      "interactionSamples": [
+        40,
+        40,
+        40
+      ],
+      "eventLatencyMaxMs": 40
+    },
+    {
+      "route": "dashboard",
+      "trial": 2,
+      "lcpMs": 1904,
+      "cls": 0,
+      "readyMs": 2164,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "dashboard",
+      "trial": 3,
+      "lcpMs": 1960,
+      "cls": 0,
+      "readyMs": 2191,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "nutrition",
+      "trial": 1,
+      "lcpMs": 2464,
+      "cls": 0,
+      "readyMs": 2638,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "nutrition",
+      "trial": 2,
+      "lcpMs": 2464,
+      "cls": 0,
+      "readyMs": 2585,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "nutrition",
+      "trial": 3,
+      "lcpMs": 2388,
+      "cls": 0,
+      "readyMs": 2560,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "overview",
+      "trial": 1,
+      "lcpMs": 1976,
+      "cls": 0,
+      "readyMs": 2105,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "overview",
+      "trial": 2,
+      "lcpMs": 1980,
+      "cls": 0,
+      "readyMs": 2130,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "overview",
+      "trial": 3,
+      "lcpMs": 1956,
+      "cls": 0,
+      "readyMs": 2219,
+      "interactionSamples": [
+        40,
+        40,
+        40
+      ],
+      "eventLatencyMaxMs": 40
+    }
+  ],
+  "initialGzipBytes": 74436,
+  "allGzipBytes": 159825,
+  "candidateSource": "b36b414 plus audited odometer, Bloom, Overview CLS fixes",
+  "gate": {
+    "lcp": "all 9 <=2500ms (max 2464)",
+    "cls": "all 9 0.0",
+    "interaction": "max 40 ms sampled, NOT field INP"
+  }
+}

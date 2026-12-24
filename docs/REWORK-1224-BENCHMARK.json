@@ -1,15 +1,93 @@
 {
   "fixtureRows": 10002,
-  "method": "Warm local Workerd synthetic D1; sequential HTTP dispatch, not production network. Measured 24 Dec 2026 on home PC. 20 samples each; no network latency.",
+  "method": "warm local Workerd synthetic D1; sequential HTTP dispatch, not production network",
   "results": [
-    {"label":"Catalog","p95_ms":3.7,"target_ms":300,"min_ms":2.9},
-    {"label":"Movements first page","p95_ms":5.3,"target_ms":300,"min_ms":3.9},
-    {"label":"Category period","p95_ms":25.5,"target_ms":300,"min_ms":23},
-    {"label":"Budget","p95_ms":74.1,"target_ms":300,"min_ms":59.1},
-    {"label":"Overview","p95_ms":66.1,"target_ms":300,"min_ms":61.4},
-    {"label":"Create expense","p95_ms":20.3,"target_ms":750,"min_ms":9}
+    {
+      "label": "Catalog",
+      "samples": 20,
+      "p95_ms": 4.9,
+      "target_ms": 300,
+      "pass": true,
+      "min_ms": 2.9
+    },
+    {
+      "label": "Movements first page",
+      "samples": 20,
+      "p95_ms": 6,
+      "target_ms": 300,
+      "pass": true,
+      "min_ms": 4.1
+    },
+    {
+      "label": "Category period",
+      "samples": 20,
+      "p95_ms": 32.2,
+      "target_ms": 300,
+      "pass": true,
+      "min_ms": 22.8
+    },
+    {
+      "label": "Budget",
+      "samples": 20,
+      "p95_ms": 79.9,
+      "target_ms": 300,
+      "pass": true,
+      "min_ms": 58.5
+    },
+    {
+      "label": "Overview",
+      "samples": 20,
+      "p95_ms": 67.3,
+      "target_ms": 300,
+      "pass": true,
+      "min_ms": 60.8
+    },
+    {
+      "label": "Create expense",
+      "samples": 20,
+      "p95_ms": 12.2,
+      "target_ms": 750,
+      "pass": true,
+      "min_ms": 8.7
+    }
   ],
-  "initialJsGzipKB": 71.58,
-  "lazyGlassGzipKB": 6.56,
-  "limitations": "Not real production D1, real network, Safari, physical iPhone, field Core Web Vitals, or security audit."
+  "comparisonBaseline": [
+    {
+      "label": "Catalog",
+      "p95_ms": 3.7,
+      "target_ms": 300,
+      "min_ms": 2.9
+    },
+    {
+      "label": "Movements first page",
+      "p95_ms": 5.3,
+      "target_ms": 300,
+      "min_ms": 3.9
+    },
+    {
+      "label": "Category period",
+      "p95_ms": 25.5,
+      "target_ms": 300,
+      "min_ms": 23
+    },
+    {
+      "label": "Budget",
+      "p95_ms": 74.1,
+      "target_ms": 300,
+      "min_ms": 59.1
+    },
+    {
+      "label": "Overview",
+      "p95_ms": 66.1,
+      "target_ms": 300,
+      "min_ms": 61.4
+    },
+    {
+      "label": "Create expense",
+      "p95_ms": 20.3,
+      "target_ms": 750,
+      "min_ms": 9
+    }
+  ],
+  "limitations": "Local synthetic warm 20-sample batch; p95 varies by scheduling and is not cloud timing. All absolute targets passed, some prior p95 delta >10% needs controlled repeat."
 }

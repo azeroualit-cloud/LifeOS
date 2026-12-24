@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { randomUUID } from 'node:crypto';
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { initializeLegacySyntheticDB } from '../local/schema.mjs';
 import { applySyntheticMigrations, migrationManifest } from '../local/migrate-synthetic.mjs';
 import { readLegacyMigrationSource } from '../infrastructure/legacy-source.mjs';
@@ -145,4 +148,26 @@ test('known legacy tombstones and reference revisions are adopted without resett
 	} finally {
 		await bad.mf.dispose();
 	}
+});
+
+test('every numbered SQL migration is present once in the ordered manifest', () => {
+	const backend = fileURLToPath(new URL('../../', import.meta.url));
+	function walk(dir) {
+		return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+			e.isDirectory()
+				? ['node_modules', 'tests', 'local'].includes(e.name)
+					? []
+					: walk(resolve(dir, e.name))
+				: /^\d+-.+\.sql$/.test(e.name)
+					? [resolve(dir, e.name)]
+					: [],
+		);
+	}
+	const sources = walk(backend).sort();
+	const listed = migrationManifest
+		.filter((x) => x.path)
+		.map((x) => fileURLToPath(new URL('../local/' + x.path, import.meta.url)))
+		.sort();
+	assert.deepEqual(listed, sources);
+	assert.equal(new Set(migrationManifest.map((x) => x.id)).size, migrationManifest.length);
 });
