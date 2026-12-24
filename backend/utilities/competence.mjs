@@ -26,7 +26,7 @@ export function utilityShares(amountCents, period) {
   });
 }
 
-export function utilityCompetenceContext(state, movements) {
+export function utilityCompetenceContext(state, movements, isUtility = isUtilityCostFund) {
   const rows = new Map(movements.map(r => [Number(r.source_row), r]));
   const imports = new Map(movements.filter(r => r.import_id).map(r => [r.import_id, r]));
   const bills = new Map();
@@ -90,7 +90,7 @@ export function utilityCompetenceContext(state, movements) {
     if (command.kind === 'ordinary' && !command.cancelled && command.active !== false)
       add(command.pending ? confirmedPendingRow(command, id) : command.movementId, command.utilityPeriod, command.utilitySavingsCents, command, id);
   }
-  return { version: 1, bills: [...bills.values()], profiles: Object.values(state?.plans || {}).filter(isUtilityCostFund) };
+  return { version: 1, bills: [...bills.values()], profiles: Object.values(state?.plans || {}).filter(isUtility) };
 }
 
 export function utilityMonthlyCost(context, category, month, fallbackCents, contribution) {

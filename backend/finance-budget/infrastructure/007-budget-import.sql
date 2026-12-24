@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS finance_budget_imports_v2(account_id TEXT PRIMARY KEY NOT NULL,plan_hash TEXT NOT NULL,attempt_id TEXT NOT NULL UNIQUE,profile_revision INTEGER NOT NULL CHECK(profile_revision=1));

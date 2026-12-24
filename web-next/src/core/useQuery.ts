@@ -6,7 +6,7 @@ export function useQuery<T>(key: string, decode: (value: unknown) => value is T)
 		[retry, setRetry] = useState(0);
 	useEffect(() => {
 		const abort = new AbortController();
-		setState({ key, data: null, error: '', loading: true });
+		setState((previous) => ({ key, data: previous.key === key ? previous.data : null, error: '', loading: true }));
 		fetch(key, { cache: 'no-store', signal: abort.signal })
 			.then(async (res) => {
 				if (!res.ok) throw Error('Risposta non disponibile');

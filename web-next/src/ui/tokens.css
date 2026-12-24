@@ -291,3 +291,90 @@ select {
 		grid-template-columns: minmax(60px, auto) minmax(0, 1fr) auto;
 	}
 }
+.budget-hero,
+.budget-detail-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+	gap: var(--s4);
+}
+.metric-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+	align-content: center;
+	gap: var(--s4);
+}
+.metric-grid > small {
+	grid-column: 1/-1;
+}
+.metric {
+	display: grid;
+	gap: var(--s2);
+	min-width: 0;
+}
+.metric-value {
+	font-size: clamp(18px, 2.1vw, 25px);
+	font-variant-numeric: tabular-nums;
+}
+.budget-number {
+	font-size: clamp(30px, 5vw, 52px);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.15;
+	letter-spacing: -0.03em;
+}
+.odometer {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	display: inline-block;
+}
+.digit {
+	position: relative;
+	display: inline-block;
+	overflow: hidden;
+	height: 1.15em;
+	vertical-align: bottom;
+	line-height: 1.15;
+}
+.digit-next,
+.digit-prev {
+	display: block;
+}
+.digit-prev {
+	position: absolute;
+	inset: 0;
+}
+.digit--rolling .digit-next {
+	animation: digit-in 0.38s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+.digit--rolling .digit-prev {
+	animation: digit-out 0.38s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+@keyframes digit-in {
+	from {
+		transform: translateY(100%);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+@keyframes digit-out {
+	from {
+		transform: translateY(0);
+	}
+	to {
+		transform: translateY(-100%);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.digit--rolling .digit-next,
+	.digit--rolling .digit-prev {
+		animation: none;
+	}
+	.digit-prev {
+		display: none;
+	}
+}
+@media (max-width: 767px) {
+	.navigation a {
+		font-size: clamp(11px, 3vw, 14px);
+	}
+}

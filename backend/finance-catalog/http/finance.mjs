@@ -1,3 +1,4 @@
+import { getBudget } from '../../finance-budget/application/get-budget.mjs';
 import { clientScope } from '../../common/hash.mjs';
 import { editOrDeleteMovement } from '../../finance-ledger/application/edit-delete.mjs';
 import { createTransaction } from '../../finance-ledger/application/create.mjs';
@@ -72,10 +73,14 @@ export async function handleFinance(request, context) {
 				: problem('Finance data unavailable', 503);
 		}
 	}
-	if (path !== root + '/period' && path !== root + '/movements') return problem('Not found', 404);
+	if (path !== root + '/period' && path !== root + '/movements' && path !== root + '/budget') return problem('Not found', 404);
 	if (request.method !== 'GET') return problem('Method not allowed', 405);
 	try {
 		const p = url.searchParams;
+		if (path.endsWith('/budget')) {
+			const budget = await getBudget(DB, principal, p.get('month'), ledgerScope, romeDay());
+			return budget ? json({ ...budget, clientScope: await clientScope(principal) }) : problem('Budget profile unavailable', 404);
+		}
 		if (path.endsWith('/period')) {
 			const last = p.get('last'),
 				report = await readPeriodReport(DB, principal, last, Number(p.get('count')), ledgerScope);

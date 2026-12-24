@@ -9,6 +9,7 @@ const scripts = [
 	'../infrastructure/003-classification.sql',
 	'../../finance-ledger/infrastructure/004-create-receipts.sql',
 	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
+	'../../finance-budget/infrastructure/006-budget-profile.sql',
 	'./fixture.sql',
 ];
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.

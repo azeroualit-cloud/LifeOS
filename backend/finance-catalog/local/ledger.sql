@@ -5,6 +5,9 @@ CREATE TABLE account_balance_snapshots(id INTEGER PRIMARY KEY,account TEXT,as_of
 CREATE TABLE movement_budget_policies(movement_source_row INTEGER PRIMARY KEY REFERENCES movements(source_row) ON DELETE CASCADE,treatment TEXT NOT NULL CHECK(treatment IN ('auto','ordinary','planned','savings','recovery')),recovery_json TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE finance_write_requests(id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL);
 CREATE TABLE movement_creation_metadata(movement_source_row INTEGER PRIMARY KEY REFERENCES movements(source_row) ON DELETE CASCADE,created_at TEXT NOT NULL);
-CREATE TABLE extraordinary_movement_links(movement_source_row INTEGER,cycle_id INTEGER,attributed_cents INTEGER);
+CREATE TABLE extraordinary_movement_links(movement_source_row INTEGER,cycle_id INTEGER,attributed_cents INTEGER,role TEXT DEFAULT 'payment');
 CREATE TABLE extraordinary_settlements(movement_source_row INTEGER,cycle_id INTEGER);
 CREATE TABLE finance_plans_v2_state(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,document TEXT NOT NULL);
+CREATE TABLE extraordinary(source_row INTEGER PRIMARY KEY,name TEXT,total REAL,start_month TEXT,end_month TEXT,status TEXT,repeat_rule TEXT,payment_account TEXT,paid_date TEXT);
+CREATE TABLE extraordinary_cycles(id INTEGER PRIMARY KEY,extraordinary_source_row INTEGER,start_month TEXT,end_month TEXT,total_cents INTEGER,kind TEXT,status TEXT,UNIQUE(extraordinary_source_row,start_month));
+CREATE TABLE extraordinary_allocations(cycle_id INTEGER,month TEXT,amount_cents INTEGER,PRIMARY KEY(cycle_id,month));

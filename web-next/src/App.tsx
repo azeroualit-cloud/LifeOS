@@ -2,8 +2,10 @@ import { lazy, Suspense, useSyncExternalStore } from 'react';
 const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => ({ default: m.CatalogPage })));
 const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
 const Movements = lazy(() => import('./features/finance/MovementsPage'));
+const Budget = lazy(() => import('./features/finance/BudgetPage'));
 const routes = [
 	{ id: 'movements', label: 'Movimenti', Page: Movements },
+	{ id: 'budget', label: 'Budget', Page: Budget },
 	{ id: 'analysis', label: 'Analisi', Page: Analysis },
 	{ id: 'catalog', label: 'Categorie', Page: Catalog },
 ];
@@ -14,7 +16,7 @@ const subscribe = (cb: () => void) => {
 const snapshot = () => window.location.hash.slice(1) || 'catalog';
 export function App() {
 	const id = useSyncExternalStore(subscribe, snapshot),
-		route = routes.find((r) => r.id === id) ?? routes[2]!;
+		route = routes.find((r) => r.id === id) ?? routes.find((r) => r.id === 'catalog')!;
 	const Page = route.Page;
 	return (
 		<div className="app-shell">

@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {startLocal} from '../local/server.mjs';
+const url=app=>app.url+'/api/v2/finance/budget?month=2026-10';
+test('budget HTTP on real D1: actual salary role, fixed estimates, recurring extra projection read-only, adopted plan no double charge',async()=>{const app=await startLocal();try{const db=app.DB;let data=await (await fetch(url(app))).json();assert.equal(data.salaryCents,null);assert.equal(data.remainingCents,null);
+ await db.batch([db.prepare("INSERT INTO movements(source_row,category,amount,actual_date,account,status,movement_type,description) VALUES(2,'Stipendio',1200,'2026-10-10','Trade Republic','Eseguito','Entrata','Synthetic salary')"),db.prepare("INSERT INTO finance_movement_category_v2 VALUES('synthetic',2,'salary','Stipendio','manual',1)"),db.prepare("INSERT INTO extraordinary(source_row,name,total,start_month,end_month,status,repeat_rule) VALUES(1,'Synthetic annual',1200,'2026-01','2026-12','Programmato','Annuale')")]);
+ data=await (await fetch(url(app))).json();assert.equal(data.salaryCents,120000);assert.equal(data.salaryWindow.months,1);assert.equal(data.committedCents,65000);assert.equal(data.spentCents,3500);assert.equal(data.remainingCents,51500);assert.equal((await db.prepare('SELECT count(*) n FROM extraordinary_cycles').first()).n,0,'GET must not create yearly cycles');
+ const plan={plans:{annual:{id:'annual',name:'Synthetic annual',category:'Oggetti',kind:'goal',status:'active',startMonth:'2026-01',endMonth:'2026-12',amountCents:120000,legacy:{type:'extra',sourceRow:1,fromMonth:'2026-01'}}},payments:{},expenseRoutingCommands:{}};
+ await db.prepare('INSERT INTO finance_plans_v2_state VALUES(1,1,?)').bind(JSON.stringify(plan)).run();data=await(await fetch(url(app))).json();assert.equal(data.committedCents,65000);assert.equal(data.remainingCents,51500);assert.equal(data.planView.plans[0].contributionCents,10000);
+ await db.prepare("UPDATE finance_categories_v2 SET name='Reddito',normalized_name='reddito' WHERE id='salary'").run();assert.equal((await(await fetch(url(app))).json()).salaryCents,120000,'label rename must not change salary role');
+ }finally{await app.close()}});
