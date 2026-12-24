@@ -1,3 +1,4 @@
+import { handleAppLayout } from '../preferences/app-layout-http.mjs';
 import { handleCustomDrafts } from '../alerts/custom-http.mjs';
 import { handleAlertSettings } from '../alerts/settings-http.mjs';
 import { handleStacks } from '../nutrition/http/stacks.mjs';
@@ -42,6 +43,7 @@ const modules = [
 	[handleAlerts, ['/api/v2/alerts', '/api/v2/alerts/preview']],
 	[handleAlertSettings, ['/api/v2/alerts/settings']],
 	[handleCustomDrafts, ['/api/v2/alerts/drafts', '/api/v2/alerts/evaluate']],
+	[handleAppLayout, ['/api/v2/settings/app-layout']],
 ];
 const routes = new Map();
 for (const [handler, paths] of modules)

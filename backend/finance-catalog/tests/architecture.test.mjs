@@ -50,6 +50,7 @@ test('new backend modules never import frontend/native source', () => {
 		'alerts',
 		'http',
 		'common',
+		'preferences',
 	])
 		for (const file of files(resolve(base, d))) {
 			const s = readFileSync(file, 'utf8');

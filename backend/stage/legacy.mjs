@@ -1,3 +1,4 @@
+import { readLegacyAppLayout, writeLegacyAppLayout } from '../preferences/app-layout.mjs';
 import { readLegacyAlerts, writeLegacyAlerts } from '../alerts/settings.mjs';
 import { readLegacyStacks, writeLegacyStacks } from '../nutrition/application/stacks.mjs';
 import { legacySaveTask } from '../activities/application/legacy-task-save.mjs';
@@ -59,6 +60,10 @@ export async function handleLegacy(request, context) {
 			ledgerScope: context.ledgerScope,
 		});
 		if (r.handled) return json(r.data);
+		if (method === 'getSettings' && args[0] === 'app-layout')
+			return json(await readLegacyAppLayout(context.DB, context.principal, context.ledgerScope));
+		if (method === 'saveSettings' && args[0] === 'app-layout')
+			return json(await writeLegacyAppLayout(context.DB, context.principal, context.ledgerScope, ...args.slice(1)));
 		if (method === 'getSettings' && args[0] === 'alerts')
 			return json(await readLegacyAlerts(context.DB, context.principal, context.ledgerScope));
 		if (method === 'saveSettings' && args[0] === 'alerts')

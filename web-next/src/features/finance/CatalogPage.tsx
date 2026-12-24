@@ -1,3 +1,4 @@
+import { AppLayoutSettings } from '../preferences/AppLayoutSettings';
 import { useState } from 'react';
 import { useCatalog } from './useCatalog';
 import { CatalogEditor, type Editor } from './CatalogEditor';
@@ -85,6 +86,7 @@ export function CatalogPage() {
 					</div>
 				</>
 			)}
+			<AppLayoutSettings />
 		</main>
 	);
 }
