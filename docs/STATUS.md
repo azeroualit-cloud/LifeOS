@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+24 dicembre 2026 - REWORK-1224. Candidata isolata da web e924a1fe e sorgente IPA112 789ba9d. Catalogo SQL additivo e CAS D1 locale, React/TS inizializzato. Nessun deploy o IPA. Stato e prossimi passi in [REWORK-1224.md](REWORK-1224.md).
+
 23 dicembre 2026 - DOT-GLASS-FLOATING-1223. Approvato solo vetro su elementi flottanti. Motore 1.0.2 integrato; 101 Node, 17 Python, 45 browser e 72 casi UI aggiuntivi verdi, geometria e contenuti invariati, fallback e molla verificati. Release 99e435da; modulo web 12d13b32, backend byte-identico. [Diff e prove](DOT-GLASS-FLOATING-1223.md). Pubblicato solo sito e924a1fe al 100%, deployment a197e9a8, login HTTP 200; modulo 12d13b32, backend byte-identico, native 604f07ba invariato. Nessuna IPA o nuovo DB.
 
 23 dicembre 2026 - DOT-WEB-LIVE-1223. Solo sito pubblicato e verificato al 100% ad3e0d28, deployment 4dc7e401. Hash modulo caec9d8a, APP_HTML 1e78bfff; login HTTP 200. Native 604f07ba invariato. Workerd D1 sintetico cross-client (sito nuovo/app attuale) verde; schema D1 reale solo metadati e conteggio duplicati 0. Nessuna nuova risorsa, push GitHub, IPA o scrittura di record di prova in produzione. [Dettagli e limiti](DOT-WEB-LIVE-1223.md).

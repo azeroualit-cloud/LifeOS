@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+24 dicembre 2026 - REWORK-1224: parita catalogo in produzione ancora aperta; nuova base D1 testata in locale, proiezione legacy ancora non collegata al gateway reale. Restano migrazione completa, riconciliazione, test senza bias, tutte le route React e verifiche iPhone.
+
 23 dicembre 2026 - GLASS-FLOAT-1223: pubblicato solo sito e924a1fe, login 200 e hash verificati. 72 casi UI aggiuntivi, nessun cambio geometria; Safari/iPhone reali non collaudati, fallback simulato. Backend e native invariati, restano gate precedenti di parita. [Prove](DOT-GLASS-FLOATING-1223.md).
 
 23 dicembre 2026 - DOT-WEB-LIVE-1223: gate pubblicazione web-only chiuso, ad3e0d28 al 100%, native 604f07ba invariato. [Prove](DOT-WEB-LIVE-1223.md). Restano D1 reale in scrittura, verifica autenticata/Safari/iPhone, Xcode nuovo, protezione concorrente del client native legacy, persistenza regole e Bloom atomico. Non distribuire native o IPA senza autorizzazione.

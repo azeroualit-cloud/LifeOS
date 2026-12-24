@@ -11,3 +11,9 @@ web/previews/attivita.png
 
 /manual/build-70/
 /manual/build-75/
+
+/web-next/node_modules/
+/web-next/dist/
+/backend/finance-catalog/node_modules/
+/rework-local/
+/.wrangler/

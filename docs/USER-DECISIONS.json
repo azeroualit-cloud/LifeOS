@@ -1,4 +1,15 @@
 {
+  "rework1224": {
+    "id": "REWORK-1224",
+    "recorded_on": "2026-12-24",
+    "status": "ACTIVE",
+    "scope": "Nuova candidata isolata, React TypeScript Vite, backend modulare e API versionate, migrazione con D1 staging distinto e dati sintetici. Preservare dati e compatibilita IPA112, vetro soltanto flottante. Prove indipendenti e red/green, no feedback per passi reversibili, Dot solo per ora. Nessun push/deploy/IPA prima dei gate e autorizzazione.",
+    "provenance": "Utente in conversazione vocale 24/12 e chat 08:18/08:19; parafrasi eccetto citazioni",
+    "original_quotes": [
+      "perfetto, prova a lavorarci solo te per ora, quante ore stimi?",
+      "è troppo"
+    ]
+  },
   "glassFloat1223": {
     "id": "GLASS-FLOAT-1223",
     "recorded_on": "2026-12-23",

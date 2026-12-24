@@ -1,5 +1,7 @@
 # LifeOS — registro persistente delle decisioni utente
 
+REWORK-1224 ACTIVE, 24 dicembre 2026. Nuova candidata isolata, React TypeScript Vite, backend modulare e API versionate, migrazione con D1 staging distinto e dati sintetici. Preservare dati e compatibilita IPA112, vetro soltanto flottante. Prove indipendenti e red/green, no feedback per passi reversibili, Dot solo per ora. Nessun push/deploy/IPA prima dei gate e autorizzazione.
+
 GLASS-FLOAT-1223 ACTIVE, 23 dicembre 2026. Utente in chat: "glassmorphism should only be in floating elements dont u think"; dopo l’anteprima floating-only e la richiesta di conferma estensione a tutto il sito: "do it" (12:28 Rome). Solo webapp: motore fisico @sasivisvan/glass-morphism 1.0.2; vetro su navigazione flottante, menu, dialoghi e comandi realmente sospesi. Schede e controlli statici opachi, nessuna modifica a struttura, posizioni, dimensioni, testi o logica. Molla transform/opacity, riduzione movimento, fallback. No native Worker/IPA.
 
 DOT-QUEUE-1223 ACTIVE, 23 dicembre 2026. Delega Dot per Nas, parafrasi. Completare il recupero locale della coda nativa nel worktree separato. Dot mantiene il journal web. Nessuna nuova esecuzione remota o pubblicazione.
