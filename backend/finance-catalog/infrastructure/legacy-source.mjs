@@ -6,7 +6,7 @@ export const legacyQueries = Object.freeze({
 	mappings:
 		'SELECT m.detail_category AS key,g.name AS group_name FROM financial_category_mappings m LEFT JOIN financial_categories g ON g.id=m.category_id ORDER BY m.detail_category',
 	rules: 'SELECT id,pattern,detail_category,priority FROM financial_category_rules ORDER BY priority,id',
-	rows: `SELECT m.source_row,COALESCE(m.category,'') raw_key,c.detail_category detail_key,
+	rows: `SELECT m.source_row,COALESCE(m.category,'') raw_key,c.detail_category detail_key,m.movement_type,
     instr(COALESCE(m.notes,''),'[Categoria manuale]')>0 manual,
     COALESCE(c.source_fingerprint=COALESCE(m.category,'')||char(31)||COALESCE(m.description,'')||char(31)||COALESCE(m.merchant,'')||char(31)||COALESCE(m.notes,''),0) projection_current,
     CASE WHEN typeof(m.amount) IN ('integer','real') THEN CAST(ROUND(m.amount*100) AS INTEGER) ELSE NULL END cents
@@ -47,6 +47,7 @@ export async function readLegacyMigrationSource(db) {
 		rules: rules.results.map((r) => ({ id: String(r.id), pattern: r.pattern, targetKey: r.detail_category, priority: r.priority })),
 		rows: movements.results.map((r) => ({
 			sourceRow: r.source_row,
+			type: r.movement_type,
 			rawKey: r.raw_key,
 			detailKey: r.detail_key,
 			manual: Boolean(r.manual),

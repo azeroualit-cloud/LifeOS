@@ -60,6 +60,7 @@ export const NB_ITEM_CANONICAL = new Set([
 	'trashedAt',
 	'modifiedAt',
 	'expectModifiedAt',
+	'expectToken',
 	'data',
 ]);
 export function nbExtras(input, canonical) {

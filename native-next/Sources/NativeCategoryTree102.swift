@@ -49,12 +49,14 @@ enum NativeCategoryTree {
     /// «Elettricità» → «Luce»; unknown names stay as they are.
     static func label(_ stored: String) -> String {
         let clean = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let doc=NativeFinanceCategories.current, doc.catalogVersion==2 {return doc.resolve(clean)?.name ?? (clean.isEmpty ? "Altro" : clean)}
         if let doc = NativeFinanceCategories.current, doc.groups.contains(where: { $0.items.contains(clean) }) { return clean }
         return short[clean.lowercased()] ?? (clean.isEmpty ? "Altro" : clean)
     }
     /// The area of a stored (or short) name; unknown → «Altro».
     static func area(_ name: String) -> String {
         if let doc = NativeFinanceCategories.current {
+            if doc.catalogVersion==2 {return doc.groupName(name) ?? "Altro"}
             return doc.groups.first(where: { $0.items.contains(name) })?.name ?? "Altro"
         }
         return areaOfLabel[label(name)] ?? "Altro"

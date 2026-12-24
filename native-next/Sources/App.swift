@@ -205,7 +205,7 @@ struct NativeRoot: View {
         .onChange(of: store.life, initial: true) { _, _ in updateReminders() }
         // FINANCE-ALERTS-2026-11-21: re-evaluated after every finance refresh (never in demo).
         .task(id: store.finance) {
-            await NativeFinanceAlerts.shared.update(finance: store.finance, transactions: store.transactions, month: store.financeMonth, enabled: !store.isDemo)
+            await NativeFinanceAlerts.shared.update(finance: store.finance, transactions: store.transactions, month: store.financeMonth, enabled: !store.isDemo, store: store)
         }
         .fullScreenCover(isPresented: $alertCenter.showWeekly) { NativeWeeklyRecapHost().environmentObject(store) }
         .task(id: NativeUrgentAlarmSource(life: store.life, editing: router.sheet != nil)) {

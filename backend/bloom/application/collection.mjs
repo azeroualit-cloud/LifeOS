@@ -4,7 +4,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const fields = ['id', 'name', 'doc', 'updated_at'];
 const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const validID = (id) => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,120}$/.test(id);
-export const collectionToken = (c) => sha256(JSON.stringify(fields.map((k) => c[k] ?? null)));
+export const collectionToken = (c, principal) => sha256(JSON.stringify([principal, ...fields.map((k) => c[k] ?? null)]));
 export function collectionInput(input, previousDoc = '{}') {
 	if (!record(input) || !validID(input.id) || typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 80)
 		throw Error('Invalid Bloom collection');
@@ -43,7 +43,8 @@ export async function writeCollection(db, principal, scope, input, internal = {}
 	const { row: old, tomb } = await collectionState(db, principal, scope, id),
 		previous = await receipt.first();
 	if (previous) return previous.fingerprint === signature ? JSON.parse(previous.result) : { status: 'conflict' };
-	if (tomb || (create && old) || (!create && (!old || (await collectionToken(old)) !== input.expectedToken))) return { status: 'stale' };
+	if (tomb || (create && old) || (!create && (!old || (await collectionToken(old, principal)) !== input.expectedToken)))
+		return { status: 'stale' };
 	const doc = internal.doc ?? old?.doc ?? '{}';
 	if (!record(JSON.parse(doc))) throw Error('Invalid Bloom metadata');
 	const gate = crypto.randomUUID(),
@@ -60,6 +61,7 @@ export async function writeCollection(db, principal, scope, input, internal = {}
 		checkArgs = [principal, id, ...(del ? [] : [name, id]), ...(create ? [id] : fields.map((k) => old[k] ?? null))],
 		now = new Date(Math.max(Date.now(), (Date.parse(old?.updated_at ?? '') || 0) + 1)).toISOString(),
 		guard = 'EXISTS(SELECT 1 FROM web_bloom_v2_receipts WHERE request_id=? AND gate=?)';
+	if (internal.returnToken && !del) result.token = await collectionToken({ id, name, doc, updated_at: now }, principal);
 	const steps = [
 		db
 			.prepare('INSERT OR IGNORE INTO web_bloom_v2_receipts(request_id,fingerprint,result,gate) SELECT ?,?,?,? WHERE ' + check)
@@ -96,17 +98,17 @@ export async function legacyCollectionSave(db, principal, scope, input, expected
 	const { row, tomb } = await collectionState(db, principal, scope, input?.id);
 	if (tomb) throw Error('Bloom collection deleted');
 	const next = collectionInput(input, row?.doc ?? '{}');
-	if (row && row.name === next.name && row.doc === next.doc) return { id: next.id };
-	if (row && expectedToken !== (await collectionToken(row))) throw Error('Bloom collection needs current revision');
+	if (row && row.name === next.name && row.doc === next.doc) return { id: next.id, token: await collectionToken(row, principal) };
+	if (row && expectedToken !== (await collectionToken(row, principal))) throw Error('Bloom collection needs current revision');
 	const r = await writeCollection(
 		db,
 		principal,
 		scope,
 		{ type: row ? 'rename' : 'create', requestId: crypto.randomUUID(), id: next.id, name: next.name, expectedToken },
-		{ id: next.id, doc: next.doc },
+		{ id: next.id, doc: next.doc, returnToken: true },
 	);
 	if (r.status !== 'applied') throw Error('Stale Bloom collection');
-	return { id: next.id };
+	return { id: next.id, token: r.token };
 }
 export async function legacyCollectionDelete(db, principal, scope, id, expectedToken, requestId) {
 	const { row, tomb } = await collectionState(db, principal, scope, id);

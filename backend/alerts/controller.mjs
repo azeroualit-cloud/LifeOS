@@ -1,3 +1,4 @@
+import { readRecurringCandidates } from './recurring-candidates.mjs';
 import { readAlertSettings } from './settings.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../common/legacy-scope.mjs';
 import { clientScope } from '../common/hash.mjs';
@@ -23,6 +24,7 @@ export async function readAlerts(db, principal, scope, requested) {
 		configured: settings.configured,
 		log: log.results,
 		attention: focusTrends(report.months, month, now),
+		recurring: await readRecurringCandidates(db, principal, scope),
 		catalog: report.catalog,
 		notificationWrites: false,
 	};

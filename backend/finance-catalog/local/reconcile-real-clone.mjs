@@ -36,7 +36,17 @@ try {
 		if (db.prepare("SELECT COUNT(*) n FROM movements WHERE category=? AND (movement_type<>'Spesa' OR amount>=0)").get(key).n !== 0)
 			throw Error('Historical role ambiguous');
 	}
-	const decisions = { groupByKey, disableRules, historicalKeys };
+	const structuralByType = {};
+	const structural = {
+		Trasferimento: { name: 'Trasferimento', group: 'Trasferimenti', kind: 'transfer' },
+		Investimento: { name: 'Investimenti', group: 'Investimenti', kind: 'other' },
+		'Da verificare': { name: 'Da verificare', group: 'Da verificare', kind: 'other' },
+		Entrata: { name: 'Altre entrate', group: 'Entrate', kind: 'income' },
+	};
+	for (const [type, value] of Object.entries(structural)) {
+		if (source.rows.some((r) => r.type === type)) structuralByType[type] = value;
+	}
+	const decisions = { groupByKey, disableRules, historicalKeys, structuralByType };
 	const plan = await planLegacyCatalog(source, decisions);
 	const stats = {
 		ready: plan.ready,

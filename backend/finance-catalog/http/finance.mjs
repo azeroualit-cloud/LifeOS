@@ -1,3 +1,4 @@
+import { suggestCategory } from '../application/suggest.mjs';
 import { changeExistingExpense } from '../../finance-routing/change.mjs';
 import { quoteExpense } from '../../finance-routing/quote.mjs';
 import { saveRoutedExpense } from '../../finance-routing/write.mjs';
@@ -22,6 +23,15 @@ export async function handleFinance(request, context) {
 		path = url.pathname;
 	if (path === root + '/catalog' || path === root + '/catalog/legacy') return handleCatalog(request, context);
 	if (typeof principal !== 'string' || !principal.trim()) return problem('Unauthorized', 401);
+	if (path === root + '/suggest') {
+		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		try {
+			const input = await boundedJSON(request);
+			return json(await suggestCategory(DB, principal, ledgerScope, input?.description));
+		} catch (error) {
+			return /^Invalid/.test(error.message) ? problem('Invalid suggestion', 400) : problem('Suggestion unavailable', 503);
+		}
+	}
 	if (path === root + '/plans') {
 		if (request.method === 'GET') {
 			try {

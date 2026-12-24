@@ -65,8 +65,10 @@ test('native Bloom save accepts exact fractional revision, rejects stale content
 			JSON.parse((await stage.DB.prepare("SELECT app FROM web_bloom_app WHERE id='note-existing'").first()).app).unknownProperty,
 			'preserved',
 		);
-		assert.equal((await post('/api/trashBloomItem', ['note-existing', true])).status, 200);
-		assert.equal((await post('/api/deleteBloomItem', ['note-existing'])).status, 200);
+		assert.equal((await post('/api/trashBloomItem', ['note-existing', true])).status, 409);
+		const trash = await post('/api/trashBloomItem', ['note-existing', true, current.token]);
+		assert.equal(trash.status, 200);
+		assert.equal((await post('/api/deleteBloomItem', ['note-existing', (await trash.json()).token])).status, 200);
 		const resurrect = await post('/api/saveBloomItem', [{ ...payload, expectModifiedAt: undefined, modifiedAt: Date.now() / 1000 + 1 }]);
 		assert.equal(resurrect.status, 200);
 		assert.equal((await resurrect.json()).conflict, true);
@@ -76,6 +78,39 @@ test('native Bloom save accepts exact fractional revision, rejects stale content
 			409,
 		);
 		assert.equal(await stage.DB.prepare("SELECT id FROM web_bloom_items WHERE id='note-existing'").first(), null);
+	} finally {
+		await stage.close();
+	}
+});
+test('native Bloom cannot use a future timestamp or blind destructive action to override a newer web note', async () => {
+	const stage = await startStageWorker();
+	try {
+		const origin = 'https://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin,
+				'content-type': 'application/json',
+				'x-lifeos-plans-version': '2',
+			};
+		const post = (path, input, extra = {}) =>
+			stage.mf.dispatchFetch(origin + path, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(input) });
+		const old = await (await post('/api/getBloomItem', ['note-existing'])).json();
+		const blind = await (
+			await post('/api/saveBloomItem', [
+				{ id: 'note-existing', kind: 'note', title: 'Blind overwrite', text: 'Stale text', modifiedAt: Date.now() / 1000 + 100 },
+			])
+		).json();
+		assert.equal(blind.conflict, true);
+		assert.equal(typeof old.token, 'string');
+		assert.equal((await post('/api/trashBloomItem', ['note-existing', true])).status, 409);
+		const current = await (await post('/api/getBloomItem', ['note-existing'])).json();
+		const trash = await post('/api/trashBloomItem', ['note-existing', true, current.token]);
+		assert.equal(trash.status, 200);
+		const trashed = await trash.json();
+		assert.equal(typeof trashed.token, 'string');
+		assert.notEqual(trashed.token, current.token);
+		assert.equal((await post('/api/deleteBloomItem', ['note-existing', current.token])).status, 409);
+		assert.equal((await post('/api/deleteBloomItem', ['note-existing', trashed.token])).status, 200);
 	} finally {
 		await stage.close();
 	}

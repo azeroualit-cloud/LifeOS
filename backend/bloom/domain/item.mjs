@@ -14,7 +14,8 @@ export const itemFields = [
 	'files',
 	'doc',
 ];
-export const itemToken = (row) => sha256(JSON.stringify([...itemFields.map((k) => row[k] ?? null), row.extra ?? null]));
+export const itemToken = (row, principal) =>
+	sha256(JSON.stringify([principal, ...itemFields.map((k) => row[k] ?? null), row.extra ?? null]));
 function parse(raw, fallback, type) {
 	const val = raw ? JSON.parse(raw) : fallback;
 	if (type === 'array' ? !Array.isArray(val) : !val || typeof val !== 'object' || Array.isArray(val)) throw Error('Invalid Bloom metadata');
@@ -34,7 +35,7 @@ export function listItem(row) {
 		modifiedAt: row.modified_at,
 	};
 }
-export async function fullItem(row) {
+export async function fullItem(row, principal) {
 	return {
 		...listItem({ ...row, preview: row.body.slice(0, 160), bodyLength: row.body.length }),
 		body: row.body,
@@ -42,7 +43,7 @@ export async function fullItem(row) {
 		files: parse(row.files, [], 'array'),
 		doc: parse(row.doc, {}, 'record'),
 		place: row.place ? parse(row.place, {}, 'record') : null,
-		token: await itemToken(row),
+		token: await itemToken(row, principal),
 	};
 }
 const text = (v, max) => {

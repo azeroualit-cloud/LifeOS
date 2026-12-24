@@ -381,6 +381,7 @@ struct MovementEditor: View {
     @State private var category = "Altro"
     /// IPA-102: the shop name suggests the item (as on the site) until you pick a category yourself.
     @State private var categoryTouched = false
+    @State private var autoSuggested = false
     @State private var date = Date()
     @State private var note = ""
     @State private var counterpart = "Trade Republic"
@@ -464,8 +465,12 @@ struct MovementEditor: View {
                 Picker("Tipo", selection: Binding(get: { type }, set: { value in
                     type = value
                     bill = NativeUtilityPeriodDraft()
-                    let choices = value == "Entrata" ? NativeCategoryCatalog.incomeChoices : NativeFinanceCategories.expenseChoices
-                    if !choices.contains(category) { category = "Altro" }
+                    let choices = NativeCategoryCatalog.choices(type:value,current:"")
+                    if !editing { categoryTouched = false; autoSuggested = false }
+                    if value == "Trasferimento", let doc = NativeFinanceCategories.current, doc.catalogVersion == 2 {
+                        let transfers = (doc.categories ?? []).filter { $0.kind=="transfer" && !$0.archived }
+                        category = transfers.count==1 ? transfers[0].name : ""
+                    } else if !choices.contains(category) { category = NativeFinanceCategories.current?.catalogVersion == 2 ? "" : "Altro" }
                 })) {
                     ForEach(editing ? ["Spesa", "Entrata", "Rimborso", "Trasferimento", "Investimento", "Da verificare"] : ["Spesa", "Entrata", "Rimborso", "Trasferimento"], id: \.self) { Text($0) }
                 }.accessibilityIdentifier("movement-type")
@@ -562,14 +567,26 @@ struct MovementEditor: View {
     var body: some View {
         // REVIEW-95C (choice 1): no floating «hide keyboard» key, it covered the form; scrolling the form closes the keyboard.
         editorForm.modifier(NativeListAppearance()).scrollDismissesKeyboard(.immediately)
-        .onChange(of: name) { _, value in
-            guard !editing, !categoryTouched, type == "Spesa", let hit = NativeCategoryTree.guess(value), hit != category else { return }
-            category = hit; bill = NativeUtilityPeriodDraft()
+        .task(id: name + "|" + type) {
+            guard !editing, !categoryTouched, type == "Spesa" else { return }
+            let value=name
+            if store.isDemo || NativeFinanceCategories.current?.catalogVersion != 2 {
+                if let hit=NativeCategoryTree.guess(value) {category=hit;bill=NativeUtilityPeriodDraft()}
+                return
+            }
+            try? await Task.sleep(for:.milliseconds(220))
+            guard !Task.isCancelled,!categoryTouched,name==value,value.trimmingCharacters(in:.whitespacesAndNewlines).count>=2 else {return}
+            guard let result=try? await store.readDetailed("getFinanceCategorySuggestion",args:[.string(value)],useCache:false).value.object,
+                  !Task.isCancelled,!categoryTouched,name==value,type=="Spesa",result.integer("revision")==NativeFinanceCategories.current?.catalogRevision else{return}
+            let hit=result.record("suggestion")
+            if let identity=NativeFinanceCategories.current?.resolve(hit.text("name"),kind:["expense"]),identity.id==hit.text("id"),!identity.archived {
+                category=identity.name;autoSuggested=true;bill=NativeUtilityPeriodDraft()
+            } else if autoSuggested {category="";autoSuggested=false;bill=NativeUtilityPeriodDraft()}
         }
         .navigationTitle(editing ? "Modifica movimento" : "Nuovo movimento").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-            ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(saving: saving) { Task { await save() } }.disabled(linkedPayment || saving || store.busy || !loaded || (!editing && type == "Spesa" && (!routeReady || destination.isEmpty)) || Input.cents(amount) == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+            ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(saving: saving) { Task { await save() } }.disabled(linkedPayment || saving || store.busy || !loaded || (!editing && type == "Spesa" && (!routeReady || destination.isEmpty)) || (!store.isDemo && NativeFinanceCategories.current?.catalogVersion == 2 && category.isEmpty) || Input.cents(amount) == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
         }
         .confirmationDialog("Eliminare il movimento? Eventuali collegamenti finanziari saranno aggiornati dal server.", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Elimina", role: .destructive) { Task { do {
@@ -579,7 +596,10 @@ struct MovementEditor: View {
                     let current = try await store.readDetailed("getMovement", args: [.int(record.integer("row"))], useCache: false).value.object
                     guard current == detail else { throw Message(text: "Movimento cambiato. Ricaricalo prima di eliminarlo.") }
                 }
-                try await store.perform("deleteMovement", ["expected110": .object(detail)], args: [.int(record.integer("row"))])
+                let proof = NativeLedgerProof.command(detail, requestID: requestID)
+                if !store.isDemo && proof == nil { throw Message(text: "Riapri il movimento dopo aver sincronizzato: manca la revisione del server.") }
+                let args: [JSONValue] = [.int(record.integer("row"))] + (proof.map { [.object($0)] } ?? [])
+                try await store.perform("deleteMovement", ["expected110": .object(detail)], args: args)
                 track110([:]); dismiss() } catch { self.error = NativeFailure.message(error, writing: true) } } }
         }
         .sheet(isPresented: $changingDestination) {
@@ -627,8 +647,8 @@ struct MovementEditor: View {
         included = !editing && r.flag("includedInSnapshot")
         detail = r; bill = NativeUtilityPeriodDraft(record: r); name = r.text("description", fallback: r.text("name")); amount = r.isEmpty ? "" : String(format: "%.2f", abs(r.amount("amount"))).replacingOccurrences(of: ".", with: ",")
         type = r.text("movement_type", fallback: r.text("type", fallback: "Spesa"))
-        if r.text("notes").hasPrefix("Rimborso / restituzione:") { type = "Rimborso" }
-        account = r.text("account", fallback: "Trade Republic"); category = r.text("category", fallback: "Altro")
+        if r.text("notes").hasPrefix("Rimborso / restituzione:") || (type == "Spesa" && r.amount("amount") > 0) { type = "Rimborso" }
+        account = r.text("account", fallback: "Trade Republic"); category = r.text("category", fallback: !editing && NativeFinanceCategories.current?.catalogVersion == 2 ? "" : "Altro")
         date = CivilDate.date(r.text("actual_date", fallback: r.text("date", fallback: CivilDate.day())))
         note = r.text("notes", fallback: r.text("note")); months = NativeExpenseRouting.coveredMonths(r)
         if !r.text("planPreset").isEmpty { destination = r.text("planPreset") } // FINANCE-ENTRY-SIMPLIFY: from «Paga con Nuova spesa»
@@ -647,10 +667,17 @@ struct MovementEditor: View {
             let spendMonth = String(CivilDate.day(date).prefix(7))
             if recStart < spendMonth { error = "Il primo mese non può precedere la spesa."; return }
         }
+        if NativeFinanceCategories.current?.catalogVersion == 2 && !(editing && category == detail.text("category") && !detail.text("categoryId").isEmpty) && NativeFinanceCategories.current?.resolve(category,kind:NativeFinanceCategoryDoc.kinds(type)) == nil {
+            error = "Scegli una categoria valida dal catalogo.";return
+        }
         saving = true; defer { saving = false }
         var payload: Record = ["requestId": .string(requestID), "row": .int(record.integer("row")), "name": .string(name), "amount": .number(Double(cents) / 100), "type": .string(type),
             "account": .string(editing ? account : type == "Trasferimento" ? "Revolut" : "Trade Republic"), "category": .string(category), "date": .string(CivilDate.day(date)), "months": .int(months), "note": .string(note),
             "counterpart": .string(counterpart), "includedInSnapshot": .bool(included), "budgetTreatment": .string(isRefund ? refundDestination : (type == "Spesa" ? treatment : "auto"))]
+        if !editing, let catalog=NativeFinanceCategories.current, let revision=catalog.catalogRevision, let identity=catalog.resolve(category,kind:NativeFinanceCategoryDoc.kinds(type)) {
+            payload["categoryId"] = .string(identity.id)
+            payload["expectedRevision"] = .int(revision)
+        }
         if !editing && type == "Spesa" {
             guard routeReady && !destination.isEmpty else { error = "Verifica la destinazione prima di salvare."; return }
             payload.merge(NativeExpenseRouting.destination(destination)) { _, new in new }
@@ -692,6 +719,11 @@ struct MovementEditor: View {
                 }
             }
             if editing, !store.isDemo {
+                guard let proof=NativeLedgerProof.command(detail,requestID:requestID),
+                      let categoryId=(category == detail.text("category") ? detail.text("categoryId") : NativeFinanceCategories.current?.resolve(category,kind:NativeFinanceCategoryDoc.kinds(type))?.id),
+                      !categoryId.isEmpty else { throw Message(text: "Sincronizza il catalogo e riapri il movimento prima di salvare.") }
+                payload.merge(proof){_,value in value}
+                payload["categoryId"] = .string(categoryId)
                 let current = try await store.readDetailed("getMovement", args: [.int(record.integer("row"))], useCache: false).value.object
                 guard current == detail else { throw Message(text: "Il movimento risulta modificato. Riaprilo prima di salvare.") }
             }

@@ -1,7 +1,8 @@
-import { normalizeLegacyBloom, getBloomItem } from '../../bloom-foods/legacy/bloom.mjs';
+import { normalizeLegacyBloom } from '../../bloom-foods/legacy/bloom.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../common/legacy-scope.mjs';
 import { itemFields, itemToken } from '../domain/item.mjs';
 import { itemSelect } from './read.mjs';
+import { legacyBloomItemRead } from './legacy-read.mjs';
 import { writeBloom } from './write.mjs';
 import { sha256 } from '../../common/hash.mjs';
 
@@ -58,11 +59,11 @@ function guardCommit(db, principal, old, id, signature) {
 }
 const committed = (db, x) =>
 	db.prepare('SELECT 1 FROM web_bloom_v2_receipts WHERE request_id=? AND gate=?').bind(x.requestId, x.gate).first();
-async function conflict(db, id, tomb) {
+async function conflict(db, principal, scope, id, tomb) {
 	return {
 		id,
 		conflict: true,
-		current: tomb ? { id, modifiedAt: tomb.deleted_at, deleted: true } : await getBloomItem({ DB: db }, id),
+		current: tomb ? { id, modifiedAt: tomb.deleted_at, deleted: true } : await legacyBloomItemRead(db, principal, scope, id),
 	};
 }
 export async function legacySaveBloom(db, principal, scope, input) {
@@ -71,9 +72,19 @@ export async function legacySaveBloom(db, principal, scope, input) {
 		id = item.id;
 	if (id !== input.id) throw Error('Invalid Bloom identity');
 	const { old, tomb } = await state(db, principal, scope, id);
-	if (tomb) return conflict(db, id, tomb);
+	if (tomb) return conflict(db, principal, scope, id, tomb);
+	if (
+		item.tags.length &&
+		(
+			await db
+				.prepare('SELECT COUNT(*) AS n FROM web_bloom_collection_tombstones WHERE id IN (SELECT value FROM json_each(?))')
+				.bind(JSON.stringify(item.tags))
+				.first()
+		).n
+	)
+		throw Error('Bloom collection deleted');
 	const expected = stamp(input.expectModifiedAt),
-		incoming = stamp(input.modifiedAt);
+		expectedToken = input.expectToken;
 	const next = {
 		id,
 		kind: item.kind,
@@ -104,15 +115,10 @@ export async function legacySaveBloom(db, principal, scope, input) {
 		itemFields.filter((k) => k !== 'modified_at').every((k) => (old[k] ?? null) === (next[k] ?? null)) &&
 		merge(old.extra, '{}') === nextExtra
 	)
-		return { id, modifiedAt: old.modified_at };
-	if (
-		old &&
-		(expected !== null
-			? expected !== old.modified_at
-			: !(incoming !== null && incoming > old.modified_at && incoming <= Date.now() / 1000 + 86400))
-	)
-		return conflict(db, id, null);
-	if (!old && expected !== null) return conflict(db, id, null);
+		return { id, modifiedAt: old.modified_at, token: await itemToken(old, principal) };
+	if (old && (expectedToken !== undefined ? expectedToken !== (await itemToken(old, principal)) : expected !== old.modified_at))
+		return conflict(db, principal, scope, id, null);
+	if (!old && (expected !== null || expectedToken !== undefined)) return { id, conflict: true, current: { id, deleted: true } };
 	const x = guardCommit(db, principal, old, id, await sha256(JSON.stringify([input, old?.modified_at ?? null])));
 	const guard = x.guard,
 		values = itemFields.map((k) => next[k] ?? null);
@@ -139,28 +145,39 @@ export async function legacySaveBloom(db, principal, scope, input) {
 			.bind(id, nextExtra, x.requestId, x.gate),
 	);
 	await db.batch(x.steps);
-	return (await committed(db, x)) ? { id, modifiedAt: next.modified_at } : conflict(db, id, null);
+	return (await committed(db, x))
+		? { id, modifiedAt: next.modified_at, token: await itemToken({ ...next, extra: nextExtra }, principal) }
+		: conflict(db, principal, scope, id, null);
 }
-export async function legacyTrashBloom(db, principal, scope, id, trashed) {
+export async function legacyTrashBloom(db, principal, scope, id, trashed, expectedToken) {
 	if (typeof id !== 'string' || !id) throw Error('Invalid Bloom identity');
 	const { old, tomb } = await state(db, principal, scope, id);
 	if (tomb) return { ok: true };
 	if (!old) throw Error('Invalid Bloom identity');
-	if ((old.trashed_at !== null) === trashed) return { ok: true };
-	const result = await writeBloom(db, principal, scope, {
-		requestId: crypto.randomUUID(),
-		type: trashed ? 'trash' : 'restore',
-		id,
-		expectedToken: await itemToken(old),
-	});
+	if ((old.trashed_at !== null) === trashed && expectedToken === (await itemToken(old, principal)))
+		return { ok: true, token: expectedToken, modifiedAt: old.modified_at };
+	if (expectedToken !== (await itemToken(old, principal))) throw Error('Stale Bloom trash');
+	const result = await writeBloom(
+		db,
+		principal,
+		scope,
+		{
+			requestId: crypto.randomUUID(),
+			type: trashed ? 'trash' : 'restore',
+			id,
+			expectedToken,
+		},
+		{ returnToken: true },
+	);
 	if (result.status !== 'applied') throw Error('Stale Bloom item');
-	return { ok: true };
+	return { ok: true, token: result.token, modifiedAt: result.modifiedAt };
 }
-export async function legacyDeleteBloom(db, principal, scope, id) {
+export async function legacyDeleteBloom(db, principal, scope, id, expectedToken) {
 	if (typeof id !== 'string' || !id) throw Error('Invalid Bloom identity');
 	const { old, tomb } = await state(db, principal, scope, id);
 	if (tomb) return { ok: true };
 	if (!old || old.trashed_at == null) throw Error('Only trashed Bloom items can be deleted');
+	if (expectedToken !== (await itemToken(old, principal))) throw Error('Stale Bloom deletion');
 	const x = guardCommit(db, principal, old, id, await sha256(JSON.stringify(['delete', id, old.modified_at])));
 	x.steps.push(
 		db

@@ -15,8 +15,8 @@ const snapshots = [
 		values: (s) => s.rules.map((r) => [r.id, r.pattern, r.targetKey, r.priority]),
 	},
 	{
-		sql: `SELECT json_group_array(json_array(source_row,raw_key,detail_key,manual,projection_current,cents)) FROM (${legacyQueries.rows})`,
-		values: (s) => s.rows.map((r) => [r.sourceRow, r.rawKey, r.detailKey, Number(r.manual), Number(r.projectionCurrent), r.cents]),
+		sql: `SELECT json_group_array(json_array(source_row,raw_key,detail_key,movement_type,manual,projection_current,cents)) FROM (${legacyQueries.rows})`,
+		values: (s) => s.rows.map((r) => [r.sourceRow, r.rawKey, r.detailKey, r.type, Number(r.manual), Number(r.projectionCurrent), r.cents]),
 	},
 ];
 export function sourceGuard(source) {

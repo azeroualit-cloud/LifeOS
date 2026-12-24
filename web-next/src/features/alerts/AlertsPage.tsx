@@ -13,6 +13,18 @@ export interface AlertData {
 		reference: string | null;
 		focused: { id: string; name: string; actualCents: number; averageCents: number; deltaCents: number; observations: number }[];
 	};
+	recurring?: {
+		month: string;
+		candidates: {
+			ruleId: string;
+			categoryId: string;
+			name: string;
+			actualCents: number;
+			averageCents: number;
+			deltaPercent: number;
+			observations: number;
+		}[];
+	};
 	catalog?: { categories: { id: string; name: string; kind: string; archived: boolean }[] };
 	notificationWrites: false;
 }
@@ -77,6 +89,23 @@ export default function AlertsPage() {
 						))}
 						{data.attention.reference && !data.attention.focused.length && <p>Nessun andamento da segnalare nei dati disponibili.</p>}
 					</Panel>
+					{data.recurring && month === data.recurring.month && (
+						<Panel title="Spese ricorrenti fuori norma">
+							<p className="muted">Mese corrente rispetto a 2–3 mesi chiusi osservati. Non è un superamento del budget.</p>
+							{data.recurring.candidates.map((c) => (
+								<div className="category-row" key={c.ruleId + '|' + c.categoryId}>
+									<div>
+										<strong>{c.name}</strong>
+										<p className="muted">
+											Media {money(c.averageCents)} · {c.observations} mesi · +{c.deltaPercent}%
+										</p>
+									</div>
+									<strong>{money(c.actualCents)}</strong>
+								</div>
+							))}
+							{!data.recurring.candidates.length && <p>Nessun superamento delle soglie ricorrenti nei dati disponibili.</p>}
+						</Panel>
+					)}
 					<div className="catalog-grid">
 						<AlertRules onChanged={refresh} />
 						<Panel title="Registro avvisi">

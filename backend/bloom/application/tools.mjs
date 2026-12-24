@@ -91,7 +91,7 @@ async function snapshot(db, principal, scope, include, requestId = null) {
 export async function readPurge(db, principal, scope) {
 	const s = await snapshot(db, principal, scope, true),
 		items = await Promise.all(
-			s.rows.map(async (r) => ({ id: r.id, title: r.title, token: await itemToken(r), trashed: r.trashed_at !== null })),
+			s.rows.map(async (r) => ({ id: r.id, title: r.title, token: await itemToken(r, principal), trashed: r.trashed_at !== null })),
 		);
 	return { trash: items.filter((i) => i.trashed), archive: items.filter((i) => !i.trashed) };
 }
@@ -121,7 +121,7 @@ export async function purgeBloom(db, principal, scope, input) {
 	if (s.prior) return s.prior.fingerprint === fp ? JSON.parse(s.prior.result) : { status: 'conflict' };
 	if (s.rows.length !== items.length) return { status: 'stale' };
 	const map = new Map(items.map((i) => [i.id, i.expectedToken]));
-	for (const row of s.rows) if ((await itemToken(row)) !== map.get(row.id)) return { status: 'stale' };
+	for (const row of s.rows) if ((await itemToken(row, principal)) !== map.get(row.id)) return { status: 'stale' };
 	const rows = JSON.stringify(s.rows.map((r) => [...itemFields.map((k) => r[k] ?? null), r.extra ?? null])),
 		checks = itemFields.map((k, i) => `i.${k} IS NOT json_extract(j.value,'$[${i}]')`).join(' OR '),
 		match = `(SELECT COUNT(*) FROM web_bloom_items i WHERE ${where(input.includeArchive)})=? AND NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN web_bloom_items i ON i.id=json_extract(j.value,'$[0]') LEFT JOIN web_bloom_app a ON a.id=i.id WHERE i.id IS NULL OR ${checks} OR a.app IS NOT json_extract(j.value,'$[${itemFields.length}]'))`,

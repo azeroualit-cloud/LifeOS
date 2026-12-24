@@ -1,6 +1,7 @@
 import { nbItemRow } from '../../bloom-foods/legacy/bloom.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../../common/legacy-scope.mjs';
 import { collectionToken } from './collection.mjs';
+import { itemToken } from '../domain/item.mjs';
 import { itemSelect } from './read.mjs';
 const record = (raw) => {
 	const v = JSON.parse(raw ?? '{}');
@@ -17,9 +18,12 @@ export async function legacyBloomRead(db, principal, scope) {
 	if (collections.results.length > 500 || items.results.length > 5000) throw Error('Bloom capacity');
 	return {
 		collections: await Promise.all(
-			collections.results.map(async (c) => ({ id: c.id, name: c.name, doc: record(c.doc), token: await collectionToken(c) })),
+			collections.results.map(async (c) => ({ id: c.id, name: c.name, doc: record(c.doc), token: await collectionToken(c, principal) })),
 		),
-		items: items.results.map((r) => ({ ...nbItemRow(r, false), app: record(r.extra) })),
+		items: await Promise.all(
+			items.results.map(async (r) => ({ ...nbItemRow(r, false), app: record(r.extra), token: await itemToken(r, principal) })),
+		),
+		revisioned: true,
 	};
 }
 export async function legacyBloomItemRead(db, principal, scope, id) {
@@ -28,5 +32,5 @@ export async function legacyBloomItemRead(db, principal, scope, id) {
 	requireSinglePrincipal(scope, owners.results, principal);
 	const row = items.results[0];
 	if (!row) throw Error('Bloom item unavailable');
-	return { ...nbItemRow(row, true), app: record(row.extra) };
+	return { ...nbItemRow(row, true), app: record(row.extra), token: await itemToken(row, principal) };
 }

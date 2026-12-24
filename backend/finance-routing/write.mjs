@@ -20,7 +20,10 @@ export async function saveRoutedExpense(db, principal, scope, input, today, cano
 		snap = await planSnapshot(db, principal, scope),
 		prior = await readReceipt(db, principal, id);
 	if (prior) return accepted(prior, signature);
-	const stable = canonical ? categoryByID(snap, input.categoryId) : null;
+	const stableNative = !canonical && input.type === 'Spesa' && (input.categoryId != null || input.expectedRevision != null);
+	const stable = canonical || stableNative ? categoryByID(snap, input.categoryId) : null;
+	if (stableNative && (input.expectedRevision !== snap.catalogRevision || resolveCategory(snap, input.category).id !== stable.id))
+		throw Error('Stale or mismatched category revision');
 	if (canonical && (input.type !== 'Spesa' || input.expectedRevision !== snap.catalogRevision)) throw Error('Stale catalog revision');
 	if (snap.state.commands?.[id] || snap.state.payments?.[id] || snap.state.expenseRoutingCommands?.[id])
 		throw Error('Legacy expense already started; reconcile before retry');

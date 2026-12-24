@@ -61,6 +61,9 @@ export async function recordLegacyTransaction(db, principal, payload, scope, tod
 		note: payload.note || '',
 		snapshot: !!payload.includedInSnapshot,
 		policy,
+		...(payload.categoryId == null && payload.expectedRevision == null
+			? {}
+			: { categoryId: payload.categoryId, expectedRevision: payload.expectedRevision }),
 	});
 	const [receipt, missing] = await db.batch([
 		db.prepare('SELECT fingerprint FROM finance_write_requests WHERE id=?').bind(requestId),
@@ -79,7 +82,10 @@ export async function recordLegacyTransaction(db, principal, payload, scope, tod
 		(c) => !c.archived && kind[payload.type]?.includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 	);
 	let matches = eligible.filter((c) => c.name === categoryName || c.legacyKeys.includes(categoryName));
-	if (payload.type === 'Trasferimento' && matches.length === 0 && eligible.length === 1) matches = eligible;
+	if (payload.categoryId != null || payload.expectedRevision != null) {
+		if (payload.expectedRevision !== catalog.revision) throw Error('Stale catalog revision');
+		matches = matches.filter((c) => c.id === payload.categoryId);
+	} else if (payload.type === 'Trasferimento' && matches.length === 0 && eligible.length === 1) matches = eligible;
 	if (matches.length !== 1) throw Error('Invalid or ambiguous canonical category; refresh');
 	const reply = await createTransaction(db, principal, { ...candidate, categoryId: matches[0].id }, scope, today, legacyHash, routeWrite);
 	if (reply.status !== 'applied') throw Error('Request not applied: ' + reply.status);

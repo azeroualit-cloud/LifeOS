@@ -14,6 +14,9 @@ import Foundation
     @Published private(set) var lastError: String?
     /// BLOOM-SYNC-CONTRACT: why Bloom changes did not reach the server, shown in the Bloom screen. Nil when all is sent.
     @Published private(set) var bloomProblem: String?
+    func setBloomProblem(_ value: String?) { bloomProblem = value }
+    var bloomConflictIDs: [String] { (bloom.archive.lifeosConflictingItems ?? [:]).keys.sorted() }
+    var bloomCollectionConflictIDs: [String] { (bloom.archive.lifeosConflictingCollections ?? [:]).keys.sorted() }
     @Published private(set) var foodProblem: String?
     @Published private(set) var foodConflictIDs: [String] = []
 
@@ -24,10 +27,10 @@ import Foundation
     private var reader: Reader?
     private var again = false
     /// APP-LAG-2026-11-26: the whole Bloom library is read back at most every 5 minutes, or right after sending changes.
-    private var lastBloomRead = Date.distantPast
+    var lastBloomRead = Date.distantPast
     var bloomReadInterval: TimeInterval = 300
     private let defaults: UserDefaults
-    private let bloom: NativeBloomStore
+    let bloom: NativeBloomStore
     private let foodJournal: NativeFoodCatalogJournal
 
     init(defaults: UserDefaults = .standard, bloom: NativeBloomStore? = nil) {
@@ -170,211 +173,6 @@ import Foundation
         json["nutrientValues"] = nutrients.isEmpty ? .null : .object(nutrients)
         guard let data = try? JSONEncoder().encode(JSONValue.object(json)) else { return nil }
         return try? JSONDecoder().decode(NativeGenericFood.self, from: data)
-    }
-
-    // MARK: Bloom
-
-    private static let appleEpoch = 978_307_200.0
-    nonisolated static func unix(_ reference: Double) -> Double { reference > 1.5e9 ? reference : reference + appleEpoch }
-    nonisolated static func reference(_ unix: Double) -> Double { unix > 1.5e9 ? unix - appleEpoch : unix }
-
-    /// Local note → server payload. Attachment bytes stay on the device.
-    nonisolated static func payload(_ item: Record) -> Record {
-        var out = item
-        out.removeValue(forKey: "data")
-        if case .array(let files)? = item["noteFiles"] {
-            out["noteFiles"] = .array(files.map { file in var f = file.object; f.removeValue(forKey: "data"); return .object(f) })
-        }
-        for key in ["modifiedAt", "trashedAt", "createdAt", "capturedAt"] {
-            if let v = item[key], case .number(let n) = v { out[key] = .number(unix(n)) }
-        }
-        return out
-    }
-
-    /// Server note → local note, keeping the attachments this device already has.
-    nonisolated static func note(_ row: Record, local: Record?) -> Record {
-        var out = row.record("app")
-        out.removeValue(forKey: "noteFiles") // file bytes exist only where they were attached
-        for (key, value) in local ?? [:] where ["data", "lifeosFileSHA256", "lifeosFileBytes", "noteFiles", "fileName", "contentType"].contains(key) { out[key] = value }
-        out["id"] = .string(row.text("id"))
-        let kind = row.text("kind")
-        out["kind"] = .string(["text", "link", "image", "file"].contains(kind) ? kind : (row.text("url").isEmpty ? "text" : "link"))
-        out["title"] = .string(row.text("title"))
-        out["urlString"] = .string(row.text("url"))
-        out["notes"] = .string(row.text("notes"))
-        let tags = row["tags"]?.array ?? []
-        out["tagIDs"] = .array(tags)
-        if out.text("collectionID").isEmpty || !tags.contains(.string(out.text("collectionID"))) { out["collectionID"] = tags.first ?? .null }
-        out["place"] = row["place"].flatMap { $0 == .null ? nil : $0 } ?? .null
-        out["archived"] = .bool(row.flag("archived"))
-        out["trashedAt"] = row["trashedAt"].flatMap { $0 == .null ? nil : .number(reference($0.number)) } ?? .null
-        out["modifiedAt"] = .number(reference(row.amount("modifiedAt")))
-        for key in ["createdAt", "capturedAt"] { if let v = out[key], case .number(let n) = v { out[key] = .number(reference(n)) } }
-        // A note created elsewhere whose file is not on this device is shown as a note.
-        if ["image", "file"].contains(out.text("kind")), out.text("lifeosFileSHA256").isEmpty, out["data"] == nil {
-            out["kind"] = .string(out.text("urlString").isEmpty ? "text" : "link")
-        }
-        // Shape the app validates: text only on text notes, a capture date on every note.
-        if out.text("kind") == "text" {
-            out["text"] = .string(row.text("body"))
-            if out.text("text").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && out.text("title").isEmpty { out["title"] = .string("Nota") }
-        } else {
-            out["text"] = .null
-            if !row.text("body").isEmpty && out.text("notes").isEmpty { out["notes"] = .string(row.text("body")) }
-        }
-        if out["capturedAt"] == nil || out["capturedAt"] == .null { out["capturedAt"] = out["createdAt"] ?? out["modifiedAt"] ?? .number(0) }
-        return out
-    }
-
-    private func syncBloom(_ read: Reader) async throws {
-        var archive = bloom.archive
-        if archive.lifeosTransferred93 != true {
-            let collections = archive.collections.map(JSONValue.object)
-            let items = archive.items.map { JSONValue.object(Self.payload($0)) }
-            var first = true
-            for start in stride(from: 0, to: max(items.count, 1), by: 60) {
-                let chunk = Array(items[min(start, items.count)..<min(items.count, start + 60)])
-                let batch: Record = ["collections": .array(first ? Array(collections.prefix(300)) : []), "items": .array(chunk)]
-                first = false
-                if chunk.isEmpty && collections.isEmpty { break }
-                _ = try await read("importBloom", [.object(batch)])
-            }
-            for extra in stride(from: 300, to: collections.count, by: 300) {
-                _ = try await read("importBloom", [.object(["collections": .array(Array(collections[extra..<min(collections.count, extra + 300)])), "items": .array([])])])
-            }
-            archive = bloom.archive
-            archive.lifeosTransferred93 = true
-            archive.lifeosPendingItems = []; archive.lifeosDeletedItems = []
-            archive.lifeosPendingCollections = []; archive.lifeosDeletedCollections = []
-            try bloom.applyServer(archive)
-        }
-        let current = bloom.archive
-        let hadChanges = [current.lifeosPendingItems, current.lifeosDeletedItems, current.lifeosPendingCollections, current.lifeosDeletedCollections]
-            .contains { !($0 ?? []).isEmpty }
-        try await sendBloomChanges(read)
-        guard hadChanges || Date().timeIntervalSince(lastBloomRead) >= bloomReadInterval else { return }
-        try await readBloom(read)
-        lastBloomRead = Date()
-    }
-
-    private func sendBloomChanges(_ read: Reader) async throws {
-        let snapshot = bloom.archive
-        var modified = snapshot.lifeosServerModified ?? [:]
-        var failedItems = Set<String>(), failedDeletes = Set<String>(), failedCollections = Set<String>(), failedCollectionDeletes = Set<String>()
-        var conflicts: [Record] = []
-        // A refused or failed change stays pending and is shown; it is never dropped silently.
-        var refusal: String?, unsent = false
-        func attempt(_ body: () async throws -> Void, failed: () -> Void) async throws {
-            do { try await body() }
-            catch let error as NativeRequestRejected where !error.message.contains("Operazione non disponibile") { refusal = refusal ?? error.message; failed() }
-            catch let error as NativeRequestRejected { throw error }
-            catch { unsent = true; failed() }
-        }
-        for id in snapshot.lifeosPendingCollections ?? [] {
-            guard let c = snapshot.collections.first(where: { $0.text("id") == id }) else { continue }
-            try await attempt({ _ = try await read("saveBloomCollection", [.object(c)]) }, failed: { failedCollections.insert(id) })
-        }
-        for id in snapshot.lifeosPendingItems ?? [] {
-            guard let item = snapshot.items.first(where: { $0.text("id") == id }) else { continue }
-            var body = Self.payload(item)
-            if let known = modified[id] { body["expectModifiedAt"] = .number(known) }
-            try await attempt({
-                var result = try await read("saveBloomItem", [.object(body)]).object
-                if result.flag("conflict") {
-                    let current = result.record("current")
-                    // The most recent edit wins: the device edit time against the site's.
-                    if Self.unix(item.amount("modifiedAt")) > current.amount("modifiedAt") {
-                        body.removeValue(forKey: "expectModifiedAt")
-                        result = try await read("saveBloomItem", [.object(body)]).object
-                    } else { conflicts.append(current); return }
-                }
-                if result.amount("modifiedAt") > 0 { modified[id] = result.amount("modifiedAt") }
-            }, failed: { failedItems.insert(id) })
-        }
-        for id in snapshot.lifeosDeletedItems ?? [] {
-            try await attempt({
-                _ = try await read("trashBloomItem", [.string(id), .bool(true)])
-                _ = try await read("deleteBloomItem", [.string(id)])
-                modified.removeValue(forKey: id)
-            }, failed: { failedDeletes.insert(id) })
-        }
-        for id in snapshot.lifeosDeletedCollections ?? [] {
-            try await attempt({ _ = try await read("deleteBloomCollection", [.string(id)]) }, failed: { failedCollectionDeletes.insert(id) })
-        }
-        var next = bloom.archive
-        // Keep only what failed, plus anything changed while sending.
-        func keep(_ current: [String]?, _ sent: [String]?, _ failed: Set<String>) -> [String] {
-            let sentSet = Set(sent ?? [])
-            return (current ?? []).filter { !sentSet.contains($0) || failed.contains($0) }
-        }
-        let changedWhileSending = Set(next.items.filter { item in snapshot.items.first { $0.text("id") == item.text("id") } != item }.map { $0.text("id") })
-        next.lifeosPendingItems = keep(next.lifeosPendingItems, snapshot.lifeosPendingItems, failedItems.union(changedWhileSending))
-        next.lifeosDeletedItems = keep(next.lifeosDeletedItems, snapshot.lifeosDeletedItems, failedDeletes)
-        next.lifeosPendingCollections = keep(next.lifeosPendingCollections, snapshot.lifeosPendingCollections, failedCollections)
-        next.lifeosDeletedCollections = keep(next.lifeosDeletedCollections, snapshot.lifeosDeletedCollections, failedCollectionDeletes)
-        // A more recent site edit replaces the device copy.
-        for current in conflicts where !current.text("id").isEmpty {
-            let id = current.text("id")
-            let local = next.items.first { $0.text("id") == id }
-            next.items.removeAll { $0.text("id") == id }
-            next.items.append(Self.note(current, local: local))
-            modified[id] = current.amount("modifiedAt")
-        }
-        next.lifeosServerModified = modified
-        try bloom.applyServer(next)
-        if let refusal { bloomProblem = "Il server ha rifiutato una modifica: " + refusal }
-        else if unsent { bloomProblem = "Alcune modifiche non sono ancora partite, riprovo." }
-        else { bloomProblem = nil }
-    }
-
-    private func readBloom(_ read: Reader) async throws {
-        let value = try await read("getBloom", []).object
-        let start = bloom.archive
-        let pending = Set(start.lifeosPendingItems ?? []).union(start.lifeosDeletedItems ?? [])
-        let pendingCollections = Set(start.lifeosPendingCollections ?? []).union(start.lifeosDeletedCollections ?? [])
-        var modified = start.lifeosServerModified ?? [:]
-        let local = Dictionary(start.items.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
-        var items: [Record] = []
-        for row in value.records("items") {
-            let id = row.text("id")
-            guard !id.isEmpty else { continue }
-            if pending.contains(id) { if let mine = local[id] { items.append(mine) }; continue }
-            let stamp = row.amount("modifiedAt")
-            if let mine = local[id], modified[id] == stamp { items.append(mine); continue }
-            var full = row
-            if row.integer("bodyLength") > 300 || row.text("notes").count >= 300 {
-                full = (try? await read("getBloomItem", [.string(id)]).object) ?? row
-            }
-            items.append(Self.note(full, local: local[id]))
-            modified[id] = stamp
-        }
-        // The awaits above let the user keep editing: whatever changed on the phone in the meantime
-        // is taken from the archive as it is now, never overwritten by the older snapshot.
-        var next = bloom.archive
-        let latestDeleted = Set(next.lifeosDeletedItems ?? [])
-        let latestPending = Set(next.lifeosPendingItems ?? []).union(latestDeleted)
-        let latestByID = Dictionary(next.items.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
-        items = items.compactMap { item in
-            let id = item.text("id")
-            if latestDeleted.contains(id) { return nil }
-            if latestPending.contains(id), let mine = latestByID[id] { return mine }
-            return item
-        }
-        // Notes still waiting to be sent stay; anything else missing was removed on the site.
-        for id in latestPending where !items.contains(where: { $0.text("id") == id }) { if let mine = latestByID[id], !latestDeleted.contains(id) { items.append(mine) } }
-        let latestDeletedCollections = Set(next.lifeosDeletedCollections ?? [])
-        let latestPendingCollections = Set(next.lifeosPendingCollections ?? []).union(latestDeletedCollections).union(pendingCollections)
-        var collections = value.records("collections").map { row -> Record in
-            var c = row.record("doc"); c["id"] = .string(row.text("id")); c["name"] = .string(row.text("name"))
-            if case .number(let created)? = c["createdAt"] { c["createdAt"] = .number(Self.reference(created)) } else { c["createdAt"] = .number(0) }
-            c.removeValue(forKey: "modifiedAt")
-            return c
-        }.filter { !latestPendingCollections.contains($0.text("id")) }
-        collections += next.collections.filter { latestPendingCollections.contains($0.text("id")) && !latestDeletedCollections.contains($0.text("id")) }
-        let serverIDs = Set(value.records("items").map { $0.text("id") })
-        for id in modified.keys where !serverIDs.contains(id) { modified.removeValue(forKey: id) }
-        next.items = items; next.collections = collections; next.lifeosServerModified = modified
-        try bloom.applyServer(next)
     }
 
     /// One file with everything the user owns on the device and the server copy of

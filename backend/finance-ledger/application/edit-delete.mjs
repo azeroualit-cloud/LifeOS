@@ -34,6 +34,9 @@ export async function editOrDeleteMovement(db, principal, input, scope, today) {
 					budgetTreatment: input.budgetTreatment,
 					recoveryMonths: input.recoveryMonths,
 					recoveryAmountCents: input.recoveryAmountCents,
+					note: input.note,
+					type: input.type,
+					account: input.account,
 				}
 			: {}),
 	};
@@ -57,7 +60,11 @@ export async function editOrDeleteMovement(db, principal, input, scope, today) {
 		const catalog = await readCatalog(db, principal);
 		if (catalog.revision !== core.expectedRevision) return { status: 'stale' };
 		const category = catalog.categories.find((c) => c.id === core.categoryId);
-		if (!category || category.archived || !catalog.groups.some((g) => g.id === category.groupId && !g.archived))
+		if (
+			!category ||
+			((category.archived || !catalog.groups.some((g) => g.id === category.groupId && !g.archived)) &&
+				category.id !== old.prior_category_id)
+		)
 			throw Error('Invalid active category');
 		const refundRole = !!(await db
 			.prepare("SELECT 1 FROM finance_budget_roles_v2 WHERE account_id=? AND category_id=? AND role='refund'")

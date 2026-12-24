@@ -4,7 +4,7 @@ import { itemFields, itemToken, contentCommand } from '../domain/item.mjs';
 import { itemSelect, collectionsSelect } from './read.mjs';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const receipt = (db) => db.prepare('SELECT fingerprint,result FROM web_bloom_v2_receipts WHERE request_id=?');
-export async function writeBloom(db, principal, scope, input) {
+export async function writeBloom(db, principal, scope, input, { returnToken = false } = {}) {
 	if (!input || !uuid.test(input.requestId ?? '') || !['create', 'edit', 'archive', 'unarchive', 'trash', 'restore'].includes(input.type))
 		throw Error('Invalid Bloom command');
 	const create = input.type === 'create',
@@ -39,7 +39,7 @@ export async function writeBloom(db, principal, scope, input) {
 	const previous = prior.results[0];
 	if (previous) return previous.fingerprint === signature ? JSON.parse(previous.result) : { status: 'conflict' };
 	const old = items.results[0];
-	if ((create && old) || (!create && (!old || (await itemToken(old)) !== input.expectedToken))) return { status: 'stale' };
+	if ((create && old) || (!create && (!old || (await itemToken(old, principal)) !== input.expectedToken))) return { status: 'stale' };
 	const content = ['create', 'edit'].includes(input.type) ? contentCommand(input, old, collections.results) : null;
 	const now = Math.max(Date.now() / 1000, (old?.modified_at ?? 0) + 0.001),
 		next = create
@@ -77,7 +77,7 @@ export async function writeBloom(db, principal, scope, input) {
 	const categoryCheck = selected.map(() => 'EXISTS(SELECT 1 FROM web_bloom_collections WHERE id=?)');
 	const checks = [scopeCheck, identityCheck, ...categoryCheck].join(' AND '),
 		gate = crypto.randomUUID(),
-		result = { status: 'applied', id };
+		result = { status: 'applied', id, ...(returnToken ? { modifiedAt: next.modified_at, token: await itemToken(next, principal) } : {}) };
 	const steps = [
 		db
 			.prepare('INSERT OR IGNORE INTO web_bloom_v2_receipts(request_id,fingerprint,result,gate) SELECT ?,?,?,? WHERE ' + checks)

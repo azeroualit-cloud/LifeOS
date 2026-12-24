@@ -24,6 +24,8 @@ enum NativeSyncPolicy {
         "deleteBloomItem", "deleteBloomCollection", "trashBloomItem", "applyEventOps", "applyTypeOps", "setRoutineCheck", "paintShift",
         "addAlertLog"]
     static func canRepeat(method: String, args: [JSONValue]) -> Bool {
+        if method == "deleteMovement" { return args.count == 2 && NativeLedgerProof.valid(args[1].object) }
+        if method == "editMovement" { return args.count == 1 && NativeLedgerProof.valid(args[0].object) }
         if method.hasPrefix("get") || method.hasPrefix("list") || method == "healthSyncSummary" || repeatableWrites.contains(method) { return true }
         // Queued writes (movements, activities) carry a requestId the server uses to drop a second copy.
         if case .object(let payload)? = args.first, !payload.text("requestId").isEmpty { return true }

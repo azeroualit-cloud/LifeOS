@@ -1,3 +1,4 @@
+import { storedCivilDay } from '../common/civil-date.mjs';
 import { sha256 } from '../common/hash.mjs';
 import { readEditState } from '../finance-ledger/infrastructure/edit-write.mjs';
 import { planSnapshot } from '../finance-plans/infrastructure/state.mjs';
@@ -54,6 +55,7 @@ export async function readLegacyMovement(db, principal, scope, row) {
 	const { fingerprint, unlinked, safe_extra, prior_category_id, version, treatment, recovery_json, ...raw } = m;
 	return {
 		...raw,
+		actual_date: raw.actual_date ? storedCivilDay(raw.actual_date) : raw.actual_date,
 		category: category?.name ?? m.category,
 		categoryId: m.prior_category_id,
 		catalogRevision: read.revision,
@@ -61,6 +63,11 @@ export async function readLegacyMovement(db, principal, scope, row) {
 		unresolvedCategory: !category,
 		historicalCategory: m.category,
 		budget_treatment: treatment,
+		budgetTreatment: treatment,
+		recoveryMonths: JSON.parse(recovery_json)
+			.map((q) => q.month)
+			.join(', '),
+		recoveryAmount: JSON.parse(recovery_json).reduce((n, q) => n + q.amount_cents, 0) / 100,
 		recovery_json,
 		financePlanId: payment?.planId ?? '',
 		financePlanPaymentId: payment?.id ?? '',

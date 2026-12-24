@@ -1,3 +1,4 @@
+import { useCategorySuggestion } from './suggestion-api';
 import { useExpenseQuote } from './routing-api';
 import { ExpenseRouteFields, type RoutingChoice, type BillDraft } from './ExpenseRouteFields';
 import { parseMoney } from '../../core/format';
@@ -38,6 +39,7 @@ export function CreateMovement({
 		[amount, setAmount] = useState(''),
 		[date, setDate] = useState(today),
 		[category, setCategory] = useState(''),
+		[categoryTouched, setCategoryTouched] = useState(false),
 		[note, setNote] = useState(''),
 		[treatment, setTreatment] = useState<RoutingChoice>('ordinary'),
 		[months, setMonths] = useState(1),
@@ -53,13 +55,26 @@ export function CreateMovement({
 			savings: '',
 			budgetMonths: '',
 		});
+	const suggested = useCategorySuggestion(name, type === 'Spesa' && !categoryTouched, revision);
 	const available = catalog.categories.filter(
 			(c) => !c.archived && kinds[type].includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 		),
-		chosen = available.some((c) => c.id === category) ? category : (available[0]?.id ?? ''),
+		chosen = available.some((c) => c.id === category)
+			? category
+			: !categoryTouched && suggested && available.some((c) => c.id === suggested.id)
+				? suggested.id
+				: available.length === 1
+					? (available[0]?.id ?? '')
+					: '',
 		cents = parseMoney(amount),
 		recoverCents = recoveryAmount ? parseMoney(recoveryAmount) : null;
-	const quote = useExpenseQuote(type === 'Spesa', chosen, date, cents, bill.enabled ? { start: bill.start, end: bill.end } : null);
+	const quote = useExpenseQuote(
+		type === 'Spesa' && !!chosen,
+		chosen,
+		date,
+		cents,
+		bill.enabled ? { start: bill.start, end: bill.end } : null,
+	);
 	const selectedPlan = quote.data?.plans.find((p) => p.id === planId) ?? (quote.data?.plans.length === 1 ? quote.data.plans[0] : undefined);
 	const split = treatment === 'recovery' || (treatment === 'plan' && planRecovery && !bill.enabled);
 	const savingCents = bill.savings.trim() == '' || Number(bill.savings.replace(',', '.')) === 0 ? 0 : parseMoney(bill.savings);
@@ -147,6 +162,7 @@ export function CreateMovement({
 								const t = e.target.value as TransactionType;
 								setType(t);
 								setCategory('');
+								setCategoryTouched(false);
 								setTreatment(t === 'Spesa' ? 'ordinary' : 'auto');
 								setSnapshot(false);
 								setPlanId('');
@@ -181,19 +197,21 @@ export function CreateMovement({
 							disabled={disabled}
 							onChange={(e) => {
 								setCategory(e.target.value);
+								setCategoryTouched(true);
 								setPlanId('');
 								setPlanRecovery(false);
 								setBill((x) => ({ ...x, enabled: false }));
 								if (type === 'Spesa') setTreatment('ordinary');
 							}}
 						>
-							{available.length === 0 && <option value="">Nessuna categoria disponibile</option>}
+							<option value="">{available.length === 0 ? 'Nessuna categoria disponibile' : 'Scegli categoria'}</option>
 							{available.map((c) => (
 								<option key={c.id} value={c.id}>
 									{c.name}
 								</option>
 							))}
 						</select>
+						{!categoryTouched && suggested?.id === chosen && <small className="muted">Suggerita dalle tue regole</small>}
 					</div>
 				</div>
 				<p className="muted">Conto: {type === 'Trasferimento' ? 'Revolut → Trade Republic' : 'Trade Republic'}</p>

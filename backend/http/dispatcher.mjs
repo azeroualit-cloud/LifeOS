@@ -41,6 +41,7 @@ const modules = [
 		handleFinance,
 		[
 			'/api/v2/finance/catalog',
+			'/api/v2/finance/suggest',
 			'/api/v2/finance/catalog/legacy',
 			'/api/v2/finance/movements',
 			'/api/v2/finance/movements/create',

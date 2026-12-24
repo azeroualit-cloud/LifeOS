@@ -1,3 +1,4 @@
+import { allowedCategoryKinds } from '../../finance-ledger/domain/movement-kind.mjs';
 import { validateCatalog } from '../domain/catalog.mjs';
 import { planReconciliation } from './reconciliation.mjs';
 const norm = (value) => value.normalize('NFC').trim().toLowerCase();
@@ -74,6 +75,27 @@ export async function planLegacyCatalog(source, decisions = {}) {
 			throw Error('Invalid historical category decision');
 		addItem(item.key, item.group, item.kind, true);
 	}
+	// Structural categories are explicit migration decisions, not guesses from
+	// expense labels. They allow transfer/income/other identities when the
+	// historical spending report used the same generic label for every type.
+	const structural = decisions.structuralByType ?? {};
+	if (!structural || typeof structural !== 'object' || Array.isArray(structural)) throw Error('Invalid structural category decisions');
+	for (const [type, choice] of Object.entries(structural)) {
+		if (
+			!rows.some((r) => r.type === type) ||
+			!choice ||
+			!valid(choice.name) ||
+			!valid(choice.group) ||
+			!allowedCategoryKinds(type, 1).includes(choice.kind) ||
+			type === 'Spesa' ||
+			type === 'Rimborso'
+		)
+			throw Error('Invalid structural category decision');
+		const existing = items.get(choice.name);
+		if (existing) {
+			if (existing.kind !== choice.kind || existing.group !== choice.group) throw Error('Structural category identity conflict');
+		} else addItem(choice.name, choice.group, choice.kind, false);
+	}
 	const groupList = [];
 	for (const group of groups.values()) groupList.push({ ...group, id: await id('g', group.name) });
 	const groupIds = new Map(groupList.map((g) => [g.name, g.id])),
@@ -100,7 +122,8 @@ export async function planLegacyCatalog(source, decisions = {}) {
 			enabled: !disabled && !target.archived,
 		});
 	}
-	const reconciliation = planReconciliation(catalog, rows);
+	const fallbackByType = Object.fromEntries(Object.entries(structural).map(([type, choice]) => [type, byName.get(choice.name).id]));
+	const reconciliation = planReconciliation(catalog, rows, fallbackByType);
 	if (!reconciliation.coverage.complete) issues.push({ type: 'unknown_history', count: reconciliation.unresolved.length });
 	return { catalog, rules: plannedRules, reconciliation, issues, ready: issues.length === 0 };
 }

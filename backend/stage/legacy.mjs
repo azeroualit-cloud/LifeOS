@@ -1,3 +1,4 @@
+import { readRecurringCandidates } from '../alerts/recurring-candidates.mjs';
 import { legacyExtraStatus } from '../finance-overview/legacy-extra-status.mjs';
 import { readAdminStatus, legacyExport } from '../admin/export.mjs';
 import { readCachedPreview } from '../bloom/application/link-preview.mjs';
@@ -12,6 +13,7 @@ import { readLegacyAlerts, writeLegacyAlerts } from '../alerts/settings.mjs';
 import { readLegacyStacks, writeLegacyStacks } from '../nutrition/application/stacks.mjs';
 import { legacySaveTask } from '../activities/application/legacy-task-save.mjs';
 import { resumeLegacyPayment } from '../finance-plans/application/resume.mjs';
+import { legacyEditMovement } from '../finance-ledger/application/legacy-edit.mjs';
 import { legacyDeleteMovement } from '../finance-ledger/application/legacy-delete.mjs';
 import { legacyBloomImport } from '../bloom/application/legacy-import.mjs';
 import { legacyCollectionSave, legacyCollectionDelete } from '../bloom/application/collection.mjs';
@@ -132,6 +134,8 @@ export async function handleLegacy(request, context) {
 			return json(await legacyPlanPositional(context.DB, context.principal, context.ledgerScope, method, args, romeDay()));
 		if (isLegacyPlanMethod(method))
 			return json(await legacyPlanWrite(context.DB, context.principal, context.ledgerScope, method, args[0], romeDay()));
+		if (method === 'getFinanceAlertCandidates')
+			return json(await readRecurringCandidates(context.DB, context.principal, context.ledgerScope));
 		if (method === 'getFinanceCategoryUsage') return json(await readCategoryUsage(context.DB, context.principal, context.ledgerScope));
 		if (method === 'getFinanceRaw') return json(await financeRaw(...resultContext));
 		if (method === 'getFinanceMeta') return json(await financeMeta(context.DB, context.principal, context.ledgerScope));
@@ -149,6 +153,7 @@ export async function handleLegacy(request, context) {
 		if (method === 'getFinanceOverview')
 			return json(await legacyFinanceOverview(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'getLifeData') return json(await legacyLifeRead(...resultContext));
+		if (method === 'editMovement') return json(await legacyEditMovement(...resultContext, romeDay()));
 		if (method === 'deleteMovement')
 			return json(await legacyDeleteMovement(context.DB, context.principal, context.ledgerScope, args[0], args[1], romeDay()));
 		if (method === 'getMovement')
@@ -173,8 +178,8 @@ export async function handleLegacy(request, context) {
 		if (method === 'getBloomItem') return json(await legacyBloomItemRead(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveBloomItem') return json(await legacySaveBloom(...resultContext));
 		if (method === 'trashBloomItem')
-			return json(await legacyTrashBloom(context.DB, context.principal, context.ledgerScope, args[0], args[1] !== false));
-		if (method === 'deleteBloomItem') return json(await legacyDeleteBloom(...resultContext));
+			return json(await legacyTrashBloom(context.DB, context.principal, context.ledgerScope, args[0], args[1] !== false, args[2]));
+		if (method === 'deleteBloomItem') return json(await legacyDeleteBloom(...resultContext, args[1]));
 		if (remainingLegacyMethod(method)) return json(await runRemainingLegacy(context, method, args));
 		return problem('Legacy method not yet ported', 501);
 	} catch (e) {

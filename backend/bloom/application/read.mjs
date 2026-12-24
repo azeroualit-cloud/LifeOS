@@ -40,7 +40,9 @@ export async function readBloom(db, principal, scope, params) {
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
 	return {
-		collections: await Promise.all(collections.results.map(async (c) => ({ id: c.id, name: c.name, token: await collectionToken(c) }))),
+		collections: await Promise.all(
+			collections.results.map(async (c) => ({ id: c.id, name: c.name, token: await collectionToken(c, principal) })),
+		),
 		items: items.results.slice(0, 100).map(listItem),
 		nextOffset: items.results.length > 100 ? offset + 100 : null,
 	};
@@ -49,5 +51,5 @@ export async function readBloomItem(db, principal, scope, id) {
 	if (typeof id !== 'string' || !id || id.length > 120) throw Error('Invalid Bloom ID');
 	const [owners, items] = await db.batch([db.prepare(scopeQuery), db.prepare(itemSelect + ' WHERE i.id=?').bind(id)]);
 	requireSinglePrincipal(scope, owners.results, principal);
-	return items.results[0] ? { item: await fullItem(items.results[0]) } : null;
+	return items.results[0] ? { item: await fullItem(items.results[0], principal) } : null;
 }
