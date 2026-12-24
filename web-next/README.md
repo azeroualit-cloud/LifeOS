@@ -29,3 +29,8 @@ Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. 
 - `node backend/finance-catalog/local/rehearse-rollback.mjs` requires the separately saved, pinned prior Worker source artifacts. It never uses credentials or production DB. Current result 2/5 pass; old picker label and old blind stack writer are release blockers. See the latest rework checkpoint. This is separate from the green unit/browser suite because it detects a real incompatibility, not a feature regression.
 
 - `node backend/finance-catalog/tests/audit-legacy-web.mjs`: inventory of direct RPC literals in the hash-pinned prior deployed website; lower-bound only, not a feature or payload parity check.
+
+- `powershell -File scripts/check-rework-bundle.ps1` (Wrangler dry-run + smoke on the exact locally bundled Worker; placeholder D1 ID, synthetic service bindings only, no upload). Run after the strict build.
+- `node web-next/tests/quality-lab.mjs`: 3 cold runs for each of Dashboard, Nutrizione, Finanza with controlled mobile throttling. Local LCP/CLS and EventTiming samples, not field Core Web Vitals.
+- `node backend/finance-catalog/tests/benchmark-10k.mjs`: warm 10k synthetic movement benchmark.
+- `../docs/REWORK-1224-RELEASE-GATE.md`: explicit release gates, emergency read-only and remaining iPhone checks.

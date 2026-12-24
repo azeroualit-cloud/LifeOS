@@ -22,11 +22,13 @@ export async function collectModules(entry) {
 	await visit(entry);
 	return out;
 }
-export async function startStageWorker({ seed } = {}) {
+export async function startStageWorker({ seed, bundlePath } = {}) {
 	const password = 'synthetic-' + randomUUID();
 	const mf = new Miniflare(
 		convertV4MiniflareOptions({
-			modules: await collectModules(scriptPath),
+			modules: bundlePath
+				? [{ type: 'ESModule', path: scriptPath, contents: await readFile(bundlePath, 'utf8') }]
+				: await collectModules(scriptPath),
 			modulesRoot: root,
 			compatibilityDate: '2026-12-01',
 			bindings: { APP_PASSWORD: password, LIFEOS_STAGE_MODE: 'synthetic', DATASET_PRINCIPAL: 'synthetic' },
