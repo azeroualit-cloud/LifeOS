@@ -22,7 +22,7 @@ export async function collectModules(entry) {
 	await visit(entry);
 	return out;
 }
-export async function startStageWorker() {
+export async function startStageWorker({ seed } = {}) {
 	const password = 'synthetic-' + randomUUID();
 	const mf = new Miniflare(
 		convertV4MiniflareOptions({
@@ -56,11 +56,14 @@ export async function startStageWorker() {
 	);
 	try {
 		const DB = await mf.getD1Database('DB');
-		await initializeSyntheticDB(DB);
-		await DB.batch([
-			DB.prepare('CREATE TABLE lifeos_stage_identity(id TEXT PRIMARY KEY,kind TEXT NOT NULL)'),
-			DB.prepare("INSERT INTO lifeos_stage_identity VALUES('lifeos-rework-1224-synthetic','synthetic')"),
-		]);
+		if (seed) await seed(DB);
+		else {
+			await initializeSyntheticDB(DB);
+			await DB.batch([
+				DB.prepare('CREATE TABLE lifeos_stage_identity(id TEXT PRIMARY KEY,kind TEXT NOT NULL)'),
+				DB.prepare("INSERT INTO lifeos_stage_identity VALUES('lifeos-rework-1224-synthetic','synthetic')"),
+			]);
+		}
 		return {
 			mf,
 			DB,

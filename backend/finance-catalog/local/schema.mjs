@@ -54,3 +54,25 @@ export async function initializeSyntheticDB(DB) {
 		),
 	);
 }
+
+export async function initializeLegacySyntheticDB(DB) {
+	const base = [
+		'./ledger.sql',
+		'../../activities/infrastructure/local.sql',
+		'../../nutrition/infrastructure/local.sql',
+		'../../bloom/infrastructure/local.sql',
+		'../../habits/infrastructure/local.sql',
+		'../../alerts/local.sql',
+		'./legacy-import-fixture.sql',
+	];
+	for (const name of base) {
+		const source = (await readFile(new URL(name, import.meta.url), 'utf8')).replace(/^\s*--.*$/gm, '');
+		await DB.batch(
+			source
+				.split(';')
+				.map((s) => s.trim())
+				.filter(Boolean)
+				.map((s) => DB.prepare(s)),
+		);
+	}
+}
