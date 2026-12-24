@@ -1,3 +1,5 @@
+import { readAdminStatus, legacyExport } from '../admin/export.mjs';
+import { readCachedPreview } from '../bloom/application/link-preview.mjs';
 import { readDesk } from '../finance-catalog/infrastructure/desk-read.mjs';
 import { legacyDeskWrite } from '../finance-catalog/http/desk.mjs';
 import { legacyCompletedDelete } from '../activities/application/bulk-delete.mjs';
@@ -104,6 +106,11 @@ export async function handleLegacy(request, context) {
 		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
 		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
 		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'getAdminStatus') return json(await readAdminStatus(context.DB, context.principal, context.ledgerScope));
+		if (method === 'getAdminExport')
+			return json(await legacyExport(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
+		if (method === 'getLinkPreview')
+			return json(await readCachedPreview(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'getDeskRows' || method === 'getDeskShifts')
 			return json(
 				await readDesk(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2] ?? 0, method === 'getDeskShifts'),

@@ -1,3 +1,5 @@
+import { handleAdmin } from '../admin/http.mjs';
+import { handleLinkPreview } from '../bloom/application/link-preview.mjs';
 import { handleDesk } from '../finance-catalog/http/desk.mjs';
 import { handleForecast } from '../finance-overview/forecast-http.mjs';
 import { handlePlanningSettings } from '../finance-overview/settings-http.mjs';
@@ -19,6 +21,8 @@ import { handleDashboard } from '../dashboard/controller.mjs';
 import { handleHealth } from '../health/controller.mjs';
 import { handleAlerts } from '../alerts/controller.mjs';
 const modules = [
+	[handleAdmin, ['/api/v2/admin/status', '/api/v2/admin/export']],
+	[handleLinkPreview, ['/api/v2/bloom/link-preview']],
 	[handleDesk, ['/api/v2/finance/desk']],
 	[handleForecast, ['/api/v2/finance/forecast']],
 	[

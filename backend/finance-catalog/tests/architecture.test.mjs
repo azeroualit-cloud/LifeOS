@@ -32,6 +32,7 @@ test('new React source depends only on its source tree, no monolith, no raw HTML
 test('new backend modules never import frontend/native source', () => {
 	const base = resolve(root, 'backend');
 	for (const d of [
+		'admin',
 		'finance-catalog',
 		'finance-ledger',
 		'finance-budget',

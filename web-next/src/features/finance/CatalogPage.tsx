@@ -1,3 +1,4 @@
+import { AdminData } from './AdminData';
 import { CategoryUsage } from './CategoryUsage';
 import { AppLayoutSettings } from '../preferences/AppLayoutSettings';
 import { useState } from 'react';
@@ -89,6 +90,7 @@ export function CatalogPage() {
 			)}
 			<CategoryUsage />
 			<AppLayoutSettings />
+			<AdminData />
 		</main>
 	);
 }

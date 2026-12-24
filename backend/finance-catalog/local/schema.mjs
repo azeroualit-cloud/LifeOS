@@ -24,6 +24,7 @@ const scripts = [
 	'../../nutrition/infrastructure/007-diary-receipts.sql',
 	'../../nutrition/infrastructure/015-food-catalog.sql',
 	'../../bloom/infrastructure/local.sql',
+	'../../bloom/infrastructure/024-link-preview-cache.sql',
 	'../../bloom/infrastructure/008-bloom-receipts.sql',
 	'../../bloom/infrastructure/014-tombstones.sql',
 	'../../bloom/infrastructure/019-collection-tombstones.sql',

@@ -1,3 +1,4 @@
+import { CachedLinkPreview } from './CachedLinkPreview';
 import { useState, useDeferredValue, useEffect, useRef } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 import { MarkdownPreview } from './MarkdownPreview';
@@ -113,6 +114,7 @@ export function NoteEditor({
 						Link
 						<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={2000} disabled={disabled || trashed} />
 					</label>
+					{item && item.url && item.url === url && <CachedLinkPreview id={item.id} />}
 					<div>
 						<label htmlFor="bloom-notes">Appunti personali</label>
 						<textarea
