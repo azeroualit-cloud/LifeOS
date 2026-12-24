@@ -13,13 +13,19 @@ export async function latestSnapshot(db, account) {
 	]);
 	return r.results[0] ?? null;
 }
-export async function commitCreate(db, principal, input, hash, category, rows, policy, legacyHash, snapshot) {
+export async function commitCreate(db, principal, input, hash, category, rows, policy, legacyHash, snapshot, planWrite) {
 	const attempt = crypto.randomUUID(),
 		token = [principal, input.requestId, hash, attempt],
 		claim =
 			'EXISTS(SELECT 1 FROM finance_ledger_create_receipts_v2 WHERE account_id=? AND request_id=? AND request_hash=? AND attempt_id=?)';
 	const snapshotGuard = snapshot
 		? 'AND ?=(SELECT id FROM account_balance_snapshots WHERE account=? ORDER BY as_of_day DESC,id DESC LIMIT 1) AND EXISTS(SELECT 1 FROM account_balance_snapshots WHERE id=? AND as_of_day>=?)'
+		: '';
+	const categoryGuard = planWrite ? '' : 'AND c.archived=0 AND g.archived=0';
+	const planGuard = planWrite
+		? planWrite.exists === false
+			? 'AND NOT EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1)'
+			: 'AND EXISTS(SELECT 1 FROM finance_plans_v2_state WHERE id=1 AND revision=?)'
 		: '';
 	const args = [
 		...token,
@@ -32,11 +38,12 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 		rows[0].import_id,
 		rows[0].import_id + '-PAIR',
 		...(snapshot ? [snapshot.id, input.account, snapshot.id, input.date] : []),
+		...(planWrite && planWrite.exists !== false ? [planWrite.revision] : []),
 	];
 	const statements = [
 		db
 			.prepare(
-				`INSERT INTO finance_ledger_create_receipts_v2(account_id,request_id,request_hash,attempt_id) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.name=? AND c.archived=0 AND g.archived=0) AND NOT EXISTS(SELECT 1 FROM finance_write_requests WHERE id=?) AND NOT EXISTS(SELECT 1 FROM movements WHERE import_id IN (?,?)) ${snapshotGuard} ON CONFLICT(account_id,request_id) DO NOTHING`,
+				`INSERT INTO finance_ledger_create_receipts_v2(account_id,request_id,request_hash,attempt_id) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM finance_catalog_revision)=1 AND EXISTS(SELECT 1 FROM finance_catalog_revision WHERE account_id=? AND revision=?) AND EXISTS(SELECT 1 FROM finance_categories_v2 c JOIN finance_category_groups_v2 g ON g.account_id=c.account_id AND g.id=c.group_id WHERE c.account_id=? AND c.id=? AND c.name=? ${categoryGuard}) AND NOT EXISTS(SELECT 1 FROM finance_write_requests WHERE id=?) AND NOT EXISTS(SELECT 1 FROM movements WHERE import_id IN (?,?)) ${snapshotGuard} ${planGuard} ON CONFLICT(account_id,request_id) DO NOTHING`,
 			)
 			.bind(...args),
 	];
@@ -80,6 +87,25 @@ export async function commitCreate(db, principal, input, hash, category, rows, p
 		principal,
 		input.requestId,
 	);
+	if (planWrite) {
+		const args = [
+			JSON.stringify(planWrite.document),
+			'$.payments.' + JSON.stringify(planWrite.paymentId) + '.movementId',
+			rows[0].import_id,
+		];
+		if (planWrite.exists === false)
+			add(
+				`INSERT INTO finance_plans_v2_state(id,revision,document) SELECT 1,1,json_set(?,?,(SELECT source_row FROM movements WHERE import_id=?)) WHERE ${claim}`,
+				...args,
+			);
+		else
+			add(
+				`UPDATE finance_plans_v2_state SET revision=revision+1,document=json_set(?,?,(SELECT source_row FROM movements WHERE import_id=?)) WHERE id=1 AND revision=? AND ${claim}`,
+				...args,
+				planWrite.revision,
+			);
+	}
+
 	await db.batch(statements);
 	return createReceipt(db, principal, input.requestId);
 }

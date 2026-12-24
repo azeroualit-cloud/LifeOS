@@ -1,3 +1,4 @@
+import { readPlans, mutatePlan } from '../../finance-plans/application/service.mjs';
 import { getBudget } from '../../finance-budget/application/get-budget.mjs';
 import { clientScope } from '../../common/hash.mjs';
 import { editOrDeleteMovement } from '../../finance-ledger/application/edit-delete.mjs';
@@ -16,6 +17,35 @@ export async function handleFinance(request, context) {
 		path = url.pathname;
 	if (path === root + '/catalog' || path === root + '/catalog/legacy') return handleCatalog(request, context);
 	if (typeof principal !== 'string' || !principal.trim()) return problem('Unauthorized', 401);
+	if (path === root + '/plans') {
+		if (request.method === 'GET') {
+			try {
+				return json({
+					...(await readPlans(DB, principal, url.searchParams.get('month'), ledgerScope)),
+					clientScope: await clientScope(principal),
+				});
+			} catch (error) {
+				return /^Invalid plan month/.test(error.message) ? problem('Invalid month', 400) : problem('Plans unavailable', 503);
+			}
+		}
+		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		const guard = await writeGuard(request, url, principal);
+		if (guard) return guard;
+		let input;
+		try {
+			input = await boundedJSON(request);
+		} catch {
+			return problem('Invalid or oversized body', 400);
+		}
+		try {
+			const reply = await mutatePlan(DB, principal, input, ledgerScope, romeDay());
+			return json(reply, reply.status === 'applied' ? 200 : 409);
+		} catch (error) {
+			return /^(Invalid|Ambiguous|Duplicate)/.test(error.message)
+				? problem('Invalid plan command', 400)
+				: problem('Plans unavailable', 503);
+		}
+	}
 	if (path === root + '/movements/edit') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
 		const guard = await writeGuard(request, url, principal);

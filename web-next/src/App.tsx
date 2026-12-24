@@ -3,9 +3,11 @@ const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => 
 const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
 const Movements = lazy(() => import('./features/finance/MovementsPage'));
 const Budget = lazy(() => import('./features/finance/BudgetPage'));
+const Plans = lazy(() => import('./features/finance/PlansPage'));
 const routes = [
 	{ id: 'movements', label: 'Movimenti', Page: Movements },
 	{ id: 'budget', label: 'Budget', Page: Budget },
+	{ id: 'plans', label: 'Piani', Page: Plans },
 	{ id: 'analysis', label: 'Analisi', Page: Analysis },
 	{ id: 'catalog', label: 'Categorie', Page: Catalog },
 ];
