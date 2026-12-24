@@ -15,6 +15,7 @@ const scripts = [
 	'../../finance-budget/infrastructure/006-budget-profile.sql',
 	'../../finance-budget/infrastructure/021-budget-settings.sql',
 	'../../finance-overview/022-planning-settings.sql',
+	'../../finance-overview/025-legacy-extra-status.sql',
 	'./fixture.sql',
 	'../../activities/infrastructure/local.sql',
 	'../../activities/infrastructure/016-category-tombstones.sql',

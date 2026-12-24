@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS finance_legacy_extra_status_receipts(account_id TEXT NOT NULL REFERENCES finance_catalog_revision(account_id),request_id TEXT NOT NULL,request_hash TEXT NOT NULL,attempt_id TEXT NOT NULL UNIQUE,source_row INTEGER NOT NULL,PRIMARY KEY(account_id,request_id));
+CREATE INDEX IF NOT EXISTS finance_extra_status_receipts_source ON finance_legacy_extra_status_receipts(source_row);

@@ -1,3 +1,4 @@
+import { legacyExtraStatus } from '../finance-overview/legacy-extra-status.mjs';
 import { readAdminStatus, legacyExport } from '../admin/export.mjs';
 import { readCachedPreview } from '../bloom/application/link-preview.mjs';
 import { readDesk } from '../finance-catalog/infrastructure/desk-read.mjs';
@@ -106,6 +107,7 @@ export async function handleLegacy(request, context) {
 		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
 		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
 		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'setExtraStatus') return json(await legacyExtraStatus(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'getAdminStatus') return json(await readAdminStatus(context.DB, context.principal, context.ledgerScope));
 		if (method === 'getAdminExport')
 			return json(await legacyExport(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));

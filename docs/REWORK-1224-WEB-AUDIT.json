@@ -3,16 +3,8 @@
   "workerHash": "12d13b32111eb4c20c330277d0a41872f12e4fccf7292c3a0f6634fc7317d044",
   "htmlHash": "99e435dae122ad4e1b1408c923a83156b2b79a7779eaede14e72cd8dbce05167",
   "methods": 57,
-  "recognized": 56,
-  "unported": [
-    {
-      "method": "setExtraStatus",
-      "wrappers": [
-        "submit"
-      ],
-      "recognized": false
-    }
-  ],
+  "recognized": 57,
+  "unported": [],
   "methodInventory": [
     {
       "method": "changeExpenseDestination",
@@ -409,7 +401,7 @@
       "wrappers": [
         "submit"
       ],
-      "recognized": false
+      "recognized": true
     },
     {
       "method": "setRoutineCheck",

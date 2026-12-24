@@ -1,3 +1,4 @@
+import { LegacyExtras } from './LegacyExtras';
 import { useEffect, useState } from 'react';
 import { currentMonth, money } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
@@ -155,6 +156,7 @@ export default function PlansPage() {
 				</div>
 			)}
 			{data && !data.plans.length && <p className="muted">Nessun piano registrato.</p>}
+			<LegacyExtras />
 		</main>
 	);
 }
