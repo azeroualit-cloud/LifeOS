@@ -25,10 +25,12 @@ private struct NativeGoalSnapshot {
     }
 }
 
-@MainActor final class NativeGoalSettingJournal: ObservableObject {
+@MainActor final class NativeVersionedSettingJournal: ObservableObject {
     @Published private(set) var state: NativeSettingSyncState = .synced
     private let defaults: UserDefaults
-    private static let key = "lifeos-goal-setting-v2"
+    private let settingKey: String
+    private let archiveKey: String
+    private let sendFullDocument: Bool
     private var archive: NativeGoalArchive
     private var conflict: NativeGoalSnapshot?
     private var replacement: Record?
@@ -37,14 +39,17 @@ private struct NativeGoalSnapshot {
     var pendingPatch: Record? { archive.patch }
     var confirmedToken: String? { archive.patch == nil ? archive.baseToken : nil }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, settingKey: String = "nutrition-goals", archiveKey: String = "lifeos-goal-setting-v2", sendFullDocument: Bool = false) {
         self.defaults = defaults
-        archive = defaults.data(forKey:Self.key).flatMap { try? JSONDecoder().decode(NativeGoalArchive.self,from:$0) } ?? .init()
+        self.settingKey = settingKey
+        self.archiveKey = archiveKey
+        self.sendFullDocument = sendFullDocument
+        archive = defaults.data(forKey:archiveKey).flatMap { try? JSONDecoder().decode(NativeGoalArchive.self,from:$0) } ?? .init()
         if archive.patch != nil { state = .pending }
     }
     private func persist(_ next: NativeGoalArchive,_ state: NativeSettingSyncState) {
         guard let data = try? JSONEncoder().encode(next) else { self.state = .unavailable;return }
-        defaults.set(data,forKey:Self.key)
+        defaults.set(data,forKey:archiveKey)
         archive = next;self.state = state
     }
     func edit(_ patch: Record) { edit(patch, basedOn: archive.baseToken) }
@@ -79,10 +84,10 @@ private struct NativeGoalSnapshot {
     }
     func sync(local: Record, legacyStamp: Double, read: (String,[JSONValue]) async throws -> JSONValue) async -> Record? {
         guard !syncing else { return nil }
-        syncing = true; defer { syncing = false }
+        syncing = true; lastObservedDocument = nil; defer { syncing = false }
         let generation = archive.generation
         do {
-            let response = try await read("getSettings",[.string("nutrition-goals")])
+            let response = try await read("getSettings",[.string(settingKey)])
             guard archive.generation == generation, let remote = NativeGoalSnapshot(response.object) else { return nil }
             lastObservedDocument = remote.document
             // Existing IPA112 local settings may contain an unsent edit. Preserve
@@ -96,9 +101,10 @@ private struct NativeGoalSnapshot {
             if matches(patch,remote.document) { return confirm(remote) }
             guard let token = remote.token else {state = .unavailable;return nil}
             guard archive.baseToken == token else {conflict = remote;state = .conflict;return nil}
-            let saved = try await read("saveSettings",[.string("nutrition-goals"),.object(patch),.number(archive.stamp),.string(token)])
+            let payload = sendFullDocument ? remote.document.merging(patch) { _, value in value } : patch
+            let saved = try await read("saveSettings",[.string(settingKey),.object(payload),.number(archive.stamp),.string(token)])
             guard archive.generation == generation else { return nil }
-            guard saved.object.flag("saved"),let updated = NativeGoalSnapshot(saved.object),updated.token != nil,matches(patch,updated.document) else {
+            guard saved.object.flag("saved"),let updated = NativeGoalSnapshot(saved.object),updated.token != nil,(sendFullDocument || matches(patch,updated.document)) else {
                 state = .pending;return nil
             }
             return confirm(updated)
@@ -108,3 +114,6 @@ private struct NativeGoalSnapshot {
         }
     }
 }
+
+// Existing goal callers use the same journal with its default document key.
+typealias NativeGoalSettingJournal = NativeVersionedSettingJournal

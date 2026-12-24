@@ -51,46 +51,14 @@ import UserNotifications
         await syncGoals(read)
         await NativeSupplementStackStore.shared.sync(read)
         await publishTargets(read, health: health)
-        guard let probe = try? await read("getSettings", [.string("alerts")]) else { return } // Worker not updated yet
-        // ALERTS-UNIFIED-2026-12-14: document version 2 (one list of rules). An old document first takes this phone's Finance
-        // alert settings (newest copy wins, as before), then is migrated and written back once.
-        var doc = probe.object.record("doc"), modified = probe.object.amount("modified")
-        if !NativeAlertsDoc.isV2(doc) {
-            doc = NativeAlertsDoc.migrate(await syncFinanceAlerts(probe.object, read))
-            let stamp = max(modified + 1, Date().timeIntervalSince1970 * 1000)
-            if let saved = try? await read("saveSettings", [.string("alerts"), .object(doc), .number(stamp)]).object {
-                doc = NativeAlertsDoc.migrate(saved.record("doc")); modified = saved.amount("modified")
-            }
-        }
-        NativeAlertsStore.shared.apply(doc, modified: modified)
+        let confirmedAlerts = await NativeAlertsStore.shared.sync(read)
         // CATEGORY-ADMIN-2026-11-24: categories edited in Admin on the site.
         if let categories = try? await read("getSettings", [.string("finance-categories")]).object { NativeFinanceCategories.store(categories.record("doc")) }
         // NAV-E-SLOT-2026-11-25: fifth tab chosen in Admin on the site.
         if let layout = try? await read("getSettings", [.string("app-layout")]).object { NativeAppLayout.shared.apply(layout.record("doc")) }
         await reportDelivered(read)
-        schedule(doc, store: store, health: health)
+        if let confirmedAlerts { schedule(confirmedAlerts, store: store, health: health) }
         NativeServerAlerts.scheduleNext() // SERVER-ALERTS-100
-    }
-
-    // MARK: Finance alerts (set in the app, shown and edited on the site too)
-
-    /// The alerts doc carries a copy of the app's Finance alerts under «finance» with «financeModified»:
-    /// the newest copy wins; when the phone's is newer it is written back into the doc.
-    private func syncFinanceAlerts(_ remote: Record, _ read: (String, [JSONValue]) async throws -> JSONValue) async -> Record {
-        var doc = remote.record("doc")
-        let alerts = NativeFinanceAlerts.shared
-        let remoteModified = doc.amount("financeModified")
-        if remoteModified > alerts.modified, let data = try? JSONEncoder().encode(doc.record("finance")),
-           let value = try? JSONDecoder().decode(NativeFinanceAlertSettings.self, from: data) {
-            alerts.applyRemote(value, modified: remoteModified)
-            return doc
-        }
-        guard alerts.modified > remoteModified || doc["finance"] == nil,
-              let data = try? JSONEncoder().encode(alerts.settings), let value = try? JSONDecoder().decode(JSONValue.self, from: data) else { return doc }
-        let stamp = max(alerts.modified, 1)
-        doc["finance"] = value; doc["financeModified"] = .number(stamp)
-        _ = try? await read("saveSettings", [.string("alerts"), .object(doc), .number(max(remote.amount("modified"), Date().timeIntervalSince1970 * 1000))])
-        return doc
     }
 
     // MARK: Goals

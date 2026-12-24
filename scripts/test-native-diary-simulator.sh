@@ -64,6 +64,9 @@ xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO -te
   -only-testing:LifeOSProbeTests/NativeNutritionHistoryTests \
   -only-testing:LifeOSProbeTests/NativeSupplementStackTests \
   -only-testing:LifeOSProbeTests/NativeGoalSettingJournalTests \
+  -only-testing:LifeOSProbeTests/NativeFoodCatalogJournalTests \
+  -only-testing:LifeOSProbeTests/NativeLedgerProofTests \
+  -only-testing:LifeOSProbeTests/NativeOnlineSyncTests \
   -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testWorkerCapsulesShowInSupplementsAndUpdateBothGoals \
   -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || { grep -E 'error:|Test Case .* (passed|failed)|timed out' build/diary-parity-test.log | tail -n 55 || tail -n 25 build/diary-parity-test.log; exit 1; }
 xcrun xcresulttool get test-results summary --path build/DiaryParity.xcresult > build/diary-parity-summary.json

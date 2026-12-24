@@ -763,11 +763,12 @@ import SwiftUI
                     continue
                 }
                 do {
-                    if write.method == "deleteMovement", let expected = write.payload["expected110"]?.object {
-                        let current = try await readDetailed("getMovement", args: args, useCache: false).value.object
-                        guard current == expected, !expected.isEmpty else {
-                            throw Message(text: "Movimento cambiato durante la disconnessione. Eliminazione sospesa.")
+                    if write.method == "deleteMovement" {
+                        guard args.count == 2,NativeLedgerProof.valid(args[1].object) else {
+                            throw Message(text: "Eliminazione precedente senza revisione. Rivedi il movimento prima di riprovare.")
                         }
+                        // Exact receipt permits retry after a lost response: no fresh
+                        // read may substitute for or reject an already applied command.
                     }
                     if needsReceipt { try markForVerification(write.id, true) }
                     let result = try await read(write.method, args: args)
@@ -951,7 +952,8 @@ import SwiftUI
         busy = true; defer { busy = false }
         let current = try await readDetailed("getMovement", args: [.int(row)], useCache: false).value.object
         guard current == expected else { throw Message(text: "Movimento cambiato. Aggiorna il registro.") }
-        let result = try await read("deleteMovement", args: [.int(row)])
+        guard let proof=NativeLedgerProof.command(expected,requestID:UUID().uuidString) else {throw Message(text:"Manca la revisione del movimento. Aggiorna il registro.")}
+        let result = try await read("deleteMovement", args: [.int(row),.object(proof)])
         guard MovementReview110.deletionConfirmed(result) else {
             throw Message(text: "Eliminazione non confermata. Verifica il registro.")
         }

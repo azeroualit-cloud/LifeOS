@@ -81,6 +81,12 @@ struct NativeBloomArchive: Codable {
     /// Online data (BUILD93-REQUEST-2026-11-21): the server is the source of truth; this
     /// archive is the device cache plus attachment bytes, which stay on the device.
     var lifeosServerModified: [String: Double]? = nil
+    var lifeosServerTokens: [String: String]? = nil
+    var lifeosCollectionTokens: [String: String]? = nil
+    var lifeosCollectionDeleteRequests: [String: String]? = nil
+    var lifeosRevisioned: Bool? = nil
+    var lifeosConflictingItems: [String: Record]? = nil
+    var lifeosConflictingCollections: [String: Record]? = nil
     var lifeosPendingItems: [String]? = nil
     var lifeosPendingCollections: [String]? = nil
     var lifeosDeletedItems: [String]? = nil
@@ -152,14 +158,29 @@ struct NativeBloomArchive: Codable {
             let oldItems = Dictionary(archive.items.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
             let newIDs = Set(next.items.map { $0.text("id") })
             var pending = Set(next.lifeosPendingItems ?? []), deleted = Set(next.lifeosDeletedItems ?? [])
-            for item in next.items where oldItems[item.text("id")] != item { pending.insert(item.text("id")); deleted.remove(item.text("id")) }
+            var tokens = next.lifeosServerTokens ?? [:]
+            for item in next.items where oldItems[item.text("id")] != item {
+                let id = item.text("id")
+                if !pending.contains(id) && next.lifeosRevisioned == true {
+                    let token = item.text("lifeosServerToken")
+                    if !token.isEmpty { tokens[id] = token }
+                    else if oldItems[id] != nil { tokens.removeValue(forKey: id) }
+                }
+                pending.insert(id); deleted.remove(id); changedItems = true
+            }
+            next.lifeosServerTokens = tokens
             for id in oldItems.keys where !newIDs.contains(id) { deleted.insert(id); pending.remove(id) }
             let oldCollections = Dictionary(archive.collections.map { ($0.text("id"), $0) }, uniquingKeysWith: { a, _ in a })
             let newCollectionIDs = Set(next.collections.map { $0.text("id") })
             var pendingC = Set(next.lifeosPendingCollections ?? []), deletedC = Set(next.lifeosDeletedCollections ?? [])
-            for c in next.collections where oldCollections[c.text("id")] != c { pendingC.insert(c.text("id")); deletedC.remove(c.text("id")) }
-            for id in oldCollections.keys where !newCollectionIDs.contains(id) { deletedC.insert(id); pendingC.remove(id) }
-            changedItems = pending != Set(next.lifeosPendingItems ?? []) || deleted != Set(next.lifeosDeletedItems ?? []) || pendingC != Set(next.lifeosPendingCollections ?? []) || deletedC != Set(next.lifeosDeletedCollections ?? [])
+            for c in next.collections where oldCollections[c.text("id")] != c { pendingC.insert(c.text("id")); deletedC.remove(c.text("id")); changedItems = true }
+            var collectionDeletes = next.lifeosCollectionDeleteRequests ?? [:]
+            for id in oldCollections.keys where !newCollectionIDs.contains(id) {
+                deletedC.insert(id); pendingC.remove(id)
+                if collectionDeletes[id] == nil { collectionDeletes[id] = UUID().uuidString }
+            }
+            next.lifeosCollectionDeleteRequests = collectionDeletes
+            changedItems = changedItems || pending != Set(next.lifeosPendingItems ?? []) || deleted != Set(next.lifeosDeletedItems ?? []) || pendingC != Set(next.lifeosPendingCollections ?? []) || deletedC != Set(next.lifeosDeletedCollections ?? [])
             next.lifeosPendingItems = pending.sorted(); next.lifeosDeletedItems = deleted.sorted()
             next.lifeosPendingCollections = pendingC.sorted(); next.lifeosDeletedCollections = deletedC.sorted()
         }

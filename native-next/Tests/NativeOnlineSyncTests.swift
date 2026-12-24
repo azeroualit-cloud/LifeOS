@@ -129,7 +129,7 @@ import XCTest
         XCTAssertEqual(bloom.archive.items.count, 2)
     }
 
-    func testLocalEditIsSentAndSiteEditWinsAConflict() async throws {
+    func testLocalEditIsSentAndConflictingDraftIsRetainedUntilUserChooses() async throws {
         let (sync, bloom, server, _, root) = try setup()
         defer { try? FileManager.default.removeItem(at: root) }
         var first = note("Prima"); try bloom.save(first)
@@ -145,8 +145,13 @@ import XCTest
         server.items[first.text("id")]?["modifiedAt"] = .number(server.clock + 100)
         var mine = try XCTUnwrap(bloom.archive.items.first); mine["title"] = .string("Vecchia copia"); try bloom.save(mine)
         await sync.run()
-        XCTAssertEqual(bloom.archive.items.first?.text("title"), "Dal sito")
+        XCTAssertEqual(bloom.archive.items.first?.text("title"), "Vecchia copia")
         XCTAssertEqual(server.items[first.text("id")]?.text("title"), "Dal sito")
+        XCTAssertEqual(bloom.archive.lifeosPendingItems,[first.text("id")])
+        XCTAssertEqual(sync.bloomConflictIDs,[first.text("id")])
+        sync.resolveBloomConflict(id:first.text("id"),keepLocal:false)
+        XCTAssertEqual(bloom.archive.items.first?.text("title"),"Dal sito")
+        XCTAssertTrue((bloom.archive.lifeosPendingItems ?? []).isEmpty)
     }
 
     func testNotesRemovedOnTheSiteDisappearAndSiteNotesAppear() async throws {
