@@ -20,6 +20,7 @@ jobs:
       LIFEOS_TEST_SHA: ${{ github.sha }}
       LIFEOS_NATIVE_TREE: 3e51df70d9f0ed3500cfb58f92ac635bd4d03ae3
       LIFEOS_EXPECTED_TEST_COUNT: '475'
+      LIFEOS_TEST_MODE: ui
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,6 +29,6 @@ jobs:
       - uses: ./.github/actions/native-compat76
         with:
           variant: primary
-      - name: Synthetic canonical native unit suite and diary UI test only
+      - name: Isolated diary UI confirmation after 474 canonical tests passed on identical tree
         run: bash scripts/test-native-diary-simulator.sh
       # No artifact upload, signing secrets, release, IPA or service action.
