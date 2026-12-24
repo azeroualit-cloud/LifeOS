@@ -5,89 +5,50 @@
     {
       "label": "Catalog",
       "samples": 20,
-      "p95_ms": 4.9,
+      "p95_ms": 4.5,
       "target_ms": 300,
       "pass": true,
-      "min_ms": 2.9
+      "min_ms": 2.8
     },
     {
       "label": "Movements first page",
       "samples": 20,
-      "p95_ms": 6,
+      "p95_ms": 8.9,
       "target_ms": 300,
       "pass": true,
-      "min_ms": 4.1
+      "min_ms": 6.8
     },
     {
       "label": "Category period",
       "samples": 20,
-      "p95_ms": 32.2,
+      "p95_ms": 27.1,
       "target_ms": 300,
       "pass": true,
-      "min_ms": 22.8
+      "min_ms": 24.3
     },
     {
       "label": "Budget",
       "samples": 20,
-      "p95_ms": 79.9,
+      "p95_ms": 92.7,
       "target_ms": 300,
       "pass": true,
-      "min_ms": 58.5
+      "min_ms": 69.3
     },
     {
       "label": "Overview",
       "samples": 20,
-      "p95_ms": 67.3,
+      "p95_ms": 78.1,
       "target_ms": 300,
       "pass": true,
-      "min_ms": 60.8
+      "min_ms": 71.7
     },
     {
       "label": "Create expense",
       "samples": 20,
-      "p95_ms": 12.2,
+      "p95_ms": 12.5,
       "target_ms": 750,
       "pass": true,
-      "min_ms": 8.7
+      "min_ms": 8.9
     }
-  ],
-  "comparisonBaseline": [
-    {
-      "label": "Catalog",
-      "p95_ms": 3.7,
-      "target_ms": 300,
-      "min_ms": 2.9
-    },
-    {
-      "label": "Movements first page",
-      "p95_ms": 5.3,
-      "target_ms": 300,
-      "min_ms": 3.9
-    },
-    {
-      "label": "Category period",
-      "p95_ms": 25.5,
-      "target_ms": 300,
-      "min_ms": 23
-    },
-    {
-      "label": "Budget",
-      "p95_ms": 74.1,
-      "target_ms": 300,
-      "min_ms": 59.1
-    },
-    {
-      "label": "Overview",
-      "p95_ms": 66.1,
-      "target_ms": 300,
-      "min_ms": 61.4
-    },
-    {
-      "label": "Create expense",
-      "p95_ms": 20.3,
-      "target_ms": 750,
-      "min_ms": 9
-    }
-  ],
-  "limitations": "Local synthetic warm 20-sample batch; p95 varies by scheduling and is not cloud timing. All absolute targets passed, some prior p95 delta >10% needs controlled repeat."
+  ]
 }

@@ -4,9 +4,9 @@
     {
       "route": "dashboard",
       "trial": 1,
-      "lcpMs": 1924,
+      "lcpMs": 1948,
       "cls": 0,
-      "readyMs": 2150,
+      "readyMs": 2185,
       "interactionSamples": [
         24,
         24,
@@ -17,9 +17,9 @@
     {
       "route": "dashboard",
       "trial": 2,
-      "lcpMs": 1884,
+      "lcpMs": 1896,
       "cls": 0,
-      "readyMs": 2120,
+      "readyMs": 2138,
       "interactionSamples": [
         24,
         24,
@@ -30,9 +30,9 @@
     {
       "route": "dashboard",
       "trial": 3,
-      "lcpMs": 1936,
+      "lcpMs": 1904,
       "cls": 0,
-      "readyMs": 2166,
+      "readyMs": 2144,
       "interactionSamples": [
         24,
         24,
@@ -45,33 +45,7 @@
       "trial": 1,
       "lcpMs": 2444,
       "cls": 0,
-      "readyMs": 2583,
-      "interactionSamples": [
-        24,
-        24,
-        24
-      ],
-      "eventLatencyMaxMs": 24
-    },
-    {
-      "route": "nutrition",
-      "trial": 2,
-      "lcpMs": 2460,
-      "cls": 0,
-      "readyMs": 2595,
-      "interactionSamples": [
-        32,
-        32,
-        32
-      ],
-      "eventLatencyMaxMs": 32
-    },
-    {
-      "route": "nutrition",
-      "trial": 3,
-      "lcpMs": 2460,
-      "cls": 0,
-      "readyMs": 2595,
+      "readyMs": 2569,
       "interactionSamples": [
         40,
         40,
@@ -80,11 +54,37 @@
       "eventLatencyMaxMs": 40
     },
     {
+      "route": "nutrition",
+      "trial": 2,
+      "lcpMs": 2456,
+      "cls": 0,
+      "readyMs": 2618,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
+      "route": "nutrition",
+      "trial": 3,
+      "lcpMs": 2452,
+      "cls": 0,
+      "readyMs": 2573,
+      "interactionSamples": [
+        24,
+        24,
+        24
+      ],
+      "eventLatencyMaxMs": 24
+    },
+    {
       "route": "overview",
       "trial": 1,
-      "lcpMs": 1964,
+      "lcpMs": 1976,
       "cls": 0,
-      "readyMs": 2156,
+      "readyMs": 2167,
       "interactionSamples": [
         24,
         24,
@@ -95,9 +95,9 @@
     {
       "route": "overview",
       "trial": 2,
-      "lcpMs": 1996,
+      "lcpMs": 1904,
       "cls": 0,
-      "readyMs": 2130,
+      "readyMs": 2141,
       "interactionSamples": [
         24,
         24,
@@ -108,9 +108,9 @@
     {
       "route": "overview",
       "trial": 3,
-      "lcpMs": 2004,
+      "lcpMs": 1920,
       "cls": 0,
-      "readyMs": 2231,
+      "readyMs": 2162,
       "interactionSamples": [
         24,
         24,
@@ -119,12 +119,6 @@
       "eventLatencyMaxMs": 24
     }
   ],
-  "initialGzipBytes": 74466,
-  "allGzipBytes": 160893,
-  "candidateSource": "a92a79d (source unchanged in 1eea6b5 local verified branch)",
-  "gate": {
-    "lcp": "all 9 <=2500ms (max 2460)",
-    "cls": "all 9 0.0",
-    "interaction": "max 40 ms sampled, NOT field INP"
-  }
+  "initialGzipBytes": 74454,
+  "allGzipBytes": 161951
 }
