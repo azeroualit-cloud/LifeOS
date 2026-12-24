@@ -24,7 +24,10 @@ export interface Catalog {
 export type Command =
 	| { type: 'rename'; id: string; name: string; aliasPreviousName: boolean }
 	| { type: 'move'; id: string; groupId: string }
-	| { type: 'archive'; id: string; redirectTo?: string };
+	| { type: 'archive'; id: string; redirectTo?: string }
+	| { type: 'create_category'; id: string; groupId: string; name: string; kind: Category['kind'] }
+	| { type: 'create_group' | 'rename_group'; id: string; name: string }
+	| { type: 'archive_group'; id: string };
 export interface Mutation {
 	requestId: string;
 	expectedRevision: number;
