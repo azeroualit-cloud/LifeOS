@@ -1,5 +1,4 @@
-import { legacyMethodNames } from '../../stage/legacy-read-write.mjs';
-import { categoryMethod } from '../../activities/application/categories.mjs';
+import { recognizedLegacyMethod } from './audit-legacy-methods.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,24 +18,9 @@ for (const f of native) {
 		refs.get(m[1]).add(relative(root, f).replaceAll('\\', '/'));
 	}
 }
-const stage = readFileSync(resolve(root, 'backend/stage/legacy.mjs'), 'utf8'),
-	plans = readFileSync(resolve(root, 'backend/finance-plans/application/legacy.mjs'), 'utf8'),
-	catalog = readFileSync(resolve(root, 'backend/finance-catalog/application/legacy-rpc.mjs'), 'utf8');
-const strings = (s) => [...s.matchAll(/'([A-Za-z0-9_]+)'/g)].map((m) => m[1]);
-const stageMethods = new Set(
-	[...stage.matchAll(/method\s*===\s*'([A-Za-z0-9_]+)'/g)]
-		.map((m) => m[1])
-		.concat(
-			...(stage.includes('remainingLegacyMethod(method)') ? legacyMethodNames : []),
-			strings(plans.match(/const methods = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? ''),
-			[...catalog.matchAll(/method\s*===\s*'([A-Za-z0-9_]+)'/g)].map((m) => m[1]),
-			['saveSettings'],
-			...(stage.includes('categoryMethod(method)') ? [...refs.keys()].filter(categoryMethod) : []),
-		),
-);
 const rows = [...refs]
 	.sort(([a], [b]) => a.localeCompare(b))
-	.map(([method, files]) => ({ method, recognized: stageMethods.has(method), files: [...files] }));
+	.map(([method, files]) => ({ method, recognized: recognizedLegacyMethod(method), files: [...files] }));
 const oversized = native
 	.map((f) => ({ file: relative(root, f).replaceAll('\\', '/'), lines: readFileSync(f, 'utf8').split(/\r?\n/).length - 1 }))
 	.filter((f) => f.lines > 500)

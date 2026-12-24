@@ -8,7 +8,7 @@ The new web source is React + strict TypeScript + Vite. Its build does **not** i
 - `src/ui/`: common controls, spacing/colour tokens, per-digit odometer, charts.
 - `src/core/`: transport and typed response validation helpers, command journal/retry, day/money formatting.
 - `src/features/<domain>/`: page layout and interaction, not financial/nutrition policy.
-- `../backend/http/dispatcher.mjs`: 29 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; the production adapter is not yet ported.
+- `../backend/http/dispatcher.mjs`: 31 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; the production adapter is not yet ported.
 - `../backend/bloom-foods/legacy/`: bounded compatibility modules (schema, shared helpers, foods, Bloom, diary, settings, personal, health). Production-era build uses the explicit offline assembly in `scripts/deploy-bloom-foods-93.py`; the stage uses explicit domain imports, never the compatibility facade.
 - `../backend/<domain>/domain`: pure rules and calculations; `application`: use cases; `infrastructure`: D1 boundaries/migrations; `http`: DTO/controller.
 - `finance-catalog`, `finance-ledger`, `finance-budget`, `finance-plans`, `finance-overview`: stable category IDs and cents, ledger/receipts, budget, plans and balances respectively.
@@ -27,3 +27,5 @@ Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. 
 
 ## Gate code-only rollback (local, explicit; intentionally red until resolved)
 - `node backend/finance-catalog/local/rehearse-rollback.mjs` requires the separately saved, pinned prior Worker source artifacts. It never uses credentials or production DB. Current result 2/5 pass; old picker label and old blind stack writer are release blockers. See the latest rework checkpoint. This is separate from the green unit/browser suite because it detects a real incompatibility, not a feature regression.
+
+- `node backend/finance-catalog/tests/audit-legacy-web.mjs`: inventory of direct RPC literals in the hash-pinned prior deployed website; lower-bound only, not a feature or payload parity check.

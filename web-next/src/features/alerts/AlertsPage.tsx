@@ -1,10 +1,10 @@
 import { AlertRules } from './AlertRules';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
-import { postJSON } from '../../core/transport';
+import { RulePreview } from './RulePreview';
 import { Button, Panel } from '../../ui/primitives';
 import { money, currentMonth } from '../../core/format';
-interface AlertData {
+export interface AlertData {
 	month: string;
 	clientScope: string;
 	rules: Record<string, unknown>[];
@@ -26,161 +26,6 @@ function isAlertData(v: unknown): v is AlertData {
 		record(v.attention) &&
 		Array.isArray(v.attention.focused) &&
 		v.notificationWrites === false
-	);
-}
-const vars = {
-	expense: { name: 'Spesa per categoria', periods: ['day', 'month', 'closed-month'] },
-	budget: { name: 'Budget residuo', periods: ['month'] },
-	magnesium: { name: 'Magnesio (%)', periods: ['day'] },
-	potassium: { name: 'Potassio (%)', periods: ['day'] },
-	protein: { name: 'Proteine (%)', periods: ['day'] },
-};
-type Var = keyof typeof vars;
-interface Condition {
-	variable: Var;
-	period: string;
-	category: string;
-	comparison: string;
-	threshold: string;
-	sample: string;
-}
-const defaultCondition = (): Condition => ({
-	variable: 'expense',
-	period: 'month',
-	category: '',
-	comparison: 'gt',
-	threshold: '',
-	sample: '',
-});
-function isPreview(v: unknown): v is { result: string; notificationWrites: false } {
-	return record(v) && ['match', 'no-match', 'unknown', 'invalid'].includes(String(v.result)) && v.notificationWrites === false;
-}
-function RulePreview({ data }: { data: AlertData }) {
-	const [operator, setOperator] = useState('all'),
-		[conditions, setConditions] = useState<Condition[]>([defaultCondition()]),
-		[result, setResult] = useState(''),
-		[busy, setBusy] = useState(false);
-	const categories = data.catalog?.categories?.filter((c) => c.kind === 'expense' && !c.archived) ?? [];
-	function set(i: number, patch: Partial<Condition>) {
-		setResult('');
-		setConditions((old) => old.map((c, j) => (j === i ? { ...c, ...patch } : c)));
-	}
-	async function evaluate() {
-		setBusy(true);
-		setResult('');
-		try {
-			const r = await postJSON('/api/v2/alerts/preview', { operator, conditions }, isPreview, data.clientScope);
-			setResult(
-				(
-					{
-						match: 'La condizione scatta',
-						'no-match': 'La condizione non scatta',
-						unknown: 'Dato insufficiente',
-						invalid: 'Controlla i campi',
-					} as Record<string, string>
-				)[r.result] ?? 'Controlla i campi',
-			);
-		} catch {
-			setResult('Anteprima non disponibile');
-		} finally {
-			setBusy(false);
-		}
-	}
-	return (
-		<Panel title="Regole personalizzate · simulazione">
-			<p className="muted">Prova IF con AND / OR. Non salva regole né invia avvisi.</p>
-			<div>
-				<label htmlFor="rule-operator">Combinazione</label>
-				<select
-					id="rule-operator"
-					value={operator}
-					onChange={(e) => {
-						setOperator(e.target.value);
-						setResult('');
-					}}
-				>
-					<option value="all">Tutte (AND)</option>
-					<option value="any">Almeno una (OR)</option>
-				</select>
-			</div>
-			{conditions.map((c, i) => (
-				<fieldset key={i}>
-					<legend>Condizione {i + 1}</legend>
-					<div className="filter-grid">
-						<div>
-							<label htmlFor={`variable-${i}`}>Variabile</label>
-							<select
-								id={`variable-${i}`}
-								value={c.variable}
-								onChange={(e) => {
-									const variable = e.target.value as Var;
-									set(i, { variable, period: vars[variable].periods[0]! });
-								}}
-							>
-								{Object.entries(vars).map(([k, v]) => (
-									<option key={k} value={k}>
-										{v.name}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label htmlFor={`period-${i}`}>Periodo</label>
-							<select id={`period-${i}`} value={c.period} onChange={(e) => set(i, { period: e.target.value })}>
-								{vars[c.variable].periods.map((p) => (
-									<option value={p} key={p}>
-										{p === 'day' ? 'Giorno' : p === 'month' ? 'Mese corrente' : 'Ultimo mese concluso'}
-									</option>
-								))}
-							</select>
-						</div>
-						{c.variable === 'expense' && (
-							<div>
-								<label htmlFor={`category-${i}`}>Categoria</label>
-								<select id={`category-${i}`} value={c.category} onChange={(e) => set(i, { category: e.target.value })}>
-									<option value="">Seleziona</option>
-									{categories.map((x) => (
-										<option key={x.id} value={x.id}>
-											{x.name}
-										</option>
-									))}
-								</select>
-							</div>
-						)}
-						<div>
-							<label htmlFor={`comparison-${i}`}>Confronto</label>
-							<select id={`comparison-${i}`} value={c.comparison} onChange={(e) => set(i, { comparison: e.target.value })}>
-								<option value="gt">Maggiore di</option>
-								<option value="lt">Minore di</option>
-								<option value="gte">Maggiore o uguale</option>
-								<option value="lte">Minore o uguale</option>
-							</select>
-						</div>
-						<label>
-							Soglia
-							<input inputMode="decimal" value={c.threshold} onChange={(e) => set(i, { threshold: e.target.value })} />
-						</label>
-						<label>
-							Valore di prova
-							<input inputMode="decimal" value={c.sample} onChange={(e) => set(i, { sample: e.target.value })} />
-						</label>
-					</div>
-					{conditions.length > 1 && (
-						<Button onClick={() => setConditions((old) => old.filter((_, j) => j !== i))}>Rimuovi condizione</Button>
-					)}
-				</fieldset>
-			))}
-			<p className="muted">Ultime X ore non disponibili: il registro Finanza usa date civili, non orari.</p>
-			<div className="actions">
-				<Button disabled={conditions.length >= 3} onClick={() => setConditions((old) => [...old, defaultCondition()])}>
-					Aggiungi condizione
-				</Button>
-				<Button variant="primary" disabled={busy} onClick={() => void evaluate()}>
-					Verifica regola
-				</Button>
-			</div>
-			{result && <p role="status">{result}</p>}
-		</Panel>
 	);
 }
 export default function AlertsPage() {

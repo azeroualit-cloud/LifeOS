@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
-import { RejectedMutation } from '../../core/transport';
+import { useVersionedMutation } from '../../core/useVersionedMutation';
 import { Button, Panel } from '../../ui/primitives';
 import { AlertRuleEditor } from './AlertRuleEditor';
 import { endpoint, isSettings, mutateAlerts, defaultParams, known, ruleName, types, type Rule, type Command } from './alert-settings-api';
@@ -8,54 +8,19 @@ import { endpoint, isSettings, mutateAlerts, defaultParams, known, ruleName, typ
 export function AlertRules({ onChanged }: { onChanged: () => void }) {
 	const q = useQuery(endpoint, isSettings);
 	const [editor, setEditor] = useState<{ rule: Rule; token: string } | null>(null),
-		[deleting, setDeleting] = useState<{ rule: Rule; token: string } | null>(null),
-		[notice, setNotice] = useState(''),
-		[saving, setSaving] = useState(false),
-		[uncertain, setUncertain] = useState(false);
-	const pending = useRef<{ token: string; command: Command; scope: string } | null>(null),
-		busy = useRef(false);
+		[deleting, setDeleting] = useState<{ rule: Rule; token: string } | null>(null);
+	const { run, saving, uncertain, notice } = useVersionedMutation(mutateAlerts, q.refresh, q.data?.clientScope ?? null);
 	const stale = !!editor && !!q.data && editor.token !== q.data.token,
 		blocked = q.loading || !!q.error || saving || uncertain || !q.data;
 	async function save(command?: Command, token?: string) {
-		if (busy.current || !q.data) return;
-		if (!pending.current && command) pending.current = { token: token ?? q.data.token, command, scope: q.data.clientScope };
-		const p = pending.current;
-		if (!p) return;
-		if (p.scope !== q.data.clientScope) {
-			setNotice('Sessione cambiata. Nessun invio.');
-			return;
-		}
-		busy.current = true;
-		setSaving(true);
-		setNotice('');
-		try {
-			const r = await mutateAlerts(p.token, p.command, p.scope);
-			pending.current = null;
-			setUncertain(false);
-			if (r.status === 'applied') {
-				setNotice('Configurazione salvata.');
-				setEditor(null);
-				setDeleting(null);
-				q.refresh();
-				onChanged();
-			} else {
-				setNotice('Configurazione modificata altrove. Bozza conservata.');
-				q.refresh();
-			}
-		} catch (e) {
-			if (e instanceof RejectedMutation) {
-				pending.current = null;
-				setUncertain(false);
-				setNotice('Regola non valida. Controlla i campi.');
-			} else {
-				setUncertain(true);
-				setNotice('Risposta non confermata. Riprova lo stesso salvataggio.');
-			}
-		} finally {
-			busy.current = false;
-			setSaving(false);
+		if (!q.data) return;
+		if (await run(token ?? q.data.token, command)) {
+			setEditor(null);
+			setDeleting(null);
+			onChanged();
 		}
 	}
+
 	function edit(rule?: Rule) {
 		if (!q.data) return;
 		const type = 'categoryOver';
