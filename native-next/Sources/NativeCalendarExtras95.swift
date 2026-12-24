@@ -84,7 +84,7 @@ struct NativeIslamicTag: View {
     static func read(_ store: NativeStore) async throws -> (entries: [Record], modified: Double) {
         if store.isDemo { return (demo(), 0) }
         let r = try await store.read("getSettings", args: [.string("private-log")]).object
-        return (r.record("doc").records("entries"), r.amount("modified"))
+        return (NativePersonalProof.entries(r), r.amount("modified"))
     }
     static func save(_ store: NativeStore, _ list: [Record], after modified: Double) async throws -> (entries: [Record], modified: Double) {
         if store.isDemo { return (list, modified) }

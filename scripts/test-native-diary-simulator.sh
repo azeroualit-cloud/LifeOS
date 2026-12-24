@@ -53,20 +53,27 @@ xcodebuild build-for-testing "${common[@]}" > build/diary-parity-compile.log 2>&
 xcrun simctl bootstatus "$MAIN_DEVICE" -b
 xcrun simctl install "$MAIN_DEVICE" diary-parity-derived/Build/Products/Debug-iphonesimulator/LifeOSProbe.app
 xcrun simctl privacy "$MAIN_DEVICE" revoke location com.nas.lifeos.probe
-# One compilation, narrow nutrition/sync unit suite plus the actual capsule UI fixture.
+# Every canonical native XCTestCase with test methods, plus one synthetic diary UI test.
+# Freeze the expected count in the workflow; no skipped or missing tests accepted.
+python3 - "$LIFEOS_EXPECTED_TEST_COUNT" <<'PYTEST'
+import re,sys
+from pathlib import Path
+classes=set();count=0
+for p in Path('../native-next/Tests').rglob('*.swift'):
+    source=p.read_text(encoding='utf-8-sig')
+    methods=re.findall(r'^\s*(?:@\w+\s+)?func test\w*\s*\(',source,re.M)
+    if not methods:continue
+    found=re.findall(r'class\s+(\w+)\s*:\s*XCTestCase',source)
+    assert found,p
+    classes.update(found);count+=len(methods)
+assert count+1==int(sys.argv[1]),(count,sys.argv[1])
+Path('build/native-test-selectors.txt').write_text('\n'.join(sorted(classes))+'\n')
+print('Canonical test classes',len(classes),'unit tests expected',count)
+PYTEST
+selectors=()
+while IFS= read -r class; do selectors+=("-only-testing:LifeOSProbeTests/$class"); done < build/native-test-selectors.txt
 xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 660 \
-  -only-testing:LifeOSProbeTests/NativeFoodDiarySyncTests \
-  -only-testing:LifeOSProbeTests/NativeNutritionEntryTests \
-  -only-testing:LifeOSProbeTests/NativeNutritionGoalsTests \
-  -only-testing:LifeOSProbeTests/NativeNutritionStatsTests \
-  -only-testing:LifeOSProbeTests/NativeNutritionStoreTests \
-  -only-testing:LifeOSProbeTests/NativeNutritionHealthKitTests \
-  -only-testing:LifeOSProbeTests/NativeNutritionHistoryTests \
-  -only-testing:LifeOSProbeTests/NativeSupplementStackTests \
-  -only-testing:LifeOSProbeTests/NativeGoalSettingJournalTests \
-  -only-testing:LifeOSProbeTests/NativeFoodCatalogJournalTests \
-  -only-testing:LifeOSProbeTests/NativeLedgerProofTests \
-  -only-testing:LifeOSProbeTests/NativeOnlineSyncTests \
+  "${selectors[@]}" \
   -only-testing:LifeOSProbeUITests/NativeNutritionHistoryUITests/testWorkerCapsulesShowInSupplementsAndUpdateBothGoals \
   -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || { grep -E 'error:|Test Case .* (passed|failed)|timed out' build/diary-parity-test.log | tail -n 55 || tail -n 25 build/diary-parity-test.log; exit 1; }
 xcrun xcresulttool get test-results summary --path build/DiaryParity.xcresult > build/diary-parity-summary.json

@@ -8,7 +8,7 @@ struct NativeRefreshScope: OptionSet {
 }
 enum NativeSyncPolicy {
     static func scope(for method: String) -> NativeRefreshScope {
-        let life: Set<String> = ["applyEventOps", "splitEventSeries", "saveActivity", "saveHealthEntry","setRoutineCheck", "saveRoutine", "deleteRoutine", "paintShift", "saveTask", "setTaskStatus", "deleteTask", "deleteCompletedTasks", "reorderTasks", "addCategory", "renameCategory", "deleteCategory", "reorderCategories", "saveEvent", "splitEventSeries", "setEventOccurrence", "deleteEvent"]
+        let life: Set<String> = ["applyEventOps", "applyTypeOps", "splitEventSeries", "saveActivity", "saveHealthEntry","setRoutineCheck", "saveRoutine", "deleteRoutine", "paintShift", "saveTask", "setTaskStatus", "deleteTask", "deleteCompletedTasks", "reorderTasks", "addCategory", "renameCategory", "deleteCategory", "reorderCategories", "saveEvent", "splitEventSeries", "setEventOccurrence", "deleteEvent"]
         return life.contains(method) ? .life : .finance
     }
     static func isTransient(_ error: Error) -> Bool {
@@ -24,6 +24,8 @@ enum NativeSyncPolicy {
         "deleteBloomItem", "deleteBloomCollection", "trashBloomItem", "applyEventOps", "applyTypeOps", "setRoutineCheck", "paintShift",
         "addAlertLog"]
     static func canRepeat(method: String, args: [JSONValue]) -> Bool {
+        if NativePersonalProof.versioned(method,args:args){return true}
+        if NativeLifeProof.positional.contains(method) {return NativeLifeProof.valid(method,payload:[:],args:args)}
         if method == "deleteMovement" { return args.count == 2 && NativeLedgerProof.valid(args[1].object) }
         if method == "editMovement" { return args.count == 1 && NativeLedgerProof.valid(args[0].object) }
         if method.hasPrefix("get") || method.hasPrefix("list") || method == "healthSyncSummary" || repeatableWrites.contains(method) { return true }

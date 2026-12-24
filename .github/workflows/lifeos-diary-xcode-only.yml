@@ -13,13 +13,13 @@ concurrency:
 jobs:
   diary:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-compat-test-1224'
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 95
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: 38f74de6af2e72db49bd215f8199f2311abc7d39
-      LIFEOS_EXPECTED_TEST_COUNT: '113'
+      LIFEOS_NATIVE_TREE: 85209f1b017937910672a874051c6e45b130492a
+      LIFEOS_EXPECTED_TEST_COUNT: '472'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,6 +28,6 @@ jobs:
       - uses: ./.github/actions/native-compat76
         with:
           variant: primary
-      - name: Synthetic diary parity tests only
+      - name: Synthetic canonical native unit suite and diary UI test only
         run: bash scripts/test-native-diary-simulator.sh
       # No artifact upload, signing secrets, release, IPA or service action.
