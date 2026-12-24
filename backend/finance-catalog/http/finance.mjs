@@ -1,3 +1,4 @@
+import { clientScope } from '../../common/hash.mjs';
 import { editOrDeleteMovement } from '../../finance-ledger/application/edit-delete.mjs';
 import { createTransaction } from '../../finance-ledger/application/create.mjs';
 import { romeDay } from '../../common/civil-date.mjs';
@@ -16,7 +17,7 @@ export async function handleFinance(request, context) {
 	if (typeof principal !== 'string' || !principal.trim()) return problem('Unauthorized', 401);
 	if (path === root + '/movements/edit') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
-		const guard = writeGuard(request, url);
+		const guard = await writeGuard(request, url, principal);
 		if (guard) return guard;
 		let input;
 		try {
@@ -35,7 +36,7 @@ export async function handleFinance(request, context) {
 	}
 	if (path === root + '/movements/create') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
-		const guard = writeGuard(request, url);
+		const guard = await writeGuard(request, url, principal);
 		if (guard) return guard;
 		let input;
 		try {
@@ -54,7 +55,7 @@ export async function handleFinance(request, context) {
 	}
 	if (path === root + '/movements/classify') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
-		const guard = writeGuard(request, url);
+		const guard = await writeGuard(request, url, principal);
 		if (guard) return guard;
 		let input;
 		try {
@@ -78,10 +79,14 @@ export async function handleFinance(request, context) {
 		if (path.endsWith('/period')) {
 			const last = p.get('last'),
 				report = await readPeriodReport(DB, principal, last, Number(p.get('count')), ledgerScope);
-			return json({ ...report, attention: focusTrends(report.months, last, currentRomeMonth()) });
+			return json({
+				...report,
+				clientScope: await clientScope(principal),
+				attention: focusTrends(report.months, last, currentRomeMonth()),
+			});
 		}
-		return json(
-			await listMovements(
+		return json({
+			...(await listMovements(
 				DB,
 				principal,
 				{
@@ -92,8 +97,9 @@ export async function handleFinance(request, context) {
 					limit: p.has('limit') ? Number(p.get('limit')) : 50,
 				},
 				ledgerScope,
-			),
-		);
+			)),
+			clientScope: await clientScope(principal),
+		});
 	} catch (error) {
 		return /^Invalid (date|period|cursor|limit|category ID)$/.test(error.message)
 			? problem('Invalid finance query', 400)

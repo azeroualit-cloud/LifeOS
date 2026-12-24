@@ -42,6 +42,7 @@ export interface Focus {
 }
 export interface PeriodReport {
 	version: 2;
+	clientScope: string;
 	revision: number;
 	catalog: Summary;
 	complete: boolean;
@@ -68,6 +69,7 @@ export interface Movement {
 }
 export interface MovementPage {
 	version: 2;
+	clientScope: string;
 	revision: number;
 	catalog: Summary;
 	rows: Movement[];
@@ -113,6 +115,8 @@ export function isPeriodReport(x: unknown): x is PeriodReport {
 	return (
 		obj(x) &&
 		x.version === 2 &&
+		str(x.clientScope) &&
+		/^[a-f0-9]{64}$/.test(x.clientScope) &&
 		int(x.revision) &&
 		summary(x.catalog) &&
 		bool(x.complete) &&
@@ -150,6 +154,8 @@ export function isMovementPage(x: unknown): x is MovementPage {
 	return (
 		obj(x) &&
 		x.version === 2 &&
+		str(x.clientScope) &&
+		/^[a-f0-9]{64}$/.test(x.clientScope) &&
 		int(x.revision) &&
 		summary(x.catalog) &&
 		Array.isArray(x.rows) &&

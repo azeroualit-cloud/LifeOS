@@ -18,4 +18,5 @@ function validReceipt(x: unknown): x is ClassificationReceipt {
 		(b.status === 'applied' && Number.isSafeInteger(b.row) && Number.isSafeInteger(b.version))
 	);
 }
-export const classify = (c: ClassificationCommand) => postJSON('/api/v2/finance/movements/classify', c, validReceipt);
+export const classify = (c: ClassificationCommand, scope?: string) =>
+	postJSON('/api/v2/finance/movements/classify', c, validReceipt, scope);

@@ -17,6 +17,7 @@ export interface Category {
 }
 export interface Catalog {
 	version: 2;
+	clientScope: string;
 	revision: number;
 	groups: Group[];
 	categories: Category[];
@@ -39,7 +40,16 @@ const string = (x: unknown): x is string => typeof x === 'string' && x.length > 
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every(string);
 const rev = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 export function isCatalog(x: unknown): x is Catalog {
-	if (!obj(x) || x.version !== 2 || !rev(x.revision) || !Array.isArray(x.groups) || !Array.isArray(x.categories)) return false;
+	if (
+		!obj(x) ||
+		x.version !== 2 ||
+		!string(x.clientScope) ||
+		!/^[a-f0-9]{64}$/.test(x.clientScope) ||
+		!rev(x.revision) ||
+		!Array.isArray(x.groups) ||
+		!Array.isArray(x.categories)
+	)
+		return false;
 	const ids = new Set<string>();
 	for (const g of x.groups) {
 		if (!obj(g) || !string(g.id) || !string(g.name) || typeof g.archived !== 'boolean' || typeof g.sortOrder !== 'number' || ids.has(g.id))

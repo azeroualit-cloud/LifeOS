@@ -28,4 +28,4 @@ function validReceipt(x: unknown): x is CreateReceipt {
 		(b.status === 'applied' && Array.isArray(b.rowIds) && b.rowIds.every(Number.isSafeInteger))
 	);
 }
-export const createTransaction = (c: CreateCommand) => postJSON('/api/v2/finance/movements/create', c, validReceipt);
+export const createTransaction = (c: CreateCommand, scope?: string) => postJSON('/api/v2/finance/movements/create', c, validReceipt, scope);

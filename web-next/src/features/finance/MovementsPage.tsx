@@ -29,16 +29,30 @@ export default function MovementsPage() {
 	const cursor = cursors.at(-1);
 	if (cursor) p.set('cursor', cursor);
 	const { data, loading, error, refresh } = useQuery('/api/v2/finance/movements?' + p, isMovementPage);
-	const [summary, setSummary] = useState(data?.catalog);
+	const [summary, setSummary] = useState(data?.catalog),
+		[scope, setScope] = useState<string | null>(null);
 	useEffect(() => {
-		if (data) setSummary(data.catalog);
+		if (data) {
+			setSummary(data.catalog);
+			setScope(data.clientScope);
+		}
 	}, [data]);
-	const { pending, saving, notice, run } = useCommandMutation(classify, refresh);
+	const { ready, pending, saving, notice, run } = useCommandMutation(classify, refresh, scope, 'classify');
 	const [creating, setCreating] = useState(false);
-	const write = useCommandMutation(createTransaction, refresh);
-	const changes = useCommandMutation(editLedger, refresh);
+	const write = useCommandMutation(createTransaction, refresh, scope, 'create');
+	const changes = useCommandMutation(editLedger, refresh, scope, 'edit');
 	const [editId, setEditId] = useState<number | null>(null);
-	const blocked = saving || !!pending || loading || write.saving || !!write.pending || changes.saving || !!changes.pending;
+	const blocked =
+		!ready ||
+		!write.ready ||
+		!changes.ready ||
+		saving ||
+		!!pending ||
+		loading ||
+		write.saving ||
+		!!write.pending ||
+		changes.saving ||
+		!!changes.pending;
 	const monetaryRow = data?.rows.find((r) => r.row === editId);
 	async function change(command?: EditCommand) {
 		if (await changes.run(command)) setEditId(null);

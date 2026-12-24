@@ -6,10 +6,10 @@ export async function getJSON<T>(path: string, decode: (value: unknown) => value
 	if (!decode(value)) throw Error('Risposta non valida');
 	return value;
 }
-export async function postJSON<T>(path: string, body: unknown, decode: (value: unknown) => value is T): Promise<T> {
+export async function postJSON<T>(path: string, body: unknown, decode: (value: unknown) => value is T, scope?: string): Promise<T> {
 	const res = await fetch(path, {
 		method: 'POST',
-		headers: { 'content-type': 'application/json' },
+		headers: { 'content-type': 'application/json', ...(scope ? { 'x-lifeos-scope': scope } : {}) },
 		body: JSON.stringify(body),
 		cache: 'no-store',
 	});

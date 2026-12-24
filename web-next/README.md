@@ -13,7 +13,7 @@ npm run build --prefix web-next
 node backend/finance-catalog/local/start.mjs
 ```
 
-Aprire http://127.0.0.1:8788. Il server serve gli asset compilati e il vero D1 locale workerd in memoria, non il D1 personale. Si azzera all'arresto. Nessuna configurazione di deploy. Il catalogo permette rinomina, spostamento e archiviazione (con CAS e idempotenza); create/gruppi/regole sono ancora aperti. Il client legacy riceve una proiezione dal catalogo, ma l'IPA reale non e ancora collegata.
+Aprire http://127.0.0.1:8788. Il server serve gli asset compilati e il vero D1 locale workerd in memoria, non il D1 personale. Si azzera all'arresto. Nessuna configurazione di deploy. Catalogo CRUD, Movimenti (creazione ordinaria, classificazione, modifica/eliminazione standalone) e Analisi sono route lazy React; ricevute CAS, import D1 sintetico e journal retry. Piani, bollette, trasferimenti in modifica, regole prospettiche e altre route restano aperti. Il client legacy riceve una proiezione dal catalogo, ma l'IPA reale non e ancora collegata.
 
 ## Mappa
 
@@ -31,4 +31,4 @@ npm run build --prefix web-next
 node --test web-next/tests/catalog-browser.test.mjs
 ```
 
-La regressione legacy richiede l'artefatto locale congelato con SHA256 documentato, non scarica il sito o dati reali. Il test browser usa Chrome installato, risposte HTTP, D1 workerd sintetico e il build vero. Non alterare aspettative per ottenere verde. Verifiche e gate: `../docs/REWORK-1224.md`.
+La regressione legacy richiede l'artefatto locale congelato con SHA256 documentato, non scarica il sito o dati reali. I 7 test browser usano Chrome installato, risposte HTTP, D1 workerd sintetico e il build vero. Non alterare aspettative per ottenere verde. Verifiche e gate: `../docs/REWORK-1224.md`.

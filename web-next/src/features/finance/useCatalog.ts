@@ -26,10 +26,10 @@ export function useCatalog() {
 		void refresh();
 		return () => reader.current?.abort();
 	}, [refresh]);
-	const { saving, notice, pending, run } = useCommandMutation(mutateCatalog, refresh);
+	const { ready, saving, notice, pending, run } = useCommandMutation(mutateCatalog, refresh, catalog?.clientScope ?? null, 'catalog');
 	async function save(command?: Command): Promise<boolean> {
 		if (!catalog || loading || error) return false;
 		return run(command ? { requestId: crypto.randomUUID(), expectedRevision: catalog.revision, command } : undefined);
 	}
-	return { catalog, error, loading, saving, notice, pending, refresh, save };
+	return { catalog, error, loading, saving, notice, pending, refresh, save, ready };
 }

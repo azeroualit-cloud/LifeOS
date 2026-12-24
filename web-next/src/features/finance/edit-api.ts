@@ -18,4 +18,4 @@ function validReceipt(x: unknown): x is EditReceipt {
 		(b.status === 'applied' && Number.isSafeInteger(b.row))
 	);
 }
-export const editLedger = (c: EditCommand) => postJSON('/api/v2/finance/movements/edit', c, validReceipt);
+export const editLedger = (c: EditCommand, scope?: string) => postJSON('/api/v2/finance/movements/edit', c, validReceipt, scope);

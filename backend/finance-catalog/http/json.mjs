@@ -1,3 +1,4 @@
+import { clientScope } from '../../common/hash.mjs';
 export const json = (value, status = 200) =>
 	Response.json(value, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 export const problem = (error, status) => json({ error }, status);
@@ -25,7 +26,10 @@ export async function boundedJSON(request) {
 		reader.releaseLock();
 	}
 }
-export function writeGuard(request, url) {
+export async function writeGuard(request, url, principal) {
+	const scope = request.headers.get('x-lifeos-scope');
+	if ((request.headers.has('origin') || scope !== null) && scope !== (await clientScope(principal)))
+		return problem('Session scope changed', 403);
 	if (request.headers.has('origin') && request.headers.get('origin') !== url.origin) return problem('Origin not allowed', 403);
 	if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return problem('JSON required', 415);
 	return null;

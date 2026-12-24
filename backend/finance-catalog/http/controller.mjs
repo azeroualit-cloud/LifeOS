@@ -1,3 +1,4 @@
+import { clientScope } from '../../common/hash.mjs';
 import { readCatalog } from '../infrastructure/read.mjs';
 import { changeCatalog } from '../application/mutate.mjs';
 import { legacyPicker } from '../application/legacy-picker.mjs';
@@ -14,10 +15,10 @@ export async function handleCatalog(request, { DB, principal }) {
 		if (request.method === 'GET') {
 			const catalog = await readCatalog(DB, principal);
 			if (!catalog) return problem('Catalog not initialized', 404);
-			return json(path.endsWith('/legacy') ? legacyPicker(catalog) : catalog);
+			return json(path.endsWith('/legacy') ? legacyPicker(catalog) : { ...catalog, clientScope: await clientScope(principal) });
 		}
 		if (request.method !== 'POST' || path !== root) return problem('Method not allowed', 405);
-		const guard = writeGuard(request, url);
+		const guard = await writeGuard(request, url, principal);
 		if (guard) return guard;
 		let input;
 		try {
