@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { useQuery } from '../../core/useQuery';
+import { Button, Panel } from '../../ui/primitives';
+import { todayRome, formatAmount } from '../../core/format';
+const metrics = {
+	weight: ['Peso', 'kg'],
+	calories: ['Calorie', 'kcal'],
+	protein: ['Proteine', 'g'],
+	carbohydrate: ['Carboidrati', 'g'],
+	fat: ['Grassi', 'g'],
+	fibre: ['Fibre', 'g'],
+	steps: ['Passi', ''],
+};
+type Key = keyof typeof metrics;
+interface HealthPeriod {
+	from: string;
+	to: string;
+	received: number | null;
+	days: ({ day: string } & Record<Key, number | null>)[];
+}
+function isHealth(v: unknown): v is HealthPeriod {
+	if (!v || typeof v !== 'object') return false;
+	const r = v as Record<string, unknown>;
+	return (
+		typeof r.from === 'string' &&
+		typeof r.to === 'string' &&
+		Array.isArray(r.days) &&
+		r.days.every((d) => d && typeof d.day === 'string' && Object.keys(metrics).every((k) => d[k] === null || typeof d[k] === 'number'))
+	);
+}
+const start = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') - (n - 1) * 86400000).toISOString().slice(0, 10);
+export default function HealthPage() {
+	const [day, setDay] = useState(todayRome),
+		[span, setSpan] = useState(30),
+		[key, setKey] = useState<Key>('weight');
+	const { data, loading, error, refresh } = useQuery(
+			'/api/v2/health?' + new URLSearchParams({ from: start(day, span), to: day }),
+			isHealth,
+		),
+		points = data?.days.map((d) => ({ day: d.day, v: d[key] })) ?? [],
+		known = points.filter((p) => p.v !== null),
+		values = known.map((p) => p.v!),
+		avg = values.length ? values.reduce((n, x) => n + x, 0) / values.length : null,
+		unit = metrics[key][1],
+		max = Math.max(1, ...values);
+	return (
+		<main className="page">
+			<header className="page-header">
+				<div>
+					<p className="eyebrow">Salute</p>
+					<h1>Salute e statistiche</h1>
+				</div>
+				<div className="actions">
+					<label>
+						Giorno
+						<input
+							type="date"
+							value={day}
+							onChange={(e) => {
+								if (e.target.value) setDay(e.target.value);
+							}}
+						/>
+					</label>
+					<Button onClick={refresh} disabled={loading}>
+						Aggiorna
+					</Button>
+				</div>
+			</header>
+			<Panel title="Apple Salute · osservazioni sincronizzate">
+				<p className="muted">Campioni ricevuti dal telefono, non necessariamente completi in tempo reale. Valori assenti non sono zero.</p>
+				<div className="actions">
+					<div role="group" aria-label="Periodo salute">
+						{[7, 30, 180, 365].map((n) => (
+							<Button variant={n === span ? 'primary' : 'secondary'} key={n} onClick={() => setSpan(n)}>
+								{n} g
+							</Button>
+						))}
+					</div>
+					<div>
+						<label htmlFor="health-indicator">Indicatore</label>
+						<select id="health-indicator" value={key} onChange={(e) => setKey(e.target.value as Key)}>
+							{Object.entries(metrics).map(([k, [name]]) => (
+								<option key={k} value={k}>
+									{name}
+								</option>
+							))}
+						</select>
+					</div>
+				</div>
+				{loading && <p role="status">Aggiornamento.</p>}
+				{error && <p role="alert">{error}</p>}
+				{data && (
+					<>
+						<div className="metric-grid">
+							<div>
+								<small>Ultimo osservato</small>
+								<strong>
+									{formatAmount(known.at(-1)?.v ?? null)} {unit}
+								</strong>
+							</div>
+							<div>
+								<small>Media osservata</small>
+								<strong>
+									{formatAmount(avg)} {unit}
+								</strong>
+							</div>
+							<small>{known.length} giorni con dati</small>
+						</div>
+						<div
+							className="nutrition-chart"
+							role="img"
+							aria-label={`Andamento ${metrics[key][0]}`}
+							style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
+						>
+							{points.map((p) => (
+								<span
+									className="nutrition-chart-column"
+									data-chart-point={p.v === null ? 'unknown' : 'known'}
+									key={p.day}
+									title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
+								>
+									<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
+								</span>
+							))}
+						</div>
+						<details>
+							<summary>Dati giornalieri</summary>
+							{points.map((p) => (
+								<div className="category-row" key={p.day}>
+									<span>{p.day}</span>
+									<strong>
+										{formatAmount(p.v)} {p.v === null ? '' : unit}
+									</strong>
+								</div>
+							))}
+						</details>
+					</>
+				)}
+			</Panel>
+			<Panel title="TDEE">
+				<p className="muted">Il modello e la simulazione devono ancora essere verificati contro l'app iPhone. Nessuna stima inventata.</p>
+				<a href="#nutrition">Apri diario e micronutrienti</a>
+			</Panel>
+		</main>
+	);
+}

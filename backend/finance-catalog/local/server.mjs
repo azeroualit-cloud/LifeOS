@@ -1,10 +1,7 @@
-import { handleBloom } from '../../bloom/http/controller.mjs';
+import { dispatchAPI } from '../../http/dispatcher.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { handleFinance } from '../http/finance.mjs';
-import { handleActivities } from '../../activities/http/controller.mjs';
-import { handleNutrition } from '../../nutrition/http/controller.mjs';
 const dist = new URL('../../../web-next/dist/', import.meta.url);
 const scripts = [
 	'./ledger.sql',
@@ -19,6 +16,9 @@ const scripts = [
 	'../../nutrition/infrastructure/007-diary-receipts.sql',
 	'../../bloom/infrastructure/local.sql',
 	'../../bloom/infrastructure/008-bloom-receipts.sql',
+	'../../habits/infrastructure/local.sql',
+	'../../habits/infrastructure/009-habit-receipts.sql',
+	'../../alerts/local.sql',
 ];
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.
 export async function startLocal(port = 0) {
@@ -71,15 +71,7 @@ export async function startLocal(port = 0) {
 						...(parts.length ? { body: Buffer.concat(parts) } : {}),
 					});
 					const context = { DB, principal: 'synthetic', ledgerScope: 'single-principal' };
-					const reply = await (
-						url.pathname === '/api/v2/activities'
-							? handleActivities
-							: url.pathname.startsWith('/api/v2/nutrition/')
-								? handleNutrition
-								: url.pathname.startsWith('/api/v2/bloom')
-									? handleBloom
-									: handleFinance
-					)(request, context);
+					const reply = await dispatchAPI(request, context);
 					res.writeHead(reply.status, Object.fromEntries(reply.headers));
 					res.end(Buffer.from(await reply.arrayBuffer()));
 					return;

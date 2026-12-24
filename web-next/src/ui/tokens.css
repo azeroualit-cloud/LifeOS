@@ -378,3 +378,30 @@ select {
 		font-size: clamp(11px, 3vw, 14px);
 	}
 }
+/* Navigation remains one shared surface. More routes must never compress tap targets. */
+.navigation {
+	overflow-y: auto;
+	overscroll-behavior-y: contain;
+}
+@media (max-width: 767px) {
+	.navigation {
+		justify-content: flex-start;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
+		scroll-snap-type: x proximity;
+		overscroll-behavior-inline: contain;
+		gap: var(--s2);
+	}
+	.navigation::-webkit-scrollbar {
+		display: none;
+	}
+	.navigation a {
+		flex: 0 0 auto;
+		min-inline-size: var(--tap);
+		white-space: nowrap;
+		scroll-snap-align: center;
+		padding-inline: var(--s3);
+		font-size: clamp(11px, 3vw, 14px);
+	}
+}

@@ -1,0 +1,47 @@
+import { problem } from '../common/http.mjs';
+import { handleFinance } from '../finance-catalog/http/finance.mjs';
+import { handleActivities } from '../activities/http/controller.mjs';
+import { handleNutrition } from '../nutrition/http/controller.mjs';
+import { handleBloom } from '../bloom/http/controller.mjs';
+import { handleHabits } from '../habits/http/controller.mjs';
+import { handleDashboard } from '../dashboard/controller.mjs';
+import { handleHealth } from '../health/controller.mjs';
+import { handleAlerts } from '../alerts/controller.mjs';
+const modules = [
+	[
+		handleFinance,
+		[
+			'/api/v2/finance/catalog',
+			'/api/v2/finance/catalog/legacy',
+			'/api/v2/finance/movements',
+			'/api/v2/finance/movements/create',
+			'/api/v2/finance/movements/edit',
+			'/api/v2/finance/movements/classify',
+			'/api/v2/finance/period',
+			'/api/v2/finance/budget',
+			'/api/v2/finance/plans',
+			'/api/v2/finance/overview',
+		],
+	],
+	[handleActivities, ['/api/v2/activities']],
+	[handleNutrition, ['/api/v2/nutrition/day', '/api/v2/nutrition/foods', '/api/v2/nutrition/period']],
+	[handleBloom, ['/api/v2/bloom', '/api/v2/bloom/item', '/api/v2/bloom/collection']],
+	[handleHabits, ['/api/v2/habits']],
+	[handleDashboard, ['/api/v2/dashboard']],
+	[handleHealth, ['/api/v2/health']],
+	[handleAlerts, ['/api/v2/alerts', '/api/v2/alerts/preview']],
+];
+const routes = new Map();
+for (const [handler, paths] of modules)
+	for (const path of paths) {
+		if (routes.has(path)) throw Error('Duplicate API path');
+		routes.set(path, handler);
+	}
+export const apiPaths = Object.freeze([...routes.keys()]);
+// Production adapter must verify the authenticated principal and dataset scope before dispatch.
+export async function dispatchAPI(request, context) {
+	const handler = routes.get(new URL(request.url).pathname);
+	if (!handler) return problem('Not found', 404);
+	if (typeof context?.principal !== 'string' || !context.principal.trim()) return problem('Unauthorized', 401);
+	return handler(request, context);
+}

@@ -1,34 +1,25 @@
-# Frontend LifeOS in migrazione
+# LifeOS web-next: map of source and local verification
 
-Questo progetto e il primo slice reale, **non** un sostituto completo della webapp pubblicata. React + TypeScript strict + Vite; backend nel modulo `../backend/finance-catalog`.
+The new web source is React + strict TypeScript + Vite. Its build does **not** import `web/app.html`. It is still an isolated candidate, not an accepted production release.
 
-## Avvio locale (solo dati sintetici)
+## Where to change things
 
-Dalla radice del worktree:
+- `src/App.tsx`: routes and legacy hash aliases; layout and navigation.
+- `src/ui/`: common controls, spacing/colour tokens, per-digit odometer, charts.
+- `src/core/`: transport and typed response validation helpers, command journal/retry, day/money formatting.
+- `src/features/<domain>/`: page layout and interaction, not financial/nutrition policy.
+- `../backend/http/dispatcher.mjs`: 22 explicit API paths. A production adapter must authenticate and verify the database scope before dispatch.
+- `../backend/<domain>/domain`: pure rules and calculations; `application`: use cases; `infrastructure`: D1 boundaries/migrations; `http`: DTO/controller.
+- `finance-catalog`, `finance-ledger`, `finance-budget`, `finance-plans`, `finance-overview`: stable category IDs and cents, ledger/receipts, budget, plans and balances respectively.
+- `nutrition`: native-compatible portion and nutrient calculations, diary edits, HealthKit mirror distinction; `bloom`: notes and collections; `activities`, `habits`, `dashboard`, `health`, `alerts`: corresponding domains. Legacy RPC compatibility still requires final gateway integration.
 
-```powershell
-npm ci --prefix backend/finance-catalog
-npm ci --prefix web-next
-npm run build --prefix web-next
-node backend/finance-catalog/local/start.mjs
-```
+## Run (synthetic only)
 
-Aprire http://127.0.0.1:8788. Il server serve gli asset compilati e il vero D1 locale workerd in memoria, non il D1 personale. Si azzera all'arresto. Nessuna configurazione di deploy. Catalogo CRUD, Movimenti (creazione ordinaria, classificazione, modifica/eliminazione standalone) e Analisi sono route lazy React; ricevute CAS, import D1 sintetico e journal retry. Piani, bollette, trasferimenti in modifica, regole prospettiche e altre route restano aperti. Il client legacy riceve una proiezione dal catalogo, ma l'IPA reale non e ancora collegata.
+- `npm ci --prefix web-next`, `npm ci --prefix backend/finance-catalog`.
+- `npm run build --prefix web-next` (strict TS + Vite).
+- `npm test --prefix backend/finance-catalog` (Node and isolated Workerd D1).
+- `node --test web-next/tests/*browser.test.mjs` (Chrome installed locally).
+- `python -X utf8 scripts/build-worker-68.py`, `node --test backend/activities/tests/*.test.mjs` (generated offline legacy activity integration).
+- `node --test web/tests/alert-draft.test.mjs` (same shared evaluator).
 
-## Mappa
-
-- `src/features/finance/catalog-types.ts`: DTO e validazione del confine.
-- `catalog-api.ts`: trasporto, nessun accesso DB.
-- `CatalogPage.tsx`: UI e stato del form, nessuna regola di dominio.
-- `src/ui`: token e primitive condivise. Il layout corrente del solo catalogo e preliminare; parita visiva dell'intero prodotto non testata.
-- `../backend/finance-catalog/domain`: regole pure; `application`: use cases; `infrastructure`: SQL e accesso D1; `http`: controller. `local/` non e un adapter di produzione.
-
-## Verifica
-
-```powershell
-npm test --prefix backend/finance-catalog
-npm run build --prefix web-next
-node --test web-next/tests/catalog-browser.test.mjs
-```
-
-La regressione legacy richiede l'artefatto locale congelato con SHA256 documentato, non scarica il sito o dati reali. I 7 test browser usano Chrome installato, risposte HTTP, D1 workerd sintetico e il build vero. Non alterare aspettative per ottenere verde. Verifiche e gate: `../docs/REWORK-1224.md`.
+Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. No networked DB is contacted by these commands. Do not deploy from this branch until authenticated staging and release gates are satisfied.

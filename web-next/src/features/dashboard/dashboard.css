@@ -1,0 +1,87 @@
+.dashboard-metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+	gap: var(--s3);
+}
+.dashboard-metric {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: var(--s2);
+	min-inline-size: 0;
+	min-block-size: 94px;
+	padding: var(--s4);
+	border: 1px solid var(--line);
+	border-radius: var(--r-lg);
+	color: var(--ink);
+	background: var(--surface);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+.dashboard-metric strong {
+	font-size: clamp(20px, 3vw, 30px);
+	font-variant-numeric: tabular-nums;
+}
+.dashboard-columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+	gap: var(--s4);
+	align-items: start;
+}
+.dashboard-link {
+	min-height: var(--tap);
+	display: flex;
+	align-items: center;
+	color: var(--ink);
+}
+.habit-row {
+	width: 100%;
+	display: flex;
+	gap: var(--s3);
+	align-items: center;
+	min-height: var(--tap);
+	text-align: left;
+	background: transparent;
+	color: var(--ink);
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	padding: var(--s2) 0;
+}
+.habit-check {
+	display: grid;
+	place-items: center;
+	inline-size: 26px;
+	block-size: 26px;
+	flex-shrink: 0;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+.habit-check svg {
+	inline-size: 20px;
+	block-size: 20px;
+	opacity: 0;
+	transform-origin: left center;
+}
+.habit-check--drawn {
+	background: #386b4f;
+	color: white;
+}
+.habit-check--drawn svg {
+	opacity: 1;
+	animation: draw-check 240ms cubic-bezier(0.15, 0.75, 0.2, 1) both;
+}
+@keyframes draw-check {
+	from {
+		transform: scaleX(0);
+		opacity: 0;
+	}
+	to {
+		transform: scaleX(1);
+		opacity: 1;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.habit-check--drawn svg {
+		animation: none;
+	}
+}

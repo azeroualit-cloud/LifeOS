@@ -1,3 +1,4 @@
+import { readOverview } from '../../finance-overview/read.mjs';
 import { readPlans, mutatePlan } from '../../finance-plans/application/service.mjs';
 import { getBudget } from '../../finance-budget/application/get-budget.mjs';
 import { clientScope } from '../../common/hash.mjs';
@@ -101,6 +102,17 @@ export async function handleFinance(request, context) {
 			return /^Invalid (classification request|active category for movement type|linked or transfer classification)$/.test(error.message)
 				? problem('Invalid classification', 400)
 				: problem('Finance data unavailable', 503);
+		}
+	}
+	if (path === root + '/overview') {
+		if (request.method !== 'GET') return problem('Method not allowed', 405);
+		try {
+			return json({
+				...(await readOverview(DB, principal, ledgerScope, url.searchParams.get('day'))),
+				clientScope: await clientScope(principal),
+			});
+		} catch (e) {
+			return e.message === 'Invalid date' ? problem('Invalid date', 400) : problem('Finance unavailable', 503);
 		}
 	}
 	if (path !== root + '/period' && path !== root + '/movements' && path !== root + '/budget') return problem('Not found', 404);

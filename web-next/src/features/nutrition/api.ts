@@ -124,8 +124,6 @@ export function isFoods(v: unknown): v is Foods {
 }
 const isReceipt = (v: unknown): v is Receipt => record(v) && ['applied', 'stale', 'conflict'].includes(String(v.status));
 export const mutateDiary = (c: DiaryCommand, scope: string) => postJSON('/api/v2/nutrition/day', c, isReceipt, scope);
-export const formatAmount = (v: number | null) =>
-	v === null ? '—' : new Intl.NumberFormat('it-IT', { maximumFractionDigits: v >= 100 ? 0 : v >= 10 ? 1 : 2 }).format(v);
 export const unitLabel = (unit: string | null, quantity: number | null) =>
 	unit === 'gram'
 		? 'g'
@@ -144,9 +142,4 @@ export const unitLabel = (unit: string | null, quantity: number | null) =>
 							? 'dose precedente'
 							: 'dosi precedenti'
 						: '';
-export function todayRome(now = new Date()) {
-	const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(
-		now,
-	);
-	return ['year', 'month', 'day'].map((k) => p.find((x) => x.type === k)?.value).join('-');
-}
+export { formatAmount, todayRome } from '../../core/format';

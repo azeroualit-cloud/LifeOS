@@ -1,4 +1,4 @@
-import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useSyncExternalStore, useEffect, useRef, useLayoutEffect } from 'react';
 const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => ({ default: m.CatalogPage })));
 const Analysis = lazy(() => import('./features/finance/AnalysisPage'));
 const Movements = lazy(() => import('./features/finance/MovementsPage'));
@@ -8,29 +8,61 @@ const Activities = lazy(() => import('./features/activities/ActivityPage').then(
 const Calendar = lazy(() => import('./features/activities/ActivityPage').then((m) => ({ default: m.CalendarPage })));
 const Nutrition = lazy(() => import('./features/nutrition/NutritionPage'));
 const Bloom = lazy(() => import('./features/bloom/BloomPage'));
+const Dashboard = lazy(() => import('./features/dashboard/DashboardPage'));
+const Overview = lazy(() => import('./features/finance/OverviewPage'));
+const Health = lazy(() => import('./features/health/HealthPage'));
+const Alerts = lazy(() => import('./features/alerts/AlertsPage'));
+const Guide = lazy(() => import('./features/guide/GuidePage'));
 const routes = [
-	{ id: 'bloom', label: 'Bloom', Page: Bloom },
-	{ id: 'nutrition', label: 'Nutrizione', Page: Nutrition },
-	{ id: 'activities', label: 'Attivit\u00e0', Page: Activities },
+	{ id: 'dashboard', label: 'Dashboard', Page: Dashboard },
 	{ id: 'calendar', label: 'Calendario', Page: Calendar },
+	{ id: 'activities', label: 'Attivit\u00e0', Page: Activities },
+	{ id: 'nutrition', label: 'Nutrizione', Page: Nutrition },
+	{ id: 'overview', label: 'Finanza', Page: Overview },
+	{ id: 'bloom', label: 'Bloom', Page: Bloom },
+	{ id: 'stats', label: 'Salute', Page: Health },
 	{ id: 'movements', label: 'Movimenti', Page: Movements },
 	{ id: 'budget', label: 'Budget', Page: Budget },
 	{ id: 'plans', label: 'Piani', Page: Plans },
 	{ id: 'analysis', label: 'Analisi', Page: Analysis },
 	{ id: 'catalog', label: 'Categorie', Page: Catalog },
+	{ id: 'alerts', label: 'Avvisi', Page: Alerts },
+	{ id: 'guide', label: 'Guida', Page: Guide },
 ];
 const subscribe = (cb: () => void) => {
 	window.addEventListener('hashchange', cb);
 	return () => window.removeEventListener('hashchange', cb);
 };
-const snapshot = () => window.location.hash.slice(1) || 'catalog';
+const aliases: Record<string, string> = { today: 'dashboard', tasks: 'activities', extras: 'plans', admin: 'catalog' };
+const snapshot = () => {
+	const hash = window.location.hash.slice(1);
+	return aliases[hash] ?? (hash || 'dashboard');
+};
+function RouteFocus({ id }: { id: string }) {
+	useLayoutEffect(() => {
+		window.scrollTo({ top: 0, behavior: 'instant' });
+		const heading = document.querySelector<HTMLElement>('.view h1');
+		if (heading) {
+			heading.tabIndex = -1;
+			heading.focus({ preventScroll: true });
+		}
+	}, [id]);
+	return null;
+}
 export function App() {
 	const id = useSyncExternalStore(subscribe, snapshot),
-		route = routes.find((r) => r.id === id) ?? routes.find((r) => r.id === 'catalog')!;
+		route = routes.find((r) => r.id === id) ?? routes.find((r) => r.id === 'dashboard')!;
 	const Page = route.Page;
+	const nav = useRef<HTMLElement>(null);
+	useEffect(() => {
+		const n = nav.current,
+			a = n?.querySelector<HTMLElement>('[aria-current="page"]');
+		if (n && a && n.scrollWidth > n.clientWidth)
+			n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: 'instant' });
+	}, [route.id]);
 	return (
 		<div className="app-shell">
-			<nav className="navigation" aria-label="Navigazione">
+			<nav ref={nav} className="navigation" aria-label="Navigazione">
 				<span className="brand">LifeOS</span>
 				{routes.map((r) => (
 					<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
@@ -41,6 +73,7 @@ export function App() {
 			<div className="view">
 				<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
 					<Page />
+					<RouteFocus id={route.id} />
 				</Suspense>
 			</div>
 		</div>

@@ -83,28 +83,3 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr));
 	}
 }
-.nutrition-chart {
-	display: grid;
-	align-items: end;
-	gap: clamp(0px, 0.25vw, 4px);
-	height: clamp(100px, 17vh, 180px);
-	border-block-end: 1px solid var(--line);
-	margin-block: var(--s4);
-}
-.nutrition-chart-column {
-	display: flex;
-	align-items: flex-end;
-	min-inline-size: 0;
-	height: 100%;
-	background: var(--surface-2);
-	border-radius: 3px 3px 0 0;
-}
-.nutrition-chart-column[data-chart-point='unknown'] {
-	background: transparent;
-}
-.nutrition-chart-column i {
-	display: block;
-	width: 100%;
-	background: var(--accent);
-	border-radius: 3px 3px 0 0;
-}

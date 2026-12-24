@@ -17,3 +17,12 @@ export function parseMoney(value: string) {
 	const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 	return Number.isSafeInteger(cents) && cents > 0 && cents <= 100000000 ? cents : null;
 }
+
+export const formatAmount = (v: number | null) =>
+	v === null ? '—' : new Intl.NumberFormat('it-IT', { maximumFractionDigits: v >= 100 ? 0 : v >= 10 ? 1 : 2 }).format(v);
+export function todayRome(now = new Date()) {
+	const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(
+		now,
+	);
+	return ['year', 'month', 'day'].map((k) => p.find((x) => x.type === k)?.value).join('-');
+}
