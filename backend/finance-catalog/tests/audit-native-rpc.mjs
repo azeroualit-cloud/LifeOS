@@ -51,7 +51,7 @@ const report = {
 	limitations: [
 		'Direct static RPC literals only',
 		'Recognized is not verified: payload coverage, offline retry, old clients, Swift compilation, physical device, HealthKit and Widget remain separate gates',
-		'saveSettings covers guarded nutrition goals/targets, supplement stack configuration (initial import/exact token), and read-only legacy category compatibility; other settings not ported',
+		'saveSettings covers guarded nutrition goals/targets, supplement stack configuration (initial import/exact token), versioned alerts, and read-only legacy category compatibility; other settings not ported',
 		'direct plan attachment verified for compatible current or savings movement; recovery with existing movement still restricted',
 	],
 };

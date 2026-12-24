@@ -1,3 +1,4 @@
+import { AlertRules } from './AlertRules';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { postJSON } from '../../core/transport';
@@ -232,19 +233,7 @@ export default function AlertsPage() {
 						{data.attention.reference && !data.attention.focused.length && <p>Nessun andamento da segnalare nei dati disponibili.</p>}
 					</Panel>
 					<div className="catalog-grid">
-						<Panel title="Regole esistenti">
-							{data.rules.length ? (
-								data.rules.map((r, i) => (
-									<div className="category-row" key={String(r.id ?? i)}>
-										<strong>{String(r.title ?? r.name ?? r.type ?? 'Regola')}</strong>
-										<small>{r.enabled === false ? 'Disattiva' : r.enabled === true ? 'Attiva' : 'Stato non disponibile'}</small>
-									</div>
-								))
-							) : (
-								<p>Nessuna regola registrata.</p>
-							)}
-							<p className="muted">Configurazione in sola lettura in questa anteprima.</p>
-						</Panel>
+						<AlertRules onChanged={refresh} />
 						<Panel title="Registro avvisi">
 							{data.log.length ? (
 								data.log.map((r) => (

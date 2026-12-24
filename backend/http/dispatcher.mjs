@@ -1,3 +1,4 @@
+import { handleAlertSettings } from '../alerts/settings-http.mjs';
 import { handleStacks } from '../nutrition/http/stacks.mjs';
 import { handleGoals } from '../nutrition/http/goals.mjs';
 import { handlePersonalEvents } from '../personal-events/read.mjs';
@@ -38,6 +39,7 @@ const modules = [
 	[handleDashboard, ['/api/v2/dashboard']],
 	[handleHealth, ['/api/v2/health']],
 	[handleAlerts, ['/api/v2/alerts', '/api/v2/alerts/preview']],
+	[handleAlertSettings, ['/api/v2/alerts/settings']],
 ];
 const routes = new Map();
 for (const [handler, paths] of modules)

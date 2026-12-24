@@ -1,3 +1,4 @@
+import { readAlertSettings } from './settings.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../common/legacy-scope.mjs';
 import { clientScope } from '../common/hash.mjs';
 import { json, problem, writeGuard, boundedJSON } from '../common/http.mjs';
@@ -8,21 +9,18 @@ export async function readAlerts(db, principal, scope, requested) {
 	const now = currentRomeMonth(),
 		month = requested ?? previousMonth(now);
 	if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw Error('Invalid alert month');
-	const [owners, settings, log] = await db.batch([
+	const settings = await readAlertSettings(db, principal, scope);
+	const [owners, log] = await db.batch([
 		db.prepare(scopeQuery),
-		db.prepare("SELECT doc,modified FROM web_settings WHERE key='alerts'"),
 		db.prepare('SELECT id,rule,at,title,body FROM web_alert_log ORDER BY at DESC,id DESC LIMIT 50'),
 	]);
 	requireSinglePrincipal(scope, owners.results, principal);
-	let doc = {};
-	if (settings.results[0]) doc = JSON.parse(settings.results[0].doc);
-	if (!doc || typeof doc !== 'object' || Array.isArray(doc) || (doc.rules != null && !Array.isArray(doc.rules)))
-		throw Error('Invalid alert document');
 	const report = await readPeriodReport(db, principal, month, 6, scope);
+	if (report.revision !== settings.catalog.revision) throw Error('Alert catalog changed');
 	return {
 		month,
-		rules: doc.rules ?? [],
-		configured: !!settings.results[0],
+		rules: settings.rules,
+		configured: settings.configured,
 		log: log.results,
 		attention: focusTrends(report.months, month, now),
 		catalog: report.catalog,
