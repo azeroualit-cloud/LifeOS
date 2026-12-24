@@ -75,7 +75,8 @@ xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO -te
   -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testCalendarTodayRestoresMonthAndSelection \
   -only-testing:LifeOSProbeUITests/Dashboard110UITests \
   -only-testing:LifeOSProbeUITests/NativeInterfaceTests/testSharedRowsAndCategoryChoicesKeepAccessibleTargets \
-  -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || { grep -E 'error:|Test Case .* (passed|failed)|timed out' build/diary-parity-test.log | tail -n 55 || tail -n 25 build/diary-parity-test.log; exit 1; }
+  -only-testing:LifeOSProbeTests/NativeFoodQuickAddTests \
+  -resultBundlePath build/DiaryParity.xcresult > build/diary-parity-test.log 2>&1 || { grep -E 'error:|Test Case .* failed|timed out' build/diary-parity-test.log | tail -n 55 || tail -n 25 build/diary-parity-test.log; exit 1; }
 xcrun xcresulttool get test-results summary --path build/DiaryParity.xcresult > build/diary-parity-summary.json
 python3 - "$LIFEOS_EXPECTED_TEST_COUNT" <<'PY'
 import json,sys
