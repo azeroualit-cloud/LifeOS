@@ -1,9 +1,10 @@
+import { Checkmark } from '../../ui/Checkmark';
 import { useState, useEffect } from 'react';
 import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
-import { isActivityView, createActivity, type CreateActivity, type Task } from './api';
+import { isActivityView, createActivity, type ActivityCommand, type Task } from './api';
 import { ActivityEditor } from './ActivityEditor';
 import { MonthGrid } from './MonthGrid';
 import './activities.css';
@@ -16,7 +17,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		if (data) setScope(data.clientScope);
 	}, [data]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
-	async function save(c?: CreateActivity) {
+	async function save(c?: ActivityCommand) {
 		if (await run(c)) setEditor(null);
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
@@ -88,9 +89,28 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 												{t.dueDate && <small>Scadenza {t.dueDate}</small>}
 											</div>
 											<small>{t.status === 'done' ? 'Completata' : t.status === 'waiting' ? 'In attesa' : 'Da fare'}</small>
-											<Button onClick={() => setEditor(t)} disabled={blocked}>
-												Modifica
-											</Button>
+											<div className="actions task-actions">
+												<Button
+													aria-label={(t.status === 'done' ? 'Riapri ' : 'Completa ') + t.title}
+													title={t.status === 'done' ? 'Riapri' : 'Completa'}
+													aria-pressed={t.status === 'done'}
+													disabled={blocked}
+													onClick={() =>
+														void save({
+															type: 'task_status',
+															requestId: crypto.randomUUID(),
+															sourceId: t.id,
+															expectedToken: t.token,
+															status: t.status === 'done' ? (t.sectionStatus === 'waiting' ? 'waiting' : 'todo') : 'done',
+														})
+													}
+												>
+													<Checkmark checked={t.status === 'done'} />
+												</Button>
+												<Button onClick={() => setEditor(t)} disabled={blocked}>
+													Modifica
+												</Button>
+											</div>
 										</div>
 									))}
 								{!data.tasks.some((t) => t.category === c.key) && <p className="muted">Nessuna attività</p>}

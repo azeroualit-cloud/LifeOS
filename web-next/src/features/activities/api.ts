@@ -7,6 +7,7 @@ export interface Task {
 	notes: string;
 	category: string;
 	status: string;
+	sectionStatus?: string;
 	dueDate: string | null;
 	scheduledDate: string | null;
 	scheduledTime: string | null;
@@ -60,6 +61,8 @@ export interface CreateActivity {
 	frequency: string;
 	untilDay: string | null;
 }
+export type ActivityCommand =
+	CreateActivity | { type: 'task_status'; requestId: string; sourceId: number; expectedToken: string; status: 'todo' | 'waiting' | 'done' };
 interface Receipt {
 	status: 'applied' | 'conflict' | 'stale';
 	uid?: string;
@@ -82,4 +85,4 @@ export function isActivityView(v: unknown): v is ActivityView {
 }
 const isReceipt = (v: unknown): v is Receipt =>
 	!!v && typeof v === 'object' && ['applied', 'conflict', 'stale'].includes(String((v as Receipt).status));
-export const createActivity = (data: CreateActivity, scope: string) => postJSON('/api/v2/activities', data, isReceipt, scope);
+export const createActivity = (data: ActivityCommand, scope: string) => postJSON('/api/v2/activities', data, isReceipt, scope);

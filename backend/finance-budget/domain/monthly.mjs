@@ -70,11 +70,7 @@ export function computeMonthlyBudget({
 		recoveries = [];
 	for (const row of movements) {
 		if (!['Revolut', 'Trade Republic'].includes(row.account) || row.status !== 'Eseguito' || row.date > todayDay) continue;
-		if (
-			row.type !== 'Spesa' &&
-			!(row.type === 'Entrata' && (roles.refund.has(row.categoryId) || /rimbors|refund|storno/i.test(row.description ?? '')))
-		)
-			continue;
+		if (row.type !== 'Spesa' && !(row.type === 'Entrata' && roles.refund.has(row.categoryId))) continue;
 		if (row.policy?.treatment === 'recovery')
 			for (const q of row.policy.recovery ?? [])
 				if (q.month === month) recoveries.push({ row: row.row, name: row.description ?? '', cents: q.amountCents });

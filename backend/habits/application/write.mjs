@@ -28,7 +28,8 @@ export async function writeHabit(db, principal, scope, input) {
 	const previous = prior.results[0];
 	if (previous) return previous.fingerprint === fingerprint ? JSON.parse(previous.result) : { status: 'conflict' };
 	const r = rows.results[0];
-	if (!r || !habitDue(r.schedule_json, day) || (await routineToken(r, day)) !== input.expectedToken) return { status: 'stale' };
+	if (!r || (input.checked && !habitDue(r.schedule_json, day)) || (await routineToken(r, day)) !== input.expectedToken)
+		return { status: 'stale' };
 	const gate = crypto.randomUUID(),
 		result = { status: 'applied', id },
 		check =

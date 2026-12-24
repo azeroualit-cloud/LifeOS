@@ -1,3 +1,4 @@
+import { Checkmark } from '../../ui/Checkmark';
 import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
@@ -142,18 +143,7 @@ export default function DashboardPage() {
 											disabled={blocked}
 											onClick={() => check({ requestId: crypto.randomUUID(), id: h.id, day, checked: !h.checked, expectedToken: h.token })}
 										>
-											<span className={'habit-check' + (h.checked ? ' habit-check--drawn' : '')}>
-												<svg viewBox="0 0 20 20" aria-hidden="true">
-													<path
-														d="M4 10.5 L8 14.5 L16 5.5"
-														fill="none"
-														stroke="currentColor"
-														strokeWidth="2.3"
-														strokeLinecap="round"
-														strokeLinejoin="round"
-													/>
-												</svg>
-											</span>
+											<Checkmark checked={h.checked} />
 											<strong>{h.title}</strong>
 										</button>
 									))}

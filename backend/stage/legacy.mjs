@@ -1,3 +1,6 @@
+import { legacyHabitCheck } from '../habits/application/legacy.mjs';
+import { legacyTaskStatus } from '../activities/application/task-status.mjs';
+import { legacyLifeRead } from '../activities/application/legacy-read.mjs';
 import { changeExistingExpense } from '../finance-routing/change.mjs';
 import { readLegacyMovement } from '../finance-routing/existing.mjs';
 import { quoteExpense } from '../finance-routing/quote.mjs';
@@ -55,6 +58,9 @@ export async function handleLegacy(request, context) {
 		const resultContext = [context.DB, context.principal, context.ledgerScope, args[0]];
 		if (method === 'changeExpenseDestination' || method === 'changeUtilityBill')
 			return json(await changeExistingExpense(...resultContext, romeDay()));
+		if (method === 'setRoutineCheck') return json(await legacyHabitCheck(...resultContext));
+		if (method === 'setTaskStatus') return json(await legacyTaskStatus(...resultContext));
+		if (method === 'getLifeData') return json(await legacyLifeRead(...resultContext));
 		if (method === 'getMovement')
 			return json(await readLegacyMovement(context.DB, context.principal, context.ledgerScope, Number(args[0])));
 		if (method === 'getExpenseRouting') return json(await quoteExpense(...resultContext, romeDay()));

@@ -31,6 +31,7 @@ export async function readActivities(db, principal, scope, month, today = romeDa
 			notes: r.notes,
 			category: r.list_kind,
 			status: r.status,
+			sectionStatus: r.section_status,
 			dueDate: r.due_date,
 			scheduledDate: r.scheduled_date,
 			scheduledTime: r.scheduled_time,

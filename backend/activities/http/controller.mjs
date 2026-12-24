@@ -1,3 +1,4 @@
+import { writeTaskStatus } from '../application/task-status.mjs';
 import { readActivities } from '../application/read.mjs';
 import { createActivity } from '../application/create.mjs';
 import { clientScope } from '../../common/hash.mjs';
@@ -25,7 +26,9 @@ export async function handleActivities(request, { DB, principal, ledgerScope }) 
 		return problem('Invalid body', 400);
 	}
 	try {
-		const r = await createActivity(DB, principal, ledgerScope, input);
+		const r = await (input?.type === 'task_status'
+			? writeTaskStatus(DB, principal, ledgerScope, input)
+			: createActivity(DB, principal, ledgerScope, input));
 		return json(r, r.status === 'applied' ? 200 : 409);
 	} catch (e) {
 		return /^Invalid (activity|date)/.test(e.message) ? problem('Invalid activity', 400) : problem('Activities unavailable', 503);
