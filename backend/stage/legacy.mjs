@@ -1,3 +1,4 @@
+import { legacyFinanceOverview } from '../finance-overview/legacy-read.mjs';
 import { legacyHabitCheck } from '../habits/application/legacy.mjs';
 import { legacyTaskStatus } from '../activities/application/task-status.mjs';
 import { legacyLifeRead } from '../activities/application/legacy-read.mjs';
@@ -60,6 +61,10 @@ export async function handleLegacy(request, context) {
 			return json(await changeExistingExpense(...resultContext, romeDay()));
 		if (method === 'setRoutineCheck') return json(await legacyHabitCheck(...resultContext));
 		if (method === 'setTaskStatus') return json(await legacyTaskStatus(...resultContext));
+		if (method === 'getFinanceData')
+			return json(await legacyFinanceOverview(context.DB, context.principal, context.ledgerScope, args[0], args[1], romeDay(), true));
+		if (method === 'getFinanceOverview')
+			return json(await legacyFinanceOverview(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
 		if (method === 'getLifeData') return json(await legacyLifeRead(...resultContext));
 		if (method === 'getMovement')
 			return json(await readLegacyMovement(context.DB, context.principal, context.ledgerScope, Number(args[0])));
@@ -73,6 +78,7 @@ export async function handleLegacy(request, context) {
 		}
 		return problem('Legacy method not yet ported', 501);
 	} catch (e) {
+		if (/^Finance overview incomplete/.test(e.message)) return problem('Finance overview unavailable', 503);
 		return /^Unsupported ordinary utility/.test(e.message)
 			? problem('Legacy utility method not yet ported', 501)
 			: problem('Legacy request rejected', 409);

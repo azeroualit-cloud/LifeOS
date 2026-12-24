@@ -8,6 +8,7 @@ interface Overview {
 	day: string;
 	balances: { account: string; cents: number | null; anchorDay: string | null }[];
 	totalCents: number | null;
+	position?: { tradeRepublicCents: number | null; committedCents: number | null; freeCents: number | null } | null;
 	budget: { remainingCents: number | null; complete: boolean } | null;
 	cashflow: { incomeCents: number; expenseCents: number; refundCents: number; netCents: number; count: number } | null;
 }
@@ -77,6 +78,25 @@ export default function OverviewPage() {
 							<a href="#budget">Apri Budget</a>
 						</Panel>
 					</div>
+					{data.position && (
+						<Panel title="Disponibilita Trade Republic">
+							<div className="metric-grid">
+								<div>
+									<small>Saldo</small>
+									<Amount value={data.position.tradeRepublicCents} />
+								</div>
+								<div>
+									<small>Impegni</small>
+									<Amount value={data.position.committedCents} />
+								</div>
+								<div>
+									<small>Disponibile</small>
+									<Amount value={data.position.freeCents} />
+								</div>
+							</div>
+							<p className="muted">Saldo e impegni calcolati dal servizio condiviso.</p>
+						</Panel>
+					)}
 					<Panel title="Flussi di cassa del mese">
 						{data.cashflow ? (
 							<div className="metric-grid">

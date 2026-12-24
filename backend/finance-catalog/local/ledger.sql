@@ -11,3 +11,5 @@ CREATE TABLE finance_plans_v2_state(id INTEGER PRIMARY KEY,revision INTEGER NOT 
 CREATE TABLE extraordinary(source_row INTEGER PRIMARY KEY,name TEXT,total REAL,start_month TEXT,end_month TEXT,status TEXT,repeat_rule TEXT,payment_account TEXT,paid_date TEXT);
 CREATE TABLE extraordinary_cycles(id INTEGER PRIMARY KEY,extraordinary_source_row INTEGER,start_month TEXT,end_month TEXT,total_cents INTEGER,kind TEXT,status TEXT,UNIQUE(extraordinary_source_row,start_month));
 CREATE TABLE extraordinary_allocations(cycle_id INTEGER,month TEXT,amount_cents INTEGER,PRIMARY KEY(cycle_id,month));
+CREATE TABLE source_rows(sheet TEXT NOT NULL,row_number INTEGER NOT NULL,values_json TEXT NOT NULL,PRIMARY KEY(sheet,row_number));
+CREATE TABLE financial_reporting_adjustments(id TEXT PRIMARY KEY,label TEXT NOT NULL,amount_cents INTEGER NOT NULL CHECK(amount_cents>=0),as_of_day TEXT NOT NULL,method TEXT NOT NULL);

@@ -7,6 +7,9 @@ import { utilityCompetenceContext } from '../../utilities/competence.mjs';
 import { isUtilityPlan } from '../domain/plans.mjs';
 export async function getBudget(db, principal, month, scope, todayDay) {
 	const data = await readBudgetInputs(db, principal, month, scope);
+	return calculateBudget(data, month, todayDay);
+}
+export function calculateBudget(data, month, todayDay) {
 	if (!data) return null;
 	const salary = salaryByReceipt({
 		movements: data.movements,

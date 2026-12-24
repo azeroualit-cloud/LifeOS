@@ -1,8 +1,9 @@
+import { anchors } from '../../finance-overview/balances.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../finance-catalog/infrastructure/ledger-scope.mjs';
 import { summaryQueries, catalogSummary } from '../../finance-catalog/infrastructure/catalog-summary.mjs';
 import { projectLegacyAllocations } from '../domain/legacy-allocations.mjs';
 const validMonth = (month) => typeof month === 'string' && /^20\d\d-(0[1-9]|1[0-2])$/.test(month);
-export async function readBudgetInputs(db, principal, month, scope) {
+export async function readBudgetInputs(db, principal, month, scope, overviewToday = null, analytics = false) {
 	if (!validMonth(month)) throw Error('Invalid period');
 	if (scope !== 'single-principal') throw Error('Unverified ledger scope');
 	const q = (sql, ...args) => db.prepare(sql).bind(...args);
@@ -24,6 +25,13 @@ export async function readBudgetInputs(db, principal, month, scope) {
 		categories,
 		utility,
 		rentSplits,
+		overviewBalances,
+		overviewSettlements,
+		overviewLinks,
+		configRows,
+		reportingAdjustments,
+		allSnapshots,
+		allBankEvents,
 	] = await db.batch([
 		db.prepare(scopeQuery),
 		q('SELECT * FROM finance_budget_profile_v2 WHERE account_id=?', principal),
@@ -36,20 +44,41 @@ export async function readBudgetInputs(db, principal, month, scope) {
 		q('SELECT competence,additional_cents FROM finance_payslip_additions_v2 WHERE account_id=?', principal),
 		q("SELECT category_id,alias_key FROM finance_category_aliases_v2 WHERE account_id=? AND alias_type='historical'", principal),
 		q(
-			`SELECT m.source_row,m.category,m.amount,m.actual_date,m.account,m.status,m.movement_type,m.description,m.import_id,m.competence_months,link.category_id,COALESCE(p.treatment,'auto') treatment,COALESCE(p.recovery_json,'[]') recovery_json,CASE WHEN typeof(m.amount) IN ('integer','real') THEN CAST(ROUND(m.amount*100) AS INTEGER) END cents FROM movements m LEFT JOIN finance_movement_category_v2 link ON link.movement_source_row=m.source_row AND link.account_id=? LEFT JOIN movement_budget_policies p ON p.movement_source_row=m.source_row ORDER BY m.source_row`,
+			`SELECT m.*,link.category_id,COALESCE(p.treatment,'auto') treatment,COALESCE(p.recovery_json,'[]') recovery_json,CASE WHEN typeof(m.amount) IN ('integer','real') THEN CAST(ROUND(m.amount*100) AS INTEGER) END cents FROM movements m LEFT JOIN finance_movement_category_v2 link ON link.movement_source_row=m.source_row AND link.account_id=? LEFT JOIN movement_budget_policies p ON p.movement_source_row=m.source_row ORDER BY m.source_row`,
 			principal,
 		),
 		db.prepare('SELECT document FROM finance_plans_v2_state WHERE id=1'),
-		db.prepare('SELECT source_row,name,total,start_month,end_month,status,repeat_rule FROM extraordinary'),
+		db.prepare('SELECT * FROM extraordinary'),
 		db.prepare('SELECT id,extraordinary_source_row,start_month,end_month,total_cents,kind,status FROM extraordinary_cycles'),
 		q(
-			'SELECT a.cycle_id,a.month,a.amount_cents,c.kind,c.status,c.extraordinary_source_row,e.name FROM extraordinary_allocations a JOIN extraordinary_cycles c ON c.id=a.cycle_id JOIN extraordinary e ON e.source_row=c.extraordinary_source_row WHERE a.month=?',
-			month,
+			overviewToday
+				? 'SELECT a.cycle_id,a.month,a.amount_cents,c.kind,c.status,c.extraordinary_source_row,e.name,c.start_month,c.end_month,c.total_cents,e.payment_account,e.paid_date FROM extraordinary_allocations a JOIN extraordinary_cycles c ON c.id=a.cycle_id JOIN extraordinary e ON e.source_row=c.extraordinary_source_row WHERE substr(a.month,1,4) IN (?,?,?) ORDER BY a.month,e.name'
+				: 'SELECT a.cycle_id,a.month,a.amount_cents,c.kind,c.status,c.extraordinary_source_row,e.name FROM extraordinary_allocations a JOIN extraordinary_cycles c ON c.id=a.cycle_id JOIN extraordinary e ON e.source_row=c.extraordinary_source_row WHERE a.month=?',
+			...(overviewToday ? [month.slice(0, 4), overviewToday.slice(0, 4), String(Number(overviewToday.slice(0, 4)) + 1)] : [month]),
 		),
 		db.prepare('SELECT movement_source_row,attributed_cents,role FROM extraordinary_movement_links'),
 		...summaryQueries(db, principal),
 		q('SELECT * FROM finance_budget_utility_v2 WHERE account_id=?', principal),
 		q('SELECT * FROM finance_budget_rent_split_v2 WHERE account_id=?', principal),
+		...(overviewToday
+			? [
+					db.prepare(anchors).bind(overviewToday, overviewToday),
+					db.prepare('SELECT * FROM extraordinary_settlements'),
+					db.prepare(
+						'SELECT l.*,m.actual_date,m.account,m.amount FROM extraordinary_movement_links l JOIN movements m ON m.source_row=l.movement_source_row',
+					),
+				]
+			: []),
+		...(analytics
+			? [
+					db.prepare(
+						"SELECT sheet,row_number,values_json FROM source_rows WHERE sheet IN ('Budget','LifeOS Settings','Cedolini','Storico patrimonio') ORDER BY sheet,row_number",
+					),
+					db.prepare('SELECT * FROM financial_reporting_adjustments ORDER BY id'),
+					db.prepare('SELECT * FROM account_balance_snapshots ORDER BY id'),
+					db.prepare('SELECT * FROM account_balance_events ORDER BY id'),
+				]
+			: []),
 	]);
 	requireSinglePrincipal(scope, owner.results, principal);
 	if (!profile.results.length) return null;
@@ -70,6 +99,8 @@ export async function readBudgetInputs(db, principal, month, scope) {
 				status: r.status,
 				type: r.movement_type,
 				description: r.description ?? '',
+				transferId: r.transfer_id ?? null,
+				counterpart: r.counterparty_account ?? null,
 				competenceMonths: Number(r.competence_months) || 1,
 				policy: {
 					treatment: r.treatment,
@@ -80,6 +111,16 @@ export async function readBudgetInputs(db, principal, month, scope) {
 	const config = profile.results[0];
 	return {
 		revision: owner.results[0].revision,
+		...(analytics
+			? {
+					analytics: {
+						config: configRows.results,
+						adjustments: reportingAdjustments.results,
+						snapshots: allSnapshots.results,
+						bankEvents: allBankEvents.results,
+					},
+				}
+			: {}),
 		profileRevision: config.revision,
 		sourceComplete: Boolean(config.source_complete),
 		privateRules: JSON.parse(config.private_rules_json),
@@ -98,8 +139,25 @@ export async function readBudgetInputs(db, principal, month, scope) {
 		planState: plan.results[0] ? JSON.parse(plan.results[0].document) : { plans: {}, payments: {}, expenseRoutingCommands: {} },
 		aliases: aliases.results,
 		catalog: catalogSummary(groups, categories),
-		allocations: projectLegacyAllocations(month, extras.results, cycles.results, allocations.results),
+		allocations: projectLegacyAllocations(
+			month,
+			extras.results,
+			cycles.results,
+			allocations.results.filter((a) => a.month === month),
+		),
 		links: links.results,
+		...(overviewToday
+			? {
+					overview: {
+						balances: overviewBalances.results,
+						settlements: overviewSettlements.results,
+						links: overviewLinks.results,
+						extras: extras.results,
+						cycles: cycles.results,
+						allocations: allocations.results,
+					},
+				}
+			: {}),
 		utilitySettings: utility.results.map((r) => ({
 			categoryId: r.category_id,
 			baseCents: r.base_cents,
