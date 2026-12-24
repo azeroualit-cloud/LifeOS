@@ -1,3 +1,4 @@
+import { unlinked } from '../../common/ledger-link-sql.mjs';
 import { fingerprintSQL, fingerprintJoins, sha256 } from './movement-fingerprint.mjs';
 import { summaryQueries, catalogSummary } from './catalog-summary.mjs';
 import { civilDay, requireSinglePrincipal, scopeQuery } from './ledger-scope.mjs';
@@ -34,7 +35,7 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 			.prepare(
 				`SELECT m.source_row,m.actual_date,m.account,m.status,m.movement_type,m.category,COALESCE(m.description,'') description,COALESCE(m.merchant,'') merchant,
  CASE WHEN typeof(m.amount) IN ('integer','real') THEN CAST(ROUND(m.amount*100) AS INTEGER) ELSE NULL END cents,
- link.category_id,link.label_at_write,link.provenance,c.name,c.archived,${fingerprintSQL} fingerprint FROM movements m ${fingerprintJoins} LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${conditions} ORDER BY m.actual_date DESC,m.source_row DESC LIMIT ?`,
+ link.category_id,link.label_at_write,link.provenance,c.name,c.archived,${fingerprintSQL} fingerprint,(${unlinked}) unlinked FROM movements m ${fingerprintJoins} LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${conditions} ORDER BY m.actual_date DESC,m.source_row DESC LIMIT ?`,
 			)
 			.bind(...args, limit + 1),
 		...summaryQueries(db, principal),
@@ -59,6 +60,7 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 				archived: Boolean(r.archived),
 				provenance: r.provenance ?? null,
 				versionToken: await sha256(r.fingerprint),
+				editable: Boolean(r.unlinked) && ['Spesa', 'Entrata', 'Rimborso'].includes(r.movement_type),
 			};
 		}),
 	);

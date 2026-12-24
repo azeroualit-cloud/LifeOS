@@ -3,7 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { handleFinance } from '../http/finance.mjs';
 const dist = new URL('../../../web-next/dist/', import.meta.url);
-const scripts = ['./ledger.sql', '../infrastructure/001-catalog.sql', '../infrastructure/003-classification.sql', './fixture.sql'];
+const scripts = [
+	'./ledger.sql',
+	'../infrastructure/001-catalog.sql',
+	'../infrastructure/003-classification.sql',
+	'../../finance-ledger/infrastructure/004-create-receipts.sql',
+	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
+	'./fixture.sql',
+];
 // Dev-only, synthetic in-memory Workerd D1, loopback listener. No real auth/data/bindings.
 export async function startLocal(port = 0) {
 	const mf = new Miniflare(

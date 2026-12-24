@@ -10,3 +10,10 @@ export function monthBounds(month: string) {
 export const money = (cents: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(cents / 100);
 export const monthLabel = (month: string) =>
 	new Intl.DateTimeFormat('it-IT', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(month + '-01T00:00:00Z'));
+
+export function parseMoney(value: string) {
+	if (!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(value.trim())) return null;
+	const [whole, fraction = ''] = value.trim().replace(',', '.').split('.');
+	const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+	return Number.isSafeInteger(cents) && cents > 0 && cents <= 100000000 ? cents : null;
+}

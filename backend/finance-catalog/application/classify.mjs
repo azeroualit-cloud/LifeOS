@@ -37,6 +37,7 @@ export async function classifyMovement(db, principal, command, scope) {
 	if (prior) return result(prior, hash);
 	const state = await readClassificationState(db, principal, row, categoryId, scope);
 	if (!state.movement) return { status: 'not_found' };
+	if (!state.movement.unlinked) throw Error('Invalid linked or transfer classification');
 	if (state.revision !== expectedRevision || (await sha256(state.movement.fingerprint)) !== expectedToken) {
 		const concurrent = await classificationReceipt(db, principal, requestId);
 		return concurrent ? result(concurrent, hash) : { status: 'stale' };

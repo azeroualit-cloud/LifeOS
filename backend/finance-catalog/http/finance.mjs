@@ -1,3 +1,6 @@
+import { editOrDeleteMovement } from '../../finance-ledger/application/edit-delete.mjs';
+import { createTransaction } from '../../finance-ledger/application/create.mjs';
+import { romeDay } from '../../common/civil-date.mjs';
 import { handleCatalog } from './controller.mjs';
 import { readPeriodReport } from '../infrastructure/period-report.mjs';
 import { focusTrends, currentRomeMonth } from '../domain/trends.mjs';
@@ -11,6 +14,44 @@ export async function handleFinance(request, context) {
 		path = url.pathname;
 	if (path === root + '/catalog' || path === root + '/catalog/legacy') return handleCatalog(request, context);
 	if (typeof principal !== 'string' || !principal.trim()) return problem('Unauthorized', 401);
+	if (path === root + '/movements/edit') {
+		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		const guard = writeGuard(request, url);
+		if (guard) return guard;
+		let input;
+		try {
+			input = await boundedJSON(request);
+		} catch {
+			return problem('Invalid or oversized body', 400);
+		}
+		try {
+			const reply = await editOrDeleteMovement(DB, principal, input, ledgerScope, romeDay());
+			return json(reply, reply.status === 'applied' ? 200 : reply.status === 'not_found' ? 404 : 409);
+		} catch (error) {
+			return /^(Invalid|Future movement|Linked plan|Unsupported historical)/.test(error.message)
+				? problem('Invalid or restricted ledger edit', 400)
+				: problem('Finance data unavailable', 503);
+		}
+	}
+	if (path === root + '/movements/create') {
+		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		const guard = writeGuard(request, url);
+		if (guard) return guard;
+		let input;
+		try {
+			input = await boundedJSON(request);
+		} catch {
+			return problem('Invalid or oversized body', 400);
+		}
+		try {
+			const reply = await createTransaction(DB, principal, input, ledgerScope, romeDay());
+			return json(reply, reply.status === 'applied' ? 200 : 409);
+		} catch (error) {
+			return /^(Invalid|Future movement)/.test(error.message)
+				? problem('Invalid transaction', 400)
+				: problem('Finance data unavailable', 503);
+		}
+	}
 	if (path === root + '/movements/classify') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
 		const guard = writeGuard(request, url);
@@ -25,7 +66,7 @@ export async function handleFinance(request, context) {
 			const reply = await classifyMovement(DB, principal, input, ledgerScope);
 			return json(reply, reply.status === 'applied' ? 200 : reply.status === 'not_found' ? 404 : 409);
 		} catch (error) {
-			return /^Invalid (classification request|active category for movement type)$/.test(error.message)
+			return /^Invalid (classification request|active category for movement type|linked or transfer classification)$/.test(error.message)
 				? problem('Invalid classification', 400)
 				: problem('Finance data unavailable', 503);
 		}

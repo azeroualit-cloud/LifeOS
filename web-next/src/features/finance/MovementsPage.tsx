@@ -1,3 +1,7 @@
+import { EditMovement } from './EditMovement';
+import { editLedger, type EditCommand } from './edit-api';
+import { CreateMovement } from './CreateMovement';
+import { createTransaction, type CreateCommand } from './create-api';
 import { useEffect, useState } from 'react';
 import { currentMonth, monthBounds, money } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
@@ -29,8 +33,27 @@ export default function MovementsPage() {
 	useEffect(() => {
 		if (data) setSummary(data.catalog);
 	}, [data]);
-	const { pending, saving, notice, run } = useCommandMutation(classify, refresh),
-		blocked = saving || !!pending || loading;
+	const { pending, saving, notice, run } = useCommandMutation(classify, refresh);
+	const [creating, setCreating] = useState(false);
+	const write = useCommandMutation(createTransaction, refresh);
+	const changes = useCommandMutation(editLedger, refresh);
+	const [editId, setEditId] = useState<number | null>(null);
+	const blocked = saving || !!pending || loading || write.saving || !!write.pending || changes.saving || !!changes.pending;
+	const monetaryRow = data?.rows.find((r) => r.row === editId);
+	async function change(command?: EditCommand) {
+		if (await changes.run(command)) setEditId(null);
+	}
+	async function create(command?: CreateCommand) {
+		const chosen = write.pending ?? command;
+		if (await write.run(command)) {
+			setCreating(false);
+			if (chosen) {
+				setMonth(chosen.date.slice(0, 7));
+				setCategory('');
+				setCursors([]);
+			}
+		}
+	}
 	const row = data?.rows.find((r) => r.row === editing);
 	async function submit() {
 		if (!data || !row || !newCategory) return;
@@ -50,6 +73,7 @@ export default function MovementsPage() {
 			setMonth(value);
 			setCursors([]);
 			setEditing(null);
+			setEditId(null);
 		}
 	}
 	return (
@@ -59,9 +83,22 @@ export default function MovementsPage() {
 					<p className="eyebrow">Finanza</p>
 					<h1>Movimenti</h1>
 				</div>
-				<Button onClick={refresh} disabled={loading || saving}>
-					Aggiorna
-				</Button>
+				<div className="actions">
+					<Button
+						variant="primary"
+						disabled={blocked || !data}
+						onClick={() => {
+							setEditId(null);
+							setCreating(true);
+							setEditing(null);
+						}}
+					>
+						Nuovo movimento
+					</Button>
+					<Button onClick={refresh} disabled={loading || saving || write.saving}>
+						Aggiorna
+					</Button>
+				</div>
 			</header>
 			<Panel title="Filtri">
 				<div className="filter-grid">
@@ -91,6 +128,38 @@ export default function MovementsPage() {
 			{loading && <p role="status">Caricamento…</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
+			{write.notice && <p role="status">{write.notice}</p>}
+			{changes.notice && <p role="status">{changes.notice}</p>}
+			{changes.pending && (
+				<Button disabled={changes.saving || loading} onClick={() => void change()}>
+					Riprova modifica
+				</Button>
+			)}
+			{monetaryRow && data && (
+				<EditMovement
+					key={monetaryRow.row}
+					row={monetaryRow}
+					catalog={data.catalog}
+					revision={data.revision}
+					disabled={blocked}
+					onSave={(command) => void change(command)}
+					onCancel={() => setEditId(null)}
+				/>
+			)}
+			{write.pending && (
+				<Button disabled={write.saving || loading} onClick={() => void create()}>
+					Riprova registrazione
+				</Button>
+			)}
+			{creating && data && (
+				<CreateMovement
+					catalog={data.catalog}
+					revision={data.revision}
+					disabled={blocked}
+					onSave={(command) => void create(command)}
+					onCancel={() => setCreating(false)}
+				/>
+			)}
 			{pending && (
 				<Button
 					disabled={saving || loading}
@@ -152,13 +221,24 @@ export default function MovementsPage() {
 											{r.historicalCategory && r.categoryName !== r.historicalCategory && <small> · Storico: {r.historicalCategory}</small>}
 										</p>
 										<Button
-											disabled={blocked || !kindByType[r.type]}
+											disabled={blocked || !r.editable || !kindByType[r.type]}
 											onClick={() => {
+												setCreating(false);
 												setEditing(r.row);
 												setNewCategory(r.categoryId ?? '');
 											}}
 										>
 											Cambia categoria
+										</Button>
+										<Button
+											disabled={blocked || !r.editable}
+											onClick={() => {
+												setEditing(null);
+												setCreating(false);
+												setEditId(r.row);
+											}}
+										>
+											Modifica movimento
 										</Button>
 									</div>
 									<span className="number">{money(r.amountCents)}</span>

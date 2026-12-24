@@ -1,0 +1,66 @@
+import { prepareEdit } from '../domain/edit.mjs';
+import { sha256 } from '../../finance-catalog/infrastructure/movement-fingerprint.mjs';
+import { readCatalog } from '../../finance-catalog/infrastructure/read.mjs';
+import { editReceipt, readEditState, commitEdit } from '../infrastructure/edit-write.mjs';
+const result = (r, hash) => (r.request_hash === hash ? { status: 'applied', row: r.movement_source_row } : { status: 'request_conflict' });
+export async function editOrDeleteMovement(db, principal, input, scope, today) {
+	if (scope !== 'single-principal') throw Error('Unverified ledger scope');
+	if (
+		!input ||
+		!['edit', 'delete'].includes(input.action) ||
+		typeof input.requestId !== 'string' ||
+		!/^[a-zA-Z0-9-]{8,80}$/.test(input.requestId) ||
+		!Number.isSafeInteger(input.row) ||
+		input.row < 1 ||
+		!Number.isSafeInteger(input.expectedRevision) ||
+		input.expectedRevision < 0 ||
+		typeof input.expectedToken !== 'string' ||
+		!/^[a-f0-9]{64}$/.test(input.expectedToken)
+	)
+		throw Error('Invalid ledger edit request');
+	const core = {
+		requestId: input.requestId,
+		action: input.action,
+		row: input.row,
+		expectedRevision: input.expectedRevision,
+		expectedToken: input.expectedToken,
+		...(input.action === 'edit'
+			? {
+					name: input.name,
+					amountCents: input.amountCents,
+					date: input.date,
+					categoryId: input.categoryId,
+					months: input.months,
+					budgetTreatment: input.budgetTreatment,
+					recoveryMonths: input.recoveryMonths,
+					recoveryAmountCents: input.recoveryAmountCents,
+				}
+			: {}),
+	};
+	const hash = await sha256(JSON.stringify(core)),
+		prior = await editReceipt(db, principal, core.requestId);
+	if (prior) return result(prior, hash);
+	const state = await readEditState(db, principal, core.row, scope),
+		old = state.movement;
+	if (!old) {
+		const concurrent = await editReceipt(db, principal, core.requestId);
+		return concurrent ? result(concurrent, hash) : { status: 'not_found' };
+	}
+	if (state.revision !== core.expectedRevision || (await sha256(old.fingerprint)) !== core.expectedToken) {
+		const concurrent = await editReceipt(db, principal, core.requestId);
+		return concurrent ? result(concurrent, hash) : { status: 'stale' };
+	}
+	if (!old.unlinked) throw Error('Linked plan or transfer requires dedicated edit flow');
+	if (!Number.isFinite(old.amount) || !Number.isSafeInteger(Math.round(old.amount * 100))) throw Error('Invalid historical amount');
+	let edited = null;
+	if (core.action === 'edit') {
+		const catalog = await readCatalog(db, principal);
+		if (catalog.revision !== core.expectedRevision) return { status: 'stale' };
+		const category = catalog.categories.find((c) => c.id === core.categoryId);
+		if (!category || category.archived || !catalog.groups.some((g) => g.id === category.groupId && !g.archived))
+			throw Error('Invalid active category');
+		edited = prepareEdit(core, old, category, today);
+	}
+	const stored = await commitEdit(db, principal, core, hash, old, edited);
+	return stored ? result(stored, hash) : { status: 'stale' };
+}

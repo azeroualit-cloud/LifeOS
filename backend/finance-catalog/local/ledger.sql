@@ -1,2 +1,10 @@
-CREATE TABLE movements(source_row INTEGER PRIMARY KEY, category TEXT, amount REAL, actual_date TEXT, account TEXT,status TEXT,movement_type TEXT,description TEXT DEFAULT '',merchant TEXT DEFAULT '',notes TEXT DEFAULT '');
+CREATE TABLE movements(source_row INTEGER PRIMARY KEY, category TEXT, amount REAL, actual_date TEXT, account TEXT,status TEXT,movement_type TEXT,description TEXT DEFAULT '',merchant TEXT DEFAULT '',notes TEXT DEFAULT '',budget_date TEXT,competence_months INTEGER,baseline TEXT,counterparty_account TEXT,source_name TEXT,import_id TEXT,budget_month TEXT,competence_end TEXT,monthly_share REAL,actual_month TEXT,transfer_id TEXT);
 CREATE INDEX idx_local_movements_date ON movements(actual_date,source_row);
+CREATE TABLE account_balance_events(id INTEGER PRIMARY KEY,account TEXT,day TEXT,delta_cents INTEGER,movement_source_row INTEGER,absorbed_snapshot_id INTEGER);
+CREATE TABLE account_balance_snapshots(id INTEGER PRIMARY KEY,account TEXT,as_of_day TEXT,balance_cents INTEGER);
+CREATE TABLE movement_budget_policies(movement_source_row INTEGER PRIMARY KEY REFERENCES movements(source_row) ON DELETE CASCADE,treatment TEXT NOT NULL CHECK(treatment IN ('auto','ordinary','planned','savings','recovery')),recovery_json TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE finance_write_requests(id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL);
+CREATE TABLE movement_creation_metadata(movement_source_row INTEGER PRIMARY KEY REFERENCES movements(source_row) ON DELETE CASCADE,created_at TEXT NOT NULL);
+CREATE TABLE extraordinary_movement_links(movement_source_row INTEGER,cycle_id INTEGER,attributed_cents INTEGER);
+CREATE TABLE extraordinary_settlements(movement_source_row INTEGER,cycle_id INTEGER);
+CREATE TABLE finance_plans_v2_state(id INTEGER PRIMARY KEY,revision INTEGER NOT NULL,document TEXT NOT NULL);

@@ -64,6 +64,7 @@ export interface Movement {
 	archived: boolean;
 	provenance: string | null;
 	versionToken: string;
+	editable: boolean;
 }
 export interface MovementPage {
 	version: 2;
@@ -141,7 +142,8 @@ function movement(x: unknown): x is Movement {
 		bool(x.archived) &&
 		(x.provenance === null || str(x.provenance)) &&
 		str(x.versionToken) &&
-		/^[a-f0-9]{64}$/.test(x.versionToken)
+		/^[a-f0-9]{64}$/.test(x.versionToken) &&
+		bool(x.editable)
 	);
 }
 export function isMovementPage(x: unknown): x is MovementPage {

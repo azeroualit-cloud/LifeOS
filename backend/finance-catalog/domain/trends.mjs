@@ -1,3 +1,4 @@
+import { romeDay } from '../../common/civil-date.mjs';
 // Port of the verified legacy trend threshold, now keyed by stable category ID.
 export function previousMonth(month, distance = 1) {
 	const [year, number] = month.split('-').map(Number);
@@ -37,7 +38,4 @@ export function focusTrends(months, selected, currentMonth) {
 		focused: compared.sort((a, b) => Math.abs(b.deltaCents) - Math.abs(a.deltaCents) || a.name.localeCompare(b.name, 'it')).slice(0, 3),
 	};
 }
-export function currentRomeMonth(now = new Date()) {
-	const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit' }).formatToParts(now);
-	return parts.find((p) => p.type === 'year').value + '-' + parts.find((p) => p.type === 'month').value;
-}
+export const currentRomeMonth = (now = new Date()) => romeDay(now).slice(0, 7);
