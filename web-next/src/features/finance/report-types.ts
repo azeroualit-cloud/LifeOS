@@ -40,6 +40,11 @@ export interface Focus {
 	deltaCents: number;
 	observations: number;
 }
+export interface CategoryPeriodSummary {
+	requestedMonths: number;
+	observedMonths: number;
+	rows: { id: string; name: string; totalCents: number; averageCents: number; observations: number; normal: boolean }[];
+}
 export interface PeriodReport {
 	version: 2;
 	clientScope: string;
@@ -48,6 +53,7 @@ export interface PeriodReport {
 	complete: boolean;
 	coverage: string;
 	months: ReportMonth[];
+	summary?: CategoryPeriodSummary;
 	attention: { reference: string | null; focused: Focus[] };
 }
 export interface RoutingInfo {
@@ -123,6 +129,32 @@ function reportMonth(x: unknown): x is ReportMonth {
 		x.categories.every(reportCategory)
 	);
 }
+function periodSummary(x: unknown): x is CategoryPeriodSummary {
+	if (
+		!obj(x) ||
+		!int(x.requestedMonths) ||
+		!int(x.observedMonths) ||
+		x.observedMonths < 0 ||
+		x.observedMonths > x.requestedMonths ||
+		!Array.isArray(x.rows)
+	)
+		return false;
+	const observed = x.observedMonths;
+	return x.rows.every(
+		(r) =>
+			obj(r) &&
+			str(r.id) &&
+			str(r.name) &&
+			int(r.totalCents) &&
+			r.totalCents >= 0 &&
+			int(r.averageCents) &&
+			r.averageCents >= 0 &&
+			int(r.observations) &&
+			r.observations > 0 &&
+			r.observations <= observed &&
+			bool(r.normal),
+	);
+}
 function focus(x: unknown): x is Focus {
 	return obj(x) && str(x.id) && str(x.name) && int(x.actualCents) && int(x.averageCents) && int(x.deltaCents) && int(x.observations);
 }
@@ -138,6 +170,7 @@ export function isPeriodReport(x: unknown): x is PeriodReport {
 		str(x.coverage) &&
 		Array.isArray(x.months) &&
 		x.months.every(reportMonth) &&
+		(x.summary === undefined || periodSummary(x.summary)) &&
 		obj(x.attention) &&
 		(x.attention.reference === null || month(x.attention.reference)) &&
 		Array.isArray(x.attention.focused) &&

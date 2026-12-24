@@ -21,6 +21,7 @@ export default function AnalysisPage() {
 		'';
 	const id = data?.catalog.categories.some((c) => c.id === selected) ? selected : defaultId;
 	const category = data?.catalog.categories.find((c) => c.id === id);
+	const average = data?.summary?.rows.find((c) => c.id === id);
 	const values = (data?.months ?? []).map((m) => ({
 		month: m.month,
 		value: m.complete ? (m.categories.find((c) => c.id === id)?.cents ?? null) : null,
@@ -88,6 +89,18 @@ export default function AnalysisPage() {
 					{category && (
 						<Panel title={category.name}>
 							<p className="muted">{data.attention.focused[0]?.id === id ? 'Trend da osservare' : 'Andamento delle spese registrate'}</p>
+							{data.summary && (
+								<p className="muted">
+									{average ? (
+										<>
+											Media {money(average.averageCents)} su{' '}
+											{average.observations === 1 ? '1 mese chiuso osservato' : `${average.observations} mesi chiusi osservati`}.
+										</>
+									) : (
+										'Media non disponibile nei mesi chiusi osservati.'
+									)}
+								</p>
+							)}
 							<ul className="trend-list">
 								{values.map((v) => (
 									<li key={v.month}>

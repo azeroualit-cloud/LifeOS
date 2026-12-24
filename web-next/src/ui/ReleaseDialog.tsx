@@ -16,6 +16,12 @@ const slides = [
 		after: 'Carburante · stessa categoria',
 	},
 	{
+		title: 'Analisi e avvisi più pertinenti',
+		text: 'Le medie considerano soltanto i mesi chiusi osservati; gli avvisi ricorrenti non ripetono un confronto con una stima fissa. I trasferimenti collegati restano coerenti.',
+		before: 'Stima fissa',
+		after: '210 e 225 € → media 217,50 €',
+	},
+	{
 		title: 'Diario e nutrienti',
 		text: 'Alimenti e integratori seguono le quantità e gli obiettivi del backend; i dati assenti restano distinti dallo zero.',
 		before: 'Dati e quantità separati',

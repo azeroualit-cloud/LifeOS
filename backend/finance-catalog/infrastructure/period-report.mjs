@@ -1,3 +1,5 @@
+import { summarizeCategoryPeriod } from '../domain/period-summary.mjs';
+import { currentRomeMonth } from '../domain/trends.mjs';
 import { summaryQueries, catalogSummary } from './catalog-summary.mjs';
 import { requireSinglePrincipal, scopeQuery } from './ledger-scope.mjs';
 const filter = `m.account IN ('Trade Republic','Revolut') AND m.status='Eseguito' AND m.movement_type='Spesa' AND m.amount<0 AND m.actual_date>=? AND m.actual_date<?`;
@@ -17,20 +19,22 @@ const safe = (x) => {
 export async function readPeriodReport(db, principal, last, count, ledgerScope) {
 	if (ledgerScope !== 'single-principal') throw Error('Unverified ledger scope');
 	const { months, from, to } = dates(last, count);
-	const [owners, totals, cats, groups, categories] = await db.batch([
+	const [owners, totals, cats, groups, categories, savings, profile] = await db.batch([
 		db.prepare(scopeQuery),
 		db
 			.prepare(
-				`SELECT substr(m.actual_date,1,7) month,COUNT(*) n,SUM(${cents}) total_cents,SUM(CASE WHEN c.id IS NULL THEN ${cents} ELSE 0 END) unresolved_cents,SUM(CASE WHEN c.id IS NULL THEN 1 ELSE 0 END) unresolved_n
+				`SELECT substr(m.actual_date,1,7) month,COUNT(*) n,SUM(${cents}) total_cents,SUM(CASE WHEN c.id IS NULL OR c.kind<>'expense' THEN ${cents} ELSE 0 END) unresolved_cents,SUM(CASE WHEN c.id IS NULL OR c.kind<>'expense' THEN 1 ELSE 0 END) unresolved_n
    FROM movements m LEFT JOIN finance_movement_category_v2 link ON link.movement_source_row=m.source_row AND link.account_id=? LEFT JOIN finance_categories_v2 c ON c.account_id=link.account_id AND c.id=link.category_id WHERE ${filter} GROUP BY substr(m.actual_date,1,7)`,
 			)
 			.bind(principal, from, to),
 		db
 			.prepare(
-				`SELECT substr(m.actual_date,1,7) month,c.id,c.name,c.group_id,c.archived,SUM(${cents}) cents FROM movements m JOIN finance_movement_category_v2 link ON link.movement_source_row=m.source_row AND link.account_id=? JOIN finance_categories_v2 c ON c.id=link.category_id AND c.account_id=link.account_id WHERE ${filter} GROUP BY substr(m.actual_date,1,7),c.id,c.name,c.group_id,c.archived ORDER BY month,cents DESC,c.id`,
+				`SELECT substr(m.actual_date,1,7) month,c.id,c.name,c.group_id,c.archived,SUM(${cents}) cents FROM movements m JOIN finance_movement_category_v2 link ON link.movement_source_row=m.source_row AND link.account_id=? JOIN finance_categories_v2 c ON c.id=link.category_id AND c.account_id=link.account_id WHERE ${filter} AND c.kind='expense' GROUP BY substr(m.actual_date,1,7),c.id,c.name,c.group_id,c.archived ORDER BY month,cents DESC,c.id`,
 			)
 			.bind(principal, from, to),
 		...summaryQueries(db, principal),
+		db.prepare("SELECT category_id FROM finance_budget_roles_v2 WHERE account_id=? AND role='savings'").bind(principal),
+		db.prepare('SELECT source_complete FROM finance_budget_profile_v2 WHERE account_id=?').bind(principal),
 	]);
 	requireSinglePrincipal(ledgerScope, owners.results, principal);
 	const counts = new Map(totals.results.map((r) => [r.month, r])),
@@ -65,5 +69,11 @@ export async function readPeriodReport(db, principal, last, count, ledgerScope) 
 		complete: report.every((r) => r.complete),
 		coverage: 'recorded-ledger-classification-only',
 		months: report,
+		summary: summarizeCategoryPeriod(
+			report,
+			new Set(savings.results.map((r) => r.category_id)),
+			currentRomeMonth(),
+			profile.results[0]?.source_complete === 1,
+		),
 	};
 }
