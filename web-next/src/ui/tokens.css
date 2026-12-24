@@ -438,3 +438,44 @@ summary {
 	padding-block: calc((var(--tap) - 1.45em) / 2);
 	cursor: pointer;
 }
+
+/* One shared metric hierarchy; values are readable without scanning horizontal labels. */
+.metric-value {
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+.overview-primary {
+	font-size: clamp(28px, 3vw, 40px);
+	line-height: 1.1;
+}
+/* Heading receives programmatic focus for route announcement, not a clickable focus ring. */
+.view h1[tabindex='-1']:focus {
+	outline: none;
+}
+@media (max-width: 767px) {
+	.page-header > .actions {
+		align-items: end;
+		justify-content: flex-start;
+	}
+	.page-header > .page-primary-actions,
+	.segmented-actions {
+		inline-size: 100%;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: stretch;
+		gap: var(--s2);
+	}
+	.page-primary-actions > label {
+		min-inline-size: 0;
+	}
+	.page-primary-actions > .button,
+	.segmented-actions > .button {
+		inline-size: 100%;
+		padding-inline: var(--s2);
+		overflow-wrap: anywhere;
+	}
+	.page-primary-actions > label + .button {
+		align-self: end;
+	}
+}

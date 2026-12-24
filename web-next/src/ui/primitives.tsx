@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 export function Button({
 	children,
 	variant = 'secondary',
@@ -17,5 +17,24 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
 			<h2>{title}</h2>
 			{children}
 		</section>
+	);
+}
+
+export function Metric({
+	label,
+	children,
+	valueProps,
+}: {
+	label: ReactNode;
+	children: ReactNode;
+	valueProps?: HTMLAttributes<HTMLElement> & { [key: `data-${string}`]: string | undefined };
+}) {
+	return (
+		<div className="metric">
+			<span className="muted">{label}</span>
+			<strong {...valueProps} className={['metric-value', valueProps?.className].filter(Boolean).join(' ')}>
+				{children}
+			</strong>
+		</div>
 	);
 }

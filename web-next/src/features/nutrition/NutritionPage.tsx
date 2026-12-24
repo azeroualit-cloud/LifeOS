@@ -91,7 +91,7 @@ export default function NutritionPage() {
 							: new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'))}
 					</p>
 				</div>
-				<div className="actions">
+				<div className="actions page-primary-actions">
 					<label>
 						Giorno
 						<input
@@ -132,7 +132,7 @@ export default function NutritionPage() {
 					</Button>
 				</div>
 			</header>
-			<div className="actions" role="group" aria-label="Vista nutrizione">
+			<div className="actions segmented-actions" role="group" aria-label="Vista nutrizione">
 				<Button
 					variant={catalog ? 'primary' : 'secondary'}
 					disabled={blocked || !!editor || goals}

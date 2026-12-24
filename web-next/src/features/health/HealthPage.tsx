@@ -1,7 +1,7 @@
 import { TdeePanel } from './TdeePanel';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
-import { Button, Panel } from '../../ui/primitives';
+import { Button, Panel, Metric } from '../../ui/primitives';
 import { todayRome, formatAmount } from '../../core/format';
 const metrics = {
 	weight: ['Peso', 'kg'],
@@ -93,18 +93,12 @@ export default function HealthPage() {
 				{data && (
 					<>
 						<div className="metric-grid">
-							<div>
-								<small>Ultimo osservato</small>
-								<strong>
-									{formatAmount(known.at(-1)?.v ?? null)} {unit}
-								</strong>
-							</div>
-							<div>
-								<small>Media osservata</small>
-								<strong>
-									{formatAmount(avg)} {unit}
-								</strong>
-							</div>
+							<Metric label="Ultimo osservato">
+								{formatAmount(known.at(-1)?.v ?? null)} {unit}
+							</Metric>
+							<Metric label="Media osservata">
+								{formatAmount(avg)} {unit}
+							</Metric>
 							<small>{known.length} giorni con dati</small>
 						</div>
 						<div

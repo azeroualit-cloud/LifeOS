@@ -2,7 +2,7 @@ import { PlanningSettings } from './PlanningSettings';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { money } from '../../core/format';
-import { Button, Panel } from '../../ui/primitives';
+import { Button, Panel, Metric } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 import { todayRome } from '../../core/format';
 interface Overview {
@@ -59,7 +59,7 @@ export default function OverviewPage() {
 				<>
 					<div className="catalog-grid">
 						<Panel title="Patrimonio dei conti">
-							<div data-overview-total>
+							<div data-overview-total className="overview-primary">
 								<Amount value={data.totalCents} />
 							</div>
 							{data.totalCents === null && <p role="status">Patrimonio non disponibile</p>}
@@ -74,7 +74,9 @@ export default function OverviewPage() {
 							))}
 						</Panel>
 						<Panel title="Budget residuo">
-							<Amount value={data.budget?.remainingCents ?? null} />
+							<div className="overview-primary">
+								<Amount value={data.budget?.remainingCents ?? null} />
+							</div>
 							<p className="muted">Dopo spese e impegni del mese.</p>
 							<a href="#budget">Apri Budget</a>
 						</Panel>
@@ -82,18 +84,15 @@ export default function OverviewPage() {
 					{data.position && (
 						<Panel title="Disponibilita Trade Republic">
 							<div className="metric-grid">
-								<div>
-									<small>Saldo</small>
-									<Amount value={data.position.tradeRepublicCents} />
-								</div>
-								<div>
-									<small>Impegni</small>
-									<Amount value={data.position.committedCents} />
-								</div>
-								<div>
-									<small>Disponibile</small>
-									<Amount value={data.position.freeCents} />
-								</div>
+								<Metric label="Saldo">
+									{data.position.tradeRepublicCents === null ? '-' : <Odometer text={money(data.position.tradeRepublicCents)} />}
+								</Metric>
+								<Metric label="Impegni">
+									{data.position.committedCents === null ? '-' : <Odometer text={money(data.position.committedCents)} />}
+								</Metric>
+								<Metric label="Disponibile">
+									{data.position.freeCents === null ? '-' : <Odometer text={money(data.position.freeCents)} />}
+								</Metric>
 							</div>
 							<p className="muted">Saldo e impegni calcolati dal servizio condiviso.</p>
 						</Panel>
@@ -107,10 +106,9 @@ export default function OverviewPage() {
 									['Rimborsi', data.cashflow.refundCents],
 									['Saldo netto', data.cashflow.netCents],
 								].map(([label, v]) => (
-									<div key={label}>
-										<small>{label}</small>
-										<Amount value={v as number} />
-									</div>
+									<Metric key={label} label={label}>
+										{<Odometer text={money(v as number)} />}
+									</Metric>
 								))}
 							</div>
 						) : (

@@ -5,7 +5,7 @@ import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { isPlanView, mutatePlan, type PlanCommand } from './plans-api';
 import { PlanEditor, type PlanEditing, kinds } from './PlanEditor';
-import { Button, Panel } from '../../ui/primitives';
+import { Button, Panel, Metric } from '../../ui/primitives';
 export default function PlansPage() {
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<PlanEditing | null>(null),
@@ -92,12 +92,8 @@ export default function PlansPage() {
 												: p.status}
 							</p>
 							<div className="metric-grid">
-								<div>
-									Quota<strong className="number"> {money(p.contributionCents)}</strong>
-								</div>
-								<div>
-									Disponibile<strong className="number"> {money(p.fundCents)}</strong>
-								</div>
+								<Metric label="Quota">{money(p.contributionCents)}</Metric>
+								<Metric label="Disponibile">{money(p.fundCents)}</Metric>
 							</div>
 							<div className="actions">
 								<Button onClick={() => setEditor({ mode: 'rename', plan: p })} disabled={blocked}>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
 import { postJSON } from '../../core/transport';
-import { Button, Panel } from '../../ui/primitives';
+import { Button, Panel, Metric } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 type Criteria = { days: number; energyPerKG: number; maxMissingPercent: number; slope: 'median' | 'regression' };
 type Estimate = {
@@ -88,16 +88,10 @@ export function TdeePanel({ day }: { day: string }) {
 				(r ? (
 					<>
 						<div className="metric-grid">
-							<div>
-								<small>Spesa storica stimata</small>
-								<strong data-testid="tdee-value" className="number">
-									<Odometer text={`${Math.round(r.tdee)} kcal`} />
-								</strong>
-							</div>
-							<div>
-								<small>Intake medio calibrazione</small>
-								<strong>{Math.round(r.calibrationIntake)} kcal</strong>
-							</div>
+							<Metric label="Spesa storica stimata" valueProps={{ 'data-testid': 'tdee-value' }}>
+								<Odometer text={`${Math.round(r.tdee)} kcal`} />
+							</Metric>
+							<Metric label="Intake medio calibrazione">{Math.round(r.calibrationIntake)} kcal</Metric>
 						</div>
 						<p>
 							{r.firstDate} → {r.lastDate} · {r.days} giorni, {r.weighIns} pesate, {r.loggedDays} giorni registrati.

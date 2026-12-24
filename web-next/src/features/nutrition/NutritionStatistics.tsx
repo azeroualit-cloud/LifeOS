@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
-import { Button, Panel } from '../../ui/primitives';
-import { formatAmount, macroKeys, macroLabels, type MacroKey, type Metric, type Nutrient } from './api';
+import { Button, Panel, Metric } from '../../ui/primitives';
+import { formatAmount, macroKeys, macroLabels, type MacroKey, type Metric as NutritionMetric, type Nutrient } from './api';
 interface Period {
 	from: string;
 	to: string;
 	daysWithEntries: number;
-	days: { day: string; entries: number; macros: Record<MacroKey, Metric>; nutrients: Record<string, number | null> }[];
+	days: { day: string; entries: number; macros: Record<MacroKey, NutritionMetric>; nutrients: Record<string, number | null> }[];
 	nutrients: (Nutrient & { daysWithEntries: number; daysWithValues: number })[];
 }
 function isPeriod(v: unknown): v is Period {
@@ -84,16 +84,12 @@ export function NutritionStatistics({ day }: { day: string }) {
 						registrati del diario
 					</p>
 					<div className="metric-grid">
-						<div>
-							<small>Media osservata</small>
-							<strong className="number">
-								{formatAmount(avg)} {unit}
-							</strong>
-						</div>
-						<div>
-							<small>Minimo / massimo</small>
-							<strong>{values.length ? `${formatAmount(Math.min(...values))} / ${formatAmount(Math.max(...values))} ${unit}` : '—'}</strong>
-						</div>
+						<Metric label="Media osservata">
+							{formatAmount(avg)} {unit}
+						</Metric>
+						<Metric label="Minimo / massimo">
+							{values.length ? `${formatAmount(Math.min(...values))} / ${formatAmount(Math.max(...values))} ${unit}` : '—'}
+						</Metric>
 						<small>{known.length} giorni con dati</small>
 					</div>
 					<div

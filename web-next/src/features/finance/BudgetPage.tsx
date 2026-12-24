@@ -3,18 +3,8 @@ import { useState } from 'react';
 import { currentMonth, money } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { isBudget, type BudgetRow } from './budget-types';
-import { Button, Panel } from '../../ui/primitives';
+import { Button, Panel, Metric } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
-function Metric({ id, title, cents }: { id: string; title: string; cents: number | null }) {
-	return (
-		<div className="metric">
-			<span className="muted">{title}</span>
-			<strong className="metric-value" data-budget-value={id}>
-				{cents === null ? '—' : <Odometer text={money(cents)} />}
-			</strong>
-		</div>
-	);
-}
 export default function BudgetPage() {
 	const [month, setMonth] = useState(currentMonth),
 		{ data, loading, error, refresh } = useQuery('/api/v2/finance/budget?' + new URLSearchParams({ month }), isBudget);
@@ -65,9 +55,15 @@ export default function BudgetPage() {
 							)}
 						</div>
 						<div className="panel metric-grid">
-							<Metric id="salary" title="Reddito medio effettivo" cents={data.salaryCents} />
-							<Metric id="committed" title="Impegnato" cents={data.committedCents} />
-							<Metric id="spent" title="Speso" cents={data.spentCents} />
+							<Metric label="Reddito medio effettivo" valueProps={{ 'data-budget-value': 'salary' }}>
+								{data.salaryCents === null ? '-' : <Odometer text={money(data.salaryCents)} />}
+							</Metric>
+							<Metric label="Impegnato" valueProps={{ 'data-budget-value': 'committed' }}>
+								{data.committedCents === null ? '-' : <Odometer text={money(data.committedCents)} />}
+							</Metric>
+							<Metric label="Speso" valueProps={{ 'data-budget-value': 'spent' }}>
+								{data.spentCents === null ? '-' : <Odometer text={money(data.spentCents)} />}
+							</Metric>
 							<small>
 								{data.salaryWindow.months}/{data.salaryWindow.requested} mesi osservati, tredicesima e quattordicesima comprese se
 								registrate.
