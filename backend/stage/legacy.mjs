@@ -1,3 +1,5 @@
+import { readDesk } from '../finance-catalog/infrastructure/desk-read.mjs';
+import { legacyDeskWrite } from '../finance-catalog/http/desk.mjs';
 import { legacyCompletedDelete } from '../activities/application/bulk-delete.mjs';
 import { readLegacyForecast, writeLegacyForecast } from '../finance-overview/forecast-settings.mjs';
 import { writeLegacyPlanning } from '../finance-overview/planning-settings.mjs';
@@ -102,6 +104,11 @@ export async function handleLegacy(request, context) {
 		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
 		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
 		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'getDeskRows' || method === 'getDeskShifts')
+			return json(
+				await readDesk(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2] ?? 0, method === 'getDeskShifts'),
+			);
+		if (method === 'setDeskCategories') return json(await legacyDeskWrite(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'deleteCompletedTasks')
 			return json(await legacyCompletedDelete(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'deleteTask')

@@ -1,3 +1,4 @@
+import { handleDesk } from '../finance-catalog/http/desk.mjs';
 import { handleForecast } from '../finance-overview/forecast-http.mjs';
 import { handlePlanningSettings } from '../finance-overview/settings-http.mjs';
 import { handleCategoryUsage } from '../finance-catalog/http/category-usage.mjs';
@@ -18,6 +19,7 @@ import { handleDashboard } from '../dashboard/controller.mjs';
 import { handleHealth } from '../health/controller.mjs';
 import { handleAlerts } from '../alerts/controller.mjs';
 const modules = [
+	[handleDesk, ['/api/v2/finance/desk']],
 	[handleForecast, ['/api/v2/finance/forecast']],
 	[
 		handleFinance,

@@ -1,3 +1,5 @@
+import { DeskPanel } from './DeskPanel';
+import { classifyDesk } from './desk-api';
 import { RoutingEditor } from './RoutingEditor';
 import { changeDestination, type DestinationCommand } from './destination-api';
 import { EditMovement } from './EditMovement';
@@ -36,9 +38,13 @@ export default function MovementsPage() {
 	const write = useCommandMutation(createTransaction, refresh, scope, 'create');
 	const changes = useCommandMutation(editLedger, refresh, scope, 'edit');
 	const routing = useCommandMutation(changeDestination, refresh, scope, 'destination');
+	const desk = useCommandMutation(classifyDesk, refresh, scope, 'desk');
 	const [routingId, setRoutingId] = useState<number | null>(null);
 	const [editId, setEditId] = useState<number | null>(null);
 	const blocked =
+		!desk.ready ||
+		desk.saving ||
+		!!desk.pending ||
 		!ready ||
 		!write.ready ||
 		!changes.ready ||
@@ -147,6 +153,12 @@ export default function MovementsPage() {
 			{loading && <p role="status">Caricamento…</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
+			{desk.notice && <p role="status">{desk.notice}</p>}
+			{desk.pending && (
+				<Button disabled={desk.saving || loading} onClick={() => void desk.run()}>
+					Riprova riclassificazione
+				</Button>
+			)}
 			{write.notice && <p role="status">{write.notice}</p>}
 			{changes.notice && <p role="status">{changes.notice}</p>}
 			{changes.pending && (
@@ -240,6 +252,7 @@ export default function MovementsPage() {
 					</form>
 				</Panel>
 			)}
+			{data && <DeskPanel data={data} disabled={blocked} onSave={desk.run} />}
 			{data && (
 				<Panel title="Registro">
 					{data.rows.length === 0 ? (

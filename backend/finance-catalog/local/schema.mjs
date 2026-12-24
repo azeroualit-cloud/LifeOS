@@ -7,6 +7,7 @@ const scripts = [
 	'./ledger.sql',
 	'../infrastructure/001-catalog.sql',
 	'../infrastructure/003-classification.sql',
+	'../infrastructure/023-classification-batches.sql',
 	'../../finance-ledger/infrastructure/004-create-receipts.sql',
 	'../../finance-ledger/infrastructure/005-edit-receipts.sql',
 	'../../finance-ledger/infrastructure/010-legacy-route.sql',
