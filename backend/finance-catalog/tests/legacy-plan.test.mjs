@@ -1,0 +1,23 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import { readLegacyMigrationSource } from '../infrastructure/legacy-source.mjs';
+import { planLegacyCatalog } from '../application/legacy-plan.mjs';
+function fixture(){const sqlite=new DatabaseSync(':memory:');sqlite.exec(`
+ CREATE TABLE web_settings(key TEXT PRIMARY KEY,doc TEXT,modified INTEGER);
+ INSERT INTO web_settings VALUES('finance-categories','{"groups":[{"name":"Auto","items":["Benzina","Manutenzione"]},{"name":"Casa","items":["Utenze"]}],"income":["Stipendio"]}',4);
+ CREATE TABLE financial_categories(id INTEGER PRIMARY KEY,name TEXT,sort_order INTEGER);
+ INSERT INTO financial_categories VALUES(1,'Auto',1),(2,'Casa',2);
+ CREATE TABLE financial_category_mappings(detail_category TEXT PRIMARY KEY,category_id INTEGER);
+ INSERT INTO financial_category_mappings VALUES('Benzina',1),('Manutenzione',1),('Utenze',2),('Oggetti',2);
+ CREATE TABLE financial_category_rules(id INTEGER PRIMARY KEY,pattern TEXT,detail_category TEXT,priority INTEGER);
+ INSERT INTO financial_category_rules VALUES(1,'fuel','Benzina',1),(2,'old','Oggetti',2);
+ CREATE TABLE movements(source_row INTEGER PRIMARY KEY,category TEXT,amount REAL,description TEXT,merchant TEXT,notes TEXT);
+ INSERT INTO movements VALUES(1,'Benzina',-35,'B','M','[Categoria manuale]'),(2,'Oggetti',-8,'O','',''),(3,'Stipendio',1500,'P','','');
+ CREATE TABLE movement_financial_categories(movement_source_row INTEGER PRIMARY KEY,category_id INTEGER,detail_category TEXT,source_category TEXT,source_fingerprint TEXT);
+ INSERT INTO movement_financial_categories SELECT source_row,CASE source_row WHEN 1 THEN 1 ELSE 2 END,category,category,COALESCE(category,'')||char(31)||COALESCE(description,'')||char(31)||COALESCE(merchant,'')||char(31)||COALESCE(notes,'') FROM movements WHERE source_row<3;
+ `);
+ const DB={prepare(sql){return {bind(...args){return {execute(){return {results:sqlite.prepare(sql).all(...args)}}}},execute(){return {results:sqlite.prepare(sql).all()}}}},async batch(stmts){sqlite.exec('BEGIN');try{const results=stmts.map(s=>s.execute());sqlite.exec('COMMIT');return results;}catch(e){sqlite.exec('ROLLBACK');throw e}}};return {DB,sqlite};}
+test('legacy source reader sees both catalogs and exact historical classification; no names or ledger rows rewritten',async()=>{const {DB,sqlite}=fixture();const source=await readLegacyMigrationSource(DB);assert.equal(source.pickerRevision,4);assert.deepEqual(source.mappings.map(m=>[m.key,m.group]),[['Benzina','Auto'],['Manutenzione','Auto'],['Oggetti','Casa'],['Utenze','Casa']]);assert.deepEqual(source.rows.map(r=>[r.sourceRow,r.rawKey,r.detailKey,r.manual,r.projectionCurrent,r.cents]),[[1,'Benzina','Benzina',true,true,-3500],[2,'Oggetti','Oggetti',false,true,-800],[3,'Stipendio',null,false,false,150000]]);assert.equal(sqlite.prepare('SELECT count(*) n FROM movements').get().n,3);sqlite.close();});
+test('deterministic plan preserves selectable and archived history, flags retired rule, requires explicit choice',async()=>{const {DB,sqlite}=fixture();const source=await readLegacyMigrationSource(DB);const a=await planLegacyCatalog(source);const b=await planLegacyCatalog(source);assert.deepEqual(a,b);assert.equal(a.ready,false);assert.deepEqual(a.issues.map(i=>i.type),['inactive_rule_target']);assert.deepEqual(a.catalog.categories.filter(c=>c.archived).map(c=>c.name),['Oggetti']);assert.equal(a.reconciliation.coverage.complete,true);const fixed=await planLegacyCatalog(source,{disableRules:['2']});assert.equal(fixed.ready,true);assert.equal(fixed.rules.length,2);assert.equal(fixed.rules.find(r=>r.id==='2').enabled,false);assert.equal(fixed.reconciliation.coverage.totalCents,145700);const income=fixed.catalog.categories.find(c=>c.name==='Stipendio');assert.equal(income.kind,'income');assert.equal(fixed.reconciliation.resolved.find(r=>r.sourceRow===3).categoryId,income.id);sqlite.close();});
+test('different groups and unknown historical key block import; no normalize-match across different labels',async()=>{const {DB,sqlite}=fixture();sqlite.exec("UPDATE financial_category_mappings SET category_id=2 WHERE detail_category='Benzina';INSERT INTO movements VALUES(4,' benzina ',-5,'','','');");const source=await readLegacyMigrationSource(DB);const p=await planLegacyCatalog(source,{disableRules:['2']});assert.equal(p.ready,false);assert.deepEqual(p.issues.map(x=>x.type).sort(),['group_conflict','unknown_history']);assert.equal(p.reconciliation.coverage.unresolvedCount,1);const resolved=await planLegacyCatalog(source,{groupByKey:{Benzina:'Auto'},disableRules:['2']});assert.deepEqual(resolved.issues.map(x=>x.type),['unknown_history']);assert.equal(resolved.ready,false);sqlite.close();});
