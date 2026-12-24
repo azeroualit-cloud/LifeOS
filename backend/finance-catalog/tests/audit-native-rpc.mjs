@@ -1,3 +1,4 @@
+import { legacyMethodNames } from '../../stage/legacy-read-write.mjs';
 import { categoryMethod } from '../../activities/application/categories.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
@@ -26,7 +27,7 @@ const stageMethods = new Set(
 	[...stage.matchAll(/method\s*===\s*'([A-Za-z0-9_]+)'/g)]
 		.map((m) => m[1])
 		.concat(
-			strings(stage.match(/const known = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? ''),
+			...(stage.includes('remainingLegacyMethod(method)') ? legacyMethodNames : []),
 			strings(plans.match(/const methods = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? ''),
 			[...catalog.matchAll(/method\s*===\s*'([A-Za-z0-9_]+)'/g)].map((m) => m[1]),
 			['saveSettings'],

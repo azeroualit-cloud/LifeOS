@@ -1,4 +1,4 @@
-import { nbItemRow } from '../../bloom-foods/bloomfoods.mjs';
+import { nbItemRow } from '../../bloom-foods/legacy/bloom.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../../common/legacy-scope.mjs';
 import { collectionToken } from './collection.mjs';
 import { itemSelect } from './read.mjs';

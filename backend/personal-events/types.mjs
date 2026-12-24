@@ -1,4 +1,4 @@
-import { evCleanType, evStr, evPeopleList } from '../bloom-foods/bloomfoods.mjs';
+import { evCleanType, evStr, evPeopleList } from '../bloom-foods/legacy/personal.mjs';
 import { personalDocument, typeToken } from './write.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../common/legacy-scope.mjs';
 import { sha256 } from '../common/hash.mjs';

@@ -2,7 +2,7 @@ import { eventIdentityHash, identityPredicate, identityWrite } from './identity.
 import { scopeQuery, requireSinglePrincipal } from '../common/legacy-scope.mjs';
 import { sha256 } from '../common/hash.mjs';
 import { civilDay } from '../common/civil-date.mjs';
-import { evCleanEntry, evApply } from '../bloom-foods/bloomfoods.mjs';
+import { evCleanEntry, evApply } from '../bloom-foods/legacy/personal.mjs';
 
 export const personalToken = (row) => sha256(JSON.stringify([row?.doc ?? '{}', row?.modified ?? 0]));
 export const typeToken = async (log, types) => sha256(JSON.stringify([await personalToken(log), types?.doc ?? '{}', types?.modified ?? 0]));

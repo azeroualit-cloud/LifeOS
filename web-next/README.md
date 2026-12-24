@@ -9,6 +9,7 @@ The new web source is React + strict TypeScript + Vite. Its build does **not** i
 - `src/core/`: transport and typed response validation helpers, command journal/retry, day/money formatting.
 - `src/features/<domain>/`: page layout and interaction, not financial/nutrition policy.
 - `../backend/http/dispatcher.mjs`: 26 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; the production adapter is not yet ported.
+- `../backend/bloom-foods/legacy/`: bounded compatibility modules (schema, shared helpers, foods, Bloom, diary, settings, personal, health). Production-era build uses the explicit offline assembly in `scripts/deploy-bloom-foods-93.py`; the stage uses explicit domain imports, never the compatibility facade.
 - `../backend/<domain>/domain`: pure rules and calculations; `application`: use cases; `infrastructure`: D1 boundaries/migrations; `http`: DTO/controller.
 - `finance-catalog`, `finance-ledger`, `finance-budget`, `finance-plans`, `finance-overview`: stable category IDs and cents, ledger/receipts, budget, plans and balances respectively.
 - `nutrition`: native-compatible portion and nutrient calculations, shared goal settings, catalog CAS/receipts, diary edits, HealthKit mirror distinction; `bloom`: notes and collections; `activities`, `personal-events`, `habits`, `dashboard`, `health`, `alerts`: corresponding domains. The local stage includes explicitly reviewed legacy RPCs; full native compatibility is not yet complete.

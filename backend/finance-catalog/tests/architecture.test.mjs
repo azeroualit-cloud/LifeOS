@@ -43,6 +43,7 @@ test('new backend modules never import frontend/native source', () => {
 		'personal-events',
 		'nutrition',
 		'bloom',
+		'bloom-foods',
 		'habits',
 		'dashboard',
 		'health',
@@ -52,6 +53,18 @@ test('new backend modules never import frontend/native source', () => {
 	])
 		for (const file of files(resolve(base, d))) {
 			const s = readFileSync(file, 'utf8');
-			for (const target of imports(s)) assert.ok(inside(base, resolve(dirname(file), target)), `${relative(root, file)} -> ${target}`);
+			assert.ok(s.split(/\r?\n/).length <= 500, relative(root, file));
+			for (const target of imports(s)) {
+				const dependency = resolve(dirname(file), target);
+				assert.ok(inside(base, dependency), `${relative(root, file)} -> ${target}`);
+				assert.notEqual(dependency, resolve(base, 'bloom-foods/bloomfoods.mjs'), 'runtime cannot import the legacy compatibility facade');
+			}
 		}
+});
+
+test('legacy Bloom/food sources are independently bounded; facade is dispatch only', () => {
+	const base = resolve(root, 'backend/bloom-foods');
+	assert.ok(readFileSync(resolve(base, 'bloomfoods.mjs'), 'utf8').split(/\r?\n/).length <= 100);
+	for (const file of files(resolve(base, 'legacy')))
+		assert.ok(readFileSync(file, 'utf8').split(/\r?\n/).length <= 350, relative(root, file));
 });

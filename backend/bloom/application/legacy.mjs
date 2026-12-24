@@ -1,4 +1,4 @@
-import { normalizeLegacyBloom, bloomFoodsAction } from '../../bloom-foods/bloomfoods.mjs';
+import { normalizeLegacyBloom, getBloomItem } from '../../bloom-foods/legacy/bloom.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../../common/legacy-scope.mjs';
 import { itemFields, itemToken } from '../domain/item.mjs';
 import { itemSelect } from './read.mjs';
@@ -62,7 +62,7 @@ async function conflict(db, id, tomb) {
 	return {
 		id,
 		conflict: true,
-		current: tomb ? { id, modifiedAt: tomb.deleted_at, deleted: true } : await bloomFoodsAction({ DB: db }, 'getBloomItem', [id]),
+		current: tomb ? { id, modifiedAt: tomb.deleted_at, deleted: true } : await getBloomItem({ DB: db }, id),
 	};
 }
 export async function legacySaveBloom(db, principal, scope, input) {

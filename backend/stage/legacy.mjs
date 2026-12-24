@@ -33,31 +33,7 @@ import { expenseStatus, cancelExpense } from '../finance-routing/status.mjs';
 import { romeDay } from '../common/civil-date.mjs';
 import { boundedJSON, json, problem } from '../common/http.mjs';
 import { handleLegacyFinanceRpc } from '../finance-catalog/application/legacy-rpc.mjs';
-import { bloomFoodsAction } from '../bloom-foods/bloomfoods.mjs';
-// Only reviewed legacy methods are available in the synthetic stage. Unknown
-// finance or settings writers must never silently pass through the old monolith.
-const known = new Set([
-	'applyEventOps',
-	'applyTypeOps',
-	'listFoods',
-	'listFoodChanges',
-	'listFoodDiary',
-	'listFoodDiaryDays',
-	'saveFoodDiaryEntry',
-	'retryFoodDiaryCreate',
-	'deleteFoodDiaryEntry',
-	'importFoodDiary',
-	'getBloom',
-	'getBloomItem',
-	'importBloom',
-	'getSettings',
-	'listAlertLog',
-	'importHealthSamples',
-	'deleteHealthSamples',
-	'healthSyncSummary',
-	'listHealthDays',
-	'listHealthWorkouts',
-]);
+import { remainingLegacyMethod, runRemainingLegacy } from './legacy-read-write.mjs';
 export async function handleLegacy(request, context) {
 	const url = new URL(request.url);
 	if (request.method !== 'POST') return problem('Method not allowed', 405);
@@ -155,10 +131,7 @@ export async function handleLegacy(request, context) {
 		if (method === 'trashBloomItem')
 			return json(await legacyTrashBloom(context.DB, context.principal, context.ledgerScope, args[0], args[1] !== false));
 		if (method === 'deleteBloomItem') return json(await legacyDeleteBloom(...resultContext));
-		if (known.has(method)) {
-			const data = await bloomFoodsAction({ DB: context.DB }, method, args);
-			if (data !== undefined) return json(data);
-		}
+		if (remainingLegacyMethod(method)) return json(await runRemainingLegacy(context, method, args));
 		return problem('Legacy method not yet ported', 501);
 	} catch (e) {
 		if (/^Finance overview incomplete/.test(e.message)) return problem('Finance overview unavailable', 503);

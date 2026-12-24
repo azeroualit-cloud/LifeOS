@@ -1,4 +1,4 @@
-import { normalizeLegacyBloom } from '../../bloom-foods/bloomfoods.mjs';
+import { normalizeLegacyBloom } from '../../bloom-foods/legacy/bloom.mjs';
 import { requireSinglePrincipal, scopeQuery } from '../../common/legacy-scope.mjs';
 import { stableJSON } from '../../common/canonical-json.mjs';
 import { itemFields } from '../domain/item.mjs';

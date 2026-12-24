@@ -1,5 +1,5 @@
 import { sha256 } from '../common/hash.mjs';
-import { evCleanEntry, evApply, evStr } from '../bloom-foods/bloomfoods.mjs';
+import { evCleanEntry, evApply, evStr } from '../bloom-foods/legacy/personal.mjs';
 export const eventIdentityHash = (entry, id) => sha256(JSON.stringify({ id, ...evCleanEntry(entry, false) }));
 export const identityPredicate = (id, row) =>
 	row

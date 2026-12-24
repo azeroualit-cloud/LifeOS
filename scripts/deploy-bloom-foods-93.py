@@ -17,11 +17,21 @@ HOOK_BEFORE = '      const result = await writeAction(env, method, args);'
 HOOK = '      const bloomFoods = await bloomFoodsAction(env, method, args);\n      if (bloomFoods !== undefined) return response(bloomFoods);\n'
 
 def module():
-    text = Path('backend/bloom-foods/bloomfoods.mjs').read_text(encoding='utf-8')
-    text = re.sub(r'^export (async function|function)', r'\1', text, flags=re.M)
-    if not text.startswith(MARKER + '\n'):
+    root = Path('backend/bloom-foods')
+    facade = (root / 'bloomfoods.mjs').read_text(encoding='utf-8-sig')
+    if not facade.startswith(MARKER + '\n'):
         raise RuntimeError('Modulo Bloom e alimenti senza marcatore; nessuna scrittura.')
-    return text
+    # The historical Worker requires one generated block. Keep source modules
+    # independent and flatten only this explicit compatibility manifest.
+    order = ['schema', 'shared', 'foods', 'bloom', 'diary', 'settings', 'personal', 'health']
+    parts = [(root / 'legacy' / (name + '.mjs')).read_text(encoding='utf-8-sig') for name in order]
+    parts.append(facade.removeprefix(MARKER + '\n'))
+    def strip_module_syntax(text):
+        text = re.sub(r'^import\s+[\s\S]*?from\s+[\'"][^\'"]+[\'"];[ \t]*\n', '', text, flags=re.M)
+        text = re.sub(r'^export\s*\{[\s\S]*?\}\s*from\s+[\'"][^\'"]+[\'"];[ \t]*\n', '', text, flags=re.M)
+        return re.sub(r'^export (?=(?:async function|function|const|let)\b)', '', text, flags=re.M).strip()
+    return MARKER + '\n' + '\n\n'.join(strip_module_syntax(part) for part in parts) + '\n'
+
 
 def transform(source):
     block = module() + '\n'
@@ -31,10 +41,10 @@ def transform(source):
         if source.startswith(block):
             return source
         # Build 95: replace the older module, which ends with the dispatcher function.
-        tail = '  return BLOOM_FOODS_METHODS[method](env, Array.isArray(args) ? args : []);\n}\n'
-        if source.count(tail) != 1:
+        tails = list(re.finditer(r'^\s+return BLOOM_FOODS_METHODS\[method\]\(env, Array\.isArray\(args\) \? args : \[\]\);\n}\n', source, flags=re.M))
+        if len(tails) != 1:
             raise RuntimeError('Fine del modulo precedente non riconosciuta; nessuna scrittura.')
-        end = source.index(tail) + len(tail)
+        end = tails[0].end()
         if source[end:end + 1] == '\n':
             end += 1
         return block + source[end:]
