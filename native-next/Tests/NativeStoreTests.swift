@@ -38,6 +38,7 @@ private final class MockAPI: URLProtocol {
         if Self.failAll { status = 401; text = "Sessione scaduta" }
         else if method == "saveActivity" { Self.writes += 1; text = "true" }
         else if method == "setTaskStatus" { text = "true" }
+        else if method == "deleteMovement" { text = "true" }
         else if method == "saveTransaction" { Self.writes += 1; text = "true" }
         else if method == "getLifeData" {
             text = Self.unified ? #"{"tasks":[],"categories":[{"key":"action","label":"Attività"}],"routines":[],"events":[],"shifts":[],"upcomingEvents":[],"capabilities":{"unifiedActivities":1}}"# : #"{"tasks":[],"categories":[],"routines":[],"events":[],"shifts":[],"upcomingEvents":[]}"#
@@ -92,14 +93,59 @@ private final class MockAPI: URLProtocol {
         defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
         let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
         try store.configure("https://lifeos-test.invalid")
-        MockAPI.timeoutOnce = "deleteMovement"
-        try store.queueOffline("deleteMovement", [:], args: [.int(5)])
+        // Legacy task endpoint without a revision capability is non-idempotent.
+        // Financial deletion now requires a revision regardless of capability.
+        MockAPI.timeoutOnce = "deleteTask"
+        try store.queueOffline("deleteTask", [:], args: [.int(5)])
         await store.sync()
         XCTAssertEqual(store.state.pending.first?.awaitingVerification, true)
         let again = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
         await again.sync()
         XCTAssertEqual(again.state.pending.first?.awaitingVerification, true)
+        XCTAssertEqual(MockAPI.calls.filter { $0 == "deleteTask" }.count, 1)
+    }
+    func testLegacyQueuedMovementDeletionWithoutRevisionIsPreservedButNeverSent() async throws {
+        let (directory, session) = try setup()
+        defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        let args: [JSONValue] = [.int(5)]
+        try store.queueOffline("deleteMovement", [:], args: args)
+        let id = try XCTUnwrap(store.state.pending.first?.id)
+        await store.sync()
+        XCTAssertEqual(store.state.pending.first?.id, id)
+        XCTAssertEqual(store.state.pending.first?.args, args)
+        XCTAssertEqual(store.state.pending.first?.accepted, false)
+        XCTAssertNil(store.state.pending.first?.awaitingVerification)
+        let again = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        await again.sync()
+        XCTAssertEqual(again.state.pending.first?.id, id)
+        XCTAssertEqual(again.state.pending.first?.args, args)
+        XCTAssertEqual(again.state.pending.first?.accepted, false)
+        XCTAssertEqual(MockAPI.calls.filter { $0 == "deleteMovement" }.count, 0)
+    }
+    func testRevisionedQueuedMovementDeletionRetriesExactProofAfterLostResponse() async throws {
+        let (directory, session) = try setup()
+        defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://lifeos-test.invalid")
+        let expected: Record = ["ledgerToken": .string(String(repeating: "a", count: 64)), "catalogRevision": .int(4)]
+        let proof = try XCTUnwrap(NativeLedgerProof.command(expected, requestID: "delete-fixture-5"))
+        let args: [JSONValue] = [.int(5), .object(proof)]
+        MockAPI.timeoutOnce = "deleteMovement"
+        try store.queueOffline("deleteMovement", [:], args: args)
+        let id = try XCTUnwrap(store.state.pending.first?.id)
+        await store.sync()
+        XCTAssertEqual(store.state.pending.first?.id, id)
+        XCTAssertEqual(store.state.pending.first?.args, args)
+        XCTAssertNotEqual(store.state.pending.first?.awaitingVerification, true)
         XCTAssertEqual(MockAPI.calls.filter { $0 == "deleteMovement" }.count, 1)
+        let again = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        XCTAssertEqual(again.state.pending.first?.args, args)
+        await again.sync()
+        XCTAssertTrue(again.state.pending.isEmpty)
+        await again.sync()
+        XCTAssertEqual(MockAPI.calls.filter { $0 == "deleteMovement" }.count, 2)
     }
     func testDemoEditingExistingActivityKeepsItsIdentifierAndListPosition() async throws {
         let (directory, session) = try setup()
