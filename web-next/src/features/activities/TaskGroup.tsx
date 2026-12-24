@@ -1,3 +1,4 @@
+import { CompletedTasksDelete } from './CompletedTasksDelete';
 import { useState } from 'react';
 import { Panel, Button } from '../../ui/primitives';
 import { Checkmark } from '../../ui/Checkmark';
@@ -19,7 +20,8 @@ export function TaskGroup({
 	const tasks = view.tasks.filter((t) => t.category === category.key),
 		open = tasks.filter((t) => t.status === 'todo');
 	const [reorder, setReorder] = useState(false),
-		[deleting, setDeleting] = useState<Task | null>(null);
+		[deleting, setDeleting] = useState<Task | null>(null),
+		[bulk, setBulk] = useState<Task[] | null>(null);
 	const token = view.taskOrderTokens[category.key];
 	const order = (ids: string[]) => {
 		if (token)
@@ -35,7 +37,7 @@ export function TaskGroup({
 		<Panel title={category.label}>
 			{(open.length > 1 || reorder) && (
 				<div className="actions">
-					<Button disabled={disabled || !!deleting} onClick={() => setReorder((v) => !v)}>
+					<Button disabled={disabled || !!deleting || !!bulk} onClick={() => setReorder((v) => !v)}>
 						{reorder ? 'Fine riordino' : 'Riordina attività'}
 					</Button>
 				</div>
@@ -61,7 +63,7 @@ export function TaskGroup({
 								aria-label={(t.status === 'done' ? 'Riapri ' : 'Completa ') + t.title}
 								title={t.status === 'done' ? 'Riapri' : 'Completa'}
 								aria-pressed={t.status === 'done'}
-								disabled={disabled || !!deleting}
+								disabled={disabled || !!deleting || !!bulk}
 								onClick={() =>
 									void onSave({
 										type: 'task_status',
@@ -74,15 +76,25 @@ export function TaskGroup({
 							>
 								<Checkmark checked={t.status === 'done'} />
 							</Button>
-							<Button disabled={disabled || !!deleting} onClick={() => onEdit(t)}>
+							<Button disabled={disabled || !!deleting || !!bulk} onClick={() => onEdit(t)}>
 								Modifica
 							</Button>
-							<Button aria-label={'Elimina attività ' + t.title} disabled={disabled || !!deleting} onClick={() => setDeleting(t)}>
+							<Button aria-label={'Elimina attività ' + t.title} disabled={disabled || !!deleting || !!bulk} onClick={() => setDeleting(t)}>
 								Elimina
 							</Button>
 						</div>
 					</div>
 				))
+			)}
+			{!reorder && (
+				<CompletedTasksDelete
+					tasks={tasks}
+					category={category.key}
+					disabled={disabled || !!deleting}
+					snapshot={bulk}
+					onChange={setBulk}
+					onSave={onSave}
+				/>
 			)}
 			{!tasks.length && <p className="muted">Nessuna attività</p>}
 			{deleting && (

@@ -1,3 +1,4 @@
+import { legacyCompletedDelete } from '../activities/application/bulk-delete.mjs';
 import { readLegacyForecast, writeLegacyForecast } from '../finance-overview/forecast-settings.mjs';
 import { writeLegacyPlanning } from '../finance-overview/planning-settings.mjs';
 import { readCategoryUsage } from '../finance-catalog/infrastructure/category-usage.mjs';
@@ -101,6 +102,8 @@ export async function handleLegacy(request, context) {
 		if (method === 'setEventOccurrence') return json(await legacyEventStatus(...resultContext));
 		if (method === 'saveActivity') return json(await legacyActivityWrite(...resultContext));
 		if (method === 'reorderTasks') return json(await legacyTaskOrder(context.DB, context.principal, context.ledgerScope, args[0]));
+		if (method === 'deleteCompletedTasks')
+			return json(await legacyCompletedDelete(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'deleteTask')
 			return json(await legacyTaskDelete(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2]));
 		if (method === 'saveTask') return json(await legacySaveTask(context.DB, context.principal, context.ledgerScope, args[0]));

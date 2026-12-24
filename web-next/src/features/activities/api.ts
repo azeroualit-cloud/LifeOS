@@ -85,6 +85,12 @@ export type ActivityCommand =
 			  }
 	  ))
 	| { type: 'task_reorder'; requestId: string; category: string; ids: number[]; expectedToken: string }
+	| {
+			type: 'task_delete_completed';
+			requestId: string;
+			category: string;
+			items: { sourceId: number; uid: string; expectedToken: string }[];
+	  }
 	| { type: 'task_delete'; requestId: string; sourceId: number; uid: string; expectedToken: string }
 	| ({ requestId: string; expectedToken: string } & (
 			| { type: 'category_create'; label: string }
