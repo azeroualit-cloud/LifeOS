@@ -1,3 +1,4 @@
+import { PlanningSettings } from './PlanningSettings';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { money } from '../../core/format';
@@ -123,6 +124,7 @@ export default function OverviewPage() {
 					</Panel>
 				</>
 			)}
+			<PlanningSettings />
 		</main>
 	);
 }

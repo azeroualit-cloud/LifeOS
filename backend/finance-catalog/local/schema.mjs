@@ -13,6 +13,7 @@ const scripts = [
 	'../../finance-ledger/infrastructure/011-row-identity.sql',
 	'../../finance-budget/infrastructure/006-budget-profile.sql',
 	'../../finance-budget/infrastructure/021-budget-settings.sql',
+	'../../finance-overview/022-planning-settings.sql',
 	'./fixture.sql',
 	'../../activities/infrastructure/local.sql',
 	'../../activities/infrastructure/016-category-tombstones.sql',

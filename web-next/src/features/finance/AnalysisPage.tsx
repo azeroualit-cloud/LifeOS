@@ -1,3 +1,4 @@
+import { ForecastSettings } from './ForecastSettings';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { currentMonth, monthLabel, money } from '../../core/format';
@@ -113,6 +114,7 @@ export default function AnalysisPage() {
 					</Panel>
 				</>
 			)}
+			<ForecastSettings />
 		</main>
 	);
 }

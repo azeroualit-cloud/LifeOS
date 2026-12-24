@@ -1,3 +1,5 @@
+import { readLegacyForecast, writeLegacyForecast } from '../finance-overview/forecast-settings.mjs';
+import { writeLegacyPlanning } from '../finance-overview/planning-settings.mjs';
 import { readCategoryUsage } from '../finance-catalog/infrastructure/category-usage.mjs';
 import { readLegacyAppLayout, writeLegacyAppLayout } from '../preferences/app-layout.mjs';
 import { readLegacyAlerts, writeLegacyAlerts } from '../alerts/settings.mjs';
@@ -77,6 +79,11 @@ export async function handleLegacy(request, context) {
 			return json(await readNutritionSetting(context.DB, context.principal, context.ledgerScope, args[0]));
 		if (method === 'saveSettings' && nutritionSetting(args[0]))
 			return json(await legacyNutritionSetting(context.DB, context.principal, context.ledgerScope, ...args));
+		if (method === 'getForecastSettings') return json(await readLegacyForecast(context.DB, context.principal, context.ledgerScope));
+		if (method === 'saveForecastSettings')
+			return json(await writeLegacyForecast(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
+		if (method === 'savePlanningSettings')
+			return json(await writeLegacyPlanning(context.DB, context.principal, context.ledgerScope, args[0], args[1], args[2], args[3]));
 		if (method === 'saveEstimate') return problem('Explicit budget estimate revision required', 409);
 		const resultContext = [context.DB, context.principal, context.ledgerScope, args[0]];
 		if (method === 'changeExpenseDestination' || method === 'changeUtilityBill')

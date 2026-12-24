@@ -3,7 +3,7 @@
   "workerHash": "12d13b32111eb4c20c330277d0a41872f12e4fccf7292c3a0f6634fc7317d044",
   "htmlHash": "99e435dae122ad4e1b1408c923a83156b2b79a7779eaede14e72cd8dbce05167",
   "methods": 57,
-  "recognized": 46,
+  "recognized": 49,
   "unported": [
     {
       "method": "deleteCompletedTasks",
@@ -41,30 +41,8 @@
       "recognized": false
     },
     {
-      "method": "getForecastSettings",
-      "wrappers": [
-        "workerRequest"
-      ],
-      "recognized": false
-    },
-    {
       "method": "getLinkPreview",
       "wrappers": [
-        "workerRequest"
-      ],
-      "recognized": false
-    },
-    {
-      "method": "saveForecastSettings",
-      "wrappers": [
-        "workerRequest"
-      ],
-      "recognized": false
-    },
-    {
-      "method": "savePlanningSettings",
-      "wrappers": [
-        "submit",
         "workerRequest"
       ],
       "recognized": false
@@ -267,7 +245,7 @@
       "wrappers": [
         "workerRequest"
       ],
-      "recognized": false
+      "recognized": true
     },
     {
       "method": "getLifeData",
@@ -423,7 +401,7 @@
       "wrappers": [
         "workerRequest"
       ],
-      "recognized": false
+      "recognized": true
     },
     {
       "method": "savePlanningSettings",
@@ -431,7 +409,7 @@
         "submit",
         "workerRequest"
       ],
-      "recognized": false
+      "recognized": true
     },
     {
       "method": "saveRoutine",
