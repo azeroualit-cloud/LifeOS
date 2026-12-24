@@ -1,5 +1,7 @@
 # LifeOS
 
+> **Rework 24/12 — ramo isolato:** [architettura candidata](docs/ARCHITECTURE-REWORK.md), [stato e prove](docs/REWORK-1224.md), [gate di rilascio](docs/REWORK-CUTOVER.md). Il sito e la IPA attuali non sono stati sostituiti.
+
 **17/12/2026, [LifeOS 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa)**. Download verificato. Ramo codex/lifeos-109-integration. [Stato](docs/STATUS.md) e [immagini della Dashboard](docs/previews/dashboard-110/README.md). Prova iPhone pendente.
 
 ## Cronologia

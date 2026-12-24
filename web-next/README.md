@@ -8,7 +8,7 @@ The new web source is React + strict TypeScript + Vite. Its build does **not** i
 - `src/ui/`: common controls, spacing/colour tokens, per-digit odometer, charts.
 - `src/core/`: transport and typed response validation helpers, command journal/retry, day/money formatting.
 - `src/features/<domain>/`: page layout and interaction, not financial/nutrition policy.
-- `../backend/http/dispatcher.mjs`: 49 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; a separate production adapter is implemented offline with explicit origin/dataset/rate-limit guards, but has no deployment configuration and has not been connected to real data.
+- `../backend/http/dispatcher.mjs`: 50 explicit API paths. The local Workerd stage authenticates and verifies an isolated synthetic D1 before dispatch; a separate production adapter is implemented offline with explicit origin/dataset/rate-limit guards, but has no committed production deployment configuration; the private production-copy rehearsal and normal/normal Workerd test are isolated from the live database.
 - `../backend/bloom-foods/legacy/`: bounded compatibility modules (schema, shared helpers, foods, Bloom, diary, settings, personal, health). Production-era build uses the explicit offline assembly in `scripts/deploy-bloom-foods-93.py`; the stage uses explicit domain imports, never the compatibility facade.
 - `../backend/<domain>/domain`: pure rules and calculations; `application`: use cases; `infrastructure`: D1 boundaries/migrations; `http`: DTO/controller.
 - `finance-catalog`, `finance-ledger`, `finance-budget`, `finance-plans`, `finance-overview`: stable category IDs and cents, ledger/receipts, budget, plans and balances respectively.
@@ -23,10 +23,10 @@ The new web source is React + strict TypeScript + Vite. Its build does **not** i
 - `python -X utf8 scripts/build-worker-68.py`, `node --test backend/activities/tests/*.test.mjs` (generated offline legacy activity integration).
 - `node --test web/tests/alert-draft.test.mjs` (same shared evaluator).
 
-Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. No networked DB is contacted by these commands. Do not deploy from this branch until authenticated staging and release gates are satisfied.
+Read `../docs/REWORK-1224.md` for checkpoint evidence and explicit parity gaps. No networked DB is contacted by these commands. Do not deploy until the coordinated release gates in `../docs/REWORK-CUTOVER.md` pass. Nas selected private local rehearsal and direct production once compatibility is verified, not a public stage.
 
 ## Gate code-only rollback (local, explicit; intentionally red until resolved)
-- `node backend/finance-catalog/local/rehearse-rollback.mjs` requires the separately saved, pinned prior Worker source artifacts. It never uses credentials or production DB. Current result 2/5 pass; old picker label and old blind stack writer are release blockers. See the latest rework checkpoint. This is separate from the green unit/browser suite because it detects a real incompatibility, not a feature regression.
+- `node backend/finance-catalog/local/rehearse-rollback.mjs` requires the separately saved, pinned prior Worker source artifacts. It never uses credentials or production DB. The old picker and blind legacy writer demonstrate why code-only rollback to the old gateway is unsafe; canonical normal/normal cross-client verification now passes locally. The installed client still needs exact Xcode and physical verification. See the latest rework checkpoint. This is separate from the green unit/browser suite because it detects a real incompatibility, not a feature regression.
 
 - `node backend/finance-catalog/tests/audit-legacy-web.mjs`: inventory of direct RPC literals in the hash-pinned prior deployed website; lower-bound only, not a feature or payload parity check.
 

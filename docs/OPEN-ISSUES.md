@@ -1,5 +1,13 @@
 # LifeOS — correzioni e difetti aperti
 
+## REWORK-1224 — gate attivi (24/12, 16:45)
+
+- **Produzione non rilasciata.** Sito e IPA precedenti restano attivi per scelta di Nas. La vecchia IPA non invia la revisione base necessaria per alcune scritture; non introdurre un writer legacy concorrente né disattivare l'app per anticipare il deploy.
+- Candidata: 208 test backend verdi, 30 migrazioni additive e parità 36 mesi sulla copia privata; entrambe le origini normali verificate sul bundle Workerd. Il nuovo giro browser sul bundle 7acd56b è in corso. Vedi `REWORK-1224.md` per SHA ed esiti.
+- Xcode: primo incremento 97/97 su simulatore. Due runner non assegnati (capacità GitHub). Run 51617573324 sul tree finale partito, suite 473 test attesi; esito non ancora noto. HealthKit e dispositivo iPhone fisico non verificati. Non dichiarare parità nativa o pubblicare IPA finché questi gate non sono risolti.
+- Rilascio: `REWORK-CUTOVER.md`. Backup fresco e confronto con dati attuali, trasporto REST tipizzato e rollback non distruttivo. Nessuna copia privata o valore personale deve entrare nel repo.
+
+
 24 dicembre 2026 - REWORK-1224: parita catalogo in produzione ancora aperta; nuova base D1 testata in locale, proiezione legacy ancora non collegata al gateway reale. Restano migrazione completa, riconciliazione, test senza bias, tutte le route React e verifiche iPhone.
 
 23 dicembre 2026 - GLASS-FLOAT-1223: pubblicato solo sito e924a1fe, login 200 e hash verificati. 72 casi UI aggiuntivi, nessun cambio geometria; Safari/iPhone reali non collaudati, fallback simulato. Backend e native invariati, restano gate precedenti di parita. [Prove](DOT-GLASS-FLOATING-1223.md).
