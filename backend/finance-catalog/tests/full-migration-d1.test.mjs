@@ -9,6 +9,7 @@ import { applyLegacyImport } from '../application/import-legacy.mjs';
 import { readCatalog } from '../infrastructure/read.mjs';
 import { readLegacyBudgetSource, applyBudgetMigration } from '../../finance-budget/application/migrate.mjs';
 import { legacyPicker } from '../application/legacy-picker.mjs';
+import { referenceRevisionStatements } from '../../stage/reference-revisions.mjs';
 
 async function fixture() {
 	const mf = new Miniflare(
@@ -93,5 +94,55 @@ test('migration ledger refuses tampered checksum and unmarked DB; failure before
 		await assert.rejects(applySyntheticMigrations(db), /checksum/i);
 	} finally {
 		await mf.dispose();
+	}
+});
+
+test('known legacy tombstones and reference revisions are adopted without resetting history; revive trigger removed, unknown schema rejected', async () => {
+	const { mf, db } = await fixture();
+	try {
+		const ddl = [
+			'CREATE TABLE web_food_tombstones (id TEXT PRIMARY KEY, at TEXT NOT NULL)',
+			'CREATE INDEX web_foods_updated ON web_foods(updated_at)',
+			'CREATE INDEX web_food_tombstones_at ON web_food_tombstones(at)',
+			'CREATE TABLE web_link_previews(url TEXT PRIMARY KEY,data TEXT NOT NULL,ok INTEGER NOT NULL DEFAULT 0,fetched_at INTEGER NOT NULL)',
+			"CREATE TRIGGER web_foods_tombstone AFTER DELETE ON web_foods BEGIN INSERT OR REPLACE INTO web_food_tombstones(id, at) VALUES (old.id, strftime('%Y-%m-%dT%H:%M:%fZ','now')); END",
+			'CREATE TRIGGER web_foods_revive AFTER INSERT ON web_foods BEGIN DELETE FROM web_food_tombstones WHERE id = new.id; END',
+			...referenceRevisionStatements(),
+		];
+		await db.batch(ddl.map((s) => db.prepare(s)));
+		await db.batch([
+			db.prepare("INSERT INTO web_food_tombstones VALUES('gone-before-migration','2026-10-12T10:00:00Z')"),
+			db.prepare("UPDATE lo_revision110 SET rev=42 WHERE area='food'"),
+			db.prepare("INSERT INTO web_link_previews VALUES('https://synthetic.invalid','{}',1,42)"),
+		]);
+		await applySyntheticMigrations(db);
+		assert.equal((await db.prepare("SELECT rev FROM lo_revision110 WHERE area='food'").first()).rev, 42);
+		assert.equal(
+			(await db.prepare("SELECT at FROM web_food_tombstones WHERE id='gone-before-migration'").first()).at,
+			'2026-10-12T10:00:00Z',
+		);
+		assert.equal(await db.prepare("SELECT name FROM sqlite_schema WHERE name='web_foods_revive'").first(), null);
+		assert.equal(
+			(await db.prepare("SELECT fetched_at FROM web_link_previews WHERE url='https://synthetic.invalid'").first()).fetched_at,
+			42,
+		);
+		await assert.rejects(
+			db.prepare("INSERT INTO web_foods(id,name,updated_at) VALUES('gone-before-migration','Oops','2026-12-24')").run(),
+			/permanently deleted/i,
+		);
+		await db
+			.prepare('CREATE TRIGGER web_foods_revive AFTER INSERT ON web_foods BEGIN DELETE FROM web_food_tombstones WHERE id = new.id; END')
+			.run();
+		await assert.rejects(applySyntheticMigrations(db), /schema object/i);
+	} finally {
+		await mf.dispose();
+	}
+	const bad = await fixture();
+	try {
+		await bad.db.prepare('CREATE TABLE web_food_tombstones(id TEXT PRIMARY KEY, at INTEGER)').run();
+		await assert.rejects(applySyntheticMigrations(bad.db), /schema object/i);
+		assert.equal(await bad.db.prepare("SELECT name FROM sqlite_schema WHERE name='finance_catalog_revision'").first(), null);
+	} finally {
+		await bad.mf.dispose();
 	}
 });

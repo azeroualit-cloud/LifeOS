@@ -19,7 +19,7 @@ Do not change expected values, skip a red test or report a stale result. Test ex
 
 ## Before staging in Cloudflare
 - [ ] Create or select clearly separate D1 and Worker names/bindings, no production ID anywhere. Explicit authorization before remote changes; use synthetic data.
-- [ ] Compare actual deployed schema inventory (DDL only, no private records) with additive manifest. Old runtime may already have web_food_tombstones, web_foods_updated, lo_revision110 and incompatible revive trigger; manifest intentionally refuses unreceipted objects. Explicitly reconcile old definitions and preserve receipt/history. Do not adopt blindly.
+- [ ] Compare actual deployed schema inventory (DDL only, no private records) with additive manifest. Old runtime may already have web_food_tombstones, web_foods_updated, lo_revision110 and incompatible revive trigger; manifest adopts only enumerated objects with identical tokenized DDL and preserves their rows; it removes the precisely matched old revive trigger in the synthetic migration. Unknown or different schemas block. Reconcile actual deployed definitions and preserve receipt/history. Do not adopt blindly.
 - [ ] Inventory legacy Bloom trashed_at reference-epoch values read-only; any normalization is reviewed migration, never getter side-effect.
 - [ ] Store deployment secrets in bindings, not files; auth/session scope/Origin/CSP and account isolation tested on both origins, no real data leakage. Synthetic stage auth is not final prod adapter.
 - [ ] Validate signed/locked version of API, exact native cookie requests, every DTO and old IPA payload. Check Native checklist; no writer without token except safe deterministic create/replay.

@@ -47,6 +47,7 @@ export const migrationManifest = Object.freeze([
 			...activityIntegrityStatements(),
 		],
 	},
+	{ id: '028-remove-known-legacy-food-revive', statements: () => ['DROP TRIGGER IF EXISTS web_foods_revive'] },
 ]);
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 async function load(m) {
@@ -81,18 +82,51 @@ export async function applySyntheticMigrations(db) {
 		if (p.position !== i + 1 || p.id !== manifest[i].id || p.hash !== manifest[i].hash) throw Error('Migration checksum or order mismatch');
 	}
 	const pending = manifest.slice(prior.length);
-	if (!pending.length) return { applied: 0, verified: prior.length };
-	// Refuse to silently adopt unreceipted candidate tables/indexes. os_meta is
-	// a known legacy dependency; existing trigger identities require explicit
-	// baseline review, not automatic takeover.
-	const names = new Set(
-		(await db.prepare("SELECT name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'").all()).results.map((x) => x.name),
+	const objects = new Map(
+		(await db.prepare("SELECT name,sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'").all()).results.map((x) => [x.name, x.sql]),
 	);
-	for (const m of pending)
+	const names = new Set(objects.keys());
+	const revive = objects.get('web_foods_revive');
+	// Existing historical objects may be adopted only by name AND exact tokenized
+	// DDL (whitespace and IF NOT EXISTS are immaterial; quoted literals are not).
+	const normalize = (sql) =>
+		(sql ?? '')
+			.replace(/^(CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TRIGGER))\s+IF\s+NOT\s+EXISTS\s+/i, '$1 ')
+			.replace(/;\s*$/, '')
+			.match(/'(?:''|[^'])*'|[A-Za-z0-9_]+|[^\s]/g)
+			?.map((t) => (t.startsWith("'") ? t : t.toUpperCase()))
+			.join(' ');
+	if (revive) {
+		const old = 'CREATE TRIGGER web_foods_revive AFTER INSERT ON web_foods BEGIN DELETE FROM web_food_tombstones WHERE id = new.id; END';
+		if (normalize(revive) !== normalize(old) || prior.some((m) => m.id === '028-remove-known-legacy-food-revive'))
+			throw Error('Unreceipted schema object: web_foods_revive');
+	}
+	if (!pending.length) return { applied: 0, verified: prior.length };
+	const approved = new Set([
+		'web_food_tombstones',
+		'web_foods_updated',
+		'web_food_tombstones_at',
+		'web_foods_tombstone',
+		'web_link_previews',
+		'lo_revision110',
+		...referenceRevisionStatements()
+			.map((sql) => /^CREATE TRIGGER IF NOT EXISTS (\w+)/i.exec(sql)?.[1])
+			.filter(Boolean),
+	]);
+	const statementsById = new Map();
+	for (const m of pending) {
+		const next = [];
 		for (const sql of m.statements) {
 			const created = /^CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TRIGGER)\s+(?:IF NOT EXISTS\s+)?([A-Za-z0-9_]+)/i.exec(sql)?.[1];
-			if (created && names.has(created) && created !== 'os_meta') throw Error('Unreceipted schema object: ' + created);
+			if (created && names.has(created) && created !== 'os_meta') {
+				if (!approved.has(created) || normalize(objects.get(created)) !== normalize(sql))
+					throw Error('Unreceipted schema object: ' + created);
+				continue;
+			}
+			next.push(sql);
 		}
+		statementsById.set(m.id, next);
+	}
 	if (names.has('os_meta')) {
 		const cols = (await db.prepare('PRAGMA table_info(os_meta)').all()).results;
 		if (!cols.some((c) => c.name === 'key' && c.pk === 1) || !cols.some((c) => c.name === 'value' && c.notnull === 1))
@@ -102,7 +136,7 @@ export async function applySyntheticMigrations(db) {
 		? []
 		: [db.prepare('CREATE TABLE lifeos_migration_log(id TEXT PRIMARY KEY,hash TEXT NOT NULL,position INTEGER NOT NULL UNIQUE)')];
 	for (const [i, m] of pending.entries()) {
-		batch.push(...m.statements.map((s) => db.prepare(s)));
+		batch.push(...statementsById.get(m.id).map((s) => db.prepare(s)));
 		batch.push(db.prepare('INSERT INTO lifeos_migration_log VALUES(?,?,?)').bind(m.id, m.hash, prior.length + i + 1));
 	}
 	await db.batch(batch);
