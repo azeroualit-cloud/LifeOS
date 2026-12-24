@@ -1,3 +1,4 @@
+import { referenceRevisionStatements } from '../../stage/reference-revisions.mjs';
 import { readFile } from 'node:fs/promises';
 const scripts = [
 	'./ledger.sql',
@@ -29,4 +30,5 @@ export async function initializeSyntheticDB(DB) {
 				.map((s) => DB.prepare(s)),
 		);
 	}
+	await DB.batch(referenceRevisionStatements().map((sql) => DB.prepare(sql)));
 }

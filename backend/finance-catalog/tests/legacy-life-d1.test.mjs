@@ -163,3 +163,32 @@ test('native shift paint and occurrence status share web calendar; invalid occur
 		await stage.close();
 	}
 });
+test('private event RPC uses one document and rejects impossible dates or corrupt history instead of overwriting', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, args) => stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify(args) });
+		const added = await post('applyEventOps', [
+			[{ op: 'add', entry: { id: 'personal-test', day: '2026-12-24', type: 'incontro', people: ['Persona di prova'], note: 'Sintetico' } }],
+		]);
+		assert.equal(added.status, 200);
+		assert.equal((await added.json()).doc.entries[0].id, 'personal-test');
+		const settings = await post('getSettings', ['private-log']);
+		assert.equal(settings.status, 200);
+		assert.equal((await settings.json()).doc.entries[0].people[0], 'Persona di prova');
+		assert.equal(
+			(await post('applyEventOps', [[{ op: 'add', entry: { id: 'invalid', day: '2026-02-31', type: 'incontro' } }]])).status,
+			409,
+		);
+		await stage.DB.prepare("UPDATE web_settings SET doc='broken-json' WHERE key='private-log'").run();
+		assert.equal((await post('applyEventOps', [[{ op: 'add', entry: { id: 'new', day: '2026-12-24', type: 'incontro' } }]])).status, 409);
+		assert.equal((await stage.DB.prepare("SELECT doc FROM web_settings WHERE key='private-log'").first()).doc, 'broken-json');
+	} finally {
+		await stage.close();
+	}
+});

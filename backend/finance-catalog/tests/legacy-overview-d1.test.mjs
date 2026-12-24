@@ -146,3 +146,72 @@ test('legacy finance export retains historical source labels and fails invalid p
 		await stage.close();
 	}
 });
+test('native reported spending is paged by period in one request, stable labels and never fake movement identity', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, args) => stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify(args) });
+		await stage.DB.prepare("UPDATE movements SET description='Fuel' WHERE source_row=1").run();
+		await stage.DB.prepare("UPDATE finance_categories_v2 SET name='Carburante',normalized_name='carburante' WHERE id='fuel'").run();
+		const r = await post('getReportSpending110', ['2026-09', '2026-11']);
+		assert.equal(r.status, 200);
+		assert.deepEqual((await r.json()).transactions, [{ date: '2026-10-15', amount: -35, type: 'Spesa', displayCategory: 'Carburante' }]);
+		assert.equal((await post('getReportSpending110', ['2026-11', '2026-09'])).status, 409);
+		const id = '00000000-0000-4000-8000-000000000033';
+		assert.equal((await (await post('getMovementIdentity110', [{ id }])).json()).row, 0);
+		await stage.DB.prepare(
+			"INSERT INTO movements(source_row,import_id,category,amount,actual_date,account,status,movement_type,description) VALUES(2,?,'Benzina',-10,'2026-10-12','Trade Republic','Eseguito','Spesa','Fuel 2')",
+		)
+			.bind('APP-' + id)
+			.run();
+		assert.equal((await (await post('getMovementIdentity110', [{ id }])).json()).row, 2);
+		assert.equal((await (await post('getMovementIdentity110', [{ row: 999 }])).json()).row, 0);
+	} finally {
+		await stage.close();
+	}
+});
+test('reference revision stamps advance on actual storage mutations and roll back failed transaction', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const rev = async () => {
+			const r = await stage.mf.dispatchFetch(base + '/api/getRevisions110', { method: 'POST', headers, body: '[]' });
+			assert.equal(r.status, 200);
+			return r.json();
+		};
+		const first = await rev();
+		assert.match(first.scope, /^[a-f0-9]{64}$/);
+		assert.equal(first.food, 1);
+		assert.equal(first.bloom, 1);
+		await stage.DB.prepare("UPDATE web_bloom_items SET title='Changed' WHERE id='note-existing'").run();
+		const second = await rev();
+		assert.equal(second.bloom, 2);
+		assert.equal(second.food, 1);
+		assert.equal(second.scope, first.scope);
+		await assert.rejects(
+			stage.DB.batch([
+				stage.DB.prepare("UPDATE web_bloom_items SET title='Should rollback' WHERE id='note-existing'"),
+				stage.DB.prepare("INSERT INTO web_bloom_items(id) VALUES('note-existing')"),
+			]),
+		);
+		assert.deepEqual(await rev(), second);
+		await stage.DB.prepare(
+			"INSERT INTO web_food_diary(id,day,at,name) VALUES('revision-food','2026-10-10','2026-10-10T10:00:00Z','Test')",
+		).run();
+		const last = await rev();
+		assert.equal(last.food, 2);
+		assert.equal(last.bloom, 2);
+	} finally {
+		await stage.close();
+	}
+});

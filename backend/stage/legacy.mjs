@@ -1,3 +1,5 @@
+import { legacyReferenceRevisions } from './reference-revisions.mjs';
+import { nativeSpending, nativeMovementIdentity, nativePlanMovements } from '../finance-overview/legacy-reports.mjs';
 import { financeRaw, financeMeta } from '../finance-overview/legacy-archive.mjs';
 import { legacyShift } from '../activities/application/shift.mjs';
 import { legacyEventStatus } from '../activities/application/event-status.mjs';
@@ -19,6 +21,8 @@ import { bloomFoodsAction } from '../bloom-foods/bloomfoods.mjs';
 // Only reviewed legacy methods are available in the synthetic stage. Unknown
 // finance or settings writers must never silently pass through the old monolith.
 const known = new Set([
+	'applyEventOps',
+	'applyTypeOps',
 	'listFoods',
 	'listFoodChanges',
 	'listFoodDiary',
@@ -77,6 +81,15 @@ export async function handleLegacy(request, context) {
 			return json(await legacyPlanWrite(context.DB, context.principal, context.ledgerScope, method, args[0], romeDay()));
 		if (method === 'getFinanceRaw') return json(await financeRaw(...resultContext));
 		if (method === 'getFinanceMeta') return json(await financeMeta(context.DB, context.principal, context.ledgerScope));
+		if (method === 'getReportSpending110')
+			return json(await nativeSpending(context.DB, context.principal, context.ledgerScope, args[0], args[1]));
+		if (method === 'getMovementIdentity110') return json(await nativeMovementIdentity(...resultContext));
+		if (method === 'getFinancePlanMovements')
+			return json(
+				await nativePlanMovements(context.DB, context.principal, context.ledgerScope, args[0] ?? romeDay().slice(0, 7), romeDay()),
+			);
+		if (method === 'getRevisions110')
+			return json(await legacyReferenceRevisions(context.DB, context.principal, context.ledgerScope, url.origin));
 		if (method === 'getFinanceData')
 			return json(await legacyFinanceOverview(context.DB, context.principal, context.ledgerScope, args[0], args[1], romeDay(), true));
 		if (method === 'getFinanceOverview')

@@ -118,3 +118,74 @@ test('legacy positional rename and extending a fund preserve historical zero aft
 		await stage.close();
 	}
 });
+test('native plan picker and attaching existing movement share canonical category, do not debit twice, retain exact replay', async () => {
+	const stage = await startStageWorker();
+	try {
+		const base = 'http://localhost',
+			headers = {
+				authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64'),
+				origin: base,
+				'content-type': 'application/json',
+			};
+		const post = (method, payload) =>
+			stage.mf.dispatchFetch(base + '/api/' + method, { method: 'POST', headers, body: JSON.stringify([payload]) });
+		const today = romeDay(),
+			month = today.slice(0, 7);
+		assert.equal(
+			(
+				await post('saveFinancePlan', {
+					requestId: 'native-attach-plan',
+					kind: 'fund',
+					category: 'Manutenzione',
+					name: 'Fondo',
+					amountCents: 10000,
+					startMonth: month,
+				})
+			).status,
+			200,
+		);
+		assert.equal(
+			(
+				await post('saveTransaction', {
+					requestId: 'native-attach-expense',
+					type: 'Spesa',
+					account: 'Trade Republic',
+					category: 'Manutenzione',
+					name: 'Existing',
+					amount: 40,
+					date: today,
+					months: 1,
+					note: '',
+					expenseRoutingVersion: 1,
+					expenseDestination: 'ordinary',
+					budgetTreatment: 'ordinary',
+				})
+			).status,
+			200,
+		);
+		const p = await post('getFinancePlanMovements', month);
+		assert.equal(p.status, 200);
+		const row = (await p.json()).movements.find((x) => x.name === 'Existing');
+		const attach = {
+			requestId: 'native-direct-attach',
+			planId: 'native-attach-plan',
+			movementId: row.row,
+			amountCents: 4000,
+			date: today,
+			cycleMonth: month,
+			competenceMonths: 1,
+		};
+		assert.equal((await post('recordFinancePlanPayment', attach)).status, 200);
+		assert.equal((await post('recordFinancePlanPayment', attach)).status, 200);
+		assert.equal((await post('recordFinancePlanPayment', { ...attach, amountCents: 4001 })).status, 409);
+		assert.equal(
+			(await stage.DB.prepare('SELECT count(*) n FROM account_balance_events WHERE movement_source_row=?').bind(row.row).first()).n,
+			1,
+		);
+		assert.ok(!(await (await post('getFinancePlanMovements', month)).json()).movements.some((x) => x.row === row.row));
+		const read = (await (await post('getFinancePlans', month)).json()).plans[0];
+		assert.equal(read.fundCents, 6000);
+	} finally {
+		await stage.close();
+	}
+});

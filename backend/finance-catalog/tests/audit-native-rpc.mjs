@@ -49,7 +49,7 @@ const report = {
 		'Direct static RPC literals only',
 		'Recognized is not verified: payload coverage, offline retry, old clients, Swift compilation, physical device, HealthKit and Widget remain separate gates',
 		'saveSettings only covers read-only legacy category compatibility; arbitrary settings not ported',
-		'plan attachment of existing movement through direct plan method and recovery with existing movement still restricted',
+		'direct plan attachment verified for compatible current or savings movement; recovery with existing movement still restricted',
 	],
 };
 console.log(JSON.stringify(report, null, 2));

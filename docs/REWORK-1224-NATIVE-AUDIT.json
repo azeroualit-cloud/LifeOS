@@ -67,7 +67,7 @@
     }
   ],
   "methods": 65,
-  "recognized": 37,
+  "recognized": 43,
   "unported": [
     {
       "method": "addAlertLog",
@@ -81,20 +81,6 @@
       "recognized": false,
       "files": [
         "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "applyEventOps",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativePersonal100.swift"
-      ]
-    },
-    {
-      "method": "applyTypeOps",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativePersonal100.swift"
       ]
     },
     {
@@ -153,34 +139,6 @@
       "files": [
         "native-next/Sources/NativeActivityEditor.swift",
         "native-next/Sources/TasksScreen.swift"
-      ]
-    },
-    {
-      "method": "getFinancePlanMovements",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativePlansViews.swift"
-      ]
-    },
-    {
-      "method": "getMovementIdentity110",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/MovementReview110.swift"
-      ]
-    },
-    {
-      "method": "getReportSpending110",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeStore.swift"
-      ]
-    },
-    {
-      "method": "getRevisions110",
-      "recognized": false,
-      "files": [
-        "native-next/Sources/NativeStore.swift"
       ]
     },
     {
@@ -270,6 +228,20 @@
     }
   ],
   "recognizedMethods": [
+    {
+      "method": "applyEventOps",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePersonal100.swift"
+      ]
+    },
+    {
+      "method": "applyTypeOps",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePersonal100.swift"
+      ]
+    },
     {
       "method": "cancelExpenseRequest",
       "recognized": true,
@@ -371,6 +343,13 @@
       ]
     },
     {
+      "method": "getFinancePlanMovements",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativePlansViews.swift"
+      ]
+    },
+    {
       "method": "getFinancePlans",
       "recognized": true,
       "files": [
@@ -393,6 +372,27 @@
         "native-next/Sources/MovementHistory110.swift",
         "native-next/Sources/NativePlanDetail96.swift",
         "native-next/Sources/NativePlanPaymentDetail.swift",
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getMovementIdentity110",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/MovementReview110.swift"
+      ]
+    },
+    {
+      "method": "getReportSpending110",
+      "recognized": true,
+      "files": [
+        "native-next/Sources/NativeStore.swift"
+      ]
+    },
+    {
+      "method": "getRevisions110",
+      "recognized": true,
+      "files": [
         "native-next/Sources/NativeStore.swift"
       ]
     },
@@ -553,6 +553,6 @@
     "Direct static RPC literals only",
     "Recognized is not verified: payload coverage, offline retry, old clients, Swift compilation, physical device, HealthKit and Widget remain separate gates",
     "saveSettings only covers read-only legacy category compatibility; arbitrary settings not ported",
-    "plan attachment of existing movement through direct plan method and recovery with existing movement still restricted"
+    "direct plan attachment verified for compatible current or savings movement; recovery with existing movement still restricted"
   ]
 }

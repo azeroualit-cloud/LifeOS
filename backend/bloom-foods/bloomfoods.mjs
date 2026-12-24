@@ -629,7 +629,7 @@ function evValues(v) {
 function evCleanEntry(e, partial) {
   if (!e || typeof e !== "object") throw Error("Evento non valido.");
   const out = {}, has = (k) => Object.prototype.hasOwnProperty.call(e, k);
-  if (!partial || has("day")) { const d = evStr(e.day, 10); if (!EV_DAY.test(d)) throw Error("Giorno non valido."); out.day = d; }
+  if (!partial || has("day")) { const d = evStr(e.day, 10); if (!EV_DAY.test(d) || !Number.isFinite(Date.parse(d+"T12:00:00Z")) || new Date(d+"T12:00:00Z").toISOString().slice(0,10)!==d) throw Error("Giorno non valido."); out.day = d; }
   if (!partial || has("type")) { out.type = evStr(e.type, 60) || "incontro"; }
   if (has("time")) { const t = evStr(e.time, 5); if (t && !EV_TIME.test(t)) throw Error("Ora non valida."); out.time = t || null; }
   if (has("people") || has("person")) { const p = evPeopleList(has("people") ? e.people : [e.person]); out.people = p; out.person = p[0] || null; }
@@ -656,15 +656,15 @@ async function evMutate(env, key, limit, fn) {
   await hubTables(env);
   for (let attempt = 0; attempt < 5; attempt++) {
     const row = await env.DB.prepare("SELECT doc, modified FROM web_settings WHERE key = ?").bind(key).first();
-    let doc = {}; try { doc = row ? JSON.parse(row.doc || "{}") : {}; } catch { doc = {}; }
-    if (!doc || typeof doc !== "object" || Array.isArray(doc)) doc = {};
+    let doc = {}; try { doc = row ? JSON.parse(row.doc || "{}") : {}; } catch { throw Error("Registro non valido: ripristina prima i dati."); }
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw Error("Registro non valido: ripristina prima i dati.");
     const before = row ? Number(row.modified) : 0, out = fn(doc);
     if (!out.changed) return { saved: true, doc, modified: before, ...out.result };
     const text = JSON.stringify(out.doc);
     if (text.length > limit) throw Error("Troppi dati: il limite e' stato raggiunto.");
     const when = Math.max(Date.now(), before + 1);
     const r = row
-      ? await env.DB.prepare("UPDATE web_settings SET doc = ?, modified = ? WHERE key = ? AND modified = ?").bind(text, when, key, before).run()
+      ? await env.DB.prepare("UPDATE web_settings SET doc = ?, modified = ? WHERE key = ? AND modified = ? AND doc IS ?").bind(text, when, key, before, row.doc).run()
       : await env.DB.prepare("INSERT OR IGNORE INTO web_settings(key, doc, modified) VALUES (?,?,?)").bind(key, text, when).run();
     if (r?.meta?.changes ?? r?.changes) return { saved: true, doc: out.doc, modified: when, ...out.result };
   }

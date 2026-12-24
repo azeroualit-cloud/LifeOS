@@ -115,6 +115,7 @@ function projectLegacyOverview(position, year, monthNumber, today, month, curren
 		key: month,
 		today,
 		appVersion: 'lifeos-rework-stage',
+		reports110: true,
 		summary: {
 			monthlySalary: euros(selected.salaryCents),
 			monthlyCommitted: euros(selected.committedCents),

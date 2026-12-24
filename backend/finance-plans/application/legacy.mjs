@@ -1,3 +1,4 @@
+import { legacyAttachPlan } from './legacy-attach.mjs';
 import { readPlans, mutatePlan } from './service.mjs';
 import { planSnapshot } from '../infrastructure/state.mjs';
 import { resolveCategory, routeSignature, requestKey } from '../../finance-routing/contract.mjs';
@@ -26,7 +27,7 @@ export async function legacyPlanWrite(db, principal, scope, method, input, today
 		if (prior.signature !== sig) throw Error('Plan request conflict');
 		return { ok: true };
 	}
-	if (input.movementId != null) throw Error('Existing movement plan command requires reviewed attachment path');
+	if (input.movementId != null) return legacyAttachPlan(db, principal, scope, method, input, today, sig);
 	let command;
 	switch (method) {
 		case 'saveFinancePlan': {

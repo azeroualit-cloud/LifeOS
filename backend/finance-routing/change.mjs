@@ -65,10 +65,12 @@ function ordinaryBill(next, id, signature, e, period, input, today) {
 		billBudgetMonths: [...months].sort(),
 	};
 }
-export async function changeExistingExpense(db, principal, scope, input, today, canonical = false) {
+export async function changeExistingExpense(db, principal, scope, input, today, canonical = false, legacySignature = null) {
+	if (legacySignature !== null && !/^legacy-plan:v1:[a-f0-9]{64}$/.test(legacySignature))
+		throw Error('Invalid internal legacy attachment signature');
 	const id = requestKey(input?.requestId),
 		row = input.movementId,
-		sig = await routeSignature({ operation: 'change', input }),
+		sig = legacySignature ?? (await routeSignature({ operation: 'change', input })),
 		prior = await readReceipt(db, principal, id);
 	if (prior) return result(prior, sig);
 	const e = await existingExpense(db, principal, scope, row),
