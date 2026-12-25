@@ -483,7 +483,7 @@ struct NativePlansInfo: View {
     }
 }
 
-private struct NativePlanMovementPicker: View {
+struct NativePlanMovementPicker: View {
     @EnvironmentObject var store: NativeStore
     @Binding var selection: Record?
     @State private var month = CivilDate.month()

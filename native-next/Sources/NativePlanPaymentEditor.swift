@@ -60,30 +60,8 @@ struct NativePlanPaymentEditor: View {
     var body: some View {
         LOForm {
             if connectedDirect { NativePlanPaymentRecoverySection { result in resolved(result) } }
-            Section("Importo effettivo") {
-                Text(plan.text("name")).font(.headline)
-                TextField("Pagato €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-payment-amount").disabled(usesExisting)
-                Picker("Movimento bancario", selection: $usesExisting) { Text("Da registrare").tag(false); Text("Già registrato").tag(true) }.pickerStyle(.segmented)
-                if usesExisting { NativePlanMovementPicker(selection: $movement) }
-                else { DatePicker("Giorno del pagamento", selection: $date, in: ...Date(), displayedComponents: .date) }
-                if plan.text("kind") == "fixed" && !costFund { NativeMonthPicker(title: "Scadenza pagata", selection: $cycleMonth) }
-                if costFund { NativeUtilityPeriodFields(period: $bill, amountCents: amountCents ?? 0) }
-                if connectedDirect && !pending { quoteFeedback }
-                Text(usesExisting ? "Collega una spesa esistente senza un secondo addebito. Le quote del piano restano distinte dal saldo." : "Un unico movimento dai risparmi. L'intero pagamento non verrà sottratto una seconda volta dal budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.listRowBackground(NativeDesign.surface).disabled(submitted)
-            if let extra = visibleExtra, extra > 0 && !usesExisting {
-                Section("Differenza rispetto al previsto") {
-                    LabeledContent("In più", value: (Double(extra) / 100).euro)
-                    NativeExpenseSplitRows(split: $difference, amount: extra, day: proof.map { $0.quote.firstOpenMonth + "-01" } ?? CivilDate.day(), allowsAll: true,
-                                           showsMonths: !bill.enabled, budgetTitle: bill.enabled && !connectedDirect ? "Sui mesi di competenza" : "Budget")
-                    if connectedDirect, bill.enabled, difference.budget(extra) > 0, let proof {
-                        LabeledContent("Mese di budget", value: CivilDate.monthTitle(proof.quote.firstOpenMonth))
-                        Text("Il periodo di competenza resta distinto dal mese di budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                    } else {
-                        Text("Quello che resta sui risparmi non pesa sul budget; la parte sul budget si divide sui mesi scelti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                    }
-                }.listRowBackground(NativeDesign.surface).disabled(submitted)
-            }
+            amountSection
+            allocationSection
             Section {
                 Text(plan.text("kind") == "goal" ? "Il piano si chiude e le quote future si annullano. Il denaro non utilizzato rimane nei risparmi." : "Il piano rimane attivo dopo il pagamento. Il fondo residuo e le quote future continuano.").font(.footnote).foregroundStyle(NativeDesign.secondary)
             }.listRowBackground(NativeDesign.surface)
@@ -104,6 +82,36 @@ struct NativePlanPaymentEditor: View {
             .interactiveDismissDisabled(saving)
             .onChange(of: legacyExtra, initial: true) { _, value in if !connectedDirect { difference = NativeExpenseSplit(savings: value) } }
     }
+    private var amountSection: some View {
+        Section("Importo effettivo") {
+            Text(plan.text("name")).font(.headline)
+            TextField("Pagato €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-payment-amount").disabled(usesExisting)
+            Picker("Movimento bancario", selection: $usesExisting) { Text("Da registrare").tag(false); Text("Già registrato").tag(true) }.pickerStyle(.segmented)
+            if usesExisting { NativePlanMovementPicker(selection: $movement) }
+            else { DatePicker("Giorno del pagamento", selection: $date, in: ...Date(), displayedComponents: .date) }
+            if plan.text("kind") == "fixed" && !costFund { NativeMonthPicker(title: "Scadenza pagata", selection: $cycleMonth) }
+            if costFund { NativeUtilityPeriodFields(period: $bill, amountCents: amountCents ?? 0) }
+            if connectedDirect && !pending { quoteFeedback }
+            Text(usesExisting ? "Collega una spesa esistente senza un secondo addebito. Le quote del piano restano distinte dal saldo." : "Un unico movimento dai risparmi. L'intero pagamento non verrà sottratto una seconda volta dal budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+        }.listRowBackground(NativeDesign.surface).disabled(submitted)
+    }
+
+    @ViewBuilder private var allocationSection: some View {
+        if let extra = visibleExtra, extra > 0 && !usesExisting {
+            Section("Differenza rispetto al previsto") {
+                LabeledContent("In più", value: (Double(extra) / 100).euro)
+                NativeExpenseSplitRows(split: $difference, amount: extra, day: proof.map { $0.quote.firstOpenMonth + "-01" } ?? CivilDate.day(), allowsAll: true,
+                                       showsMonths: !bill.enabled, budgetTitle: bill.enabled && !connectedDirect ? "Sui mesi di competenza" : "Budget")
+                if connectedDirect, bill.enabled, difference.budget(extra) > 0, let proof {
+                    LabeledContent("Mese di budget", value: CivilDate.monthTitle(proof.quote.firstOpenMonth))
+                    Text("Il periodo di competenza resta distinto dal mese di budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                } else {
+                    Text("Quello che resta sui risparmi non pesa sul budget; la parte sul budget si divide sui mesi scelti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
+            }.listRowBackground(NativeDesign.surface).disabled(submitted)
+        }
+    }
+
     @ViewBuilder private var quoteFeedback: some View {
         if canonicalUtility == nil {
             NativeInlineMessage(text: "Aggiorna i piani per verificare il tipo di fondo prima di pagare.")
@@ -152,7 +160,7 @@ struct NativePlanPaymentEditor: View {
             resolved(result)
         } catch {
             submitted = pending
-            error = pending ? "Esito non confermato. Verifica la stessa registrazione; non crearne una nuova." : NativeFailure.message(error, writing: false)
+            self.error = pending ? "Esito non confermato. Verifica la stessa registrazione; non crearne una nuova." : NativeFailure.message(error, writing: false)
         }
     }
     private func resolved(_ result: NativeCanonicalPlanResult) {
