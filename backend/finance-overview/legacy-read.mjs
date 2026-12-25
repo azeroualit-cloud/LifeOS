@@ -138,6 +138,7 @@ function projectLegacyOverview(position, year, monthNumber, today, month, curren
 			monthlySpent: euros(selected.spentCents),
 			monthlyRemaining: euros(legacyUnobservedSalary ? -selected.committedCents - selected.spentCents : selected.remainingCents),
 			monthlyBudgetBreakdown: budgetBreakdown(data, selected),
+			salaryAllocation: selected.salaryAllocation,
 			budget,
 			committedCurrent: euros(committedCents),
 			remainingFree,

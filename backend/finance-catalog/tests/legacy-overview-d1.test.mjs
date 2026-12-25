@@ -50,6 +50,10 @@ test('legacy finance refresh shares current assets, selected budget, canonical l
 		assert.equal(payload.summary.monthlyCommitted, 550);
 		assert.equal(payload.summary.monthlySpent, 35);
 		assert.equal(payload.summary.monthlyRemaining, 615);
+		const canonical = await (await stage.mf.dispatchFetch(base + '/api/v2/finance/budget?month=2026-10', { headers })).json();
+		assert.deepEqual(payload.summary.salaryAllocation, canonical.salaryAllocation);
+		assert.equal(payload.summary.salaryAllocation.spentCents, 3500);
+		assert.deepEqual(payload.summary.salaryAllocation.spending.map(({categoryId,categoryName,cents})=>({categoryId,categoryName,cents})), [{categoryId:'fuel',categoryName:'Carburante',cents:3500}]);
 		assert.equal(payload.summary.budget, 1012.34);
 		assert.equal(payload.summary.revolutBalance, 200);
 		assert.equal(payload.summary.committedCurrent, 650);
@@ -111,6 +115,8 @@ test('full native analysis uses observed flows, stable categories, payslip compe
 		assert.equal(v.yearly.find((x) => x.month === '2026-10').spent, 35);
 		assert.equal(v.yearly.find((x) => x.month === '2026-09').hasRecords, false);
 		assert.deepEqual(v.categories, [{ name: 'Carburante', amount: 35, categoryId: 'fuel' }]);
+		const canonical = await (await stage.mf.dispatchFetch(base + '/api/v2/finance/budget?month=2026-10', { headers })).json();
+		assert.deepEqual(v.summary.salaryAllocation, canonical.salaryAllocation);
 		assert.deepEqual(v.lifetime.salaryHistory, [{ month: '2026-10', base: 1200, additional: 100, gross: 1300 }]);
 		assert.equal(v.planning.goal, 500);
 		assert.equal(v.planning.savingsTarget, 2500);
@@ -253,6 +259,9 @@ test('legacy history remains accessible before the first observed income; v2 kee
 		assert.equal(response.summary.monthlySalary, 0);
 		assert.equal(response.summary.monthlySpent, 10);
 		assert.equal(response.summary.monthlyRemaining, -560);
+		assert.deepEqual(response.summary.salaryAllocation, v2.salaryAllocation);
+		assert.equal(response.summary.salaryAllocation.salaryCents, null);
+		assert.equal(response.summary.salaryAllocation.remainingCents, null);
 		assert.equal(response.transactions[0].row, 3);
 	} finally {
 		await stage.close();

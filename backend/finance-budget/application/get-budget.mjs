@@ -5,6 +5,7 @@ import { computeMonthlyBudget } from '../domain/monthly.mjs';
 import { canonicalPlanState } from './legacy-plan-adapter.mjs';
 import { utilityCompetenceContext } from '../../utilities/competence.mjs';
 import { isUtilityPlan } from '../domain/plans.mjs';
+import { projectSalaryAllocation } from './salary-allocation.mjs';
 export async function getBudget(db, principal, month, scope, todayDay) {
 	const data = await readBudgetInputs(db, principal, month, scope);
 	return calculateBudget(data, month, todayDay);
@@ -37,8 +38,9 @@ export function calculateBudget(data, month, todayDay) {
 			r.date.slice(0, 7) <= month,
 	);
 	const complete = data.sourceComplete && result.complete && !unknownIncome;
-	return {
-		...result,
+	const { spendingBreakdown, ...totals } = result;
+	const budget = {
+		...totals,
 		revision: data.revision,
 		profileRevision: data.profileRevision,
 		complete,
@@ -46,4 +48,5 @@ export function calculateBudget(data, month, todayDay) {
 		catalog: data.catalog,
 		coverage: { profileVerified: data.sourceComplete, unknownIncome },
 	};
+	return { ...budget, salaryAllocation: projectSalaryAllocation(budget, spendingBreakdown, todayDay) };
 }

@@ -77,6 +77,7 @@ export function computeMonthlyBudget({
 		unknown = 0,
 		unknownCount = 0;
 	const settlements = new Map(),
+		spending = new Map(),
 		recoveries = [];
 	for (const row of movements) {
 		if (!['Revolut', 'Trade Republic'].includes(row.account) || row.status !== 'Eseguito' || row.date > todayDay) continue;
@@ -98,7 +99,16 @@ export function computeMonthlyBudget({
 			continue;
 		}
 		if (['savings', 'recovery'].includes(mode) || (mode === 'auto' && roles.savings.has(row.categoryId))) continue;
-		if (inMonth) free -= row.amountCents + (row.amountCents < 0 ? Math.min(-row.amountCents, linkMap.get(row.row) ?? 0) : 0);
+		if (inMonth) {
+			// One signed budget contribution feeds both the unchanged total and its allocation.
+			const delta = -(row.amountCents + (row.amountCents < 0 ? Math.min(-row.amountCents, linkMap.get(row.row) ?? 0) : 0));
+			free += delta;
+			const kind = row.type === 'Entrata' ? 'refund' : 'ordinary',
+				categoryId = row.categoryId ?? null,
+				key = JSON.stringify([kind, categoryId]),
+				prior = spending.get(key);
+			spending.set(key, { kind, categoryId, cents: (prior?.cents ?? 0) + delta });
+		}
 	}
 	const recoveryCents = sum(recoveries.map((r) => r.cents)),
 		view = projectPlans(planState, month, roles.utility);
@@ -127,6 +137,7 @@ export function computeMonthlyBudget({
 		salaryWindow: salary,
 		committedCents: committed,
 		spentCents: free,
+		spendingBreakdown: [...spending.values()].filter((row) => row.cents !== 0),
 		remainingCents: complete ? salary.averageCents - committed - free : null,
 		recoveryCents,
 		advanceCents: advances,
