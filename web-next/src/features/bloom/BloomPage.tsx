@@ -2,39 +2,48 @@ import { useWebLayout, LayoutSettings } from '../preferences/WebLayout';
 import { ImportPanel } from '../imports/ImportPanel';
 import { BloomTools } from './BloomTools';
 import { BloomCollections } from './BloomCollections';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
+import { RejectedMutation } from '../../core/transport';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
 import { isBloomList, isBloomDetail, mutateBloom, type BloomCommand, type Collection } from './api';
 import { NoteEditor } from './NoteEditor';
 import './bloom.css';
 function NoteDetail({
+	scope,
 	id,
 	collections,
 	blocked,
 	onSave,
 	onBack,
 	onDirty,
+	onInvalidSession,
 }: {
+	scope: string | null;
 	id: string;
 	collections: Collection[];
 	blocked: boolean;
 	onSave: (c: BloomCommand) => void;
 	onBack: () => void;
 	onDirty: (value: boolean) => void;
+	onInvalidSession: () => void;
 }) {
-	const { data, loading, error, refresh } = useQuery('/api/v2/bloom/item?' + new URLSearchParams({ id }), isBloomDetail);
+	const { data, loading, error, refresh, denied } = useQuery('/api/v2/bloom/item?' + new URLSearchParams({ id }), isBloomDetail);
+	useEffect(() => {
+		if (denied || (data && data.clientScope !== scope)) onInvalidSession();
+	}, [denied, data, scope, onInvalidSession]);
 	return (
 		<>
 			{loading && <p role="status">Caricamento nota.</p>}
+			{data && data.clientScope !== scope && <p role="alert">Sessione cambiata. Aggiorna la libreria.</p>}
 			{error && (
 				<>
 					<p role="alert">{error}</p>
 					<Button onClick={refresh}>Riprova</Button>
 				</>
 			)}
-			{data && (
+			{!denied && data && data.clientScope === scope && data.item.id === id && (
 				<NoteEditor
 					key={data.item.token}
 					item={data.item}
@@ -60,6 +69,8 @@ export default function BloomPage() {
 		[chosen, setChosen] = useState<string | null>(null),
 		[newNote, setNewNote] = useState(false),
 		[scope, setScope] = useState<string | null>(null),
+		[revoked, setRevoked] = useState(false),
+		[checkingSession, setCheckingSession] = useState(false),
 		[version, setVersion] = useState(0),
 		[dirty, setDirty] = useState(false),
 		[collections, setCollections] = useState<Collection[]>([]);
@@ -70,23 +81,71 @@ export default function BloomPage() {
 		}, 180);
 		return () => clearTimeout(t);
 	}, [query]);
-	const { data, loading, error, refresh } = useQuery(
+	const { data, loading, error, refresh, denied } = useQuery(
 		'/api/v2/bloom?' +
 			new URLSearchParams({ view, q: search, offset: String(offset), collection: filter, uncategorized: uncategorized ? '1' : '0' }),
 		isBloomList,
 	);
+	const sessionBlocked = revoked || denied || (!!data && !!scope && data.clientScope !== scope);
+	const sessionGeneration = useRef(0);
+	useLayoutEffect(
+		() => () => {
+			sessionGeneration.current++;
+		},
+		[scope, sessionBlocked],
+	);
 	useEffect(() => {
+		if (sessionBlocked) {
+			if (denied && !loading) {
+				setRevoked(true);
+				setCheckingSession(false);
+			}
+			setChosen(null);
+			setNewNote(false);
+			setDirty(false);
+			setCollections([]);
+			setQuery('');
+			setSearch('');
+			setFilter('');
+			setOffset(0);
+			setView('active');
+			setUncategorized(false);
+			if (!denied && data && !loading && (!revoked || checkingSession)) {
+				setScope(data.clientScope);
+				setCollections(data.collections);
+				setRevoked(false);
+				setCheckingSession(false);
+			}
+			return;
+		}
 		if (data) {
 			setScope(data.clientScope);
 			setCollections(data.collections);
 		}
-	}, [data]);
-	const { ready, saving, pending, notice, run } = useCommandMutation(mutateBloom, refresh, scope, 'bloom');
+	}, [data, denied, loading, sessionBlocked, revoked, checkingSession]);
+	function invalidateSession() {
+		setCheckingSession(false);
+		setRevoked(true);
+	}
+	async function scopedMutation(command: BloomCommand, verifiedScope: string) {
+		const generation = sessionGeneration.current;
+		try {
+			return await mutateBloom(command, verifiedScope);
+		} catch (error) {
+			if (error instanceof RejectedMutation && (error.status === 401 || error.status === 403)) {
+				if (generation === sessionGeneration.current) invalidateSession();
+				throw Error('Sessione non autorizzata');
+			}
+			throw error;
+		}
+	}
+	const { ready, saving, pending, notice, run } = useCommandMutation(scopedMutation, refresh, sessionBlocked ? null : scope, 'bloom');
 	const blocked = !ready || saving || !!pending,
 		detail = !!chosen || newNote;
 	async function save(c?: BloomCommand) {
 		const command = c ?? pending;
-		if (await run(c)) {
+		const generation = sessionGeneration.current;
+		if ((await run(c)) && generation === sessionGeneration.current) {
 			setNewNote(false);
 			setDirty(false);
 			if (command) {
@@ -132,7 +191,13 @@ export default function BloomPage() {
 					<h1>Bloom</h1>
 				</div>
 				<div className="actions">
-					<Button onClick={refresh} disabled={saving || loading}>
+					<Button
+						onClick={() => {
+							if (revoked) setCheckingSession(true);
+							refresh();
+						}}
+						disabled={saving || loading}
+					>
 						Aggiorna
 					</Button>
 					<Button
@@ -152,125 +217,132 @@ export default function BloomPage() {
 			<LayoutSettings model={layout} disabled={detail || dirty || saving || !!pending} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
-			{notice && <p role="status">{notice}</p>}
-			{pending && (
+			{revoked && <p role="alert">Sessione cambiata. Aggiorna la libreria.</p>}
+			{!sessionBlocked && notice && <p role="status">{notice}</p>}
+			{!sessionBlocked && pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>
 					Riprova salvataggio
 				</Button>
 			)}
 			<div className={'bloom-layout' + (detail ? ' bloom-layout--detail' : '')}>
-				<aside className="bloom-list">
-					<Panel title="Libreria">
-						<BloomCollections
-							collections={collections}
-							scope={scope}
-							filter={filter}
-							onFilter={(id) => {
-								setFilter(id);
-								setUncategorized(false);
-								setOffset(0);
-							}}
-							refresh={refresh}
-							disabled={saving || !!pending}
-						/>
-						<Button
-							aria-pressed={uncategorized}
-							disabled={saving || !!pending}
-							onClick={() => {
-								setFilter('');
-								setUncategorized((v) => !v);
-								setOffset(0);
-							}}
-						>
-							Non categorizzate
-						</Button>
-						<div role="group" aria-label="Vista libreria" className="actions">
-							{[
-								['active', 'Note'],
-								['archive', 'Archivio'],
-								['trash', 'Cestino'],
-							].map(([key, label]) => (
-								<Button
-									key={key}
-									variant={view === key ? 'primary' : 'secondary'}
-									disabled={saving || !!pending}
-									onClick={() => {
-										if (!allowLeave()) return;
-										setDirty(false);
-										setView(key!);
-										setUncategorized(false);
-										setOffset(0);
-										setChosen(null);
-										setNewNote(false);
-									}}
-								>
-									{label}
-								</Button>
+				{!sessionBlocked && (
+					<aside className="bloom-list">
+						<Panel title="Libreria">
+							<BloomCollections
+								onInvalidSession={invalidateSession}
+								collections={collections}
+								scope={scope}
+								filter={filter}
+								onFilter={(id) => {
+									setFilter(id);
+									setUncategorized(false);
+									setOffset(0);
+								}}
+								refresh={refresh}
+								disabled={saving || !!pending}
+							/>
+							<Button
+								aria-pressed={uncategorized}
+								disabled={saving || !!pending}
+								onClick={() => {
+									setFilter('');
+									setUncategorized((v) => !v);
+									setOffset(0);
+								}}
+							>
+								Non categorizzate
+							</Button>
+							<div role="group" aria-label="Vista libreria" className="actions">
+								{[
+									['active', 'Note'],
+									['archive', 'Archivio'],
+									['trash', 'Cestino'],
+								].map(([key, label]) => (
+									<Button
+										key={key}
+										variant={view === key ? 'primary' : 'secondary'}
+										disabled={saving || !!pending}
+										onClick={() => {
+											if (!allowLeave()) return;
+											setDirty(false);
+											setView(key!);
+											setUncategorized(false);
+											setOffset(0);
+											setChosen(null);
+											setNewNote(false);
+										}}
+									>
+										{label}
+									</Button>
+								))}
+							</div>
+							<label>
+								Cerca nota
+								<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
+							</label>
+							{data?.items.map((i) => (
+								<div className="bloom-list-entry" key={i.id}>
+									<button
+										type="button"
+										className="bloom-list-item"
+										aria-label={i.title || 'Senza titolo'}
+										aria-describedby={preview && i.preview ? 'bloom-preview-' + i.id : undefined}
+										aria-current={chosen === i.id ? 'true' : undefined}
+										disabled={saving || !!pending}
+										onClick={() => {
+											if (chosen === i.id) return;
+											if (!allowLeave()) return;
+											setDirty(false);
+											setChosen(i.id);
+											setNewNote(false);
+										}}
+									>
+										<strong>{i.title || 'Senza titolo'}</strong>
+									</button>
+									{preview && (
+										<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
+											{i.preview}
+										</small>
+									)}
+								</div>
 							))}
-						</div>
-						<label>
-							Cerca nota
-							<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
-						</label>
-						{data?.items.map((i) => (
-							<div className="bloom-list-entry" key={i.id}>
-								<button
-									type="button"
-									className="bloom-list-item"
-									aria-label={i.title || 'Senza titolo'}
-									aria-describedby={preview && i.preview ? 'bloom-preview-' + i.id : undefined}
-									aria-current={chosen === i.id ? 'true' : undefined}
-									disabled={saving || !!pending}
-									onClick={() => {
-										if (chosen === i.id) return;
-										if (!allowLeave()) return;
-										setDirty(false);
-										setChosen(i.id);
-										setNewNote(false);
-									}}
-								>
-									<strong>{i.title || 'Senza titolo'}</strong>
-								</button>
-								{preview && (
-									<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
-										{i.preview}
-									</small>
+							{data && !data.items.length && <p className="muted">Nessuna nota in questa vista.</p>}
+							<div className="actions">
+								{!!offset && (
+									<Button onClick={() => setOffset((n) => Math.max(0, n - 100))} disabled={loading || saving}>
+										Precedenti
+									</Button>
+								)}
+								{data?.nextOffset != null && (
+									<Button onClick={() => setOffset(data.nextOffset!)} disabled={loading || saving}>
+										Successive
+									</Button>
 								)}
 							</div>
-						))}
-						{data && !data.items.length && <p className="muted">Nessuna nota in questa vista.</p>}
-						<div className="actions">
-							{!!offset && (
-								<Button onClick={() => setOffset((n) => Math.max(0, n - 100))} disabled={loading || saving}>
-									Precedenti
-								</Button>
-							)}
-							{data?.nextOffset != null && (
-								<Button onClick={() => setOffset(data.nextOffset!)} disabled={loading || saving}>
-									Successive
-								</Button>
-							)}
-						</div>
-					</Panel>
-					<ImportPanel
-						kind="bloom"
-						scope={scope}
-						disabled={blocked || detail || dirty}
-						onImported={() => {
-							setOffset(0);
-							refresh();
-						}}
-					/>
-					<BloomTools
-						disabled={blocked || detail || dirty}
-						onChanged={() => {
-							setOffset(0);
-							refresh();
-						}}
-					/>
-				</aside>
+						</Panel>
+						<ImportPanel
+							kind="bloom"
+							onInvalidSession={invalidateSession}
+							scope={scope}
+							disabled={blocked || detail || dirty}
+							onImported={() => {
+								setOffset(0);
+								refresh();
+							}}
+						/>
+						<BloomTools
+							scope={scope}
+							onInvalidSession={invalidateSession}
+							disabled={blocked || detail || dirty}
+							onChanged={() => {
+								setOffset(0);
+								refresh();
+							}}
+						/>
+					</aside>
+				)}
 				<div className="bloom-detail">
-					{newNote ? (
+					{!sessionBlocked && newNote ? (
 						<NoteEditor
 							key="new"
 							item={null}
@@ -280,12 +352,14 @@ export default function BloomPage() {
 							onBack={back}
 							onDirty={setDirty}
 						/>
-					) : chosen ? (
+					) : !sessionBlocked && chosen ? (
 						<NoteDetail
 							key={chosen + ':' + version}
 							id={chosen}
+							scope={scope}
 							collections={collections}
 							blocked={blocked}
+							onInvalidSession={invalidateSession}
 							onSave={(c) => void save(c)}
 							onBack={back}
 							onDirty={setDirty}

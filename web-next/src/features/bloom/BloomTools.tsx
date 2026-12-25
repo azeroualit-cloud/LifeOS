@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
-import { postJSON } from '../../core/transport';
+import { postJSON, RejectedMutation } from '../../core/transport';
 import { Button, Panel } from '../../ui/primitives';
 type Item = { id: string; title: string; token: string; trashed: boolean };
 type View = { trash: Item[]; archive: Item[]; clientScope: string };
@@ -16,7 +16,24 @@ const items = (v: unknown): v is Item[] =>
 const decode = (v: unknown): v is View => rec(v) && items(v.trash) && items(v.archive) && typeof v.clientScope === 'string';
 const receipt = (v: unknown): v is { status: string } => rec(v) && ['applied', 'stale', 'conflict'].includes(String(v.status));
 const mutate = (c: Command, scope: string) => postJSON('/api/v2/bloom/purge', c, receipt, scope);
-export function BloomTools({ disabled, onChanged }: { disabled: boolean; onChanged: () => void }) {
+export function BloomTools({
+	disabled,
+	onChanged,
+	scope,
+	onInvalidSession,
+}: {
+	disabled: boolean;
+	onChanged: () => void;
+	scope: string | null;
+	onInvalidSession: () => void;
+}) {
+	const mounted = useRef(true);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const [open, setOpen] = useState(false),
 		[include, setInclude] = useState(false),
 		[confirmed, setConfirmed] = useState<Item[] | null>(null),
@@ -24,27 +41,44 @@ export function BloomTools({ disabled, onChanged }: { disabled: boolean; onChang
 		[exporting, setExporting] = useState(false),
 		q = useQuery('/api/v2/bloom/purge', decode, open),
 		m = useCommandMutation(
-			mutate,
+			async (command: Command, verifiedScope) => {
+				try {
+					return await mutate(command, verifiedScope);
+				} catch (error) {
+					if (error instanceof RejectedMutation && (error.status === 401 || error.status === 403)) {
+						if (mounted.current) onInvalidSession();
+						throw Error('Sessione non autorizzata');
+					}
+					throw error;
+				}
+			},
 			() => {
 				q.refresh();
 				onChanged();
 			},
-			q.data?.clientScope ?? null,
+			q.data?.clientScope === scope && !q.denied ? scope : null,
 			'bloom-purge',
 		);
-	const current = q.data ? [...q.data.trash, ...(include ? q.data.archive : [])] : [],
+	const sessionInvalid = q.denied || (!!q.data && q.data.clientScope !== scope);
+	useEffect(() => {
+		if (sessionInvalid) if (mounted.current) onInvalidSession();
+	}, [sessionInvalid, onInvalidSession]);
+	const current = q.data && !sessionInvalid ? [...q.data.trash, ...(include ? q.data.archive : [])] : [],
 		stale =
 			!!confirmed &&
 			(confirmed.length !== current.length || confirmed.some((i) => !current.some((c) => c.id === i.id && c.token === i.token))),
-		blocked = disabled || q.loading || !!q.error || m.saving || !!m.pending || !m.ready;
+		blocked = disabled || sessionInvalid || q.loading || !!q.error || m.saving || !!m.pending || !m.ready;
 	async function exportPlaces() {
 		if (exporting || disabled) return;
 		setExporting(true);
 		setNotice('');
 		try {
 			const r = await fetch('/api/v2/bloom/places', { cache: 'no-store' });
+			if (r.status === 401 || r.status === 403) if (mounted.current) onInvalidSession();
+			if (!mounted.current) return;
 			if (!r.ok) throw Error('Export unavailable');
 			const v: unknown = await r.json();
+			if (!mounted.current) return;
 			if (!rec(v) || typeof v.count !== 'number' || typeof v.kml !== 'string') throw Error('Export unavailable');
 			if (v.count === 0) {
 				setNotice('Nessun luogo valido da esportare.');
@@ -91,7 +125,7 @@ export function BloomTools({ disabled, onChanged }: { disabled: boolean; onChang
 							<Button onClick={q.refresh}>Riprova strumenti</Button>
 						</>
 					)}
-					{q.data && (
+					{q.data && !sessionInvalid && (
 						<>
 							<p>
 								Cestino: {q.data.trash.length} · Archivio: {q.data.archive.length}
@@ -141,8 +175,8 @@ export function BloomTools({ disabled, onChanged }: { disabled: boolean; onChang
 							)}
 						</>
 					)}
-					{m.notice && <p role="status">{m.notice}</p>}
-					{m.pending && (
+					{!sessionInvalid && m.notice && <p role="status">{m.notice}</p>}
+					{!sessionInvalid && m.pending && (
 						<Button
 							disabled={m.saving}
 							onClick={() =>

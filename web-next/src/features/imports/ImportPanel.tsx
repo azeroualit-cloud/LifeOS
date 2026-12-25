@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 type Kind = 'foods' | 'bloom';
 type Row = Record<string, unknown>;
@@ -75,12 +75,21 @@ export function ImportPanel({
 	scope,
 	disabled,
 	onImported,
+	onInvalidSession,
 }: {
 	kind: Kind;
 	scope: string | null;
 	disabled: boolean;
 	onImported: () => void;
+	onInvalidSession?: () => void;
 }) {
+	const mounted = useRef(true);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const [open, setOpen] = useState(false),
 		[text, setText] = useState(''),
 		[prepared, setPrepared] = useState<Prepared | null>(null),
@@ -120,8 +129,11 @@ export function ImportPanel({
 						body: JSON.stringify(chunk.payload),
 						cache: 'no-store',
 					});
+				if (!mounted.current && kind === 'bloom') return;
+				if (response.status === 401 || response.status === 403) onInvalidSession?.();
 				if (!response.ok) throw Error(response.status === 409 ? 'Conflitto: dati esistenti non sovrascritti.' : 'Risposta non confermata.');
 				const result: unknown = await response.json();
+				if (!mounted.current && kind === 'bloom') return;
 				if (
 					!record(result) ||
 					(kind === 'foods'
@@ -138,12 +150,12 @@ export function ImportPanel({
 				setIndex(i + 1);
 			}
 			setNotice(`Importazione verificata: ${completed} elementi.`);
-			onImported();
+			if (mounted.current || kind !== 'bloom') onImported();
 		} catch (e) {
 			setNotice(
 				`${completed} elementi confermati. ${e instanceof Error ? e.message : 'Importazione sospesa.'} Puoi riprovare lo stesso blocco.`,
 			);
-			onImported();
+			if (mounted.current || kind !== 'bloom') onImported();
 		} finally {
 			setBusy(false);
 		}

@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { RejectedMutation } from '../../core/transport';
 import { Button } from '../../ui/primitives';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { mutateCollection, type Collection, type CollectionCommand } from './api';
 export function BloomCollections({
+	onInvalidSession,
 	collections,
 	scope,
 	filter,
@@ -10,6 +12,7 @@ export function BloomCollections({
 	refresh,
 	disabled,
 }: {
+	onInvalidSession: () => void;
 	collections: Collection[];
 	scope: string | null;
 	filter: string;
@@ -17,15 +20,33 @@ export function BloomCollections({
 	refresh: () => void;
 	disabled: boolean;
 }) {
+	const mounted = useRef(true);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const [editor, setEditor] = useState<true | Collection | null>(null),
 		[name, setName] = useState(''),
 		[deleting, setDeleting] = useState<Collection | null>(null);
-	const { ready, saving, pending, notice, run } = useCommandMutation(mutateCollection, refresh, scope, 'bloom-collection');
+	async function scopedMutation(command: CollectionCommand, verifiedScope: string) {
+		try {
+			return await mutateCollection(command, verifiedScope);
+		} catch (error) {
+			if (error instanceof RejectedMutation && (error.status === 401 || error.status === 403)) {
+				if (mounted.current) onInvalidSession();
+				throw Error('Sessione non autorizzata');
+			}
+			throw error;
+		}
+	}
+	const { ready, saving, pending, notice, run } = useCommandMutation(scopedMutation, refresh, scope, 'bloom-collection');
 	const block = disabled || !ready || saving || !!pending;
 	const current = collections.find((c) => c.id === filter);
 	async function save(c?: CollectionCommand) {
 		const command = c ?? pending;
-		if (await run(c)) {
+		if ((await run(c)) && mounted.current) {
 			setEditor(null);
 			setDeleting(null);
 			if (command?.type === 'delete' && filter === command.id) onFilter('');
