@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel } from '../../ui/primitives';
@@ -51,13 +52,12 @@ export function CategoryUsage() {
 			</Button>
 			{open && (
 				<div className="nutrition-stack">
-					{q.loading && <p role="status">Lettura storico.</p>}
-					{q.error && (
-						<>
-							<p role="alert">{q.error}</p>
-							<Button onClick={q.refresh}>Riprova storico</Button>
-						</>
-					)}
+					<ReadFeedback
+						loadingText={q.loading ? 'Lettura storico.' : undefined}
+						errorText={q.error}
+						retryLabel="Riprova storico"
+						onRetry={q.refresh}
+					/>
 					{q.data && (
 						<>
 							<p className="muted">Movimenti dal {q.data.from} · label originale preservata, nessuna riclassificazione automatica.</p>

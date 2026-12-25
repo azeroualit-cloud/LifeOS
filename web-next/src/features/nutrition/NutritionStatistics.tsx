@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel, Metric } from '../../ui/primitives';
@@ -70,13 +71,7 @@ export function NutritionStatistics({ day }: { day: string }) {
 					</select>
 				</div>
 			</div>
-			{loading && <p role="status">Aggiornamento.</p>}
-			{error && (
-				<>
-					<p role="alert">{error}</p>
-					<Button onClick={refresh}>Riprova</Button>
-				</>
-			)}
+			<ReadFeedback loadingText={loading ? 'Aggiornamento.' : undefined} errorText={error} retryLabel="Riprova" onRetry={refresh} />
 			{data && (
 				<>
 					<p className="muted">
