@@ -36,3 +36,8 @@
 		animation: none;
 	}
 }
+
+/* Center fixed glyphs in icon-only buttons without changing contextual padding. */
+.button > .habit-check:only-child {
+	margin-inline: auto;
+}
