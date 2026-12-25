@@ -77,6 +77,17 @@ export function ReorderList({
 	const visible = preview && preview.length === ids.length && preview.every((id) => ids.includes(id)) ? preview : ids;
 	const orderKey = visible.join('\0');
 	useLayoutEffect(() => {
+		const media = matchMedia('(prefers-reduced-motion: reduce)');
+		const stopActiveMotion = () => {
+			if (!media.matches) return;
+			for (const node of nodes.current.values())
+				for (const animation of node.getAnimations()) if (animation.id === 'reorder-flip') animation.cancel();
+		};
+		media.addEventListener('change', stopActiveMotion);
+		stopActiveMotion();
+		return () => media.removeEventListener('change', stopActiveMotion);
+	}, []);
+	useLayoutEffect(() => {
 		const next = new Map<string, number>();
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const spring = getComputedStyle(document.documentElement).getPropertyValue('--lifeos-spring-release').trim();
