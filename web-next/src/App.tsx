@@ -1,3 +1,4 @@
+import { RenderBoundary, RouteUnavailable } from './ui/RenderBoundary';
 import { FinancePrivacyToggle } from './ui/FinancePrivacyToggle';
 import { publishedRelease } from './core/published-release';
 import { useFloatingGlass } from './ui/glass/useFloatingGlass';
@@ -83,15 +84,19 @@ export function App() {
 				<ThemeSelect />
 			</nav>
 			<div className="view">
-				<Suspense key={route.id} fallback={<p role="status">Caricamento pagina…</p>}>
-					<Page />
-					<RouteFocus id={route.id} />
-				</Suspense>
+				<RenderBoundary key={route.id} fallback={<RouteUnavailable label={route.label} />}>
+					<Suspense fallback={<p role="status">Caricamento pagina.</p>}>
+						<Page />
+						<RouteFocus id={route.id} />
+					</Suspense>
+				</RenderBoundary>
 			</div>
 			{initialRelease && (
-				<Suspense fallback={null}>
-					<ReleaseDialog release={initialRelease} />
-				</Suspense>
+				<RenderBoundary fallback={null}>
+					<Suspense fallback={null}>
+						<ReleaseDialog release={initialRelease} />
+					</Suspense>
+				</RenderBoundary>
 			)}
 		</div>
 	);
