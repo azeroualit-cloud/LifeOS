@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { useEffect, useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 import { useQuery } from '../../core/useQuery';
@@ -182,13 +183,12 @@ export function RoutineManager({ onClose }: { onClose: () => void }) {
 					Torna alle attività
 				</Button>
 			</div>
-			{q.loading && <p role="status">Caricamento abitudini.</p>}
-			{q.error && (
-				<>
-					<p role="alert">{q.error}</p>
-					<Button onClick={q.refresh}>Riprova</Button>
-				</>
-			)}
+			<ReadFeedback
+				loadingText={q.loading ? 'Caricamento abitudini.' : undefined}
+				errorText={q.error}
+				retryLabel="Riprova"
+				onRetry={q.refresh}
+			/>
 			{mutation.notice && <p role="status">{mutation.notice}</p>}
 			{mutation.pending && (
 				<Button disabled={mutation.saving} onClick={() => void save()}>
