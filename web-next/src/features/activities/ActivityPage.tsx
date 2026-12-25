@@ -12,18 +12,28 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
-import { isActivityView, createActivity, type ActivityCommand, type CreateActivity, type ActivityView, type Task, type Event } from './api';
+import {
+	isActivityView,
+	createActivity,
+	type ActivityCommand,
+	type CreateActivity,
+	type ActivityView,
+	type Task,
+	type Event,
+	type Category,
+} from './api';
 import { ActivityEditor } from './ActivityEditor';
 import { MonthGrid } from './MonthGrid';
 import './activities.css';
 type EditorView = Pick<ActivityView, 'month' | 'today' | 'categories'>;
 type EditorSession = { value: true | Task; scope: string; view: EditorView; initialDay: string | undefined };
+type EventSession = { value: Event; month: string; scope: string; categories: Category[] };
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	const layout = useWebLayout('activities', !calendar);
 	const periodGuard = useRef(false);
 	const [month, setMonth] = useRoutePeriod(calendar ? 'calendar' : null, periodGuard);
 	const [editorSession, setEditorSession] = useState<EditorSession | null>(null),
-		[eventEditor, setEventEditor] = useState<Event | null>(null),
+		[eventSession, setEventSession] = useState<EventSession | null>(null),
 		[scope, setScope] = useState<string | null>(null),
 		[shiftOpen, setShiftOpen] = useState(false),
 		[showCategories, setShowCategories] = useState(false),
@@ -39,7 +49,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		if (data) setScope(data.clientScope);
 	}, [data]);
 	// Only the ordinary form's local descriptor and category options survive a
-	// transient read. Agenda, shifts, series and personal panels keep their
+	// transient read. Agenda, shifts and personal panels keep their
 	// existing data paths; no full stale ActivityView is retained for rendering.
 	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
 	const editor =
@@ -63,6 +73,24 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				initialDay: calendar && dayView.dayMode ? dayView.day : undefined,
 			});
 	}
+	// A series draft includes its original occurrence and edit/split intent. Keep
+	// its form mounted through ordinary same-month read failures, not the agenda.
+	const eventEditor =
+		eventSession &&
+		!denied &&
+		eventSession.month === month &&
+		(data ? data.month === month && data.clientScope === eventSession.scope : loading || transient)
+			? eventSession.value
+			: null;
+	const observedEvent =
+		data && eventEditor ? data.events.find((event) => event.uid === eventEditor.uid && event.day === eventEditor.day) : undefined;
+	useEffect(() => {
+		if (eventSession && !eventEditor) setEventSession(null);
+	}, [eventSession, eventEditor]);
+	function setEventEditor(value: Event | null) {
+		if (!value) setEventSession(null);
+		else if (data?.month === month && !denied) setEventSession({ value, month, scope: data.clientScope, categories: data.categories });
+	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
 	async function save(c?: ActivityCommand) {
 		const applied = await run(c);
@@ -73,6 +101,20 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		return applied;
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
+	async function saveSeries(c: ActivityCommand) {
+		if (
+			blocked ||
+			!data ||
+			!eventEditor ||
+			!eventSession ||
+			data.month !== month ||
+			data.clientScope !== eventSession.scope ||
+			!observedEvent ||
+			observedEvent.seriesToken !== eventEditor.seriesToken
+		)
+			return false;
+		return save(c);
+	}
 	function saveOrdinary(c: CreateActivity) {
 		if (
 			blocked ||
@@ -202,6 +244,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			{editor && transient && !data && (
 				<p role="status">Bozza conservata. Riprova per verificare le categorie e il mese prima di salvare.</p>
 			)}
+			{eventEditor && transient && !data && <p role="status">Bozza conservata. Aggiorna il calendario prima di salvare la serie.</p>}
 			{notice && <p role="status">{notice}</p>}
 			{pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>
@@ -223,13 +266,15 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			{showCategories && !calendar && data && (
 				<ActivityCategories view={data} disabled={blocked} onSave={save} onClose={() => setShowCategories(false)} />
 			)}
-			{eventEditor && data && (
+			{eventEditor && eventSession && (
 				<EventSeriesEditor
 					key={eventEditor.uid + ':' + eventEditor.day}
 					event={eventEditor}
-					view={data}
-					disabled={blocked}
-					onSave={save}
+					categories={data?.categories ?? eventSession.categories}
+					observed={observedEvent}
+					readReady={!!data && !loading}
+					disabled={blocked || !data}
+					onSave={saveSeries}
 					onCancel={() => setEventEditor(null)}
 				/>
 			)}

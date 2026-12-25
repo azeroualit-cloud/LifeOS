@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
-import type { ActivityView, ActivityCommand, Event } from './api';
+import type { Category, ActivityCommand, Event } from './api';
 export function EventSeriesEditor({
 	event,
-	view,
+	categories,
+	observed,
+	readReady,
 	disabled,
 	onSave,
 	onCancel,
 }: {
 	event: Event;
-	view: ActivityView;
+	categories: Category[];
+	observed: Event | undefined;
+	readReady: boolean;
 	disabled: boolean;
 	onSave: (c: ActivityCommand) => Promise<boolean>;
 	onCancel: () => void;
@@ -30,9 +34,9 @@ export function EventSeriesEditor({
 		ref.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 		ref.current?.querySelector('input')?.focus({ preventScroll: true });
 	}, []);
-	const observed = view.events.find((e) => e.uid === event.uid && e.day === event.day),
-		stale = !observed || observed.seriesToken !== event.seriesToken;
+	const stale = readReady && (!observed || observed.seriesToken !== event.seriesToken);
 	async function save() {
+		if (disabled || !readReady || stale) return;
 		const base = { requestId: crypto.randomUUID(), sourceId: event.id, uid: event.uid, expectedToken: event.seriesToken };
 		const c: ActivityCommand =
 			mode === 'delete'
@@ -117,7 +121,7 @@ export function EventSeriesEditor({
 										onChange={(e) => setCategory(e.target.value)}
 										disabled={disabled || stale}
 									>
-										{view.categories.map((c) => (
+										{categories.map((c) => (
 											<option key={c.key} value={c.key}>
 												{c.label}
 											</option>
