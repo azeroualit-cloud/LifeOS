@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
+import { NativeValidatedInput } from '../../ui/NativeValidatedInput';
 import type { Food, Nutrient } from './api';
 export const families: Record<string, string> = {
 	bakery: 'Pane e forno',
@@ -132,7 +133,7 @@ export function FoodCatalogEditor({
 				<div className="nutrition-goal-grid">
 					<label>
 						Nome alimento
-						<input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} disabled={disabled} />
+						<NativeValidatedInput aria-label="Nome alimento" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} disabled={disabled} />
 					</label>
 					<label>
 						Marca
@@ -175,7 +176,9 @@ export function FoodCatalogEditor({
 					)}
 					<label>
 						Quantità predefinita
-						<input
+						<NativeValidatedInput
+							aria-label="Quantità predefinita"
+							inputMode="decimal"
 							type="number"
 							min="0.0001"
 							max="100000"
@@ -192,7 +195,9 @@ export function FoodCatalogEditor({
 					((family !== 'supplement' && basis === 'g') || bonePercent !== '') && (
 						<label>
 							Parte edibile (%) se pesato con osso
-							<input
+							<NativeValidatedInput
+								aria-label="Parte edibile (%) se pesato con osso"
+								inputMode="numeric"
 								type="number"
 								min="1"
 								max="99"
@@ -214,7 +219,9 @@ export function FoodCatalogEditor({
 						{macroKeys.map((k) => (
 							<label key={k}>
 								{labels[k]}
-								<input
+								<NativeValidatedInput
+									aria-label={labels[k]}
+									inputMode="decimal"
 									type="number"
 									step="any"
 									min="0"
@@ -235,7 +242,8 @@ export function FoodCatalogEditor({
 						{nutrients.map((n) => (
 							<label key={n.key}>
 								{n.name} ({n.unit})
-								<input
+								<NativeValidatedInput
+									inputMode="decimal"
 									aria-label={n.name + ' valore'}
 									type="number"
 									min="0"

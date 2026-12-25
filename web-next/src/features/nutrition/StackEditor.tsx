@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel } from '../../ui/primitives';
 import { isFoods, unitLabel, type Food } from './api';
@@ -16,27 +16,41 @@ export function StackEditor({
 	onSave: (stack: Stack) => void;
 	onCancel: () => void;
 }) {
+	const messageId = useId();
+	const [nameTouched, setNameTouched] = useState(false),
+		[itemsTouched, setItemsTouched] = useState(false);
 	const [draft, setDraft] = useState(initial),
 		[query, setQuery] = useState(''),
 		[units, setUnits] = useState<Record<string, string>>({});
 	const results = useQuery('/api/v2/nutrition/foods?' + new URLSearchParams({ family: 'supplement', q: query }), isFoods);
 	function add(food: Food) {
+		setItemsTouched(true);
 		setDraft((d) => ({ ...d, items: [...d.items, { foodID: food.id, name: food.name, quantity: food.defaultQuantity ?? 1 }] }));
 		setUnits((u) => ({ ...u, [food.id]: food.unit }));
 	}
+	const nameError = nameTouched && !draft.name.trim();
+	const itemsError = itemsTouched && draft.items.length === 0;
+	const invalidDose = (quantity: number) => !Number.isFinite(quantity) || quantity <= 0;
 	const valid =
-		draft.name.trim().length > 0 && draft.items.length > 0 && draft.items.every((i) => Number.isFinite(i.quantity) && i.quantity > 0);
+		draft.name.trim().length > 0 && draft.items.length > 0 && draft.items.every((i) => !invalidDose(i.quantity));
 	return (
 		<Panel title={initial.name ? 'Modifica stack' : 'Nuova stack'}>
 			<div className="nutrition-stack">
 				<label>
 					Nome stack
 					<input
+						aria-label="Nome stack"
+						aria-invalid={nameError ? true : undefined}
+						aria-describedby={nameError ? messageId + '-name' : undefined}
 						value={draft.name}
 						maxLength={160}
-						onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+						onChange={(e) => {
+							setNameTouched(true);
+							setDraft((d) => ({ ...d, name: e.target.value }));
+						}}
 						disabled={disabled}
 					/>
+					{nameError && <small id={messageId + '-name'}>Inserisci il nome della stack.</small>}
 				</label>
 				{draft.items.map((item) => (
 					<div className="diary-entry" key={item.foodID}>
@@ -45,6 +59,10 @@ export function StackEditor({
 							<label>
 								{'Dose ' + item.name}
 								<input
+									aria-label={'Dose ' + item.name}
+									aria-invalid={invalidDose(item.quantity) ? true : undefined}
+									aria-describedby={invalidDose(item.quantity) ? messageId + '-' + item.foodID : undefined}
+									inputMode="decimal"
 									type="number"
 									min="0.001"
 									step="any"
@@ -59,6 +77,7 @@ export function StackEditor({
 									}
 									disabled={disabled}
 								/>
+								{invalidDose(item.quantity) && <small id={messageId + '-' + item.foodID}>Inserisci una dose maggiore di zero.</small>}
 							</label>
 							<small>
 								{unitLabel(units[item.foodID] ?? results.data?.foods.find((f) => f.id === item.foodID)?.unit ?? null, item.quantity) ||
@@ -67,7 +86,10 @@ export function StackEditor({
 						</div>
 						<Button
 							disabled={disabled}
-							onClick={() => setDraft((d) => ({ ...d, items: d.items.filter((i) => i.foodID !== item.foodID) }))}
+							onClick={() => {
+								setItemsTouched(true);
+								setDraft((d) => ({ ...d, items: d.items.filter((i) => i.foodID !== item.foodID) }));
+							}}
 							aria-label={'Rimuovi ' + item.name}
 						>
 							Rimuovi
@@ -76,7 +98,8 @@ export function StackEditor({
 				))}
 				<label>
 					Cerca integratore
-					<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={disabled} />
+					<input aria-label="Cerca integratore" aria-describedby={itemsError ? messageId + '-items' : undefined} type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={disabled} />
+					{itemsError && <small id={messageId + '-items'}>Aggiungi almeno un integratore.</small>}
 				</label>
 				{results.loading && <p role="status">Ricerca integratori.</p>}
 				{results.error && (

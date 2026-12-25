@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { postJSON, RejectedMutation } from '../../core/transport';
 import { Button, Panel } from '../../ui/primitives';
+import { NativeValidatedInput } from '../../ui/NativeValidatedInput';
 import type { Nutrient } from './api';
 const path = '/api/v2/nutrition/goals';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -130,7 +131,10 @@ function GoalsForm({
 				{mode === 'fixed' ? (
 					<label>
 						Calorie fisse
-						<input
+						<NativeValidatedInput
+							key="fixed"
+							aria-label="Calorie fisse"
+							inputMode="numeric"
 							type="number"
 							min="800"
 							max="6000"
@@ -144,7 +148,10 @@ function GoalsForm({
 				) : (
 					<label>
 						Variazione TDEE (kcal)
-						<input
+						<NativeValidatedInput
+							key="tdee"
+							aria-label="Variazione TDEE (kcal)"
+							inputMode="text"
 							type="number"
 							min="-1500"
 							max="1500"
@@ -165,7 +172,9 @@ function GoalsForm({
 				</label>
 				<label>
 					Proteine obiettivo
-					<input
+					<NativeValidatedInput
+						aria-label="Proteine obiettivo"
+						inputMode="decimal"
 						type="number"
 						min="0"
 						max="2000"
@@ -185,7 +194,9 @@ function GoalsForm({
 				</label>
 				<label>
 					Grassi obiettivo
-					<input
+					<NativeValidatedInput
+						aria-label="Grassi obiettivo"
+						inputMode="decimal"
 						type="number"
 						min="0"
 						max="2000"
@@ -198,7 +209,9 @@ function GoalsForm({
 				</label>
 				<label>
 					Fibre obiettivo (g)
-					<input
+					<NativeValidatedInput
+						aria-label="Fibre obiettivo (g)"
+						inputMode="decimal"
 						type="number"
 						min="0.001"
 						max="1000"
@@ -218,7 +231,8 @@ function GoalsForm({
 					{nutrients.map((n) => (
 						<label key={n.key}>
 							{n.name} ({n.unit})
-							<input
+							<NativeValidatedInput
+								inputMode="decimal"
 								aria-label={n.name + ' obiettivo'}
 								type="number"
 								min="0.000001"
