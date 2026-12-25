@@ -37,7 +37,10 @@ test('web refuses malformed finance and nutrition DTO rather than showing fabric
 		});
 		await page.goto(s.url + '/#nutrition');
 		await page.getByText('Dati non disponibili. Riprova.', { exact: true }).waitFor();
-		assert.equal(await page.getByText('Diario registrato', { exact: true }).count(), 0);
+		// The independently loaded layout preference can name the diary card, but malformed data must never mount it.
+		assert.equal(await page.getByRole('heading', { name: 'Diario registrato', exact: true }).count(), 0);
+		assert.equal(await page.locator('.nutrition-layout, .nutrition-metric').count(), 0);
+		assert.equal(await page.getByText('Synthetic invalid entry', { exact: true }).count(), 0);
 		await page.unroute('**/api/v2/nutrition/day?*');
 		await page.route('**/api/v2/nutrition/day?*', async (r) => {
 			const upstream = await r.fetch(),
@@ -47,7 +50,10 @@ test('web refuses malformed finance and nutrition DTO rather than showing fabric
 		});
 		await page.reload();
 		await page.getByText('Dati non disponibili. Riprova.', { exact: true }).waitFor();
-		assert.equal(await page.getByText('Diario registrato', { exact: true }).count(), 0);
+		// The independently loaded layout preference can name the diary card, but malformed data must never mount it.
+		assert.equal(await page.getByRole('heading', { name: 'Diario registrato', exact: true }).count(), 0);
+		assert.equal(await page.locator('.nutrition-layout, .nutrition-metric').count(), 0);
+		assert.equal(await page.getByText('Synthetic invalid entry', { exact: true }).count(), 0);
 	} finally {
 		await browser?.close();
 		await s.close();
