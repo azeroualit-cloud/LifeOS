@@ -1,3 +1,4 @@
+import { useWebLayout, LayoutSettings } from '../preferences/WebLayout';
 import { ImportPanel } from '../imports/ImportPanel';
 import { BloomTools } from './BloomTools';
 import { BloomCollections } from './BloomCollections';
@@ -48,6 +49,8 @@ function NoteDetail({
 	);
 }
 export default function BloomPage() {
+	const layout = useWebLayout('bloom');
+	const preview = !layout.layout.groups.previews?.hidden.includes('preview');
 	const [view, setView] = useState('active'),
 		[query, setQuery] = useState(''),
 		[search, setSearch] = useState(''),
@@ -122,7 +125,7 @@ export default function BloomPage() {
 		};
 	}, [dirty]);
 	return (
-		<main className="page">
+		<main className="page" data-web-density={layout.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Libreria personale</p>
@@ -146,6 +149,7 @@ export default function BloomPage() {
 					</Button>
 				</div>
 			</header>
+			<LayoutSettings model={layout} disabled={detail || dirty || saving || !!pending} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
@@ -214,7 +218,7 @@ export default function BloomPage() {
 									type="button"
 									className="bloom-list-item"
 									aria-label={i.title || 'Senza titolo'}
-									aria-describedby={i.preview ? 'bloom-preview-' + i.id : undefined}
+									aria-describedby={preview && i.preview ? 'bloom-preview-' + i.id : undefined}
 									aria-current={chosen === i.id ? 'true' : undefined}
 									disabled={saving || !!pending}
 									onClick={() => {
@@ -227,9 +231,11 @@ export default function BloomPage() {
 								>
 									<strong>{i.title || 'Senza titolo'}</strong>
 								</button>
-								<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
-									{i.preview}
-								</small>
+								{preview && (
+									<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
+										{i.preview}
+									</small>
+								)}
 							</div>
 						))}
 						{data && !data.items.length && <p className="muted">Nessuna nota in questa vista.</p>}

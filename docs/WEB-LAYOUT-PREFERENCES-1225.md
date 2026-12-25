@@ -9,7 +9,15 @@
 - `GET/POST /api/v2/settings/web-layout?page=dashboard|nutrition`, chiavi `web-layout-v1:<page>` in `web_settings`: owner scope e token CAS esatti, body bounded, allowlist gruppi/card/colonne/densità, nessuna query o CSS arbitrario. Idempotenza del retry, niente scrittura su GET. Nessuna migrazione D1 o modifica a `app-layout`, dati alimentari/finanziari/attività. Ogni pagina indipendente. In modalità recovery il GET è ammesso ma il POST bloccato.
 - Il registro `backend/preferences/web-layout-spec.mjs` è il contratto condiviso web/backend. `useWebLayout`, `LayoutSettings`, `LayoutGrid` sono i soli adattatori riutilizzabili. Le colonne sono il massimo desiderato, non una larghezza fissa: profili comuni metric/panel/rail/macro/stack preservano il reflow. Nessuna impostazione di layout cambia sorgente dati o regole.
 
-## Estensione alle restanti route (12)
+## Secondo incremento: altre cinque route
+- Finanza: Patrimonio/Budget in griglia, indicatori Trade Republic e flussi di cassa, ordine/visibilità/colonne; comandi e collegamenti principali restano nella navigazione.
+- Analisi: ordine/visibilità di focus/trend/riepilogo, densità; periodo, filtro, avvisi di registro incompleto, impostazioni previsionali e storico restano accessibili.
+- Salute: indicatori, grafico e dettaglio osservazioni, densità/colonne; selettori e TDEE intatti.
+- Attività: densità e limite colonne dei gruppi dinamici, nessuna categoria o azione nascosta. Calendario non modificato.
+- Bloom: densità e scelta anteprima nella lista; editor, ricerca, collezioni e strumenti non nascosti.
+- Stesso contratto, endpoint e CAS invariati: nuovi documenti indipendenti `overview`, `analysis`, `stats`, `activities`, `bloom`.
+
+## Estensione alle restanti route (7)
 1. Aggiungere solo ID/etichetta/gruppo nel registro e il tipo route compatibile; mappare i componenti già esistenti in `LayoutGrid` e usare `useWebLayout`/`LayoutSettings` nella pagina. Evitare CSS o API di persistenza copiati per route; usare i profili griglia comuni.
 2. Finanza/Analisi/Budget/Piani/Movimenti: pannelli riepilogo, grafici e campi visualizzati; mantenere filtri e comandi di modifica sempre accessibili, non alterare colonne/valori del dominio. Salute: metriche/carte e densità. Attività/Calendario: pannelli agenda/riepilogo, non nascondere le azioni principali o il selettore data. Bloom: riquadro lista/detail layout e metadati mostrati, editor sempre accessibile. Avvisi: riepilogo/regole/log. Categorie e Guida: pannelli di lettura opzionali; convalide, navigazione e comandi principali restano stabili.
 3. Versionare il contratto quando muta una route già configurata (merge ID nuovi/default, disattivazione ID ritirati, non sovrascrivere versioni sconosciute). Non accettare codice/CSS/ID arbitrari dal DB. Richiedere prove su preferenze esistenti, mancanti, reset, concorrenza, errori, keyboard/touch, 320/375/1440/1792; confronto dei valori prima/dopo.

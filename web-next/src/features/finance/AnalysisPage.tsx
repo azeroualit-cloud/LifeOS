@@ -1,3 +1,4 @@
+import { useWebLayout, LayoutSettings, LayoutSequence } from '../preferences/WebLayout';
 import { FinancialHistory } from './FinancialHistory';
 import { ForecastSettings } from './ForecastSettings';
 import { useState } from 'react';
@@ -7,6 +8,7 @@ import { isPeriodReport } from './report-types';
 import { CategorySelect } from './CategorySelect';
 import { Button, Panel } from '../../ui/primitives';
 export default function AnalysisPage() {
+	const view = useWebLayout('analysis');
 	const [month, setMonth] = useState(currentMonth),
 		[count, setCount] = useState(6),
 		[selected, setSelected] = useState('');
@@ -29,7 +31,7 @@ export default function AnalysisPage() {
 	}));
 	const max = Math.max(1, ...values.map((v) => v.value ?? 0));
 	return (
-		<main className="page">
+		<main className="page" data-web-density={view.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Finanza</p>
@@ -39,6 +41,7 @@ export default function AnalysisPage() {
 					Aggiorna
 				</Button>
 			</header>
+			<LayoutSettings model={view} />
 			<Panel title="Periodo">
 				<div className="filter-grid">
 					<label>
@@ -75,57 +78,71 @@ export default function AnalysisPage() {
 							<p>Alcune spese non sono classificate. I totali per categoria non sono completi.</p>
 						</Panel>
 					)}
-					{data.attention.focused.length > 0 && (
-						<Panel title="Da tenere d'occhio">
-							<div className="catalog-grid">
-								{data.attention.focused.map((f) => (
-									<Button key={f.id} onClick={() => setSelected(f.id)}>
-										{f.name} · {money(f.deltaCents)} rispetto alla media
-									</Button>
-								))}
-							</div>
-						</Panel>
-					)}
-					{category && (
-						<Panel title={category.name}>
-							<p className="muted">{data.attention.focused[0]?.id === id ? 'Trend da osservare' : 'Andamento delle spese registrate'}</p>
-							{data.summary && (
-								<p className="muted">
-									{average ? (
-										<>
-											Media {money(average.averageCents)} su{' '}
-											{average.observations === 1 ? '1 mese chiuso osservato' : `${average.observations} mesi chiusi osservati`}.
-										</>
-									) : (
-										'Media non disponibile nei mesi chiusi osservati.'
-									)}
-								</p>
-							)}
-							<ul className="trend-list">
-								{values.map((v) => (
-									<li key={v.month}>
-										<span>{monthLabel(v.month)}</span>
-										<div className="trend-track">
-											<div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />
+					<LayoutSequence
+						layout={view.layout}
+						group="sections"
+						render={(section) =>
+							section === 'focus' ? (
+								data.attention.focused.length > 0 && (
+									<Panel title="Da tenere d'occhio">
+										<div className="catalog-grid">
+											{data.attention.focused.map((f) => (
+												<Button key={f.id} onClick={() => setSelected(f.id)}>
+													{f.name} · {money(f.deltaCents)} rispetto alla media
+												</Button>
+											))}
 										</div>
-										<span className="number">{v.complete ? (v.value === null ? 'Non osservato' : money(v.value)) : 'Non completo'}</span>
-									</li>
-								))}
-							</ul>
-							<p className="muted">L'assenza di movimenti non equivale a zero. Il mese corrente non genera segnalazioni.</p>
-						</Panel>
-					)}
-					<Panel title="Riepilogo del periodo">
-						<ul className="trend-list">
-							{data.months.map((m) => (
-								<li key={m.month}>
-									<span>{monthLabel(m.month)}</span>
-									<span className="number">{m.observed ? money(m.totalCents) : '—'}</span>
-									{!m.complete && <small>Non classificato: {money(m.unresolvedCents)}</small>}
-								</li>
-							))}
-						</ul>
-					</Panel>
+									</Panel>
+								)
+							) : section === 'trend' ? (
+								category && (
+									<Panel title={category.name}>
+										<p className="muted">
+											{data.attention.focused[0]?.id === id ? 'Trend da osservare' : 'Andamento delle spese registrate'}
+										</p>
+										{data.summary && (
+											<p className="muted">
+												{average ? (
+													<>
+														Media {money(average.averageCents)} su{' '}
+														{average.observations === 1 ? '1 mese chiuso osservato' : `${average.observations} mesi chiusi osservati`}.
+													</>
+												) : (
+													'Media non disponibile nei mesi chiusi osservati.'
+												)}
+											</p>
+										)}
+										<ul className="trend-list">
+											{values.map((v) => (
+												<li key={v.month}>
+													<span>{monthLabel(v.month)}</span>
+													<div className="trend-track">
+														<div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />
+													</div>
+													<span className="number">
+														{v.complete ? (v.value === null ? 'Non osservato' : money(v.value)) : 'Non completo'}
+													</span>
+												</li>
+											))}
+										</ul>
+										<p className="muted">L'assenza di movimenti non equivale a zero. Il mese corrente non genera segnalazioni.</p>
+									</Panel>
+								)
+							) : (
+								<Panel title="Riepilogo del periodo">
+									<ul className="trend-list">
+										{data.months.map((m) => (
+											<li key={m.month}>
+												<span>{monthLabel(m.month)}</span>
+												<span className="number">{m.observed ? money(m.totalCents) : '—'}</span>
+												{!m.complete && <small>Non classificato: {money(m.unresolvedCents)}</small>}
+											</li>
+										))}
+									</ul>
+								</Panel>
+							)
+						}
+					/>
 				</>
 			)}
 			<ForecastSettings />

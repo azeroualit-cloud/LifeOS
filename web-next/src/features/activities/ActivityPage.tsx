@@ -1,3 +1,4 @@
+import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { RoutineManager } from './RoutineManager';
 import { EventSeriesEditor } from './EventSeriesEditor';
 import { ActivityCategories } from './ActivityCategories';
@@ -15,6 +16,7 @@ import { ActivityEditor } from './ActivityEditor';
 import { MonthGrid } from './MonthGrid';
 import './activities.css';
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
+	const layout = useWebLayout('activities', !calendar);
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<true | Task | null>(null),
 		[eventEditor, setEventEditor] = useState<Event | null>(null),
@@ -39,7 +41,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	return (
-		<main className="page">
+		<main className="page" data-web-density={calendar ? undefined : layout.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Organizzazione</p>
@@ -122,6 +124,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					</Button>
 				</div>
 			</header>
+			{!calendar && <LayoutSettings model={layout} disabled={!!editor || !!showCategories || !!showHabits || saving || !!pending} />}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
@@ -184,7 +187,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						personalDays={personalSummary.data?.days ?? []}
 					/>
 				) : (
-					<div className="catalog-grid">
+					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'categories')}>
 						{data.categories.map((c) => (
 							<TaskGroup key={c.key} view={data} category={c} disabled={blocked || showCategories} onSave={save} onEdit={setEditor} />
 						))}

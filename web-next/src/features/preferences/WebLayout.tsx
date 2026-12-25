@@ -16,12 +16,12 @@ import {
 } from '../../../../backend/preferences/web-layout-spec.mjs';
 import './web-layout.css';
 export type { WebLayout };
-type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack';
+export type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack';
 const endpoint = (page: LayoutPage) => '/api/v2/settings/web-layout?' + new URLSearchParams({ page });
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 type LayoutResponse = { page: LayoutPage; layout: WebLayout; token: string; clientScope: string; configured: boolean };
 const receipt = (v: unknown): v is { status: string } => record(v) && (v.status === 'applied' || v.status === 'stale');
-export function useWebLayout(page: LayoutPage) {
+export function useWebLayout(page: LayoutPage, enabled = true) {
 	const decode = useCallback(
 		(v: unknown): v is LayoutResponse =>
 			record(v) &&
@@ -32,7 +32,7 @@ export function useWebLayout(page: LayoutPage) {
 			typeof v.configured === 'boolean',
 		[page],
 	);
-	const query = useQuery(endpoint(page), decode);
+	const query = useQuery(endpoint(page), decode, enabled);
 	const defaults = useMemo(() => defaultWebLayout(page), [page]);
 	return { ...query, layout: query.data?.layout ?? defaults, page, defaults };
 }
@@ -117,28 +117,33 @@ export function LayoutSettings({ model, disabled = false }: { model: ReturnType<
 												</select>
 											</label>
 										)}
-										<ReorderList
-											items={g.order.map((id) => spec.items.find((i) => i.id === id)!)}
-											disabled={blocked}
-											onReorder={(order) => groupChange(key, { ...g, order })}
-											render={(id) => {
-												const label = spec.items.find((i) => i.id === id)!.label;
-												return (
-													<label className="web-layout-toggle">
-														<input
-															type="checkbox"
-															aria-label={'Mostra ' + label}
-															checked={!g.hidden.includes(id)}
-															disabled={blocked}
-															onChange={(e) =>
-																groupChange(key, { ...g, hidden: e.target.checked ? g.hidden.filter((x) => x !== id) : [...g.hidden, id] })
-															}
-														/>
-														{label}
-													</label>
-												);
-											}}
-										/>
+										{spec.items.length > 0 && (
+											<ReorderList
+												items={g.order.map((id) => spec.items.find((i) => i.id === id)!)}
+												disabled={blocked}
+												onReorder={(order) => groupChange(key, { ...g, order })}
+												render={(id) => {
+													const label = spec.items.find((i) => i.id === id)!.label;
+													return (
+														<label className="web-layout-toggle">
+															<input
+																type="checkbox"
+																aria-label={'Mostra ' + label}
+																checked={!g.hidden.includes(id)}
+																disabled={blocked}
+																onChange={(e) =>
+																	groupChange(key, {
+																		...g,
+																		hidden: e.target.checked ? g.hidden.filter((x) => x !== id) : [...g.hidden, id],
+																	})
+																}
+															/>
+															{label}
+														</label>
+													);
+												}}
+											/>
+										)}
 									</fieldset>
 								);
 							})}
@@ -184,16 +189,26 @@ export function LayoutGrid({
 	const items = visibleLayoutItems(layout, group);
 	if (!items.length) return null;
 	return (
-		<div
-			className={className}
-			data-layout-profile={profile}
-			data-layout-group={group}
-			data-web-columns={layout.groups[group]?.columns ?? 'auto'}
-			data-web-density={layout.density}
-		>
-			{items.map((id) => (
+		<div className={className} {...layoutGridAttrs(layout, group, profile)}>
+			<LayoutSequence layout={layout} group={group} render={render} />
+		</div>
+	);
+}
+
+export function layoutGridAttrs(layout: WebLayout, group: string, profile: GridProfile = 'panel') {
+	return {
+		'data-layout-profile': profile,
+		'data-layout-group': group,
+		'data-web-columns': layout.groups[group]?.columns ?? 'auto',
+		'data-web-density': layout.density,
+	};
+}
+export function LayoutSequence({ layout, group, render }: { layout: WebLayout; group: string; render: (id: string) => ReactNode }) {
+	return (
+		<>
+			{visibleLayoutItems(layout, group).map((id) => (
 				<Fragment key={id}>{render(id)}</Fragment>
 			))}
-		</div>
+		</>
 	);
 }

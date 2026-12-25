@@ -1,3 +1,4 @@
+import { useWebLayout, LayoutSettings, LayoutGrid } from '../preferences/WebLayout';
 import { PlanningSettings } from './PlanningSettings';
 import { useEffect, useState } from 'react';
 import { civilDay, record, cents, nullableCents, nonnegativeInt } from '../../core/dto';
@@ -59,6 +60,7 @@ function Amount({ value }: { value: number | null }) {
 	return <strong className="number">{value === null ? '—' : <Odometer text={money(value)} />}</strong>;
 }
 export default function OverviewPage() {
+	const view = useWebLayout('overview');
 	const [day, setDay] = useState(todayRome),
 		{ data, loading, error, refresh } = useQuery('/api/v2/finance/overview?' + new URLSearchParams({ day }), isOverview);
 	const [planningReady, setPlanningReady] = useState(false);
@@ -66,7 +68,7 @@ export default function OverviewPage() {
 		if (data || error) setPlanningReady(true);
 	}, [data, error]);
 	return (
-		<main className="page">
+		<main className="page" data-web-density={view.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Finanza</p>
@@ -89,64 +91,94 @@ export default function OverviewPage() {
 					</Button>
 				</div>
 			</header>
+			<LayoutSettings model={view} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{data && (
 				<>
-					<div className="catalog-grid">
-						<Panel title="Patrimonio dei conti">
-							<div data-overview-total className="overview-primary">
-								<Amount value={data.totalCents} />
-							</div>
-							{data.totalCents === null && <p role="status">Patrimonio non disponibile</p>}
-							{data.balances.map((b) => (
-								<div className="category-row" key={b.account}>
-									<div>
-										<strong>{b.account}</strong>
-										<p className="muted">{b.anchorDay ? 'Saldo di riferimento ' + b.anchorDay : 'Saldo di riferimento mancante'}</p>
+					<LayoutGrid
+						layout={view.layout}
+						group="balances"
+						className="catalog-grid"
+						render={(id) =>
+							id === 'wealth' ? (
+								<Panel title="Patrimonio dei conti">
+									<div data-overview-total className="overview-primary">
+										<Amount value={data.totalCents} />
 									</div>
-									<Amount value={b.cents} />
-								</div>
-							))}
-						</Panel>
-						<Panel title="Budget residuo">
-							<div className="overview-primary">
-								<Amount value={data.budget?.remainingCents ?? null} />
-							</div>
-							<p className="muted">Dopo spese e impegni del mese.</p>
-							<a href="#budget">Apri Budget</a>
-						</Panel>
-					</div>
+									{data.totalCents === null && <p role="status">Patrimonio non disponibile</p>}
+									{data.balances.map((b) => (
+										<div className="category-row" key={b.account}>
+											<div>
+												<strong>{b.account}</strong>
+												<p className="muted">{b.anchorDay ? 'Saldo di riferimento ' + b.anchorDay : 'Saldo di riferimento mancante'}</p>
+											</div>
+											<Amount value={b.cents} />
+										</div>
+									))}
+								</Panel>
+							) : (
+								<Panel title="Budget residuo">
+									<div className="overview-primary">
+										<Amount value={data.budget?.remainingCents ?? null} />
+									</div>
+									<p className="muted">Dopo spese e impegni del mese.</p>
+									<a href="#budget">Apri Budget</a>
+								</Panel>
+							)
+						}
+					/>
 					{data.position && (
 						<Panel title="Disponibilita Trade Republic">
-							<div className="metric-grid">
-								<Metric label="Saldo">
-									{data.position.tradeRepublicCents === null ? '-' : <Odometer text={money(data.position.tradeRepublicCents)} />}
-								</Metric>
-								<Metric label="Impegni">
-									{data.position.committedCents === null ? '-' : <Odometer text={money(data.position.committedCents)} />}
-								</Metric>
-								<Metric label="Disponibile">
-									{data.position.freeCents === null ? '-' : <Odometer text={money(data.position.freeCents)} />}
-								</Metric>
-							</div>
+							<LayoutGrid
+								layout={view.layout}
+								group="position"
+								className="metric-grid"
+								profile="metric"
+								render={(id) =>
+									id === 'balance' ? (
+										<Metric label="Saldo">
+											{data.position!.tradeRepublicCents === null ? '-' : <Odometer text={money(data.position!.tradeRepublicCents)} />}
+										</Metric>
+									) : id === 'committed' ? (
+										<Metric label="Impegni">
+											{data.position!.committedCents === null ? '-' : <Odometer text={money(data.position!.committedCents)} />}
+										</Metric>
+									) : (
+										<Metric label="Disponibile">
+											{data.position!.freeCents === null ? '-' : <Odometer text={money(data.position!.freeCents)} />}
+										</Metric>
+									)
+								}
+							/>
 							<p className="muted">Saldo e impegni calcolati dal servizio condiviso.</p>
 						</Panel>
 					)}
 					<Panel title="Flussi di cassa del mese">
 						{data.cashflow ? (
-							<div className="metric-grid">
-								{[
-									['Entrate', data.cashflow.incomeCents],
-									['Spese', data.cashflow.expenseCents],
-									['Rimborsi', data.cashflow.refundCents],
-									['Saldo netto', data.cashflow.netCents],
-								].map(([label, v]) => (
-									<Metric key={label} label={label}>
-										{<Odometer text={money(v as number)} />}
-									</Metric>
-								))}
-							</div>
+							<LayoutGrid
+								layout={view.layout}
+								group="cashflow"
+								className="metric-grid"
+								profile="metric"
+								render={(id) => {
+									const flow = data.cashflow!;
+									const entries: Record<string, [string, number]> = {
+										income: ['Entrate', flow.incomeCents],
+										expenses: ['Spese', flow.expenseCents],
+										refunds: ['Rimborsi', flow.refundCents],
+										net: ['Saldo netto', flow.netCents],
+									};
+									const entry = entries[id];
+									return (
+										entry && (
+											<Metric label={entry[0]}>
+												<Odometer text={money(entry[1])} />
+											</Metric>
+										)
+									);
+								}}
+							/>
 						) : (
 							<p>Flussi non disponibili.</p>
 						)}

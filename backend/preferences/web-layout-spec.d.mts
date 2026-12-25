@@ -1,4 +1,4 @@
-export type LayoutPage = 'dashboard' | 'nutrition';
+export type LayoutPage = 'dashboard' | 'nutrition' | 'overview' | 'analysis' | 'stats' | 'activities' | 'bloom';
 export type GridColumns = 'auto' | 1 | 2 | 3 | 4 | 5;
 export type LayoutGroup = { columns: GridColumns; order: string[]; hidden: string[] };
 export type WebLayout = { version: 1; density: 'comfortable' | 'compact'; groups: Record<string, LayoutGroup> };

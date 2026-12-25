@@ -11,6 +11,41 @@ export const layoutSpecs = {
 		]),
 		panels: group('Riquadri', 2, [item('agenda', 'Agenda del giorno'), item('habits', 'Abitudini')]),
 	},
+	overview: {
+		balances: group('Patrimonio e budget', 2, [item('wealth', 'Patrimonio dei conti'), item('budget', 'Budget residuo')]),
+		position: group('Disponibilità Trade Republic', 3, [
+			item('balance', 'Saldo'),
+			item('committed', 'Impegni'),
+			item('free', 'Disponibile'),
+		]),
+		cashflow: group('Flussi di cassa', 4, [
+			item('income', 'Entrate'),
+			item('expenses', 'Spese'),
+			item('refunds', 'Rimborsi'),
+			item('net', 'Saldo netto'),
+		]),
+	},
+	analysis: {
+		sections: group('Analisi del periodo', 1, [
+			item('focus', "Da tenere d'occhio"),
+			item('trend', 'Andamento categoria'),
+			item('summary', 'Riepilogo del periodo'),
+		]),
+	},
+	stats: {
+		metrics: group('Indicatori Salute', 3, [
+			item('last', 'Ultimo osservato'),
+			item('average', 'Media osservata'),
+			item('count', 'Giorni con dati'),
+		]),
+		observations: group('Osservazioni', 1, [item('chart', 'Grafico'), item('daily', 'Dati giornalieri')]),
+	},
+	activities: {
+		categories: group('Categorie attività', 3, []),
+	},
+	bloom: {
+		previews: group('Lista note', 1, [item('preview', 'Anteprima nota')]),
+	},
 	nutrition: {
 		rails: group('Zone della pagina', 2, [item('summary', 'Riepilogo'), item('diary', 'Diario alimentare')]),
 		summary: group('Riepilogo', 1, [item('macros', 'Diario registrato'), item('micros', 'Micronutrienti'), item('health', 'Apple Salute')]),

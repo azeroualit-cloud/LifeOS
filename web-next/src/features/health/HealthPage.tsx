@@ -1,3 +1,4 @@
+import { useWebLayout, LayoutSettings, LayoutSequence, LayoutGrid } from '../preferences/WebLayout';
 import { TdeePanel } from './TdeePanel';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -31,6 +32,7 @@ function isHealth(v: unknown): v is HealthPeriod {
 }
 const start = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') - (n - 1) * 86400000).toISOString().slice(0, 10);
 export default function HealthPage() {
+	const view = useWebLayout('stats');
 	const [day, setDay] = useState(todayRome),
 		[span, setSpan] = useState(30),
 		[key, setKey] = useState<Key>('weight');
@@ -45,7 +47,7 @@ export default function HealthPage() {
 		unit = metrics[key][1],
 		max = Math.max(1, ...values);
 	return (
-		<main className="page">
+		<main className="page" data-web-density={view.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Salute</p>
@@ -67,6 +69,7 @@ export default function HealthPage() {
 					</Button>
 				</div>
 			</header>
+			<LayoutSettings model={view} />
 			<Panel title="Apple Salute · osservazioni sincronizzate">
 				<p className="muted">Campioni ricevuti dal telefono, non necessariamente completi in tempo reale. Valori assenti non sono zero.</p>
 				<div className="actions">
@@ -92,43 +95,62 @@ export default function HealthPage() {
 				{error && <p role="alert">{error}</p>}
 				{data && (
 					<>
-						<div className="metric-grid">
-							<Metric label="Ultimo osservato">
-								{formatAmount(known.at(-1)?.v ?? null)} {unit}
-							</Metric>
-							<Metric label="Media osservata">
-								{formatAmount(avg)} {unit}
-							</Metric>
-							<small>{known.length} giorni con dati</small>
-						</div>
-						<div
-							className="nutrition-chart"
-							role="img"
-							aria-label={`Andamento ${metrics[key][0]}`}
-							style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
-						>
-							{points.map((p) => (
-								<span
-									className="nutrition-chart-column"
-									data-chart-point={p.v === null ? 'unknown' : 'known'}
-									key={p.day}
-									title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
-								>
-									<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
-								</span>
-							))}
-						</div>
-						<details>
-							<summary>Dati giornalieri</summary>
-							{points.map((p) => (
-								<div className="category-row" key={p.day}>
-									<span>{p.day}</span>
-									<strong>
-										{formatAmount(p.v)} {p.v === null ? '' : unit}
-									</strong>
-								</div>
-							))}
-						</details>
+						<LayoutGrid
+							layout={view.layout}
+							group="metrics"
+							className="metric-grid"
+							profile="metric"
+							render={(id) =>
+								id === 'last' ? (
+									<Metric label="Ultimo osservato">
+										{formatAmount(known.at(-1)?.v ?? null)} {unit}
+									</Metric>
+								) : id === 'average' ? (
+									<Metric label="Media osservata">
+										{formatAmount(avg)} {unit}
+									</Metric>
+								) : (
+									<small>{known.length} giorni con dati</small>
+								)
+							}
+						/>
+						<LayoutSequence
+							layout={view.layout}
+							group="observations"
+							render={(id) =>
+								id === 'chart' ? (
+									<div
+										className="nutrition-chart"
+										role="img"
+										aria-label={`Andamento ${metrics[key][0]}`}
+										style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
+									>
+										{points.map((p) => (
+											<span
+												className="nutrition-chart-column"
+												data-chart-point={p.v === null ? 'unknown' : 'known'}
+												key={p.day}
+												title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
+											>
+												<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
+											</span>
+										))}
+									</div>
+								) : (
+									<details>
+										<summary>Dati giornalieri</summary>
+										{points.map((p) => (
+											<div className="category-row" key={p.day}>
+												<span>{p.day}</span>
+												<strong>
+													{formatAmount(p.v)} {p.v === null ? '' : unit}
+												</strong>
+											</div>
+										))}
+									</details>
+								)
+							}
+						/>
 					</>
 				)}
 			</Panel>
