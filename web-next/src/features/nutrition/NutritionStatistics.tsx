@@ -92,24 +92,35 @@ export function NutritionStatistics({ day }: { day: string }) {
 						</Metric>
 						<small>{known.length} giorni con dati</small>
 					</div>
-					<div
-						className="nutrition-chart"
-						role="img"
-						aria-label={`Andamento di ${macro ? macroLabels[metric as MacroKey] : (selected?.name ?? metric)}, ${known.length} giorni osservati su ${points.length}`}
-						style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
-					>
-						{points.map((p) => (
-							<span
-								className="nutrition-chart-column"
-								key={p.day}
-								data-chart-point={p.value === null ? 'unknown' : 'known'}
-								title={`${p.day}: ${formatAmount(p.value)} ${unit}`}
+					{known.length === 0 ? (
+						<>
+							<p className="muted" role="status">
+								Nessuna osservazione per {macro ? macroLabels[metric as MacroKey] : (selected?.name ?? metric)} nel periodo selezionato.
+							</p>
+							<p className="muted">Gli obiettivi sono quelli attuali.</p>
+						</>
+					) : (
+						<>
+							<div
+								className="nutrition-chart"
+								role="img"
+								aria-label={`Andamento di ${macro ? macroLabels[metric as MacroKey] : (selected?.name ?? metric)}, ${known.length} giorni osservati su ${points.length}`}
+								style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
 							>
-								<i style={{ height: p.value === null ? '0%' : `${Math.max(1, (p.value / high) * 100)}%` }} />
-							</span>
-						))}
-					</div>
-					<p className="muted">Spazi vuoti: dato non disponibile. Gli obiettivi sono quelli attuali.</p>
+								{points.map((p) => (
+									<span
+										className="nutrition-chart-column"
+										key={p.day}
+										data-chart-point={p.value === null ? 'unknown' : 'known'}
+										title={`${p.day}: ${formatAmount(p.value)} ${unit}`}
+									>
+										<i style={{ height: p.value === null ? '0%' : `${Math.max(1, (p.value / high) * 100)}%` }} />
+									</span>
+								))}
+							</div>
+							<p className="muted">Spazi vuoti: dato non disponibile. Gli obiettivi sono quelli attuali.</p>
+						</>
+					)}
 					<details>
 						<summary>Dati giornalieri</summary>
 						{points.map((p) => (
