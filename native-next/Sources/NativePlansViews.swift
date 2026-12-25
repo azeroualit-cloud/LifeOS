@@ -43,6 +43,7 @@ struct NativePlansScreen: View {
     private func money(_ cents: Int) -> String { hidden ? "•••• €" : (Double(cents) / 100).euro }
     var body: some View {
         List {
+            NativePlanPaymentRecoverySection()
             if store.plansBusy || store.plansError != nil {
                 Section {
                     if store.plansBusy { ProgressView("Aggiorno i piani…") }
@@ -364,6 +365,7 @@ struct NativePlanDetail: View {
     private var payments: [Record] { store.finance.record("plansV2").records("payments").filter { $0.text("planId") == planID }.sorted { $0.text("date") > $1.text("date") } }
     var body: some View {
         List {
+            NativePlanPaymentRecoverySection()
             Section {
                 // RENAME-EVERYWHERE-2026-11-26: the name is changed where it is shown.
                 NativePlanNameHeader(name: plan.text("name")) { renaming = true }
@@ -385,7 +387,7 @@ struct NativePlanDetail: View {
                     if NativePlanRules.isPaid(plan, payments: payments, month: store.financeMonth) { Text("Pagamento registrato").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
                     else {
                     if plan.text("kind") == "goal" {
-                        Button("Paga dai risparmi e chiudi il piano") { paying = true }.accessibilityIdentifier("plan-record-payment")
+                        Button("Paga dai risparmi e chiudi il piano") { paying = true }.disabled(store.state.planPaymentIntent != nil).accessibilityIdentifier("plan-record-payment")
                     } else {
                         // FINANCE-ENTRY-SIMPLIFY-2026-11-24: one way for money going out, Nuova spesa with this plan chosen.
                         Button("Paga con Nuova spesa") {
@@ -439,109 +441,6 @@ struct NativePlanDetail: View {
     private func run(_ method: String, _ payload: Record) async {
         working = true; defer { working = false }
         do { try await store.perform(method, payload); await store.loadFinancePlans() } catch { self.error = NativeFailure.message(error, writing: true) }
-    }
-}
-
-struct NativePlanPaymentEditor: View {
-    @EnvironmentObject var store: NativeStore
-    @Environment(\.dismiss) private var dismiss
-    let plan: Record
-    /// FINANCE-ENTRY-SIMPLIFY-2026-11-24: opened from Nuova spesa › Piano › «Già registrato».
-    var startsWithExisting = false
-    var onSaved: () -> Void = {}
-    @State private var amount = ""
-    @State private var date = Date()
-    @State private var cycleMonth = CivilDate.month()
-    @State private var competenceMonths = 1
-    @State private var bill = NativeUtilityPeriodDraft()
-    @State private var difference = NativeExpenseSplit()
-    @State private var requestID = UUID().uuidString
-    @State private var submitted = false
-    @State private var saving = false
-    @State private var error: String?
-    @State private var usesExisting = false
-    @State private var movement: Record?
-    @FocusState private var editing: Bool
-    private var amountCents: Int? { Input.cents(amount) }
-    private var expectedCents: Int { plan.text("kind") == "goal" && plan["outstandingCents"] != nil ? plan.integer("outstandingCents") : NativePlanRules.rate(plan, month: CivilDate.month()) }
-    private var extra: Int { max(0, (amountCents ?? 0) - expectedCents) }
-    var body: some View {
-        LOForm {
-            Section("Importo effettivo") {
-                Text(plan.text("name")).font(.headline)
-                TextField("Pagato €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-payment-amount").disabled(usesExisting)
-                Picker("Movimento bancario", selection: $usesExisting) { Text("Da registrare").tag(false); Text("Già registrato").tag(true) }.pickerStyle(.segmented)
-                if usesExisting { NativePlanMovementPicker(selection: $movement) }
-                else { DatePicker("Giorno del pagamento", selection: $date, in: ...Date(), displayedComponents: .date) }
-                if plan.text("kind") == "fixed" && !NativeUtilityPeriodDraft.isCostFund(plan) { NativeMonthPicker(title: "Scadenza pagata", selection: $cycleMonth) }
-                if NativeUtilityPeriodDraft.isCostFund(plan) { NativeUtilityPeriodFields(period: $bill, amountCents: amountCents ?? 0) }
-                Text(usesExisting ? "Collega una spesa esistente senza un secondo addebito. Le quote del piano restano distinte dal saldo." : "Un unico movimento dai risparmi. L’intero pagamento non verrà sottratto una seconda volta dal budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.listRowBackground(NativeDesign.surface).disabled(submitted)
-            if extra > 0 && !usesExisting {
-                // REFERENCE-GAPS-95 «Registra pagamento»: the difference between savings and open budget months.
-                Section("Differenza rispetto al previsto") {
-                    LabeledContent("In più", value: (Double(extra) / 100).euro)
-                    NativeExpenseSplitRows(split: $difference, amount: extra, day: CivilDate.day(Date()), allowsAll: true,
-                                           showsMonths: !bill.enabled, budgetTitle: bill.enabled ? "Sui mesi di competenza" : "Budget")
-                    Text("Quello che resta sui risparmi non pesa sul budget; la parte sul budget si divide sui mesi scelti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }.listRowBackground(NativeDesign.surface).disabled(submitted)
-            }
-            Section {
-                Text(plan.text("kind") == "goal" ? "Il piano si chiude e le quote future si annullano. Il denaro non utilizzato rimane nei risparmi." : "Il piano rimane attivo dopo il pagamento. Il fondo residuo e le quote future continuano.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.listRowBackground(NativeDesign.surface)
-            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
-        }.modifier(NativeListAppearance()).navigationTitle(startsWithExisting ? "Spesa già registrata" : "Registra pagamento").navigationBarTitleDisplayMode(.inline)
-            .onAppear { if startsWithExisting { usesExisting = true } }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(title: "Conferma", retry: submitted, saving: saving) { Task { await save() } }.disabled(saving || amountCents == nil || (usesExisting && movement == nil) || (NativeUtilityPeriodDraft.isCostFund(plan) && bill.months == nil)).accessibilityIdentifier("plan-payment-confirm") }
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
-            }
-            .task { amount = String(format: "%.2f", Double(expectedCents) / 100); competenceMonths = max(1, plan.integer("intervalMonths")); bill.prepare(day: CivilDate.day(date), required: NativeUtilityPeriodDraft.isCostFund(plan)) }
-            .onChange(of: movement) { _, value in
-                if let value { amount = String(format: "%.2f", Double(value.integer("amountCents")) / 100); date = CivilDate.date(value.text("date")) }
-            }
-            .interactiveDismissDisabled(saving)
-            // The difference starts all on savings; the user moves part of it to budget months.
-            .onChange(of: extra, initial: true) { _, value in difference = NativeExpenseSplit(savings: value) }
-    }
-    private func save() async {
-        guard let cents = amountCents else { return }
-        saving = true; editing = false; defer { saving = false }
-        do {
-            var payload: Record = ["requestId": .string(requestID), "planId": .string(plan.text("id")), "amountCents": .int(cents), "date": .string(CivilDate.day(date)), "cycleMonth": .string(cycleMonth), "competenceMonths": .int(competenceMonths)]
-            if bill.enabled {
-                guard bill.months != nil else { throw Message(text: "Verifica il periodo della bolletta.") }
-                payload.merge(bill.payload) { _, value in value }
-                payload["cycleMonth"] = .string(CivilDate.month(date))
-            }
-
-            if usesExisting {
-                guard let movement else { throw Message(text: "Scegli il movimento già registrato.") }
-                payload["movementId"] = movement["row"]
-            }
-            submitted = true
-            try await store.perform(bill.enabled ? "recordUtilityPlanPayment" : "recordFinancePlanPayment", payload)
-            await store.loadFinancePlans()
-            defer { onSaved() }
-            var part = difference; part.savings = min(part.savings, extra)
-            if !usesExisting, bill.enabled, extra > 0 {
-                // A bill: the savings part of the difference; the rest stays on its competence months.
-                let paid = store.finance.record("plansV2").records("payments").first { $0.text("requestId") == requestID || $0.text("id") == requestID }
-                guard let movementID = paid?.integer("movementId"), movementID > 0 else { throw Message(text: "Pagamento registrato. Riapri il piano per indicare la parte dai risparmi.") }
-                if part.savings > 0 {
-                    try await store.perform("changeExpenseDestination", ["requestId": .string(requestID + "-savings"), "movementId": .int(movementID),
-                                                                         "expenseDestination": .string("billSavings"), "utilitySavingsCents": .int(part.savings)])
-                }
-            } else if !usesExisting, let split = part.planPayload(uncovered: extra, day: CivilDate.day(Date())) {
-                let paid = store.finance.record("plansV2").records("payments").first { $0.text("requestId") == requestID || $0.text("id") == requestID }
-                guard let movementID = paid?.integer("movementId"), movementID > 0 else { throw Message(text: "Pagamento registrato. Riapri il piano per dividere la differenza sul budget.") }
-                var change: Record = ["requestId": .string(requestID + "-split"), "movementId": .int(movementID), "expenseDestination": .string("budgetSplit")]
-                change.merge(split) { _, value in value }
-                try await store.perform("changeExpenseDestination", change)
-            }
-            dismiss()
-        } catch { self.error = NativeFailure.message(error, writing: true) }
     }
 }
 

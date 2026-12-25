@@ -610,6 +610,37 @@ import SwiftUI
         return try await transmitPlanPayment(intent, verifyScope: true)
     }
 
+    /// The demo keeps its local calculations and publishes one local archive, never a server receipt.
+    func recordDemoDirectPlanPayment(_ payload: Record, difference: NativeExpenseSplit, uncovered: Int) throws {
+        guard isDemo else { throw Message(text: "Operazione riservata alla demo.") }
+        var next = state
+        try NativePlanDemo.recordDirect(payload, difference: difference, uncovered: uncovered, state: &next)
+        next.refreshedAt = Date(); try save(next)
+        operationReceipt = NativeOperationReceipt(.local)
+    }
+
+    /// Exact receipt is already confirmed; refresh views only (no sync/replay queue).
+    func refreshAfterPlanPayment(_ receipt: NativeCanonicalPlanReceipt) async {
+        guard !busy, !syncing, !isDemo, server != nil else { return }
+        let generation = revision, month = financeMonth
+        var financeConfirmed = false
+        busy = true
+        do { try await refresh(.finance); financeConfirmed = true } catch { }
+        busy = false
+        await loadFinancePlans()
+        let paymentConfirmed = state.finance.record("plansV2").records("payments").contains {
+            $0.text("id") == receipt.paymentId && $0.text("planId") == receipt.planId && $0.text("status") == "posted"
+        }
+        if financeConfirmed, paymentConfirmed, !Task.isCancelled, generation == revision, month == financeMonth, state.financeMonth == month,
+           state.finance.record("plansV2").text("month") == month, plansError == nil {
+            operationReceipt = NativeOperationReceipt(.updated)
+            notice = "Pagamento registrato."
+        } else {
+            operationReceipt = NativeOperationReceipt(.refreshRequired)
+            notice = "Pagamento confermato. Aggiorna i dati prima di altre operazioni."
+        }
+    }
+
     private func transmitPlanPayment(_ intent: NativePlanPaymentIntent, verifyScope: Bool) async throws -> NativeCanonicalPlanResult {
         guard let origin = server, !isDemo, !needsSignIn, !busy, !syncing, state.pending.isEmpty,
               state.planPaymentIntent == intent, intent.origin == origin.absoluteString else {
