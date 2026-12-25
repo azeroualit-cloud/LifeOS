@@ -34,6 +34,9 @@ export const layoutSpecs = {
 		]),
 		details: group('Dettagli budget', 2, [required('commitments', 'Impegni del mese'), item('plans', 'Piani')]),
 	},
+	plans: {
+		cards: group('Piani', 4, []),
+	},
 	analysis: {
 		sections: group('Analisi del periodo', 1, [
 			item('focus', "Da tenere d'occhio"),

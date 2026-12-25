@@ -1,4 +1,5 @@
 import { usePrivateMoney } from '../../core/finance-privacy';
+import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { LegacyExtras } from './LegacyExtras';
 import { useEffect, useState } from 'react';
 import { currentMonth } from '../../core/format';
@@ -9,6 +10,7 @@ import { PlanEditor, type PlanEditing, kinds } from './PlanEditor';
 import { Button, Panel, Metric } from '../../ui/primitives';
 export default function PlansPage() {
 	const money = usePrivateMoney();
+	const layout = useWebLayout('plans');
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<PlanEditing | null>(null),
 		[scope, setScope] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export default function PlansPage() {
 				/>
 			)}
 			{data && (
-				<div className="catalog-grid">
+				<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'cards')}>
 					{data.plans.map((p) => (
 						<Panel key={p.id} title={p.name}>
 							<p className="muted">
@@ -155,6 +157,11 @@ export default function PlansPage() {
 			)}
 			{data && !data.plans.length && <p className="muted">Nessun piano registrato.</p>}
 			<LegacyExtras />
+			<LayoutSettings
+				model={layout}
+				disabled={blocked || !data}
+				description="Scegli densità e numero massimo di colonne. Tutti i piani e i relativi pagamenti restano visibili. Il salvataggio vale per questa pagina su tutti i browser."
+			/>
 		</main>
 	);
 }

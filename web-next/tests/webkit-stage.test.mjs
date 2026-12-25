@@ -35,7 +35,7 @@ const routes = {
 		ready: (p) => p.locator('[data-budget-value="remaining"]'),
 	},
 	plans: {
-		reads: ['/api/v2/finance/plans'],
+		reads: ['/api/v2/finance/plans', layoutRead('plans')],
 		ready: (p) => p.getByRole('button', { name: 'Nuovo piano', exact: true }).and(p.locator('button:enabled')),
 	},
 	analysis: {

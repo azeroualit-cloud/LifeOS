@@ -36,7 +36,15 @@ export function useWebLayout(page: LayoutPage, enabled = true) {
 	const defaults = useMemo(() => defaultWebLayout(page), [page]);
 	return { ...query, layout: query.data?.layout ?? defaults, page, defaults };
 }
-export function LayoutSettings({ model, disabled = false }: { model: ReturnType<typeof useWebLayout>; disabled?: boolean }) {
+export function LayoutSettings({
+	model,
+	disabled = false,
+	description,
+}: {
+	model: ReturnType<typeof useWebLayout>;
+	disabled?: boolean;
+	description?: string;
+}) {
 	const { page, data, refresh, loading, error, layout, defaults } = model;
 	const [draft, setDraft] = useState<{ layout: WebLayout; token: string } | null>(null);
 	const selected = draft?.layout ?? layout;
@@ -62,8 +70,8 @@ export function LayoutSettings({ model, disabled = false }: { model: ReturnType<
 			<summary>Personalizza vista</summary>
 			<div className="web-layout-editor">
 				<p className="muted">
-					Scegli quali dati visualizzare, l'ordine e la griglia. Il salvataggio vale per questa pagina su tutti i browser. I dati
-					sottostanti non cambiano.
+					{description ??
+						"Scegli quali dati visualizzare, l'ordine e la griglia. Il salvataggio vale per questa pagina su tutti i browser. I dati sottostanti non cambiano."}
 				</p>
 				{loading && <p role="status">Caricamento configurazione.</p>}
 				{error && (
