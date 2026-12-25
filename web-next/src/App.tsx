@@ -92,7 +92,7 @@ export function App() {
 				<RenderBoundary key={route.id + ':' + access.epoch} fallback={<RouteUnavailable label={route.label} />}>
 					<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
 						{access.status === 'denied' && route.id !== 'guide' ? <AccessRecovery /> : <Page />}
-						<RouteFocus id={route.id} />
+						<RouteFocus id={route.id + (access.status === 'denied' ? ':recovery' : ':page')} />
 					</Suspense>
 				</RenderBoundary>
 			</div>

@@ -25,7 +25,8 @@ export function useCatalog() {
 			else if (result.kind === 'denied' || result.invalidProof) {
 				setCatalog(null);
 				setError(result.kind === 'denied' ? 'Catalogo non autorizzato.' : 'Impossibile verificare il catalogo.');
-			} else if (result.kind !== 'stale') setError('Catalogo non disponibile. I dati precedenti sono conservati.');
+			} else if (result.kind !== 'stale')
+				setError(result.timedOut ? 'Tempo di attesa esaurito. Riprova.' : 'Catalogo non disponibile. I dati precedenti sono conservati.');
 		} finally {
 			if (!abort.signal.aborted) setLoading(false);
 		}

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startCatalogAccessFixture } from './helpers/catalog-access-fixture.mjs';
+import { READ_DEADLINE_MS } from '../src/core/readDeadline.ts';
 const catalog = '/api/v2/finance/catalog';
 async function open(page) {
 	await page.goto(page.fixture.url + '/#catalog');
@@ -168,5 +169,124 @@ test('late applied A receipt cannot update a B dataset view; original A journal 
 		} finally {
 			release();
 		}
+	});
+});
+
+function holdRead(f, phase) {
+	let entered, closed, release;
+	const ready = new Promise((resolve) => {
+		entered = resolve;
+	});
+	const disconnected = new Promise((resolve) => {
+		closed = resolve;
+	});
+	const wait = new Promise((resolve) => {
+		release = resolve;
+	});
+	f.control.holdRead = { phase, entered, closed, wait };
+	return { ready, disconnected, release };
+}
+async function closedWithin(promise) {
+	let timer;
+	try {
+		await Promise.race([
+			promise,
+			new Promise((_, reject) => {
+				timer = setTimeout(() => reject(Error('Held HTTP connection did not close after deadline')), 3000);
+			}),
+		]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+test('scoped catalogue read deadline aborts held headers, preserves draft, no automatic retry', async () => {
+	await fixturePage(async (f, page) => {
+		await page.clock.install();
+		await open(page);
+		await edit(page, 'Held draft');
+		const hold = holdRead(f, 'headers');
+		const refresh = page.getByRole('button', { name: 'Aggiorna', exact: true });
+		try {
+			await refresh.click();
+			await hold.ready;
+			const count = f.calls.length;
+			assert.equal(await refresh.isDisabled(), true);
+			await page.clock.fastForward(READ_DEADLINE_MS + 1);
+			await page.getByRole('alert').filter({ hasText: 'Tempo di attesa esaurito' }).waitFor();
+			await closedWithin(hold.disconnected);
+			assert.equal(await refresh.isEnabled(), true);
+			assert.equal(await page.getByRole('textbox', { name: 'Nome', exact: true }).inputValue(), 'Held draft');
+			assert.equal(await page.getByRole('textbox', { name: 'Nome', exact: true }).isDisabled(), true);
+			assert.equal(f.calls.length, count, 'deadline does not automatically retry');
+			hold.release();
+			await page.clock.fastForward(100);
+			await refresh.click();
+			await page.getByRole('alert').filter({ hasText: 'Tempo di attesa esaurito' }).waitFor({ state: 'detached' });
+			await page.getByRole('button', { name: 'Salva nome', exact: true }).waitFor();
+			await page.waitForFunction(
+				() => !Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Salva nome')?.disabled,
+			);
+			assert.equal(await page.getByRole('textbox', { name: 'Nome', exact: true }).inputValue(), 'Held draft');
+			assert.equal(f.calls.length, count + 1);
+		} finally {
+			hold.release();
+		}
+	});
+});
+test('access recovery deadline aborts live response body, keeps protected route hidden, explicit retry works', async () => {
+	await fixturePage(async (f, page) => {
+		await page.clock.install();
+		await open(page);
+		f.control.getMode = 'session401';
+		await page.getByRole('button', { name: 'Aggiorna', exact: true }).click();
+		await page.getByRole('alert').filter({ hasText: 'Autenticazione richiesta' }).waitFor();
+		const retry = page.getByRole('button', { name: 'Riprova accesso', exact: true });
+		f.control.getMode = 'normal';
+		const hold = holdRead(f, 'body');
+		try {
+			const response = page.waitForResponse((r) => r.url().endsWith(catalog) && r.status() === 200);
+			await retry.click();
+			await hold.ready;
+			assert.equal((await response).headers()['x-lifeos-verified-scope'], f.datasets.A.scope);
+			const count = f.calls.length;
+			assert.equal(await retry.isDisabled(), true);
+			await page.clock.fastForward(READ_DEADLINE_MS + 1);
+			await page.getByRole('status').filter({ hasText: 'Tempo di attesa esaurito' }).waitFor();
+			await closedWithin(hold.disconnected);
+			assert.equal(await retry.isEnabled(), true);
+			assert.equal(await page.getByText('Benzina', { exact: true }).count(), 0);
+			assert.equal(f.calls.length, count);
+			hold.release();
+			await page.clock.fastForward(100);
+			await retry.click();
+			await page.getByText('Benzina', { exact: true }).waitFor();
+			assert.equal(
+				await page.getByRole('heading', { name: 'Categorie', exact: true }).evaluate((el) => document.activeElement === el),
+				true,
+			);
+			// The explicit recovery read remounts the selected catalogue and
+			// that route performs its usual read; neither runs automatically before retry.
+			assert.equal(f.calls.length, count + 2);
+		} finally {
+			hold.release();
+		}
+	});
+});
+test('protected recovery has a main H1, route focus moves to heading and shell remains keyboard accessible', async () => {
+	await fixturePage(async (f, page) => {
+		await open(page);
+		f.control.getMode = 'session403';
+		await page.getByRole('button', { name: 'Aggiorna', exact: true }).click();
+		await page.getByRole('alert').filter({ hasText: 'Autenticazione richiesta' }).waitFor();
+		const heading = page.locator('main h1').filter({ hasText: 'Accesso ai dati' });
+		await heading.waitFor();
+		assert.equal(await heading.evaluate((el) => document.activeElement === el), true);
+		await page.keyboard.press('Tab');
+		assert.equal(
+			await page.getByRole('button', { name: 'Riprova accesso', exact: true }).evaluate((el) => document.activeElement === el),
+			true,
+		);
+		await page.getByRole('link', { name: 'Guida', exact: true }).click();
+		await page.getByRole('heading', { name: 'Guida', exact: true }).waitFor();
 	});
 });

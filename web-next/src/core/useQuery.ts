@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { READ_DEADLINE_MS } from './readDeadline';
+export { READ_DEADLINE_MS } from './readDeadline';
 export type ReadFailure =
 	{ kind: 'timeout' | 'network' | 'invalid' } | { kind: 'unauthorized' | 'forbidden' | 'rate-limited' | 'server' | 'http'; status: number };
 type State<T> = { key: string; data: T | null; error: string; loading: boolean; failure: ReadFailure | null; denied: boolean };
-// Provisional interactive read budget: four times the 2.5s page target (not a measured production percentile).
-export const READ_DEADLINE_MS = 10_000;
 const empty = <T>(key: string, loading: boolean): State<T> => ({ key, data: null, error: '', loading, failure: null, denied: false });
 function statusFailure(status: number): ReadFailure {
 	return {

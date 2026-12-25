@@ -69,7 +69,7 @@ export async function startCatalogAccessFixture() {
 	const datasets = {};
 	const issuer = 'https://catalog-' + randomUUID() + '.cloudflareaccess.com';
 	let server;
-	const control = { dataset: 'A', getMode: 'normal', postDataset: null, holdPost: null };
+	const control = { dataset: 'A', getMode: 'normal', postDataset: null, holdPost: null, holdRead: null };
 	const calls = [];
 	try {
 		datasets.A = await fixtureDataset(issuer);
@@ -141,6 +141,24 @@ export async function startCatalogAccessFixture() {
 					control.holdPost = null;
 					hold.entered();
 					await hold.wait;
+				}
+				if (isCatalog && req.method === 'GET' && control.holdRead) {
+					const hold = control.holdRead;
+					control.holdRead = null;
+					res.once('close', hold.closed);
+					if (hold.phase === 'body') {
+						// Adapter response is already verified; hold actual HTTP body
+						// after valid headers. No fabricated scope metadata.
+						res.writeHead(response.status, Object.fromEntries(resultHeaders));
+						res.write(data.subarray(0, 10));
+					}
+					hold.entered();
+					await hold.wait;
+					if (res.destroyed) return;
+					if (hold.phase === 'body') {
+						res.end(data.subarray(10));
+						return;
+					}
 				}
 				res.writeHead(response.status, Object.fromEntries(resultHeaders));
 				res.end(data);

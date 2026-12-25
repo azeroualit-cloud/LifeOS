@@ -1,5 +1,6 @@
 import { appAccessLease } from './appAccessLease';
 import { RejectedMutation } from './transport';
+import { READ_DEADLINE_MS } from './readDeadline';
 type Decoder<T> = (value: unknown) => value is T;
 // Explicit registry for the one migrated permission family. No implicit path
 // grouping or trust in arbitrary DTOs from non-adapter fixture servers.
@@ -8,25 +9,43 @@ type AccessRoute = typeof catalogAccess;
 export async function readScoped<T>(route: AccessRoute, decode: Decoder<T>, recovery = false, signal?: AbortSignal) {
 	const gate = appAccessLease();
 	const ticket = gate.beginRead(route.family, route.path, { recovery });
-	if (!ticket) return { kind: 'denied' as const, invalidProof: false };
+	if (!ticket) return { kind: 'denied' as const, invalidProof: false, timedOut: false };
+	const controller = new AbortController();
+	let timedOut = false;
+	const cancel = () => controller.abort();
+	signal?.addEventListener('abort', cancel, { once: true });
+	if (signal?.aborted) cancel();
+	// Bound the entire read (response headers AND JSON body) using the existing
+	// interactive read budget. A timeout is not authorization denial or bad DTO.
+	const timeout = setTimeout(() => {
+		if (controller.signal.aborted) return;
+		timedOut = true;
+		controller.abort();
+	}, READ_DEADLINE_MS);
+	const failed = () => ({ ...gate.failRead(ticket), invalidProof: false, timedOut });
 	try {
-		const response = await fetch(ticket.url, { cache: 'no-store', ...(signal ? { signal } : {}) });
+		const response = await fetch(ticket.url, { cache: 'no-store', signal: controller.signal });
 		let value: unknown = null;
 		if (response.ok) {
 			try {
 				value = await response.json();
 			} catch {
-				/* decoder will reject */
+				/* decoder will reject unless the read was aborted */
 			}
 		}
-		if (signal?.aborted) return { ...gate.failRead(ticket), invalidProof: false };
+		if (controller.signal.aborted) return failed();
 		const result = gate.completeRead(ticket, response, value, decode);
+		if (!response.ok) controller.abort(); // Do not continue consuming rejected response bodies.
 		return {
 			...result,
 			invalidProof: (response.ok || response.status === 401 || response.status === 403) && result.kind === 'unavailable',
+			timedOut: false,
 		};
 	} catch {
-		return { ...gate.failRead(ticket), invalidProof: false };
+		return failed();
+	} finally {
+		clearTimeout(timeout);
+		signal?.removeEventListener('abort', cancel);
 	}
 }
 export function scopedReady(route: AccessRoute, scope: string) {
