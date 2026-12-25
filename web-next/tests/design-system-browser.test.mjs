@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 test('expanded controls use shared 44px geometry, contrast and per-digit spring motion across themes', async () => {
-	const s = await startLocal();
+	const s = await startAuthenticatedStage();
 	let browser;
 	try {
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
-		await page.goto(s.url);
+		await s.authorize(page);await page.goto(s.url);
 		const fails = [];
 		for (const colorScheme of ['light', 'dark']) {
 			await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -60,14 +60,14 @@ test('expanded controls use shared 44px geometry, contrast and per-digit spring 
 	}
 });
 test('Desk checkbox targets are at least 44 CSS pixels on narrow display', async () => {
-	const s = await startLocal();
+	const s = await startAuthenticatedStage();
 	let browser;
 	try {
 		await s.DB.prepare("UPDATE movements SET description='Fuel fixture' WHERE source_row=1").run();
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
-		await page.goto(s.url + '/#movements');
+		await s.authorize(page);await page.goto(s.url + '/#movements');
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
 		await page.getByRole('button', { name: 'Riclassifica spese', exact: true }).click();
 		const check = page.getByLabel('Seleziona movimento Fuel fixture', { exact: true });
@@ -80,7 +80,7 @@ test('Desk checkbox targets are at least 44 CSS pixels on narrow display', async
 	}
 });
 test('odometer rolls only changed digit using the shared spring, and reduced motion disables it', async () => {
-	const s = await startLocal();
+	const s = await startAuthenticatedStage();
 	let browser;
 	try {
 		const { romeDay } = await import('../../backend/common/civil-date.mjs'),
@@ -91,7 +91,7 @@ test('odometer rolls only changed digit using the shared spring, and reduced mot
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 }, reducedMotion: 'no-preference' });
 		page.setDefaultTimeout(5000);
-		await page.goto(s.url + '/#dashboard');
+		await s.authorize(page);await page.goto(s.url + '/#dashboard');
 		const metric = page.locator('[data-dashboard-metric="calories"]');
 		await metric.locator('[aria-label="120 kcal"]').waitFor();
 		await s.DB.prepare("UPDATE web_food_diary SET kcal=121 WHERE name='Number'").run();

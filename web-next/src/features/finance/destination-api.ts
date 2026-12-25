@@ -1,4 +1,4 @@
-import { postJSON } from '../../core/transport';
+import { writeScoped, movementCommands } from '../../core/scopedTransport';
 export interface DestinationCommand {
 	requestId: string;
 	movementId: number;
@@ -22,5 +22,4 @@ interface Receipt {
 }
 const valid = (v: unknown): v is Receipt =>
 	!!v && typeof v === 'object' && ['applied', 'stale', 'request_conflict'].includes(String((v as Receipt).status));
-export const changeDestination = (c: DestinationCommand, scope: string) =>
-	postJSON('/api/v2/finance/movements/destination', c, valid, scope);
+export const changeDestination = (c: DestinationCommand, scope: string) => writeScoped(movementCommands.destination, c, valid, scope);

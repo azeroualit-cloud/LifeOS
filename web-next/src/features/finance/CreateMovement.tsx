@@ -23,12 +23,16 @@ function today() {
 	return ['year', 'month', 'day'].map((t) => parts.find((p) => p.type === t)?.value).join('-');
 }
 export function CreateMovement({
+	scope,
+	authorized,
 	catalog,
 	revision,
 	disabled,
 	onSave,
 	onCancel,
 }: {
+	scope: string;
+	authorized: boolean;
 	catalog: Summary;
 	revision: number;
 	disabled: boolean;
@@ -56,7 +60,7 @@ export function CreateMovement({
 			savings: '',
 			budgetMonths: '',
 		});
-	const suggested = useCategorySuggestion(name, type === 'Spesa' && !categoryTouched, revision);
+	const suggested = useCategorySuggestion(name, authorized && type === 'Spesa' && !categoryTouched, revision, scope);
 	const available = catalog.categories.filter(
 			(c) => !c.archived && kinds[type].includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 		),
@@ -70,11 +74,12 @@ export function CreateMovement({
 		cents = parseMoney(amount),
 		recoverCents = recoveryAmount ? parseMoney(recoveryAmount) : null;
 	const quote = useExpenseQuote(
-		type === 'Spesa' && !!chosen,
+		authorized && type === 'Spesa' && !!chosen,
 		chosen,
 		date,
 		cents,
 		bill.enabled ? { start: bill.start, end: bill.end } : null,
+		scope,
 	);
 	const selectedPlan = quote.data?.plans.find((p) => p.id === planId) ?? (quote.data?.plans.length === 1 ? quote.data.plans[0] : undefined);
 	const split = treatment === 'recovery' || (treatment === 'plan' && planRecovery && !bill.enabled);

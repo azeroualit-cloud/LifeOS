@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 const hidden = '\u2022\u2022\u2022\u2022 \u20ac';
 const fmt = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 for (const width of [320, 1440])
 	test(`finance privacy is persistent, masks DOM/ARIA, charts and input values at ${width}px`, async () => {
-		const app = await startLocal();
+		const app = await startAuthenticatedStage();
 		let browser;
 		try {
 			await app.DB.batch([
@@ -26,7 +26,7 @@ for (const width of [320, 1440])
 			browser = await chromium.launch({ channel: 'chrome', headless: true });
 			const page = await browser.newPage({ viewport: { width, height: 900 } });
 			page.setDefaultTimeout(7500);
-			await page.goto(app.url + '/#overview');
+			await app.authorize(page);await page.goto(app.url + '/#overview');
 			await page.getByLabel('Giorno', { exact: true }).fill('2026-10-31');
 			// The exact aggregate may depend on movement timing; use a readout that is observed, then verify its removal.
 			const total = page.locator('[data-overview-total] .odometer');
@@ -88,7 +88,7 @@ for (const width of [320, 1440])
 	});
 
 test('private display masks monetary alert thresholds/log, leaves other metrics editable', async () => {
-	const app = await startLocal();
+	const app = await startAuthenticatedStage();
 	let browser;
 	try {
 		const doc = {
@@ -113,7 +113,7 @@ test('private display masks monetary alert thresholds/log, leaves other metrics 
 		).run();
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
-		await page.goto(app.url + '/#alerts');
+		await app.authorize(page);await page.goto(app.url + '/#alerts');
 		await page.getByText('Actual amount 789.12', { exact: true }).waitFor();
 		const toggle = page.getByRole('button', { name: 'Nascondi importi', exact: true });
 		await toggle.click();

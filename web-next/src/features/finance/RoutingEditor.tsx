@@ -8,12 +8,16 @@ import { useExpenseQuote } from './routing-api';
 import type { Movement } from './report-types';
 import type { DestinationCommand } from './destination-api';
 export function RoutingEditor({
+	scope,
+	authorized,
 	row,
 	revision,
 	disabled,
 	onSave,
 	onCancel,
 }: {
+	scope: string;
+	authorized: boolean;
 	row: Movement;
 	revision: number;
 	disabled: boolean;
@@ -39,11 +43,12 @@ export function RoutingEditor({
 			info.recovery.length ? (info.recovery.reduce((s, r) => s + r.amount_cents, 0) / 100).toFixed(2) : '',
 		);
 	const q = useExpenseQuote(
-			true,
+			authorized,
 			row.categoryId ?? '',
 			row.date,
 			amount,
 			bill.enabled ? { start: bill.start, end: bill.end } : null,
+			scope,
 			row.row,
 		),
 		selected = q.data?.plans.find((p) => p.id === planId) ?? (q.data?.plans.length === 1 ? q.data.plans[0] : undefined),

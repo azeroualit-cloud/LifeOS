@@ -1,4 +1,4 @@
-import { postJSON } from '../../core/transport';
+import { writeScoped, movementCommands } from '../../core/scopedTransport';
 export interface EditBase {
 	requestId: string;
 	row: number;
@@ -18,4 +18,4 @@ function validReceipt(x: unknown): x is EditReceipt {
 		(b.status === 'applied' && Number.isSafeInteger(b.row))
 	);
 }
-export const editLedger = (c: EditCommand, scope?: string) => postJSON('/api/v2/finance/movements/edit', c, validReceipt, scope);
+export const editLedger = (c: EditCommand, scope: string) => writeScoped(movementCommands.edit, c, validReceipt, scope);

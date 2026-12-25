@@ -25,6 +25,11 @@ export async function handleFinance(request, context) {
 	if (typeof principal !== 'string' || !principal.trim()) return problem('Unauthorized', 401);
 	if (path === root + '/suggest') {
 		if (request.method !== 'POST') return problem('Method not allowed', 405);
+		// Legacy suggestions did not send a scope. A scoped web caller must not submit an old draft to a new principal.
+		if (request.headers.has('x-lifeos-scope')) {
+			const guard = await writeGuard(request, url, principal);
+			if (guard) return guard;
+		}
 		try {
 			const input = await boundedJSON(request);
 			return json(await suggestCategory(DB, principal, ledgerScope, input?.description));

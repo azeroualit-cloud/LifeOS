@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 
 test('Movimenti restores full-month search and semantic filter; changing filters resets cursor', async () => {
-	const s = await startLocal();
+	const s = await startAuthenticatedStage();
 	let browser;
 	try {
 		await s.DB.batch([
@@ -21,7 +21,7 @@ test('Movimenti restores full-month search and semantic filter; changing filters
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(7500);
-		await page.goto(s.url + '/#movements');
+		await s.authorize(page);await page.goto(s.url + '/#movements');
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
 		await page.getByText('Other expense', { exact: true }).first().waitFor();
 		await page.getByRole('button', { name: 'Successivo', exact: true }).click();
@@ -54,12 +54,12 @@ test('Movimenti restores full-month search and semantic filter; changing filters
 });
 
 test('Guide synchronisation help does not claim production contains demo data', async () => {
-	const s = await startLocal();
+	const s = await startAuthenticatedStage();
 	let browser;
 	try {
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage();
-		await page.goto(s.url + '/#guide');
+		await s.authorize(page);await page.goto(s.url + '/#guide');
 		await page.getByRole('heading', { name: 'Sincronizzazione', exact: true }).waitFor();
 		assert.equal(await page.getByText(/soltanto dati di prova/).count(), 0);
 		await page.getByText(/I campioni Apple Salute possono arrivare/).waitFor();

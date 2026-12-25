@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useAppAccessLease } from '../../core/appAccessLease';
+import { readScoped, movementsAccess, movementSuggestionRoute } from '../../core/scopedTransport';
 interface Suggestion {
 	id: string;
 	name: string;
@@ -18,31 +20,39 @@ function decode(value: unknown): value is Result {
 	const entry = s as Record<string, unknown>;
 	return ['id', 'name', 'groupId'].every((k) => typeof entry[k] === 'string' && Boolean(entry[k]));
 }
-export function useCategorySuggestion(description: string, enabled: boolean, revision: number) {
-	const [loaded, setLoaded] = useState<{ description: string; result: Result } | null>(null);
+export function useCategorySuggestion(description: string, enabled: boolean, revision: number, scope: string) {
+	const { gate, snapshot } = useAppAccessLease();
+	const [stored, setStored] = useState<{ description: string; result: Result; epoch: number } | null>(null);
 	useEffect(() => {
 		if (!enabled || description.trim().length < 2) return;
-		const abort = new AbortController();
+		const abort = new AbortController(),
+			epoch = gate.snapshot().epoch;
 		const timer = setTimeout(async () => {
-			try {
-				const response = await fetch('/api/v2/finance/suggest', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					cache: 'no-store',
-					signal: abort.signal,
-					body: JSON.stringify({ description }),
-				});
-				if (!response.ok) return;
-				const value: unknown = await response.json();
-				if (!abort.signal.aborted && decode(value) && value.revision === revision) setLoaded({ description, result: value });
-			} catch {
-				/* An unavailable suggestion never selects an arbitrary category. */
-			}
+			const result = await readScoped(movementSuggestionRoute, decode, false, abort.signal, {
+				parent: movementsAccess,
+				scope,
+				body: { description },
+			});
+			if (
+				!abort.signal.aborted &&
+				result.kind === 'authorized' &&
+				result.value.revision === revision &&
+				gate.snapshot().epoch === epoch &&
+				gate.snapshot().scope === scope
+			)
+				setStored({ description, result: result.value, epoch });
 		}, 220);
 		return () => {
 			clearTimeout(timer);
 			abort.abort();
 		};
-	}, [description, enabled, revision]);
-	return enabled && loaded?.description === description && loaded.result.revision === revision ? loaded.result.suggestion : null;
+	}, [description, enabled, revision, scope, gate]);
+	return enabled &&
+		stored?.description === description &&
+		stored.result.revision === revision &&
+		stored.epoch === snapshot.epoch &&
+		snapshot.scope === scope &&
+		gate.resourceStatus('finance.movements.suggest') === 'authorized'
+		? stored.result.suggestion
+		: null;
 }

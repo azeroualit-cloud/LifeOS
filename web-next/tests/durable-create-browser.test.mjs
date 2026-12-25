@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 
 test('lost create receipt survives a closed tab and explicit retry creates no duplicate debit', async () => {
-	const app = await startLocal();
+	const app = await startAuthenticatedStage();
 	let browser;
 	try {
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
-		const context = await browser.newContext();
+		const context = await browser.newContext({extraHTTPHeaders:{authorization:'Basic '+Buffer.from('nas:'+app.password).toString('base64')}});
 		let page = await context.newPage();
 		page.setDefaultTimeout(7500);
 		await page.goto(app.url + '/#movements');
@@ -52,7 +52,8 @@ test('lost create receipt survives a closed tab and explicit retry creates no du
 			await route.fulfill({ response, json });
 		});
 		await changedScope.goto(app.url + '/#movements');
-		await changedScope.getByRole('button', { name: 'Nuovo movimento', exact: true }).click();
+		await changedScope.getByRole('alert').filter({hasText:'Impossibile verificare'}).waitFor();
+		assert.equal(await changedScope.getByRole('button',{name:'Nuovo movimento',exact:true}).isEnabled(),false);
 		assert.equal(await changedScope.getByRole('button', { name: 'Riprova registrazione', exact: true }).count(), 0);
 		await changedScope.close();
 		page = await context.newPage();

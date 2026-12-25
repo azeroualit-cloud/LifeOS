@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 import { romeDay } from '../../backend/common/civil-date.mjs';
 test('mobile transfer edit and confirmed delete operate on both rows and tell the user', async () => {
-	const app = await startLocal();
+	const app = await startAuthenticatedStage();
 	let browser;
 	try {
 		const db = app.DB,
@@ -37,7 +37,7 @@ test('mobile transfer edit and confirmed delete operate on both rows and tell th
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(7500);
-		await page.goto(app.url + '/#movements');
+		await app.authorize(page);await page.goto(app.url + '/#movements');
 		const row = page.getByRole('listitem').filter({ hasText: 'Transfer fixture sent' });
 		await row.getByRole('button', { name: 'Modifica movimento', exact: true }).click();
 		await page.getByText('Importo e data verranno aggiornati su entrambe le registrazioni.', { exact: false }).waitFor();

@@ -7,16 +7,30 @@ import { EditMovement } from './EditMovement';
 import { editLedger, type EditCommand } from './edit-api';
 import { CreateMovement } from './CreateMovement';
 import { createTransaction, type CreateCommand } from './create-api';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { currentMonth, monthBounds } from '../../core/format';
-import { useQuery } from '../../core/useQuery';
+import { useAppAccessLease } from '../../core/appAccessLease';
+import { movementsAccess } from '../../core/scopedTransport';
+import { useMovementsRead, movementAllowed } from './useMovementsRead';
 import { useCommandMutation } from '../../core/useCommandMutation';
-import { isMovementPage } from './report-types';
 import { CategorySelect } from './CategorySelect';
 import { classify } from './classification-api';
 import { Button, Panel } from '../../ui/primitives';
 const movementTypes = ['Spesa', 'Entrata', 'Rimborso', 'Trasferimento', 'Investimento', 'Da verificare'];
 export default function MovementsPage() {
+	const { gate, snapshot } = useAppAccessLease();
+	const denied = gate.resourceStatus(movementsAccess.family) === 'denied';
+	return <MovementsView key={snapshot.epoch + ':' + denied} />;
+}
+function MovementsView() {
+	const { gate } = useAppAccessLease();
+	const mounted = useRef(true);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const money = usePrivateMoney();
 	const [month, setMonth] = useState(currentMonth),
 		[category, setCategory] = useState(''),
@@ -32,21 +46,13 @@ export default function MovementsPage() {
 	if (type) p.set('type', type);
 	const cursor = cursors.at(-1);
 	if (cursor) p.set('cursor', cursor);
-	const { data, loading, error, refresh } = useQuery('/api/v2/finance/movements?' + p, isMovementPage);
-	const [summary, setSummary] = useState(data?.catalog),
-		[scope, setScope] = useState<string | null>(null);
-	useEffect(() => {
-		if (data) {
-			setSummary(data.catalog);
-			setScope(data.clientScope);
-		}
-	}, [data]);
-	const { ready, pending, saving, notice, run } = useCommandMutation(classify, refresh, scope, 'classify');
+	const { data, summary, scope, loading, error, refresh, refreshAfterSave, verified, denied } = useMovementsRead(p);
+	const { ready, pending, saving, notice, run } = useCommandMutation(classify, refreshAfterSave, scope, 'classify', movementAllowed);
 	const [creating, setCreating] = useState(false);
-	const write = useCommandMutation(createTransaction, refresh, scope, 'create');
-	const changes = useCommandMutation(editLedger, refresh, scope, 'edit');
-	const routing = useCommandMutation(changeDestination, refresh, scope, 'destination');
-	const desk = useCommandMutation(classifyDesk, refresh, scope, 'desk');
+	const write = useCommandMutation(createTransaction, refreshAfterSave, scope, 'create', movementAllowed);
+	const changes = useCommandMutation(editLedger, refreshAfterSave, scope, 'edit', movementAllowed);
+	const routing = useCommandMutation(changeDestination, refreshAfterSave, scope, 'destination', movementAllowed);
+	const desk = useCommandMutation(classifyDesk, refreshAfterSave, scope, 'desk', movementAllowed);
 	const [routingId, setRoutingId] = useState<number | null>(null);
 	const [editId, setEditId] = useState<number | null>(null);
 	const mutationReady = desk.ready && ready && write.ready && changes.ready && routing.ready;
@@ -61,9 +67,9 @@ export default function MovementsPage() {
 		!!write.pending ||
 		changes.saving ||
 		!!changes.pending;
-	const filterLocked = mutationPending || creating || editing !== null || editId !== null || routingId !== null;
+	const filterLocked = denied || mutationPending || creating || editing !== null || editId !== null || routingId !== null;
 	const searchPending = searchDraft.trim() !== search;
-	const blocked = !mutationReady || mutationPending || loading || searchPending;
+	const blocked = !verified || !mutationReady || mutationPending || loading || searchPending;
 	useEffect(() => {
 		if (!searchPending || filterLocked) return;
 		const timer = setTimeout(() => {
@@ -74,15 +80,26 @@ export default function MovementsPage() {
 	}, [searchDraft, searchPending, filterLocked]);
 	const monetaryRow = data?.rows.find((r) => r.row === editId),
 		routingRow = data?.rows.find((r) => r.row === routingId);
+	function currentGeneration(epoch: number) {
+		return (
+			mounted.current &&
+			gate.snapshot().epoch === epoch &&
+			gate.snapshot().scope === scope &&
+			gate.resourceStatus(movementsAccess.family) !== 'denied'
+		);
+	}
 	async function route(command?: DestinationCommand) {
-		if (await routing.run(command)) setRoutingId(null);
+		const epoch = gate.snapshot().epoch;
+		if (verified && (await routing.run(command)) && currentGeneration(epoch)) setRoutingId(null);
 	}
 	async function change(command?: EditCommand) {
-		if (await changes.run(command)) setEditId(null);
+		const epoch = gate.snapshot().epoch;
+		if (verified && (await changes.run(command)) && currentGeneration(epoch)) setEditId(null);
 	}
 	async function create(command?: CreateCommand) {
 		const chosen = write.pending ?? command;
-		if (await write.run(command)) {
+		const epoch = gate.snapshot().epoch;
+		if (verified && (await write.run(command)) && currentGeneration(epoch)) {
 			setCreating(false);
 			if (chosen) {
 				setMonth(chosen.date.slice(0, 7));
@@ -96,15 +113,17 @@ export default function MovementsPage() {
 	}
 	const row = data?.rows.find((r) => r.row === editing);
 	async function submit() {
-		if (!data || !row || !newCategory) return;
+		if (!verified || !data || !row || !newCategory) return;
+		const epoch = gate.snapshot().epoch;
 		if (
-			await run({
+			(await run({
 				requestId: crypto.randomUUID(),
 				row: row.row,
 				expectedRevision: data.revision,
 				expectedToken: row.versionToken,
 				categoryId: newCategory,
-			})
+			})) &&
+			currentGeneration(epoch)
 		)
 			setEditing(null);
 	}
@@ -198,28 +217,31 @@ export default function MovementsPage() {
 			</Panel>
 			{loading && <p role="status">Caricamento…</p>}
 			{error && <p role="alert">{error}</p>}
+			{data && !verified && !loading && !error && <p role="status">Aggiorna per verificare i movimenti prima di salvare o riprovare.</p>}
 			{notice && <p role="status">{notice}</p>}
 			{desk.notice && <p role="status">{desk.notice}</p>}
 			{desk.pending && (
-				<Button disabled={desk.saving || loading} onClick={() => void desk.run()}>
+				<Button disabled={!verified || desk.saving || loading} onClick={() => void desk.run()}>
 					Riprova riclassificazione
 				</Button>
 			)}
 			{write.notice && <p role="status">{write.notice}</p>}
 			{changes.notice && <p role="status">{changes.notice}</p>}
 			{changes.pending && (
-				<Button disabled={changes.saving || loading} onClick={() => void change()}>
+				<Button disabled={!verified || changes.saving || loading} onClick={() => void change()}>
 					Riprova modifica
 				</Button>
 			)}
 			{routing.notice && <p role="status">{routing.notice}</p>}
 			{routing.pending && (
-				<Button disabled={routing.saving || loading} onClick={() => void route()}>
+				<Button disabled={!verified || routing.saving || loading} onClick={() => void route()}>
 					Riprova destinazione
 				</Button>
 			)}
 			{routingRow && data && (
 				<RoutingEditor
+					scope={scope!}
+					authorized={verified}
 					key={routingRow.row}
 					row={routingRow}
 					revision={data.revision}
@@ -240,12 +262,14 @@ export default function MovementsPage() {
 				/>
 			)}
 			{write.pending && (
-				<Button disabled={write.saving || loading} onClick={() => void create()}>
+				<Button disabled={!verified || write.saving || loading} onClick={() => void create()}>
 					Riprova registrazione
 				</Button>
 			)}
 			{creating && data && (
 				<CreateMovement
+					scope={scope!}
+					authorized={verified}
 					catalog={data.catalog}
 					revision={data.revision}
 					disabled={blocked}
@@ -255,9 +279,10 @@ export default function MovementsPage() {
 			)}
 			{pending && (
 				<Button
-					disabled={saving || loading}
+					disabled={!verified || saving || loading}
 					onClick={async () => {
-						if (await run()) setEditing(null);
+						const epoch = gate.snapshot().epoch;
+						if (verified && (await run()) && currentGeneration(epoch)) setEditing(null);
 					}}
 				>
 					Riprova

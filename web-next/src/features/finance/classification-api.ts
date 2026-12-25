@@ -1,4 +1,4 @@
-import { postJSON } from '../../core/transport';
+import { writeScoped, movementCommands } from '../../core/scopedTransport';
 export interface ClassificationCommand {
 	requestId: string;
 	row: number;
@@ -18,5 +18,4 @@ function validReceipt(x: unknown): x is ClassificationReceipt {
 		(b.status === 'applied' && Number.isSafeInteger(b.row) && Number.isSafeInteger(b.version))
 	);
 }
-export const classify = (c: ClassificationCommand, scope?: string) =>
-	postJSON('/api/v2/finance/movements/classify', c, validReceipt, scope);
+export const classify = (c: ClassificationCommand, scope: string) => writeScoped(movementCommands.classify, c, validReceipt, scope);
