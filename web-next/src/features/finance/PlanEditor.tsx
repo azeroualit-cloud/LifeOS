@@ -26,16 +26,28 @@ function dayNow() {
 	);
 	return ['year', 'month', 'day'].map((k) => p.find((x) => x.type === k)?.value).join('-');
 }
+export type PlanEditorView = Pick<PlanView, 'month' | 'catalog' | 'payments'>;
+export function availablePlanCategories(view: Pick<PlanView, 'catalog'>) {
+	return view.catalog.categories.filter(
+		(c) => c.kind === 'expense' && !c.archived && view.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
+	);
+}
 export function PlanEditor({
 	editor,
 	view,
 	disabled,
+	submitDisabled = false,
+	catalogChanged = false,
+	onConfirmCatalog,
 	onSave,
 	onCancel,
 }: {
 	editor: PlanEditing;
-	view: PlanView;
+	view: PlanEditorView;
 	disabled: boolean;
+	submitDisabled?: boolean;
+	catalogChanged?: boolean;
+	onConfirmCatalog?: (categoryId: string) => void;
 	onSave: (c: PlanCommand) => void;
 	onCancel: () => void;
 }) {
@@ -44,7 +56,7 @@ export function PlanEditor({
 		[kind, setKind] = useState<Kind>('fund'),
 		[name, setName] = useState(plan?.name ?? ''),
 		[amount, setAmount] = useState(editor.mode === 'edit' ? (plan!.amountCents / 100).toFixed(2) : ''),
-		[category, setCategory] = useState(''),
+		[category, setCategory] = useState(() => availablePlanCategories(view)[0]?.id ?? ''),
 		[start, setStart] = useState(editor.mode === 'edit' ? nextMonth(currentMonth()) : currentMonth()),
 		[end, setEnd] = useState(plan?.endMonth ?? nextMonth(currentMonth())),
 		[hasEnd, setHasEnd] = useState(!!plan?.endMonth),
@@ -57,10 +69,8 @@ export function PlanEditor({
 		[billEnd, setBillEnd] = useState(view.month),
 		[savings, setSavings] = useState(''),
 		[budgetMonths, setBudgetMonths] = useState(currentMonth);
-	const availableCategories = view.catalog.categories.filter(
-			(c) => c.kind === 'expense' && !c.archived && view.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
-		),
-		chosen = availableCategories.some((c) => c.id === category) ? category : (availableCategories[0]?.id ?? ''),
+	const availableCategories = availablePlanCategories(view),
+		chosen = availableCategories.some((c) => c.id === category) ? category : '',
 		cents = parseMoney(amount),
 		available = plan
 			? Math.max(
@@ -73,6 +83,7 @@ export function PlanEditor({
 			: 0,
 		finite = ['goal', 'advance', 'recovery'].includes(kind);
 	function submit() {
+		if (disabled || submitDisabled || catalogChanged) return;
 		switch (editor.mode) {
 			case 'create':
 				if (cents && chosen && name.trim())
@@ -191,13 +202,27 @@ export function PlanEditor({
 						</div>
 						<div>
 							<label htmlFor="plan-category">Categoria piano</label>
-							<select id="plan-category" value={chosen} onChange={(e) => setCategory(e.target.value)} disabled={disabled}>
+							<select id="plan-category" value={category} onChange={(e) => setCategory(e.target.value)} disabled={disabled}>
+								{!chosen && (
+									<option value={category} disabled>
+										{category ? 'Categoria non disponibile' : 'Scegli categoria'}
+									</option>
+								)}
 								{availableCategories.map((c) => (
 									<option key={c.id} value={c.id}>
 										{c.name}
 									</option>
 								))}
 							</select>
+							{!disabled && !chosen && category && <p role="status">Categoria non più disponibile. Scegline una.</p>}
+							{catalogChanged && (
+								<>
+									<p role="status">Categorie aggiornate altrove. Verifica la categoria scelta prima di salvare.</p>
+									<Button type="button" disabled={disabled || !chosen || !onConfirmCatalog} onClick={() => onConfirmCatalog?.(chosen)}>
+										Conferma categorie aggiornate
+									</Button>
+								</>
+							)}
 						</div>
 					</div>
 				)}
@@ -254,7 +279,7 @@ export function PlanEditor({
 				)}
 				{editor.mode === 'pay' && (
 					<>
-						<p>Disponibile nel fondo: {money(available)}</p>
+						{submitDisabled ? <p>Disponibilit� da verificare. Riapri il piano.</p> : <p>Disponibile nel fondo: {money(available)}</p>}
 						<div className="filter-grid">
 							<label>
 								Data pagamento
@@ -330,7 +355,17 @@ export function PlanEditor({
 					<p>Eliminare il pagamento di {money(editor.payment.amountCents)} e il relativo movimento? Il saldo verrà ricalcolato.</p>
 				)}
 				<div className="actions">
-					<Button type="submit" variant="primary" disabled={disabled || (editor.mode === 'pay' && date.slice(0, 7) !== view.month)}>
+					<Button
+						type="submit"
+						variant="primary"
+						disabled={
+							disabled ||
+							submitDisabled ||
+							catalogChanged ||
+							(editor.mode === 'create' && !chosen) ||
+							(editor.mode === 'pay' && date.slice(0, 7) !== view.month)
+						}
+					>
 						{action}
 					</Button>
 					<Button type="button" disabled={disabled} onClick={onCancel}>

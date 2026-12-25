@@ -6,26 +6,104 @@ import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { isPlanView, mutatePlan, type PlanCommand } from './plans-api';
-import { PlanEditor, type PlanEditing, kinds } from './PlanEditor';
+import { PlanEditor, type PlanEditing, type PlanEditorView, availablePlanCategories, kinds } from './PlanEditor';
 import { Button, Panel, Metric } from '../../ui/primitives';
+type EditorSession = {
+	value: PlanEditing;
+	month: string;
+	scope: string;
+	revision: number;
+	catalogRevision: number;
+	createView: PlanEditorView | null;
+};
 export default function PlansPage() {
 	const money = usePrivateMoney();
 	const layout = useWebLayout('plans');
 	const [month, setMonth] = useState(currentMonth),
-		[editor, setEditor] = useState<PlanEditing | null>(null),
+		[editorSession, setEditorSession] = useState<EditorSession | null>(null),
 		[scope, setScope] = useState<string | null>(null);
-	const { data, loading, error, refresh } = useQuery('/api/v2/finance/plans?' + new URLSearchParams({ month }), isPlanView);
+	const { data, loading, error, refresh, denied, failure } = useQuery(
+		'/api/v2/finance/plans?' + new URLSearchParams({ month }),
+		isPlanView,
+	);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
+	// Retain only the ordinary creation form's local inputs and catalog options;
+	// never retain stale plan fund/payment values when a live read fails.
+	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
+	const editor =
+		editorSession &&
+		!denied &&
+		editorSession.month === month &&
+		(data
+			? data.month === month && data.clientScope === editorSession.scope
+			: (loading || transient) && editorSession.value.mode === 'create')
+			? editorSession.value
+			: null;
+	const editorView = editorSession && editor ? (data ?? editorSession.createView) : null;
+	const planChanged = !!editorSession && !!data && editorSession.revision !== data.revision;
+	const catalogChanged = !!editorSession && !!data && editorSession.catalogRevision !== data.catalogRevision;
+	useEffect(() => {
+		if (editorSession && (denied || editorSession.month !== month || (data && editorSession.scope !== data.clientScope)))
+			setEditorSession(null);
+	}, [editorSession, denied, month, data]);
+	function setEditor(value: PlanEditing | null) {
+		if (!value) setEditorSession(null);
+		else if (data?.month === month && !denied)
+			setEditorSession({
+				value,
+				month,
+				scope: data.clientScope,
+				revision: data.revision,
+				catalogRevision: data.catalogRevision,
+				createView: value.mode === 'create' ? { month, catalog: data.catalog, payments: [] } : null,
+			});
+	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutatePlan, refresh, scope, 'plans');
 	const blocked = !ready || loading || saving || !!pending || !!error;
-	async function save(command?: PlanCommand) {
+	function confirmCatalog(categoryId: string) {
+		if (
+			blocked ||
+			!data ||
+			!editorSession ||
+			editor?.mode !== 'create' ||
+			planChanged ||
+			!catalogChanged ||
+			!availablePlanCategories(data).some((c) => c.id === categoryId)
+		)
+			return;
+		// Explicit confirmation reviews only the latest catalog. The original
+		// plan revision is never silently advanced to authorize a stale write.
+		setEditorSession({
+			...editorSession,
+			catalogRevision: data.catalogRevision,
+			createView: { month, catalog: data.catalog, payments: [] },
+		});
+	}
+	async function save(command?: PlanCommand, fromEditor = false) {
 		if (!data) return;
+		if (
+			fromEditor &&
+			(blocked ||
+				!editor ||
+				!editorSession ||
+				planChanged ||
+				catalogChanged ||
+				data.month !== month ||
+				data.clientScope !== editorSession.scope ||
+				(command?.type === 'create' && !availablePlanCategories(data).some((c) => c.id === command.categoryId)))
+		)
+			return;
 		if (
 			await run(
 				command
-					? { requestId: crypto.randomUUID(), expectedRevision: data.revision, catalogRevision: data.catalogRevision, command }
+					? {
+							requestId: crypto.randomUUID(),
+							expectedRevision: fromEditor ? editorSession!.revision : data.revision,
+							catalogRevision: fromEditor ? editorSession!.catalogRevision : data.catalogRevision,
+							command,
+						}
 					: undefined,
 			)
 		)
@@ -63,19 +141,28 @@ export default function PlansPage() {
 			</header>
 			{loading && <p role="status">Aggiornamento…</p>}
 			{error && <p role="alert">{error}</p>}
+			{editor?.mode === 'create' && transient && !data && (
+				<p role="status">Bozza conservata. Riprova per verificare i piani e le categorie prima di salvare.</p>
+			)}
+			{editor && (planChanged || (catalogChanged && editor.mode !== 'create')) && (
+				<p role="alert">Dati modificati altrove. Annulla e riapri il piano prima di salvare.</p>
+			)}
 			{notice && <p role="status">{notice}</p>}
 			{pending && (
 				<Button disabled={loading || saving} onClick={() => void save()}>
 					Riprova
 				</Button>
 			)}
-			{editor && data && (
+			{editor && editorView && (
 				<PlanEditor
 					key={`${editor.mode}:${editor.mode === 'create' ? 'new' : editor.plan.id}`}
 					editor={editor}
-					view={data}
-					disabled={blocked}
-					onSave={(command) => void save(command)}
+					view={editorView}
+					disabled={blocked || !data}
+					submitDisabled={planChanged || (catalogChanged && editor.mode !== 'create')}
+					catalogChanged={catalogChanged && editor.mode === 'create' && !planChanged}
+					onConfirmCatalog={confirmCatalog}
+					onSave={(command) => void save(command, true)}
 					onCancel={() => setEditor(null)}
 				/>
 			)}
