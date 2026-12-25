@@ -26,6 +26,7 @@ const Health = lazy(() => import('./features/health/HealthPage'));
 const Alerts = lazy(() => import('./features/alerts/AlertsPage'));
 const Guide = lazy(() => import('./features/guide/GuidePage'));
 import { Sidebar } from './ui/Sidebar';
+import { MobileNavigation } from './ui/MobileNavigation';
 const desktop = matchMedia('(min-width: 768px)');
 const subscribeDesktop = (cb: () => void) => {
 	desktop.addEventListener('change', cb);
@@ -76,33 +77,43 @@ export function App() {
 		subscribeDesktop,
 		() => desktop.matches && new URLSearchParams(location.search).get('sidebar') !== '0',
 	);
+	const mobilePreview = useSyncExternalStore(
+		subscribeDesktop,
+		() => !desktop.matches && new URLSearchParams(location.search).get('mobileNav') === '1',
+	);
 	useFloatingGlass(nav);
 	useFloatingNavInsets(nav);
 	useNavigationReveal(nav, route.id);
 	return (
 		<div className={useRail ? 'app-shell desktop-workspace' : 'app-shell'}>
-			<nav ref={nav} className="navigation" aria-label="Navigazione">
-				{useRail ? (
-					<div className="sidebar-heading">
-						<span className="brand">LifeOS</span>
-						<FinancePrivacyToggle />
-					</div>
+			<nav ref={nav} className={mobilePreview ? 'navigation mobile-nav-preview' : 'navigation'} aria-label="Navigazione">
+				{mobilePreview ? (
+					<MobileNavigation routes={routes} active={route.id} />
 				) : (
 					<>
-						<span className="brand">LifeOS</span>
-						<FinancePrivacyToggle />
+						{useRail ? (
+							<div className="sidebar-heading">
+								<span className="brand">LifeOS</span>
+								<FinancePrivacyToggle />
+							</div>
+						) : (
+							<>
+								<span className="brand">LifeOS</span>
+								<FinancePrivacyToggle />
+							</>
+						)}
+						{useRail ? (
+							<Sidebar routes={routes} active={route.id} />
+						) : (
+							routes.map((r) => (
+								<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
+									{r.label}
+								</a>
+							))
+						)}
+						<ThemeSelect />
 					</>
 				)}
-				{useRail ? (
-					<Sidebar routes={routes} active={route.id} />
-				) : (
-					routes.map((r) => (
-						<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
-							{r.label}
-						</a>
-					))
-				)}
-				<ThemeSelect />
 			</nav>
 			<div className="view">
 				<RenderBoundary key={route.id + ':' + access.epoch} fallback={<RouteUnavailable label={route.label} />}>
