@@ -10,6 +10,7 @@ import { todayRome, isNutritionDay, mutateDiary, type DiaryCommand } from './api
 import { DiaryEditor, type PortionEditing } from './DiaryEditor';
 import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
 type Editing = PortionEditing | ManualEditing;
+type EditorSession = { value: Editing; day: string; scope: string };
 import { NutritionDiaryLayout } from './NutritionDiaryLayout';
 import { SupplementStacks, StackRecovery, useSupplementStacks } from './SupplementStacks';
 import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
@@ -18,16 +19,37 @@ export default function NutritionPage() {
 	const layout = useWebLayout('nutrition');
 	const periodGuard = useRef(false);
 	const [day, setDay] = useRoutePeriod('nutrition', periodGuard);
-	const [editor, setEditor] = useState<Editing | null>(null),
+	const [editorSession, setEditorSession] = useState<EditorSession | null>(null),
 		[stats, setStats] = useState(false),
 		[catalog, setCatalog] = useState(false),
 		[goals, setGoals] = useState(false),
 		[goalNotice, setGoalNotice] = useState(''),
 		[scope, setScope] = useState<string | null>(null);
-	const { data, loading, error, refresh } = useQuery('/api/v2/nutrition/day?' + new URLSearchParams({ day }), isNutritionDay);
+	const { data, loading, error, refresh, denied, failure } = useQuery(
+		'/api/v2/nutrition/day?' + new URLSearchParams({ day }),
+		isNutritionDay,
+	);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
+	// The draft belongs to the confirmed day and session that opened it. Keep
+	// only this local form mounted during ordinary transient reads, not stale
+	// diary totals or a draft from another day/session.
+	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
+	const editor =
+		editorSession &&
+		!denied &&
+		editorSession.day === day &&
+		(data ? data.day === day && data.clientScope === editorSession.scope : loading || transient)
+			? editorSession.value
+			: null;
+	useEffect(() => {
+		if (editorSession && !editor) setEditorSession(null);
+	}, [editorSession, editor]);
+	function setEditor(value: Editing | null) {
+		if (!value) setEditorSession(null);
+		else if (data?.day === day && !denied) setEditorSession({ value, day, scope: data.clientScope });
+	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
 	const diaryBlocked = !ready || loading || saving || !!pending || !!error;
 	const stack = useSupplementStacks(day, refresh, diaryBlocked || goals || !!editor, data?.clientScope ?? null);
@@ -35,6 +57,7 @@ export default function NutritionPage() {
 	const blocked = diaryBlocked || stackDiaryBlocked;
 	periodGuard.current = !!editor || goals || saving || !!pending || stackDiaryBlocked || !!stack.editing;
 	async function save(command?: DiaryCommand) {
+		if (command && (blocked || !data || !editor || data.clientScope !== editorSession?.scope || data.day !== day)) return;
 		if (await run(command)) setEditor(null);
 	}
 	return (
@@ -147,6 +170,7 @@ export default function NutritionPage() {
 			)}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
+			{editor && transient && !data && <p role="status">Bozza conservata. Riprova per verificare il diario prima di salvare.</p>}
 			{notice && <p role="status">{notice}</p>}
 			<StackRecovery model={stack} />
 			{pending && (
@@ -155,13 +179,12 @@ export default function NutritionPage() {
 				</Button>
 			)}
 			{editor &&
-				data &&
 				(editor.mode === 'manual-create' || editor.mode === 'manual-edit' ? (
 					<ManualDiaryEditor
 						key={editor.mode + (editor.mode === 'manual-edit' ? editor.entry.id : '')}
 						editor={editor}
 						day={day}
-						disabled={blocked}
+						disabled={blocked || !data}
 						onSave={(c) => void save(c)}
 						onCancel={() => setEditor(null)}
 					/>
@@ -170,7 +193,7 @@ export default function NutritionPage() {
 						key={editor.mode + (editor.mode === 'create' ? '' : editor.entry.id)}
 						editor={editor}
 						day={day}
-						disabled={blocked}
+						disabled={blocked || !data}
 						onSave={(c) => void save(c)}
 						onCancel={() => setEditor(null)}
 					/>
