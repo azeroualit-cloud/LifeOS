@@ -27,7 +27,7 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: 9845daee68b5a04e48d151f566906ed25333e71c
+      LIFEOS_NATIVE_TREE: 22e86ac9f55b885e8e136498d8bfaccd89b46c3a
       LIFEOS_EXPECTED_TEST_COUNT: '506'
       LIFEOS_TEST_SHARD: ${{ matrix.shard }}
       LIFEOS_SHARD_COUNT: ${{ matrix.count }}

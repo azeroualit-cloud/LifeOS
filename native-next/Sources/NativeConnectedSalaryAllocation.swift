@@ -159,7 +159,7 @@ struct NativeConnectedSalaryPresentation {
             result["remaining"] = Group(id: "remaining", label: "Libero", color: 3, entries: [entry])
         }
         let groups = result.values.sorted { $0.cents == $1.cents ? $0.id < $1.id : $0.cents > $1.cents }
-        guard sum(groups.flatMap(\.entries)) == salary else { return nil }
+        guard Self.sum(groups.flatMap(\.entries)) == salary else { return nil }
         return groups
     }
 }
