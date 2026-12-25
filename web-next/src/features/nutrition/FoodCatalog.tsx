@@ -58,7 +58,7 @@ function FoodCatalogView({ nutrients, parentBlocked }: Props) {
 		<div className="nutrition-stack">
 			<Panel title="Catalogo alimenti">
 				<p className="muted">Alimenti e integratori condivisi. Le modifiche non cambiano le quantità già registrate nel diario.</p>
-				<div className="actions">
+				<div className="actions field-action-row">
 					<label>
 						Cerca nel catalogo
 						<input

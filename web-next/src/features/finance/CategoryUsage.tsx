@@ -61,7 +61,7 @@ export function CategoryUsage() {
 					{q.data && (
 						<>
 							<p className="muted">Movimenti dal {q.data.from} · label originale preservata, nessuna riclassificazione automatica.</p>
-							<div className="actions">
+							<div className="actions field-action-row">
 								<label>
 									Cerca categoria storica
 									<input
