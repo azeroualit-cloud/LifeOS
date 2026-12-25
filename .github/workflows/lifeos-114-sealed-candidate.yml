@@ -1,0 +1,115 @@
+name: LifeOS 114 sealed candidate archive after exact-tree verified tests
+on:
+  push:
+    branches: ['dot/native-hotfix-114']
+    paths: ['.github/workflows/lifeos-114-sealed-candidate.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: lifeos-114-sealed-candidate
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-hotfix-114'
+    runs-on: macos-15-intel
+    timeout-minutes: 100
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_NATIVE_TREE: 615c1dac7a1cdc457fca2a8e6ab5fbd9fabaeaf4
+      LIFEOS_TEST_RUN: 51738906155
+      LIFEOS_TEST_SHA: a48fe036bd267dc9993775fdba7f2d5bad49d385
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirm exact frozen iPhone source and unused build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:native-next)" = "$LIFEOS_NATIVE_TREE"
+          test -z "$(git ls-remote --tags https://github.com/azeroualit-cloud/LifeOS.git refs/tags/build-114)"
+          git diff --quiet
+          echo "Verified native tree $LIFEOS_NATIVE_TREE"
+      - name: Require actual successful exact-tree Xcode unit and UI verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,subprocess,re
+          selected=os.environ['LIFEOS_TEST_SHA']; run_id=os.environ['LIFEOS_TEST_RUN']
+          assert re.fullmatch('[a-f0-9]{40}',selected) and run_id.isdigit()
+          # Only workflow/public certificate preparation may differ from the tested commit.
+          subprocess.run(['git','fetch','--no-tags','https://github.com/azeroualit-cloud/LifeOS.git',selected],check=True)
+          tree=subprocess.check_output(['git','rev-parse',selected+':native-next'],text=True).strip()
+          assert tree==os.environ['LIFEOS_NATIVE_TREE']
+          allowed={'.github/workflows/lifeos-114-sealed-candidate.yml','scripts/lifeos-114-transport-public.pem'}
+          changed=set(subprocess.check_output(['git','diff','--name-only',selected,'HEAD'],text=True).splitlines())
+          assert changed and changed<=allowed, changed
+          def get(path):
+             req=urllib.request.Request('https://api.github.com/repos/azeroualit-cloud/LifeOS/'+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+             with urllib.request.urlopen(req,timeout=30) as r: return json.load(r)
+          run=get('actions/runs/'+run_id)
+          assert run['head_sha']==selected and run['status']=='completed' and run['conclusion']=='success'
+          assert run['event']=='push' and run['path']=='.github/workflows/lifeos-114-native-tests.yml'
+          jobs={j['name']:j for j in get('actions/runs/'+run_id+'/jobs')['jobs']}
+          assert set(jobs)=={'units','ui'},sorted(jobs)
+          assert all(j['conclusion']=='success' for j in jobs.values())
+          assert all(any(step['name']=='Run exact-tree '+name+' regression gate' and step['conclusion']=='success' for step in j['steps']) for name,j in jobs.items())
+          print('VERIFIED_EXACT_TESTED_NATIVE_TREE',tree,'run',run_id)
+          PY
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: package
+      - name: Verify overlay, archive arm64 device IPA, inspect real contents, seal privately
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          for folder in ('Sources','Tests','UITests','Shared','Widget','Share','Resources'):
+              for p in (Path('native-next')/folder).rglob('*'):
+                  if p.is_file():
+                      target=Path('app')/p.relative_to('native-next')
+                      assert target.is_file() and target.read_bytes()==p.read_bytes(), str(p)
+          assert Path('app/project.yml').read_bytes()==Path('native-next/project.yml').read_bytes()
+          print('VERIFIED_EXACT_PACKAGE_SOURCE_OVERLAY')
+          PY
+          cd app
+          xcodebuild archive -project LifeOSProbe.xcodeproj -scheme LifeOSProbe -configuration Release -destination 'generic/platform=iOS' -archivePath build/LifeOS114.xcarchive CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=0.10.51 CURRENT_PROJECT_VERSION=114 > build/archive114.log 2>&1 || { grep -E 'error:' build/archive114.log | head -n 50 || true; tail -n 50 build/archive114.log; exit 1; }
+          mkdir -p build/Payload
+          cp -R build/LifeOS114.xcarchive/Products/Applications/LifeOSProbe.app build/Payload/
+          (cd build && zip -qr LifeOS-114.ipa Payload)
+          cd ..
+          python3 scripts/verify-native-package.py app/build/LifeOS-114.ipa --version 0.10.51 --build 114
+          python3 scripts/verify-startup-imports.py app/build/LifeOS-114.ipa
+          python3 scripts/verify-ipa101-absent.py app/build/LifeOS-114.ipa
+          python3 scripts/verify-candidate99.py ipa --ipa app/build/LifeOS-114.ipa
+          python3 - <<'PY'
+          import zipfile,pathlib,json
+          with zipfile.ZipFile('app/build/LifeOS-114.ipa') as z:
+              root='Payload/LifeOSProbe.app/'
+              assert root+'PlugIns/LifeOSShare.appex/Info.plist' in z.namelist()
+              assert json.loads(z.read(root+'portions110.json'))==json.loads(pathlib.Path('native-next/Resources/portions110.json').read_bytes())
+              assert not any(n.lower().endswith(('.p12','.mobileprovision','.sqlite','.env','.pem','.key')) for n in z.namelist())
+          PY
+          shasum -a 256 app/build/LifeOS-114.ipa
+          # Never publish an unencrypted IPA or signing credentials. The recipient private
+          # key remains on the owner's local computer. Only authenticated ciphertext
+          # with RSA OAEP key wrapping is transported temporarily through CI.
+          openssl="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$openssl"
+          cert=scripts/lifeos-114-transport-public.pem
+          test "$("$openssl" x509 -in "$cert" -noout -fingerprint -sha256)" = 'sha256 Fingerprint=99:F0:4A:F0:62:60:01:0B:00:E4:7F:B5:32:A9:AF:5D:5B:FD:C9:8F:5B:98:2A:07:F6:6E:EA:55:A6:CF:F7:36'
+          mkdir sealed
+          "$openssl" cms -encrypt -binary -aes-256-gcm -outform DER -in app/build/LifeOS-114.ipa -out sealed/candidate.cms -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          test -s sealed/candidate.cms
+          shasum -a 256 sealed/candidate.cms
+          echo SEALED_CANDIDATE_READY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-114-sealed-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          path: sealed/candidate.cms
+      # No release, tag, unencrypted upload, secrets, signing or production action.
