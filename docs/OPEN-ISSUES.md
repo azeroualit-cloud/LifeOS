@@ -1,5 +1,7 @@
 # LifeOS — correzioni e difetti aperti
 
+2026-12-25 · Risolto localmente su codex/design-1225. Il cambio giorno della pagina uscente sovrascriveva #overview con #dashboard prima di hashchange. outgoing-period-browser riprodotto rosso e poi verde in Chrome. Da integrare.
+
 ## REWORK-1224 — gate attivi (24/12, 16:47)
 
 - **Produzione non rilasciata.** Sito e IPA precedenti restano attivi per scelta di Nas. La vecchia IPA non invia la revisione base necessaria per alcune scritture; non introdurre un writer legacy concorrente né disattivare l'app per anticipare il deploy.

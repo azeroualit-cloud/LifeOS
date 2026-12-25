@@ -52,6 +52,8 @@ export function useRoutePeriod(route: PeriodRoute | null, guard?: RefObject<bool
 		return () => window.removeEventListener('hashchange', onHash);
 	}, [route, guard]);
 	function select(next: string) {
+		// A link updates location before hashchange unmounts the previous picker.
+		if (route && routeId(window.location.hash) !== route) return;
 		if (!route || validPeriod(route, next)) {
 			active.current = next;
 			setPeriod(next);
