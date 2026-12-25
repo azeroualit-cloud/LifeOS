@@ -1,6 +1,6 @@
 import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { usePrivateMoney } from '../../core/finance-privacy';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { currentMonth, parseMoney } from '../../core/format';
 import type { PlanView, Plan, Kind, PlanCommand, Payment } from './plans-api';
 import { Panel, Button } from '../../ui/primitives';
@@ -52,9 +52,13 @@ export function PlanEditor({
 	onCancel: () => void;
 }) {
 	const money = usePrivateMoney();
+	const amountErrorId = useId(),
+		nameErrorId = useId();
 	const plan = editor.mode === 'create' ? null : editor.plan,
 		[kind, setKind] = useState<Kind>('fund'),
 		[name, setName] = useState(plan?.name ?? ''),
+		[nameTouched, setNameTouched] = useState(false),
+		[amountTouched, setAmountTouched] = useState(false),
 		[amount, setAmount] = useState(editor.mode === 'edit' ? (plan!.amountCents / 100).toFixed(2) : ''),
 		[category, setCategory] = useState(() => availablePlanCategories(view)[0]?.id ?? ''),
 		[start, setStart] = useState(editor.mode === 'edit' ? nextMonth(currentMonth()) : currentMonth()),
@@ -72,6 +76,14 @@ export function PlanEditor({
 	const availableCategories = availablePlanCategories(view),
 		chosen = availableCategories.some((c) => c.id === category) ? category : '',
 		cents = parseMoney(amount),
+		validAmount = cents !== null || (editor.mode === 'edit' && amount === '0'),
+		amountError =
+			amountTouched && !validAmount
+				? editor.mode === 'edit'
+					? 'Inserisci 0 (senza decimali) oppure un importo da 0,01 a 1.000.000 € con al massimo due decimali.'
+					: 'Inserisci un importo da 0,01 a 1.000.000 € con al massimo due decimali.'
+				: null,
+		nameError = nameTouched && !name.trim() ? 'Inserisci il nome del piano.' : null,
 		available =
 			editor.mode === 'pay' && plan
 				? Math.max(
@@ -85,6 +97,8 @@ export function PlanEditor({
 		finite = ['goal', 'advance', 'recovery'].includes(kind);
 	function submit() {
 		if (disabled || submitDisabled || catalogChanged) return;
+		if (editor.mode === 'create' || editor.mode === 'rename') setNameTouched(true);
+		if (editor.mode === 'create' || editor.mode === 'edit' || editor.mode === 'pay') setAmountTouched(true);
 		switch (editor.mode) {
 			case 'create':
 				if (cents && chosen && name.trim())
@@ -186,7 +200,20 @@ export function PlanEditor({
 				{(editor.mode === 'create' || editor.mode === 'rename') && (
 					<label>
 						Nome piano
-						<input value={name} onChange={(e) => setName(e.target.value)} required disabled={disabled} />
+						<input
+							aria-label="Nome piano"
+							aria-invalid={nameError ? true : undefined}
+							aria-describedby={nameError ? nameErrorId : undefined}
+							value={name}
+							onChange={(e) => {
+								setNameTouched(true);
+								setName(e.target.value);
+							}}
+							onInvalid={() => setNameTouched(true)}
+							required
+							disabled={disabled}
+						/>
+						{nameError && <small id={nameErrorId}>{nameError}</small>}
 					</label>
 				)}
 				{editor.mode === 'create' && (
@@ -232,11 +259,19 @@ export function PlanEditor({
 						{editor.mode === 'pay' ? 'Importo pagamento' : 'Importo piano'}
 						<PrivateMoneyInput
 							inputMode="decimal"
+							aria-label={editor.mode === 'pay' ? 'Importo pagamento' : 'Importo piano'}
+							aria-invalid={amountError ? true : undefined}
+							aria-describedby={amountError ? amountErrorId : undefined}
 							value={amount}
-							onChange={(e) => setAmount(e.target.value)}
+							onChange={(e) => {
+								setAmountTouched(true);
+								setAmount(e.target.value);
+							}}
+							onInvalid={() => setAmountTouched(true)}
 							required
 							disabled={disabled}
 						/>
+						{amountError && <small id={amountErrorId}>{amountError}</small>}
 					</label>
 				)}
 				{(editor.mode === 'create' || editor.mode === 'edit') && (
@@ -363,6 +398,8 @@ export function PlanEditor({
 							disabled ||
 							submitDisabled ||
 							catalogChanged ||
+							!!amountError ||
+							!!nameError ||
 							(editor.mode === 'create' && !chosen) ||
 							(editor.mode === 'pay' && date.slice(0, 7) !== view.month)
 						}
