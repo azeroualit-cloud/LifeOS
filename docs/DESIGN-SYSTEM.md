@@ -19,8 +19,8 @@
 
 | Token group | Existing values |
 |---|---|
-| Dark surface/ink | canvas #070707, surface #0e0e0e, surface-2 #141414, line #1f1f1f, ink #e4e4e4, ink-2 #a2a2a2, accent #cfcfcf, on-accent #111, focus #969696 |
-| Light surface/ink | canvas #f2f2f2, surface #fff, surface-2 #f0f0f0, line #ddd, ink #1b1b1b, ink-2 #5f5f5f, accent #3b3b3b, on-accent #fff, focus #7d7d7d |
+| Dark surface/ink | canvas #070707, surface #0e0e0e, surface-2 #141414, line #1f1f1f, control-line #646464, ink #e4e4e4, ink-2 #a2a2a2, accent #cfcfcf, on-accent #111, focus #969696 |
+| Light surface/ink | canvas #f2f2f2, surface #fff, surface-2 #f0f0f0, line #ddd, control-line #888, ink #1b1b1b, ink-2 #5f5f5f, accent #3b3b3b, on-accent #fff, focus #7d7d7d |
 | Scale | --s2 6px, --s3 10px, --s4 16px, --s6 26px; --r-md 10px, --r-lg 16px; --tap 44px; system font 14px/1.45; h1 clamp(22px,2.4vw,32px), h2 16px. Responsive values use intrinsic CSS and explicit contextual variants. |
 
 Measured common geometry across five routes: ordinary Aggiorna 91.03x44, padding6/16; panel heading inset17 with padding16/gap10; Nutrition mobile grid button variants intentionally wider and inline pad6. Do not force them to match dimensions where contexts differ. Long valid labels require intrinsic wrap and safe constrained ownership (not cropping); common base styles must agree on direct entry and warm navigation. Read [alignment containment](REWORK-1225-ALIGNMENT-CONTAINMENT.md), [task title containment](REWORK-1225-TASK-TITLE-CONTAINMENT.md), and [component ownership](REWORK-1225-COMPONENT-OWNERSHIP.md) for red/green evidence.
