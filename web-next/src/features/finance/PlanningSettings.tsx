@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
@@ -72,13 +73,12 @@ export function PlanningSettings() {
 			</Button>
 			{open && (
 				<div className="nutrition-stack">
-					{q.loading && <p role="status">Aggiornamento obiettivi.</p>}
-					{q.error && (
-						<>
-							<p role="alert">{q.error}</p>
-							<Button onClick={q.refresh}>Riprova</Button>
-						</>
-					)}
+					<ReadFeedback
+						loadingText={q.loading ? 'Aggiornamento obiettivi.' : undefined}
+						errorText={q.error}
+						retryLabel="Riprova"
+						onRetry={q.refresh}
+					/>
 					{q.data && (
 						<p className="muted">
 							Proiezione di fine anno sui {q.data.monthsRemaining} mesi rimanenti:{' '}

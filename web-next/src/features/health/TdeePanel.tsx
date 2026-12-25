@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { WeightSimulation } from './WeightSimulation';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -77,13 +78,12 @@ export function TdeePanel({ day }: { day: string }) {
 				Stima dal bilancio energetico dei campioni Apple Salute sincronizzati. Non è una misura del metabolismo. I criteri dell'IPA112 sono
 				ancora locali: la parità sul telefono non è verificata.
 			</p>
-			{q.loading && <p role="status">Calcolo TDEE.</p>}
-			{q.error && (
-				<>
-					<p role="alert">{q.error}</p>
-					<Button onClick={q.refresh}>Riprova TDEE</Button>
-				</>
-			)}
+			<ReadFeedback
+				loadingText={q.loading ? 'Calcolo TDEE.' : undefined}
+				errorText={q.error}
+				retryLabel="Riprova TDEE"
+				onRetry={q.refresh}
+			/>
 			{q.data &&
 				(r ? (
 					<>
