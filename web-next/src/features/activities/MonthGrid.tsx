@@ -26,6 +26,15 @@ export function MonthGrid({
 		offset = (new Date(Date.UTC(y!, m! - 1, 1)).getUTCDay() + 6) % 7;
 	return (
 		<Panel title="Mese selezionato">
+			{personalDays === null &&
+				(personalLoading ? (
+					<p role="status">Caricamento incontri personali.</p>
+				) : (
+					<div className="actions">
+						<p role="alert">Incontri personali non disponibili. Il calendario degli altri incontri e turni resta utilizzabile.</p>
+						<Button onClick={onPersonalRetry}>Riprova incontri personali</Button>
+					</div>
+				))}
 			<div className="calendar-grid">
 				{weekdays.map((d) => (
 					<span className="calendar-weekday" key={d}>
@@ -97,15 +106,6 @@ export function MonthGrid({
 					);
 				})}
 			</div>
-			{personalDays === null &&
-				(personalLoading ? (
-					<p role="status">Caricamento incontri personali.</p>
-				) : (
-					<div className="actions">
-						<p role="alert">Incontri personali non disponibili. Il calendario degli altri incontri e turni resta utilizzabile.</p>
-						<Button onClick={onPersonalRetry}>Riprova incontri personali</Button>
-					</div>
-				))}
 			{!view.events.length && !view.shifts.length && personalDays !== null && !personalDays.some((d) => d.count > 0) && (
 				<p className="muted">Nessun incontro o turno nel mese.</p>
 			)}

@@ -30,9 +30,18 @@ test('calendar cannot report an empty month while personal encounters are pendin
 		await page.waitForFunction(() => !document.querySelector('button.button--primary:disabled'));
 		assert.equal(await page.getByText('Nessun incontro o turno nel mese.', { exact: true }).count(), 0, 'pending personal data must not fabricate empty month');
 		await page.getByRole('status').filter({ hasText: 'Caricamento incontri personali' }).waitFor();
+		assert.equal(await page.getByRole('status').filter({ hasText: 'Caricamento incontri personali' }).evaluate((el) =>
+			Boolean(el.compareDocumentPosition(document.querySelector('.calendar-grid')) & Node.DOCUMENT_POSITION_FOLLOWING)), true,
+			'partial-data status precedes the calendar grid');
 		assert.equal(await page.getByRole('button', { name: 'Nuovo incontro', exact: true }).isEnabled(), true);
+		const ordinary = page.getByRole('button', { name: 'Nuovo incontro', exact: true });
+		await ordinary.focus();
 		resolvePending();
 		await page.getByRole('alert').filter({ hasText: 'Incontri personali non disponibili' }).waitFor();
+		assert.equal(await page.getByRole('alert').filter({ hasText: 'Incontri personali non disponibili' }).evaluate((el) =>
+			Boolean(el.compareDocumentPosition(document.querySelector('.calendar-grid')) & Node.DOCUMENT_POSITION_FOLLOWING)), true,
+			'personal failure is announced before partial content');
+		assert.equal(await ordinary.evaluate((el) => document.activeElement === el), true, 'failure does not steal focus');
 		assert.equal(await page.getByText('Nessun incontro o turno nel mese.', { exact: true }).count(), 0);
 		assert.equal(await page.locator('.personal-badge').count(), 0);
 		const retry = page.getByRole('button', { name: 'Riprova incontri personali' });
