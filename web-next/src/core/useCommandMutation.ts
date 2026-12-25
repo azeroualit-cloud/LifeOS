@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { RejectedMutation } from './transport';
+import { commandJournal } from './commandJournal';
 export const journalKey = (scope: string, kind: string) => `lifeos:v2:${scope}:${kind}`;
 type RequestBase = { requestId: string };
-function restore<Request extends RequestBase>(key: string, scope: string): Request | null {
-	const raw = sessionStorage.getItem(key);
+function restore<Request extends RequestBase>(raw: string | null, scope: string): Request | null {
 	if (!raw) return null;
 	const item: unknown = JSON.parse(raw);
 	if (!item || typeof item !== 'object') throw Error('Invalid command journal');
@@ -42,7 +42,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 		setSaving(false);
 		if (!key || !scope) return;
 		try {
-			const saved = restore<Request>(key, scope);
+			const saved = restore<Request>(commandJournal(scope, kind, key).read(), scope);
 			pendingRef.current = saved;
 			setPending(saved);
 			if (saved) setNotice('Salvataggio da verificare. Riprova lo stesso comando.');
@@ -53,61 +53,77 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 		return () => {
 			activeKey.current = null;
 		};
-	}, [key, scope]);
+	}, [key, scope, kind]);
 	const ready = !!key && loadedKey === key;
 	async function run(next?: Request) {
 		if (!ready || !key || !scope || inFlight.current) return false;
-		const attemptKey = key;
-		const request = pendingRef.current ?? next;
-		if (!request) return false;
-		try {
-			sessionStorage.setItem(key, JSON.stringify({ version: 1, scope, request }));
-		} catch {
-			setNotice('Impossibile conservare il salvataggio. Nessun invio eseguito.');
-			return false;
-		}
 		inFlight.current = true;
-		pendingRef.current = request;
-		setPending(request);
 		setSaving(true);
-		setNotice('');
-		function clear() {
-			try {
-				sessionStorage.removeItem(attemptKey);
-			} catch {
-				/* prior receipt is safe to retry */
-			}
-			if (activeKey.current === key) {
-				pendingRef.current = null;
-				setPending(null);
-			}
-		}
 		try {
-			const reply = await mutate(request, scope);
-			if (reply.status === 'applied') {
-				clear();
-				if (activeKey.current === key) {
-					setNotice('Modifica salvata.');
-					await refresh();
+			const journal = commandJournal(scope, kind, key);
+			return await journal.exclusive(async () => {
+				if (activeKey.current !== key) return false;
+				const displayed = pendingRef.current;
+				let saved: Request | null, raw: string;
+				try {
+					saved = restore<Request>(journal.read(), scope);
+					if (saved && (!displayed || JSON.stringify(saved) !== JSON.stringify(displayed))) {
+						pendingRef.current = saved;
+						setPending(saved);
+						setNotice('Salvataggio aperto in un’altra scheda. Verifica e riprova lo stesso comando.');
+						return false;
+					}
+					const request = saved ?? displayed ?? next;
+					if (!request) return false;
+					raw = journal.save(request);
+					pendingRef.current = request;
+					setPending(request);
+					setNotice('');
+					function clear() {
+						try {
+							journal.clear(raw);
+						} catch {
+							/* same exact receipt remains safe to retry */
+						}
+						if (activeKey.current === key) {
+							pendingRef.current = null;
+							setPending(null);
+						}
+					}
+					try {
+						const reply = await mutate(request, scope);
+						if (reply.status === 'applied') {
+							clear();
+							if (activeKey.current === key) {
+								setNotice('Modifica salvata.');
+								await refresh();
+							}
+							return true;
+						}
+						clear();
+						if (activeKey.current !== key) return false;
+						if (reply.status === 'stale') {
+							setNotice('Dati aggiornati altrove. Bozza conservata: verifica prima di salvare nuovamente.');
+							await refresh();
+						} else setNotice('Modifica non accettata. Nessun aggiornamento confermato.');
+					} catch (e) {
+						if (e instanceof RejectedMutation && !(kind === 'create' && (e.status === 401 || e.status === 403))) {
+							clear();
+							if (activeKey.current === key) setNotice('Modifica non valida o non autorizzata. Correggi la bozza.');
+						} else if (activeKey.current === key) setNotice('Risposta non ricevuta. Riprova lo stesso salvataggio senza duplicarlo.');
+					}
+				} catch {
+					if (activeKey.current === key) setNotice('Impossibile conservare il salvataggio. Nessun invio eseguito.');
 				}
-				return true;
-			}
-			clear();
-			if (activeKey.current !== key) return false;
-			if (reply.status === 'stale') {
-				setNotice('Dati aggiornati altrove. Bozza conservata: verifica prima di salvare nuovamente.');
-				await refresh();
-			} else setNotice('Modifica non accettata. Nessun aggiornamento confermato.');
-		} catch (e) {
-			if (e instanceof RejectedMutation) {
-				clear();
-				if (activeKey.current === key) setNotice('Modifica non valida o non autorizzata. Correggi la bozza.');
-			} else if (activeKey.current === key) setNotice('Risposta non ricevuta. Riprova lo stesso salvataggio senza duplicarlo.');
+				return false;
+			});
+		} catch {
+			if (activeKey.current === key) setNotice('Registro locale non disponibile. Nessun invio eseguito.');
+			return false;
 		} finally {
 			inFlight.current = false;
 			if (activeKey.current === key) setSaving(false);
 		}
-		return false;
 	}
 	return { ready, saving, notice, pending: ready ? pending : null, run };
 }
