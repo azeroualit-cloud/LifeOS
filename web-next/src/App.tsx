@@ -72,16 +72,28 @@ export function App() {
 		document.title = 'LifeOS · ' + route.label;
 	}, [route.label]);
 	const nav = useRef<HTMLElement>(null);
-	const preview = useSyncExternalStore(subscribeDesktop, () => desktop.matches && new URLSearchParams(location.search).has('sidebar'));
+	const useRail = useSyncExternalStore(
+		subscribeDesktop,
+		() => desktop.matches && new URLSearchParams(location.search).get('sidebar') !== '0',
+	);
 	useFloatingGlass(nav);
 	useFloatingNavInsets(nav);
 	useNavigationReveal(nav, route.id);
 	return (
-		<div className="app-shell">
+		<div className={useRail ? 'app-shell desktop-workspace' : 'app-shell'}>
 			<nav ref={nav} className="navigation" aria-label="Navigazione">
-				<span className="brand">LifeOS</span>
-				<FinancePrivacyToggle />
-				{preview ? (
+				{useRail ? (
+					<div className="sidebar-heading">
+						<span className="brand">LifeOS</span>
+						<FinancePrivacyToggle />
+					</div>
+				) : (
+					<>
+						<span className="brand">LifeOS</span>
+						<FinancePrivacyToggle />
+					</>
+				)}
+				{useRail ? (
 					<Sidebar routes={routes} active={route.id} />
 				) : (
 					routes.map((r) => (

@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+25 dicembre 2026 — codex/design-1225, base 10cac68. Proposta desktop locale con navigazione per gruppi, Finanza espandibile e area centrale limitata sui monitor ampi. Build e 8 prove mirate di navigazione superate. Nessun deploy. Confronti e limiti in CODEX-DOT-DESIGN-HANDOFF.md.
+
 25 dicembre 2026 — codex/design-1225. Filtri calendario e data, spazi Bloom, token condivisi e stato Aggiorna. Build e 19 test mirati superati. Nessun deploy. [Evidenza e prove per Dot](CODEX-DOT-DESIGN-HANDOFF.md).
 
 25 dicembre 2026 — codex/design-1225 da 621eb44, solo locale. Nutrizione compatta, confronto B nelle fixture, sidebar desktop opzionale ?sidebar=1. Build, prove browser e zoom nel [passaggio a Dot](CODEX-DOT-DESIGN-HANDOFF.md). Valutazione visiva aperta.

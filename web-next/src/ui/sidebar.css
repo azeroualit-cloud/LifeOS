@@ -37,7 +37,7 @@
 	min-height: var(--tap);
 	cursor: pointer;
 }
-.sidebar-parent button:disabled {
+.sidebar-parent button[aria-disabled='true'] {
 	cursor: default;
 }
 .sidebar-links #finance-links a {
@@ -56,4 +56,99 @@
 	inset-block-end: 50%;
 	border-end-start-radius: var(--r-md);
 	border-block-end: 1px solid var(--control-line);
+}
+
+/* One bounded workspace: the rail stays adjacent to the content even
+   when a full-screen window is wider than the working area. */
+.desktop-workspace {
+	--rail-width: clamp(224px, 16vw, 264px);
+	grid-template-columns: var(--rail-width) minmax(0, 1fr);
+	max-inline-size: calc(var(--rail-width) + 124rem);
+	margin-inline: auto;
+}
+.desktop-workspace .navigation {
+	padding: var(--s3) var(--s4);
+	gap: var(--s3);
+	background: var(--canvas);
+}
+.desktop-workspace .brand {
+	display: flex;
+	align-items: center;
+	min-block-size: var(--tap);
+	gap: var(--s3);
+	font-size: 1.35rem;
+	letter-spacing: -0.04em;
+}
+.desktop-workspace .brand::before {
+	content: '';
+	inline-size: 18px;
+	block-size: 18px;
+	background: currentColor;
+	border-radius: 4px;
+	clip-path: polygon(0 0, 38% 0, 38% 62%, 100% 62%, 100% 100%, 0 100%, 0 0, 56% 0, 100% 0, 100% 44%, 56% 44%, 56% 0);
+}
+.sidebar-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s2);
+}
+.sidebar-heading .brand {
+	padding-inline-end: 0;
+}
+.sidebar-heading .finance-privacy-toggle {
+	padding-inline: var(--s3);
+	font-size: 0.875rem;
+	border-radius: var(--r-lg);
+}
+.sidebar-links {
+	flex: none;
+}
+.sidebar-group + .sidebar-group {
+	border-block-start: 1px solid var(--line);
+	margin-block-start: var(--s2);
+	padding-block-start: var(--s2);
+}
+.sidebar-links a {
+	font-weight: 500;
+	color: var(--ink);
+}
+.sidebar-links a:not([aria-current]) svg {
+	color: var(--ink-2);
+}
+.sidebar-links #finance-links a:not([aria-current]) {
+	color: var(--ink-2);
+}
+.sidebar-links #finance-links a:hover {
+	color: var(--ink);
+}
+.desktop-workspace .theme-control {
+	margin-block-start: auto;
+	padding: var(--s3);
+	border-block-start: 1px solid var(--line);
+}
+.desktop-workspace .theme-control label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s2);
+}
+.desktop-workspace .page {
+	padding-inline: clamp(var(--s4), 2.3vw, 3rem);
+}
+.desktop-workspace .page-header {
+	padding-block-end: var(--s4);
+	border-block-end: 1px solid var(--line);
+}
+.desktop-workspace .page-header h1 {
+	font-size: clamp(1.55rem, 1.8vw, 2.1rem);
+	letter-spacing: -0.035em;
+	line-height: 1.2;
+}
+
+.desktop-workspace .theme-control select {
+	inline-size: auto;
+	max-inline-size: 100%;
 }

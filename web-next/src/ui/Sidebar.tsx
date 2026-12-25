@@ -30,42 +30,52 @@ export function Sidebar({ routes, active }: { routes: Link[]; active: string }) 
 			</a>
 		);
 	}
+	function group(ids: string[]) {
+		return ids
+			.map((id) => routes.find((route) => route.id === id))
+			.filter((r): r is Link => !!r)
+			.map(link);
+	}
 	return (
 		<div className="sidebar-links">
-			{routes
-				.filter((r) => !children.has(r.id))
-				.map((r) =>
-					r.id !== 'overview' ? (
-						link(r)
-					) : (
-						<div key={r.id}>
-							<div className="sidebar-parent">
-								{link(r)}
-								<button
-									type="button"
-									aria-controls="finance-links"
-									aria-expanded={open}
-									aria-label="Sezioni Finanza"
-									onKeyDown={(event) => {
-										if (event.key === 'ArrowDown' && open) {
-											event.preventDefault();
-											document.querySelector<HTMLAnchorElement>('#finance-links a')?.focus();
-										}
-									}}
-									disabled={childActive}
-									onClick={() => setCollapsed(!collapsed)}
-								>
-									<svg aria-hidden="true" viewBox="0 0 24 24">
-										<path d={open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6'} />
-									</svg>
-								</button>
-							</div>
-							<div id="finance-links" hidden={!open}>
-								{routes.filter((r) => children.has(r.id)).map(link)}
-							</div>
-						</div>
-					),
-				)}
+			<div className="sidebar-group" role="group" aria-label="Organizzazione">
+				{group(['dashboard', 'calendar', 'activities', 'bloom'])}
+			</div>
+			<div className="sidebar-group" role="group" aria-label="Benessere">
+				{group(['nutrition', 'stats'])}
+			</div>
+			<div className="sidebar-group" role="group" aria-label="Finanze">
+				<div className="sidebar-parent">
+					{group(['overview'])}
+					<button
+						type="button"
+						aria-controls="finance-links"
+						aria-expanded={open}
+						aria-label="Sezioni Finanza"
+						aria-disabled={childActive}
+						title={childActive ? 'La sezione corrente resta visibile' : open ? 'Riduci Finanza' : 'Espandi Finanza'}
+						onKeyDown={(event) => {
+							if (event.key === 'ArrowDown' && open) {
+								event.preventDefault();
+								document.querySelector<HTMLAnchorElement>('#finance-links a')?.focus();
+							}
+						}}
+						onClick={() => {
+							if (!childActive) setCollapsed(!collapsed);
+						}}
+					>
+						<svg aria-hidden="true" viewBox="0 0 24 24">
+							<path d={open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6'} />
+						</svg>
+					</button>
+				</div>
+				<div id="finance-links" hidden={!open}>
+					{routes.filter((r) => children.has(r.id)).map(link)}
+				</div>
+			</div>
+			<div className="sidebar-group" role="group" aria-label="Strumenti">
+				{group(['alerts', 'guide'])}
+			</div>
 		</div>
 	);
 }
