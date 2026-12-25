@@ -78,6 +78,22 @@ function MovementsView() {
 		}, 250);
 		return () => clearTimeout(timer);
 	}, [searchDraft, searchPending, filterLocked]);
+	const editor = useRef<HTMLDivElement>(null),
+		returnFocus = useRef<HTMLButtonElement | null>(null);
+	const editorOpen = creating || editing !== null || editId !== null || routingId !== null;
+	useLayoutEffect(() => {
+		if (editorOpen) {
+			const heading = editor.current?.querySelector('h2');
+			if (heading) {
+				heading.tabIndex = -1;
+				heading.focus();
+			}
+		} else if (returnFocus.current) {
+			const trigger = returnFocus.current;
+			returnFocus.current = null;
+			if (trigger.isConnected) trigger.focus();
+		}
+	}, [creating, editing, editId, routingId, editorOpen]);
 	const monetaryRow = data?.rows.find((r) => r.row === editId),
 		routingRow = data?.rows.find((r) => r.row === routingId);
 	function currentGeneration(epoch: number) {
@@ -147,7 +163,8 @@ function MovementsView() {
 					<Button
 						variant="primary"
 						disabled={blocked || !data}
-						onClick={() => {
+						onClick={(e) => {
+							returnFocus.current = e.currentTarget;
 							setEditId(null);
 							setRoutingId(null);
 							setCreating(true);
@@ -161,60 +178,58 @@ function MovementsView() {
 					</Button>
 				</div>
 			</header>
-			<Panel title="Filtri">
-				<div className="filter-grid">
-					<label>
-						Mese
-						<input type="month" value={month} disabled={filterLocked} onChange={(e) => changeMonth(e.target.value)} />
-					</label>
-					<label>
-						Cerca movimento
-						<input
-							type="search"
-							maxLength={256}
-							value={searchDraft}
-							disabled={filterLocked}
-							onChange={(e) => setSearchDraft(e.target.value)}
-						/>
-					</label>
-					<label>
-						Tipo movimento
-						<select
-							aria-label="Tipo movimento"
-							value={type}
-							disabled={filterLocked}
-							onChange={(e) => {
-								setType(e.target.value);
-								setCursors([]);
-							}}
-						>
-							<option value="">Tutti</option>
-							{movementTypes.map((kind) => (
-								<option key={kind} value={kind}>
-									{kind}
-								</option>
-							))}
-						</select>
-					</label>
-					{summary && (
-						<div>
-							{filterLocked ? (
-								<p className="muted">Categoria non modificabile durante una modifica o un salvataggio.</p>
-							) : (
-								<CategorySelect
-									catalog={summary}
-									value={category}
-									onChange={(v) => {
-										setCategory(v);
-										setCursors([]);
-										setEditing(null);
-									}}
-								/>
-							)}
-						</div>
-					)}
-				</div>
-			</Panel>
+			<section aria-label="Filtri" className="filter-grid">
+				<label>
+					Mese
+					<input type="month" value={month} disabled={filterLocked} onChange={(e) => changeMonth(e.target.value)} />
+				</label>
+				<label>
+					Cerca movimento
+					<input
+						type="search"
+						maxLength={256}
+						value={searchDraft}
+						disabled={filterLocked}
+						onChange={(e) => setSearchDraft(e.target.value)}
+					/>
+				</label>
+				<label>
+					Tipo movimento
+					<select
+						aria-label="Tipo movimento"
+						value={type}
+						disabled={filterLocked}
+						onChange={(e) => {
+							setType(e.target.value);
+							setCursors([]);
+						}}
+					>
+						<option value="">Tutti</option>
+						{movementTypes.map((kind) => (
+							<option key={kind} value={kind}>
+								{kind}
+							</option>
+						))}
+					</select>
+				</label>
+				{summary && (
+					<div>
+						{filterLocked ? (
+							<p className="muted">Categoria non modificabile durante una modifica o un salvataggio.</p>
+						) : (
+							<CategorySelect
+								catalog={summary}
+								value={category}
+								onChange={(v) => {
+									setCategory(v);
+									setCursors([]);
+									setEditing(null);
+								}}
+							/>
+						)}
+					</div>
+				)}
+			</section>
 			{loading && <p role="status">Caricamento…</p>}
 			{error && <p role="alert">{error}</p>}
 			{data && !verified && !loading && !error && <p role="status">Aggiorna per verificare i movimenti prima di salvare o riprovare.</p>}
@@ -238,44 +253,10 @@ function MovementsView() {
 					Riprova destinazione
 				</Button>
 			)}
-			{routingRow && data && (
-				<RoutingEditor
-					scope={scope!}
-					authorized={verified}
-					key={routingRow.row}
-					row={routingRow}
-					revision={data.revision}
-					disabled={blocked}
-					onSave={(c) => void route(c)}
-					onCancel={() => setRoutingId(null)}
-				/>
-			)}
-			{monetaryRow && data && (
-				<EditMovement
-					key={monetaryRow.row}
-					row={monetaryRow}
-					catalog={data.catalog}
-					revision={data.revision}
-					disabled={blocked}
-					onSave={(command) => void change(command)}
-					onCancel={() => setEditId(null)}
-				/>
-			)}
 			{write.pending && (
 				<Button disabled={!verified || write.saving || loading} onClick={() => void create()}>
 					Riprova registrazione
 				</Button>
-			)}
-			{creating && data && (
-				<CreateMovement
-					scope={scope!}
-					authorized={verified}
-					catalog={data.catalog}
-					revision={data.revision}
-					disabled={blocked}
-					onSave={(command) => void create(command)}
-					onCancel={() => setCreating(false)}
-				/>
 			)}
 			{pending && (
 				<Button
@@ -288,44 +269,82 @@ function MovementsView() {
 					Riprova
 				</Button>
 			)}
-			{row && data && (
-				<Panel title="Cambia categoria">
-					<form
-						onSubmit={(e) => {
-							e.preventDefault();
-							void submit();
-						}}
-					>
-						<label htmlFor="new-movement-category">Nuova categoria</label>
-						<select id="new-movement-category" value={newCategory} disabled={blocked} onChange={(e) => setNewCategory(e.target.value)}>
-							<option value="">Seleziona</option>
-							{data.catalog.categories
-								.filter(
-									(c) =>
-										!c.archived &&
-										row.allowedCategoryKinds.includes(c.kind) &&
-										data.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
-								)
-								.map((c) => (
-									<option key={c.id} value={c.id}>
-										{c.name}
-									</option>
-								))}
-						</select>
-						<div className="actions">
-							<Button type="submit" variant="primary" disabled={blocked || !newCategory}>
-								Salva categoria
-							</Button>
-							<Button type="button" disabled={blocked} onClick={() => setEditing(null)}>
-								Annulla
-							</Button>
-						</div>
-					</form>
-				</Panel>
+			{editorOpen && data && (
+				<div ref={editor}>
+					{routingRow && data && (
+						<RoutingEditor
+							scope={scope!}
+							authorized={verified}
+							key={routingRow.row}
+							row={routingRow}
+							revision={data.revision}
+							disabled={blocked}
+							onSave={(c) => void route(c)}
+							onCancel={() => setRoutingId(null)}
+						/>
+					)}
+					{monetaryRow && data && (
+						<EditMovement
+							key={monetaryRow.row}
+							row={monetaryRow}
+							catalog={data.catalog}
+							revision={data.revision}
+							disabled={blocked}
+							onSave={(command) => void change(command)}
+							onCancel={() => setEditId(null)}
+						/>
+					)}
+					{creating && data && (
+						<CreateMovement
+							scope={scope!}
+							authorized={verified}
+							catalog={data.catalog}
+							revision={data.revision}
+							disabled={blocked}
+							onSave={(command) => void create(command)}
+							onCancel={() => setCreating(false)}
+						/>
+					)}
+					{row && data && (
+						<Panel title="Cambia categoria">
+							<form
+								onSubmit={(e) => {
+									e.preventDefault();
+									void submit();
+								}}
+							>
+								<label htmlFor="new-movement-category">Nuova categoria</label>
+								<select id="new-movement-category" value={newCategory} disabled={blocked} onChange={(e) => setNewCategory(e.target.value)}>
+									<option value="">Seleziona</option>
+									{data.catalog.categories
+										.filter(
+											(c) =>
+												!c.archived &&
+												row.allowedCategoryKinds.includes(c.kind) &&
+												data.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
+										)
+										.map((c) => (
+											<option key={c.id} value={c.id}>
+												{c.name}
+											</option>
+										))}
+								</select>
+								<div className="actions">
+									<Button type="submit" variant="primary" disabled={blocked || !newCategory}>
+										Salva categoria
+									</Button>
+									<Button type="button" disabled={blocked} onClick={() => setEditing(null)}>
+										Annulla
+									</Button>
+								</div>
+							</form>
+						</Panel>
+					)}
+				</div>
 			)}
-			{data && <DeskPanel data={data} disabled={blocked} onSave={desk.run} />}
 			{data && (
 				<Panel title="Registro">
+					<DeskPanel data={data} disabled={blocked} onSave={desk.run} />
 					{data.rows.length === 0 ? (
 						<p className="muted">
 							{category || search || type ? 'Nessun movimento corrispondente ai filtri.' : 'Nessun movimento registrato nel periodo.'}
@@ -345,7 +364,8 @@ function MovementsView() {
 										</p>
 										<Button
 											disabled={blocked || !r.editable || r.storageType === 'Trasferimento' || !r.allowedCategoryKinds.length}
-											onClick={() => {
+											onClick={(e) => {
+												returnFocus.current = e.currentTarget;
 												setCreating(false);
 												setRoutingId(null);
 												setEditId(null);
@@ -357,7 +377,8 @@ function MovementsView() {
 										</Button>
 										<Button
 											disabled={blocked || !r.editable}
-											onClick={() => {
+											onClick={(e) => {
+												returnFocus.current = e.currentTarget;
 												setEditing(null);
 												setCreating(false);
 												setRoutingId(null);
@@ -369,7 +390,8 @@ function MovementsView() {
 										{r.routing.eligible && (
 											<Button
 												disabled={blocked}
-												onClick={() => {
+												onClick={(e) => {
+													returnFocus.current = e.currentTarget;
 													setCreating(false);
 													setEditing(null);
 													setEditId(null);

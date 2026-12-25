@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Movement, MovementPage } from './report-types';
 import type { DeskCommand } from './desk-api';
 
-import { Button, Panel } from '../../ui/primitives';
+import { Button } from '../../ui/primitives';
 export function DeskPanel({
 	data,
 	disabled,
@@ -36,19 +36,21 @@ export function DeskPanel({
 		setRevision(data.revision);
 	};
 	return (
-		<Panel title="Riclassificazione multipla">
-			<Button
-				aria-expanded={open}
-				disabled={disabled}
-				onClick={() => {
-					setOpen(!open);
-					reset();
-				}}
-			>
-				Riclassifica spese
-			</Button>
+		<>
+			<div className="actions">
+				<Button
+					aria-expanded={open}
+					disabled={disabled}
+					onClick={() => {
+						setOpen(!open);
+						reset();
+					}}
+				>
+					Riclassifica spese
+				</Button>
+			</div>
 			{open && (
-				<div className="nutrition-stack">
+				<section aria-label="Riclassificazione multipla" className="nutrition-stack">
 					<p className="muted">Seleziona le spese della pagina corrente. Nessun importo, data o conto viene modificato.</p>
 					{!rows.length && <p>Nessuna spesa riclassificabile.</p>}
 					{stale && <p role="alert">Dati cambiati. Ricontrolla la selezione.</p>}
@@ -128,8 +130,8 @@ export function DeskPanel({
 							</Button>
 						)}
 					</div>
-				</div>
+				</section>
 			)}
-		</Panel>
+		</>
 	);
 }
