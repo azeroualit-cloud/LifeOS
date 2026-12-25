@@ -1,0 +1,49 @@
+name: LifeOS native exact daily nutrition consistency test-only
+on:
+  push:
+    branches: ['dot/native-daily-consistency-test-1225']
+    paths: ['.github/workflows/lifeos-native-daily-consistency-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-daily-consistency-test
+  cancel-in-progress: false
+jobs:
+  daily-consistency:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-daily-consistency-test-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 85
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: a9adf456b6c58e824acdb8a1c13331bd979bc5f6
+      LIFEOS_EXPECTED_TEST_COUNT: '510'
+      LIFEOS_TEST_SHARD: daily-consistency
+      LIFEOS_SHARD_COUNT: '7'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Verify exact candidate and compile synthetic app
+        timeout-minutes: 42
+        run: bash scripts/test-native-daily-consistency.sh build
+      - name: Execute 7 daily presentation and canonical transport tests
+        timeout-minutes: 18
+        run: bash scripts/test-native-daily-consistency.sh test
+      - name: Preserve synthetic diagnostic logs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-daily-consistency
+          path: |
+            app/build/daily-consistency-compile.log
+            app/build/daily-consistency-test.log
+            app/build/daily-consistency-summary.json
+            app/build/native-test-selectors.txt
+            app/build/DailyConsistencyParity.xcresult
+          if-no-files-found: warn
+          retention-days: 3

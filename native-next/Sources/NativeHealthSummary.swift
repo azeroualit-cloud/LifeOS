@@ -55,46 +55,49 @@ struct NativeHealthDetail: View {
     @State private var pendingCopy: DiaryCopy?
     @State private var diaryWarning = false
     @State private var selectedDate = CivilDate.calendar.startOfDay(for: .now)
-    @State private var canonicalDay: NativeCanonicalNutritionDay?
+    @State private var dailyPresentation = NativeDailyNutritionPresentation()
     @State private var canonicalWeek: NativeCanonicalNutritionPeriod?
     @State private var canonicalOrigin: URL?
-    @State private var canonicalError = false
+    @ObservedObject private var diarySync = NativeOnlineSync.shared
     private var canonicalMode: Bool { !demo && !store.isDemo && store.server != nil }
     private var selectedNutrition: NativeCanonicalNutritionDay? {
-        guard canonicalMode, !store.needsSignIn, canonicalOrigin == store.server,
-              canonicalDay?.day == CivilDate.day(selectedDate) else { return nil }
-        return canonicalDay
+        canonicalMode ? dailyPresentation.current(for: nutritionRefresh) : nil
     }
     private var recordedCalories: Double? { canonicalMode ? selectedNutrition?.macros.calories.amount : health.calories(on: selectedDate) }
     private var recordedGoal: Double? { canonicalMode ? selectedNutrition?.macros.calories.goal : health.goalTargets?.calories }
-    private struct NutritionRefresh: Equatable {
-        let day: String
-        let origin: URL?
-        let entries: [NativeNutritionEntry]
-        let syncing: Bool
-        let active: Bool
-        let signIn: Bool
+    private var nutritionRefresh: NativeDailyNutritionKey {
+        NativeDailyNutritionKey(origin: store.server, day: CivilDate.day(selectedDate), entries: nutrition.entries,
+                                lastSync: diarySync.lastSync, active: scenePhase == .active, syncing: store.syncing, signIn: store.needsSignIn,
+                                enabled: canonicalMode, diaryLoaded: nutrition.loaded)
     }
-    private var nutritionRefresh: NutritionRefresh {
-        NutritionRefresh(day: CivilDate.day(selectedDate), origin: store.server,
-                         entries: nutrition.entries.filter { CivilDate.day($0.date) == CivilDate.day(selectedDate) },
-                         syncing: store.syncing, active: scenePhase == .active, signIn: store.needsSignIn)
+    private var canonicalStatusMessage: String? {
+        guard canonicalMode else { return nil }
+        switch dailyPresentation.status(for: nutritionRefresh) {
+        case .current: return nil
+        case .pending: return "Totali in aggiornamento."
+        case .waitingForDiary: return "Totali in attesa di sincronizzazione del diario."
+        case .unavailable: return "Totali non disponibili: verifica la connessione e riprova."
+        }
     }
     private func refreshCanonicalNutrition() async {
-        guard canonicalMode, let origin = store.server, !store.needsSignIn else { canonicalDay = nil; canonicalWeek = nil; return }
-        let day = CivilDate.day(selectedDate)
+        let captured = nutritionRefresh
+        guard canonicalMode, captured.canRead, let origin = captured.origin else { return }
         let week = NativeHealthWeek.days(containing: selectedDate).map { CivilDate.day($0) }
         guard let from = week.first, let to = week.last else { return }
-        if canonicalOrigin != origin { canonicalDay = nil; canonicalWeek = nil; canonicalOrigin = origin }
-        canonicalError = false
-        async let dayRead = store.readCanonicalNutritionDay(day: day)
+        if canonicalOrigin != origin { canonicalWeek = nil; canonicalOrigin = origin }
+        let request = dailyPresentation.begin(captured)
+        async let dayRead = store.readCanonicalNutritionDay(day: captured.day)
         async let weekRead = store.readCanonicalNutritionPeriod(from: from, to: to)
         do {
             let newDay = try await dayRead
-            guard !Task.isCancelled, store.server == origin, CivilDate.day(selectedDate) == day else { return }
-            canonicalDay = newDay
-        } catch { if !Task.isCancelled, store.server == origin, CivilDate.day(selectedDate) == day { canonicalError = true } }
-        if let newWeek = try? await weekRead, !Task.isCancelled, store.server == origin, CivilDate.day(selectedDate) == day { canonicalWeek = newWeek }
+            guard !Task.isCancelled, canonicalMode else { return }
+            dailyPresentation.accept(newDay, requested: captured, current: nutritionRefresh, request: request)
+        } catch {
+            if !Task.isCancelled, canonicalMode {
+                dailyPresentation.fail(requested: captured, current: nutritionRefresh, request: request)
+            }
+        }
+        if let newWeek = try? await weekRead, !Task.isCancelled, canonicalMode, nutritionRefresh == captured { canonicalWeek = newWeek }
     }
 
     let demo: Bool
@@ -125,7 +128,7 @@ struct NativeHealthDetail: View {
                     weekPicker
                     if demo { Text("Dati illustrativi").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                     caloriesCard
-                    if canonicalMode && canonicalError { Text("Totali non aggiornati: verifica la connessione e riprova.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+                    if let message = canonicalStatusMessage { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary).accessibilityIdentifier("health-canonical-nutrition-status") }
                     pinnedNutrients
                 }
                 diary
@@ -171,7 +174,7 @@ struct NativeHealthDetail: View {
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: diaryNotice)
             .task { await NativeNutritionUIFixture.prepareReview() }
-            .task(id: nutritionRefresh) { if !nutritionRefresh.syncing && nutritionRefresh.active { await refreshCanonicalNutrition() } }
+            .task(id: nutritionRefresh) { await refreshCanonicalNutrition() }
             .refreshable { await health.refresh(); await refreshCanonicalNutrition() }
             .loBottomActions { nutritionActions }
             .navigationDestination(isPresented: $showingHistory) { NativeNutritionScreen() }
@@ -220,6 +223,8 @@ struct NativeHealthDetail: View {
                 let remaining: Double = goal - calories
                 text += remaining >= 0 ? ", restano " + whole(remaining) : ", oltre di " + whole(-remaining)
             }
+        } else if let status = canonicalStatusMessage {
+            text += ", " + status
         } else {
             text += ", imposta un obiettivo"
         }
@@ -322,7 +327,8 @@ struct NativeHealthDetail: View {
                 ForEach(days, id: \.self) { day in
                     let selection = day == selectedDate
                     let serverDay = canonicalOrigin == store.server && !store.needsSignIn ? canonicalWeek?.days.first { $0.day == CivilDate.day(day) } : nil
-                    let band = NativeCalorieBand.of(canonicalMode ? serverDay?.macros.calories.amount : health.calories(on: day), goal: canonicalMode ? serverDay?.macros.calories.goal : goal)
+                    let serverMacros = selection ? selectedNutrition?.macros : serverDay?.macros
+                    let band = NativeCalorieBand.of(canonicalMode ? serverMacros?.calories.amount : health.calories(on: day), goal: canonicalMode ? serverMacros?.calories.goal : goal)
                     Button { selectedDate = day } label: {
                         VStack(spacing: NativeDesign.Space.xxs) {
                             Text(day.formatted(.dateTime.weekday(.narrow))).font(.footnote.weight(.semibold))
