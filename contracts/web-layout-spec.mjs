@@ -130,3 +130,55 @@ export function visibleLayoutItems(layout, group) {
 	const g = layout.groups[group];
 	return g ? g.order.filter((id) => !g.hidden.includes(id)) : [];
 }
+
+/* The nutrition summary selection is a separate document. Older releases can
+   ignore its key without invalidating the existing nutrition layout settings. */
+export const nutrientPinKeys = Object.freeze([
+	'vitaminC',
+	'zinc',
+	'vitaminA',
+	'vitaminD',
+	'vitaminE',
+	'vitaminK',
+	'vitaminK1',
+	'vitaminK2',
+	'vitaminB1',
+	'vitaminB2',
+	'vitaminB3',
+	'vitaminB5',
+	'vitaminB6',
+	'folate',
+	'vitaminB12',
+	'calcium',
+	'chloride',
+	'copper',
+	'iron',
+	'iodine',
+	'magnesium',
+	'manganese',
+	'phosphorus',
+	'potassium',
+	'selenium',
+	'sodium',
+	'ala',
+	'epaDha',
+	'epa',
+	'dha',
+]);
+export const nutritionPinsPage = 'nutrition-pins';
+export const maxNutrientPins = 4;
+export const defaultNutritionPins = () => ({ version: 1, mode: 'auto', ids: [] });
+export function isNutritionPins(value) {
+	return (
+		exact(value, ['version', 'mode', 'ids']) &&
+		value.version === 1 &&
+		Array.isArray(value.ids) &&
+		(value.mode === 'auto'
+			? value.ids.length === 0
+			: value.mode === 'pinned' &&
+				value.ids.length >= 1 &&
+				value.ids.length <= maxNutrientPins &&
+				new Set(value.ids).size === value.ids.length &&
+				value.ids.every((id) => nutrientPinKeys.includes(id)))
+	);
+}

@@ -1,22 +1,8 @@
+import { MicronutrientsPanel } from './MicronutrientsPanel';
 import { Panel } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 import { LayoutGrid, type WebLayout } from '../preferences/WebLayout';
-import { macroKeys, macroLabels, formatAmount, type NutritionDay, type Nutrient, type MacroKey } from './api';
-function NutrientRow({ n, detail = false }: { n: Nutrient; detail?: boolean }) {
-	return (
-		<div className="nutrient-row" {...(detail ? { 'data-nutrient-row': n.key } : {})}>
-			<div>
-				<strong>{n.name}</strong>
-				<small>
-					{n.amount === null ? 'Non registrato' : `${formatAmount(n.amount)} / ${formatAmount(n.goal)} ${n.unit}`}
-					{n.estimated ? ' · stima' : ''}
-					{n.partial && n.amount !== null ? ' · parziale' : ''}
-				</small>
-			</div>
-			<strong className="number">{n.percent === null ? '—' : `${n.percent}%`}</strong>
-		</div>
-	);
-}
+import { macroKeys, macroLabels, formatAmount, type NutritionDay, type MacroKey } from './api';
 export function NutritionMacroValues({ data, layout }: { data: NutritionDay; layout: WebLayout }) {
 	return (
 		<LayoutGrid
@@ -48,35 +34,12 @@ export function NutritionMacroValues({ data, layout }: { data: NutritionDay; lay
 }
 
 export function NutritionSummaryCard({ id, data, layout }: { id: string; data: NutritionDay; layout: WebLayout }) {
-	const overview = data.nutrients
-		.filter((n) => n.amount !== null && !['vitaminK1', 'vitaminK2', 'epa', 'dha'].includes(n.key))
-		.sort((a, b) => (a.percent ?? Infinity) - (b.percent ?? Infinity))
-		.slice(0, 4);
 	return id === 'macros' ? (
 		<Panel title="Diario registrato">
 			<NutritionMacroValues data={data} layout={layout} />
 		</Panel>
 	) : id === 'micros' ? (
-		<Panel title="Micronutrienti">
-			<p className="muted">Apporto registrato, non una diagnosi di carenza.</p>
-			{overview.length ? (
-				<div className="nutrition-nutrients">
-					{overview.map((n) => (
-						<NutrientRow n={n} key={n.key} />
-					))}
-				</div>
-			) : (
-				<p className="muted">Nessun dato di micronutrienti per il giorno selezionato.</p>
-			)}
-			<details>
-				<summary>Tutti i 30 micronutrienti</summary>
-				<div className="nutrition-nutrients">
-					{data.nutrients.map((n) => (
-						<NutrientRow n={n} detail key={n.key} />
-					))}
-				</div>
-			</details>
-		</Panel>
+		<MicronutrientsPanel data={data} />
 	) : id === 'health' ? (
 		<Panel title="Apple Salute">
 			<details>

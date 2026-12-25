@@ -1,11 +1,10 @@
-import { readWebLayout, writeWebLayout } from './web-layout.mjs';
-import { isLayoutPage } from './web-layout-spec.mjs';
+import { readWebLayout, writeWebLayout, isPreferencePage } from './web-layout.mjs';
 import { json, problem, writeGuard, boundedJSON } from '../common/http.mjs';
 import { clientScope } from '../common/hash.mjs';
 export async function handleWebLayout(request, { DB, principal, ledgerScope }) {
 	const url = new URL(request.url),
 		page = url.searchParams.get('page');
-	if (!isLayoutPage(page) || url.searchParams.getAll('page').length !== 1) return problem('Invalid layout page', 400);
+	if (!isPreferencePage(page) || url.searchParams.getAll('page').length !== 1) return problem('Invalid layout page', 400);
 	if (request.method === 'GET') {
 		try {
 			return json({ ...(await readWebLayout(DB, principal, ledgerScope, page)), clientScope: await clientScope(principal) });

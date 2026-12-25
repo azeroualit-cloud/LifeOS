@@ -1,3 +1,4 @@
+import { nutrientPinKeys } from '../preferences/web-layout-spec.mjs';
 import { civilDay, record, nonnegative, nonnegativeInt, nullableAmount } from '../../core/dto';
 import { postJSON } from '../../core/transport';
 export type MacroKey = 'calories' | 'protein' | 'carbohydrate' | 'fat' | 'fibre';
@@ -11,38 +12,7 @@ export const macroLabels: Record<MacroKey, string> = {
 export const macroKeys = Object.keys(macroLabels) as MacroKey[];
 // Wire identifiers promised by NutritionDay v2. Values, goals and calculations
 // are authoritative on the backend, not duplicated in the client.
-const nutrientKeysV2 = new Set([
-	'vitaminC',
-	'zinc',
-	'vitaminA',
-	'vitaminD',
-	'vitaminE',
-	'vitaminK',
-	'vitaminK1',
-	'vitaminK2',
-	'vitaminB1',
-	'vitaminB2',
-	'vitaminB3',
-	'vitaminB5',
-	'vitaminB6',
-	'folate',
-	'vitaminB12',
-	'calcium',
-	'chloride',
-	'copper',
-	'iron',
-	'iodine',
-	'magnesium',
-	'manganese',
-	'phosphorus',
-	'potassium',
-	'selenium',
-	'sodium',
-	'ala',
-	'epaDha',
-	'epa',
-	'dha',
-]);
+const nutrientKeysV2 = new Set(nutrientPinKeys);
 
 export interface Metric {
 	amount: number | null;

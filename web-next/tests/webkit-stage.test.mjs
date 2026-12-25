@@ -13,7 +13,7 @@ const routes = {
 	},
 	activities: { reads: ['/api/v2/activities', layoutRead('activities')], ready: (p) => p.locator('.catalog-grid') },
 	nutrition: {
-		reads: ['/api/v2/nutrition/day', layoutRead('nutrition'), '/api/v2/nutrition/stacks'],
+		reads: ['/api/v2/nutrition/day', layoutRead('nutrition'), layoutRead('nutrition-pins'), '/api/v2/nutrition/stacks'],
 		ready: (p) => p.getByRole('heading', { name: 'Diario registrato', exact: true }),
 	},
 	overview: {
@@ -94,6 +94,7 @@ async function navigateReady(page, url, route) {
 	await page.locator('main h1').waitFor();
 	await spec.ready(page).waitFor();
 	if (spec.reads.includes(layoutRead(route))) await page.getByLabel('Densit\u00e0 vista', { exact: true }).waitFor({ state: 'attached' });
+	if (route === 'nutrition') await page.getByLabel('Aggiungi micronutriente', { exact: true }).waitFor({ state: 'attached' });
 	if (route === 'catalog') await page.getByLabel('Quinta scheda iPhone', { exact: true }).waitFor({ state: 'attached' });
 	if (route === 'stats')
 		await page
