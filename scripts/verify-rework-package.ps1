@@ -2,9 +2,11 @@
 param([Parameter(Mandatory=$true)][string]$Package)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'rework-runtime-inputs.ps1')
 $directory=(Resolve-Path -LiteralPath $Package).Path
 $manifest=Get-Content -LiteralPath (Join-Path $directory 'package-manifest.json') -Raw | ConvertFrom-Json
 if($manifest.commit -notmatch '^[a-f0-9]{40}$' -or $manifest.worker_sha256 -notmatch '^[a-fA-F0-9]{64}$'){throw 'Invalid package manifest'}
+if($manifest.build_provenance -ne 'fresh-source-v1'){throw 'Package lacks fresh-build provenance: rebuild and reverify'}
 $worker=Join-Path $directory 'bundle/worker.js'
 if((Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash -ne $manifest.worker_sha256){throw 'Worker hash mismatch'}
 $assets=Join-Path $directory 'assets'
@@ -19,13 +21,5 @@ foreach($asset in $manifest.assets){
 }
 $index=Get-Content -LiteralPath (Join-Path $assets 'index.html') -Raw
 if(!$index.Contains('content="'+$manifest.version+'"')){throw 'Release marker mismatch'}
-# Include neutral source and generators as build inputs, not only generated copies.
-$inputs=@('backend','contracts','scripts/sync-web-layout-contract.mjs','web-next/src','web-next/package.json','web-next/package-lock.json','web-next/index.html','web-next/vite.config.ts','web-next/tsconfig.json')
-$changed=@(& git -C $root diff --name-only $manifest.commit HEAD -- @inputs)
-if($LASTEXITCODE -ne 0){throw 'Git check failed: source commit or diff unavailable'}
-$dirty=@(& git -C $root status --porcelain --untracked-files=all -- @inputs)
-if($LASTEXITCODE -ne 0){throw 'Git check failed: status unavailable'}
-$runtimeChanges=@($changed | Where-Object {$_ -notmatch '^backend/finance-catalog/(tests|local)/'})
-$runtimeDirty=@($dirty | Where-Object {$_ -notmatch '^.{3}backend/finance-catalog/(tests|local)/'})
-if($runtimeChanges.Count -or $runtimeDirty.Count){throw 'Runtime source has changed since packaging: rebuild and reverify'}
+Assert-ReworkRuntime $root $manifest.commit
 [ordered]@{packageVerified=$true;sourceCommit=$manifest.commit;assets=$files.Count;workerSha256=$manifest.worker_sha256;readOnly=$true}|ConvertTo-Json
