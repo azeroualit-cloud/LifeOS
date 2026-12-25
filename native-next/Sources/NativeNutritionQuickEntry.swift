@@ -8,37 +8,39 @@ struct NativeNutritionQuickEntry: View {
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
     @EnvironmentObject private var store: NativeStore
     @Environment(\.scenePhase) private var scenePhase
-    @State private var summary: NativeCanonicalNutritionDay?
-    @State private var summaryOrigin: URL?
-    @State private var summaryUnavailable = false
+    @State private var dailyPresentation = NativeDailyNutritionPresentation()
+    @ObservedObject private var diarySync = NativeOnlineSync.shared
     private var canonicalMode: Bool { !store.isDemo && !NativeHealthLaunchPolicy.simulated && store.server != nil }
     private var currentSummary: NativeCanonicalNutritionDay? {
-        guard canonicalMode, !store.needsSignIn, summaryOrigin == store.server, summary?.day == CivilDate.day() else { return nil }
-        return summary
+        canonicalMode ? dailyPresentation.current(for: refreshKey) : nil
     }
-    private struct RefreshKey: Equatable {
-        let origin: URL?
-        let day: String
-        let diary: [NativeNutritionEntry]
-        let syncing: Bool
-        let active: Bool
-        let signIn: Bool
+    private var refreshKey: NativeDailyNutritionKey {
+        NativeDailyNutritionKey(origin: store.server, day: CivilDate.day(), entries: nutrition.entries, lastSync: diarySync.lastSync,
+                                active: scenePhase == .active, syncing: store.syncing, signIn: store.needsSignIn,
+                                enabled: canonicalMode, diaryLoaded: nutrition.loaded)
     }
-    private var refreshKey: RefreshKey {
-        let day = CivilDate.day()
-        return RefreshKey(origin: store.server, day: day, diary: nutrition.entries.filter { CivilDate.day($0.date) == day },
-                          syncing: store.syncing, active: scenePhase == .active, signIn: store.needsSignIn)
+    private var summaryStatus: String {
+        guard canonicalMode else { return "kcal oggi" }
+        switch dailyPresentation.status(for: refreshKey) {
+        case .current: return "kcal oggi"
+        case .pending: return "kcal in aggiornamento"
+        case .waitingForDiary: return "kcal in attesa del diario"
+        case .unavailable: return "kcal non disponibili"
+        }
     }
     private func refreshSummary() async {
-        guard canonicalMode, let origin = store.server, !store.needsSignIn else { summary = nil; return }
-        let day = CivilDate.day()
-        if summaryOrigin != origin { summary = nil; summaryOrigin = origin }
-        summaryUnavailable = false
+        let captured = refreshKey
+        guard canonicalMode, captured.canRead else { return }
+        let request = dailyPresentation.begin(captured)
         do {
-            let result = try await store.readCanonicalNutritionDay(day: day)
-            guard !Task.isCancelled, store.server == origin, CivilDate.day() == day else { return }
-            summary = result
-        } catch { if !Task.isCancelled, store.server == origin { summaryUnavailable = true } }
+            let result = try await store.readCanonicalNutritionDay(day: captured.day)
+            guard !Task.isCancelled, canonicalMode else { return }
+            dailyPresentation.accept(result, requested: captured, current: refreshKey, request: request)
+        } catch {
+            if !Task.isCancelled, canonicalMode {
+                dailyPresentation.fail(requested: captured, current: refreshKey, request: request)
+            }
+        }
     }
 
     var body: some View {
@@ -55,7 +57,7 @@ struct NativeNutritionQuickEntry: View {
                     Text(kcalText).font(.title.bold()).monospacedDigit().foregroundStyle(.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .accessibilityIdentifier("home-nutrition-value")
-                    Text(summaryUnavailable && canonicalMode ? "kcal non aggiornate" : "kcal oggi").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                    Text(summaryStatus).font(.subheadline).foregroundStyle(NativeDesign.secondary)
                 }
                 Spacer(minLength: NativeDesign.Space.none)
                 // CALORIE-CARD-FITIA-97: same Fitia colours as Salute (green reached, yellow still below).
@@ -71,10 +73,10 @@ struct NativeNutritionQuickEntry: View {
         }
         .buttonStyle(NativePressStyle())
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? "nessun dato" : kcalText) + (goalText.map { " di " + $0 } ?? ""))
+        .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? (canonicalMode ? summaryStatus : "nessun dato") : kcalText) + (goalText.map { " di " + $0 } ?? ""))
         .accessibilityIdentifier("home-nutrition")
         .task { await NativeGenericFood.preload() }
-        .task(id: refreshKey) { if !refreshKey.syncing && refreshKey.active { await refreshSummary() } }
+        .task(id: refreshKey) { await refreshSummary() }
     }
 }
 

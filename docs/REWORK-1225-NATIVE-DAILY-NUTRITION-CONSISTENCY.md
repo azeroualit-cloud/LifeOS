@@ -1,0 +1,17 @@
+# Daily nutrition presentation consistency (candidate, Dec25)
+
+## Evidence and scope
+
+Baseline 6636ac8 (native tree 22e86ac9…) used the same canonical /day GET as the web but both NativeHealthDetail and NativeNutritionQuickEntry admitted a cached day's macros based only on origin/day. A local diary publication could therefore display new rows alongside old figures; a request dispatched during the 800ms independent diary sync debounce could return the old server snapshot. Neither view observed NativeOnlineSync.lastSync. That publisher is only a reread trigger: NativeFoodDiarySync may return while a queue remains, so it is not delivery proof.
+
+The existing canonical read endpoint already returns the entries used to calculate its macros and micronutrients in one D1 batch. It normalizes row macros to 3 decimal places and reads the original app nutrientValues (legacy numeric and current keyed entries). No backend or transport change is needed.
+
+## Candidate behavior
+
+Shared presentation proof keyed by connected origin, Rome day, sorted exact local day entries, independent sync timestamp and eligibility. Immediately hide previous numbers as current if the diary context changes. New canonical values are admitted only when the returned entry IDs match exactly, each row's time and known remote stamp match the local entry, and its individual macro/micronutrient inputs agree (three-decimal macro normalization; optional fibres preserve unknown; raw nutrient amount and estimate provenance). Local HealthKit sample revisions are not server revisions. An old cache without modification stamp can still establish numeric consistency by the other exact semantic input comparisons. No totals are recomputed. Legacy day DTO with missing entries remains readable to Stats; daily co-display reports unavailable rather than trusting an unproved total. A changed/missing row or local pending write/deletion leaves a visibly waiting summary. Malformed proof or failed read is unavailable; known empty diary and successful matching zero remain known zero.
+
+Request UUID/context checks ignore late, cancelled, cross-day/origin, superseded and duplicate terminal replies. Independent successful sync changes the view's task key; a stale pre-ack reply cannot become current even if lastSync advances incorrectly. Selected day dot also uses the proved daily summary; other weekly period behavior unchanged. Demo/standalone paths, diary controls, existing HealthKit external row policy and persistence/write/sync transport remain unchanged. The proof covers recorded LifeOS entries, not external HealthKit rows which are intentionally excluded from canonical intake. No real records accessed.
+
+## Verification status
+
+Four new synthetic XCTest cases written before runtime candidate, including add/pre-ack then matching sync, edit with same ID/stamp changing macros or micronutrients, deletion/known zero/pending deletion, missing/malformed/duplicate proof, same-day request generation and failure/cross-day/origin, legacy numeric nutrients and rounded macros. Windows lacks Swift/Xcode; these tests are NOT executed, and the candidate is not compile-certified. Actual backend decodeDiary/macroSummary/nutrientSummary synthetic two-row experiment on the existing domain code passed (normalized 10.1234→10.123, legacy nutrient 2 and object nutrient 8, null fibre, distinct IDs/stamps, calories 165→330 and zinc 2→10). Git diff check is clean. No workflow, IPA, deployment or new database.

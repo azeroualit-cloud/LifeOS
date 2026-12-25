@@ -44,6 +44,8 @@ struct NativeCanonicalMicronutrient: Decodable, Equatable {
 }
 struct NativeCanonicalNutritionDay: Decodable, Equatable {
     let day: String
+    // Older DTOs are still readable by Stats; daily co-display needs actual row proof.
+    let entries: JSONValue?
     let macros: NativeCanonicalMacros
     let nutrients: [NativeCanonicalMicronutrient]
     func nutrient(_ key: String) -> NativeCanonicalMicronutrient? { nutrients.first { $0.key == key } }
