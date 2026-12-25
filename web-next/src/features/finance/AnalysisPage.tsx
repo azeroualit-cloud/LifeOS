@@ -1,3 +1,4 @@
+import { MonthFilter } from '../../ui/MonthFilter';
 import { useWebLayout, LayoutSettings, LayoutSequence } from '../preferences/WebLayout';
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { FinancialHistory } from './FinancialHistory';
@@ -47,16 +48,7 @@ export default function AnalysisPage() {
 			<LayoutSettings model={view} />
 			<Panel title="Periodo">
 				<div className="filter-grid">
-					<label>
-						Mese
-						<input
-							type="month"
-							value={month}
-							onChange={(e) => {
-								if (e.target.value) setMonth(e.target.value);
-							}}
-						/>
-					</label>
+					<MonthFilter month={month} onMonthChange={setMonth} />
 					<div>
 						<label htmlFor="period-count">Periodo</label>
 						<select id="period-count" value={count} onChange={(e) => setCount(Number(e.target.value))}>

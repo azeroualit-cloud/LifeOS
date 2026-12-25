@@ -1,3 +1,4 @@
+import { MonthFilter } from '../../ui/MonthFilter';
 import { useRoutePeriod } from '../../core/routePeriod';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, LayoutSequence, LayoutGrid, layoutGridAttrs } from '../preferences/WebLayout';
@@ -24,16 +25,7 @@ export default function BudgetPage() {
 					<h1>Budget</h1>
 				</div>
 				<div className="actions">
-					<label>
-						Mese
-						<input
-							type="month"
-							value={month}
-							onChange={(e) => {
-								if (e.target.value) setMonth(e.target.value);
-							}}
-						/>
-					</label>
+					<MonthFilter month={month} onMonthChange={setMonth} />
 					<Button onClick={refresh} disabled={loading}>
 						Aggiorna
 					</Button>

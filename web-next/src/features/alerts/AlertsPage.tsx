@@ -1,3 +1,4 @@
+import { MonthFilter } from '../../ui/MonthFilter';
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { AlertRules } from './AlertRules';
@@ -56,16 +57,7 @@ export default function AlertsPage() {
 					<h1>Avvisi</h1>
 				</div>
 				<div className="actions">
-					<label>
-						Mese
-						<input
-							type="month"
-							value={month}
-							onChange={(e) => {
-								if (e.target.value) setMonth(e.target.value);
-							}}
-						/>
-					</label>
+					<MonthFilter month={month} onMonthChange={setMonth} />
 					<Button onClick={refresh} disabled={loading}>
 						Aggiorna
 					</Button>
