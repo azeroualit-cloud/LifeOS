@@ -1,6 +1,6 @@
 # LifeOS — istruzioni persistenti del progetto
 
-Per il sito consultare [web/README.md](web/README.md) per la mappa dei moduli, i test della candidata e i limiti della copia locale.
+Per il sito canonico React consultare [web-next/README.md](web-next/README.md), [architettura](docs/ARCHITECTURE-REWORK.md) e [checkpoint di stato](docs/REWORK-1225-STATE-AUDIT.md). `web/` è il precedente frontend, non il sorgente del build canonico.
 
 
 Queste istruzioni valgono esclusivamente per LifeOS, non per altri progetti.

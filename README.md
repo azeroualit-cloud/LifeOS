@@ -1,6 +1,6 @@
 # LifeOS
 
-> **Rework 24/12 — ramo isolato:** [architettura candidata](docs/ARCHITECTURE-REWORK.md), [stato e prove](docs/REWORK-1224.md), [gate di rilascio](docs/REWORK-CUTOVER.md). Il sito e la IPA attuali non sono stati sostituiti.
+> **Stato verificato 25/12/2026, 08:41 (Italia):** il sito React/TypeScript e il servizio iPhone condividono il backend canonico su D1, in produzione dal cutover del 25/12. Ultimo rilascio code-only verificato: `ae4d8c7`, web e native entrambi al 100%. [IPA 114 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-114/LifeOS-114.ipa), 480 test Xcode superati; collaudo fisico da completare. Il lavoro successivo resta locale fino ai gate. Per orientarsi: [mappa dei sorgenti web](web-next/README.md), [architettura](docs/ARCHITECTURE-REWORK.md), [roadmap grafica top-down](docs/REWORK-1225-DESIGN-GATES.md), [checkpoint](docs/REWORK-1225-STATE-AUDIT.md). Tutte le sezioni successive sono cronologia, non la versione attuale.
 
 **17/12/2026, [LifeOS 110 non firmata](https://github.com/azeroualit-cloud/LifeOS/releases/download/build-110/LifeOS-110.ipa)**. Download verificato. Ramo codex/lifeos-109-integration. [Stato](docs/STATUS.md) e [immagini della Dashboard](docs/previews/dashboard-110/README.md). Prova iPhone pendente.
 
