@@ -36,6 +36,7 @@
 }
 .habit-row {
 	width: 100%;
+	min-inline-size: 0;
 	display: flex;
 	gap: var(--s3);
 	align-items: center;
@@ -46,4 +47,9 @@
 	border: 0;
 	border-bottom: 1px solid var(--line);
 	padding: var(--s2) 0;
+}
+
+.habit-row > strong {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
 }

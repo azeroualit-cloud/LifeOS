@@ -88,7 +88,7 @@ export function StackEditor({
 				{results.data?.foods
 					.filter((f) => !draft.items.some((i) => i.foodID === f.id))
 					.map((f) => (
-						<Button key={f.id} disabled={disabled} aria-label={'Aggiungi ' + f.name} onClick={() => add(f)}>
+						<Button key={f.id} disabled={disabled} aria-label={'Aggiungi ' + f.name} onClick={() => add(f)} wrapLabel>
 							{f.name}
 							{f.brand ? ' · ' + f.brand : ''}
 						</Button>

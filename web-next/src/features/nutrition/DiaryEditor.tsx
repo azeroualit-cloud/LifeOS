@@ -28,7 +28,7 @@ function FoodPicker({ chosen, onChoose, disabled }: { chosen: Food | null; onCho
 			)}
 			{chosen ? (
 				<div className="category-row">
-					<div>
+					<div className="food-selection">
 						<strong>{chosen.name}</strong>
 						<p className="muted">
 							{chosen.family === 'supplement' ? 'Integratore' : 'Alimento'} · {unitLabel(chosen.unit, null)}
@@ -38,7 +38,7 @@ function FoodPicker({ chosen, onChoose, disabled }: { chosen: Food | null; onCho
 			) : (
 				<div className="food-results">
 					{data?.foods.map((f) => (
-						<Button type="button" key={f.id} onClick={() => onChoose(f)} disabled={disabled}>
+						<Button type="button" key={f.id} onClick={() => onChoose(f)} disabled={disabled} wrapLabel>
 							{f.name}
 							{f.brand ? ' · ' + f.brand : ''}
 						</Button>
@@ -53,7 +53,7 @@ function FoodPicker({ chosen, onChoose, disabled }: { chosen: Food | null; onCho
 						.filter((f) => f.id !== chosen.id)
 						.slice(0, 5)
 						.map((f) => (
-							<Button type="button" key={f.id} onClick={() => onChoose(f)} disabled={disabled}>
+							<Button type="button" key={f.id} onClick={() => onChoose(f)} disabled={disabled} wrapLabel>
 								{f.name}
 							</Button>
 						))}

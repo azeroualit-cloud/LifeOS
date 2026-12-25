@@ -133,6 +133,11 @@ select {
 	background: var(--surface-2);
 	padding: var(--s2) var(--s4);
 }
+/* Explicit data-driven labels wrap without shrinking unrelated fixed controls. */
+.button--wrap-label {
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}
 .button--primary {
 	background: var(--accent);
 	color: var(--on-accent);

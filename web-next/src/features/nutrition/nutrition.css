@@ -55,6 +55,11 @@
 .diary-entry .actions {
 	justify-content: flex-end;
 }
+.food-selection {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}
 .food-results {
 	display: flex;
 	flex-wrap: wrap;

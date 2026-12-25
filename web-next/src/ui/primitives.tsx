@@ -3,10 +3,11 @@ export function Button({
 	children,
 	variant = 'secondary',
 	className = '',
+	wrapLabel = false,
 	...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; children: ReactNode }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; children: ReactNode; wrapLabel?: boolean }) {
 	return (
-		<button {...props} className={`button button--${variant} ${className}`.trim()}>
+		<button {...props} className={`button button--${variant}${wrapLabel ? ' button--wrap-label' : ''} ${className}`.trim()}>
 			{children}
 		</button>
 	);
