@@ -1,5 +1,5 @@
 :root {
-	--lifeos-glass-float: rgb(19 26 34 / 74%);
+	--lifeos-glass-float: rgb(19 26 34 / 82%);
 	--lifeos-glass-float-solid: #1b222a;
 	--lifeos-glass-edge: rgb(184 214 231 / 14%);
 	--lifeos-glass-nav-ink: #e4e9ef;
@@ -44,7 +44,7 @@
 	);
 }
 :root[data-theme='light'] {
-	--lifeos-glass-float: rgb(250 253 255 / 78%);
+	--lifeos-glass-float: rgb(250 253 255 / 84%);
 	--lifeos-glass-float-solid: #f2f6f9;
 	--lifeos-glass-edge: rgb(103 129 148 / 20%);
 	--lifeos-glass-nav-ink: #36434f;
@@ -75,7 +75,7 @@
 			backdrop-filter: none !important;
 		}
 	}
-	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+	@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
 		.app-shell .navigation {
 			background: var(--lifeos-glass-float-solid);
 			-webkit-backdrop-filter: none !important;
@@ -86,20 +86,23 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 	.button,
-	.navigation a {
+	.navigation a,
+	:is(.nearby-days button, .finance-links a, .dashboard-link, .dashboard-metric, .bloom-list-entry) {
 		transition:
 			transform var(--lifeos-release-time) var(--lifeos-spring-release),
 			opacity var(--lifeos-release-time) var(--lifeos-spring-release);
 	}
 	.button:active:not(:disabled),
-	.navigation a:active {
+	.navigation a:active,
+	:is(.nearby-days button:enabled, .finance-links a, .dashboard-link, .dashboard-metric, .bloom-list-entry:has(.bloom-list-item:enabled)):active {
 		transform: scale(var(--lifeos-press-scale));
 		transition: transform var(--lifeos-press-time) var(--lifeos-spring-press);
 	}
 }
 @media (prefers-reduced-motion: reduce) {
 	.button,
-	.navigation a {
+	.navigation a,
+	:is(.nearby-days button, .finance-links a, .dashboard-link, .dashboard-metric, .bloom-list-entry) {
 		transition: none;
 		transform: none;
 	}

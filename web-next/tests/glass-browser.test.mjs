@@ -40,6 +40,15 @@ test('approved physical glass only attaches to floating navigation and leaves co
 				.evaluate((x) => getComputedStyle(x).transitionDuration),
 			'0s',
 		);
+		const link = page.locator('.dashboard-link');
+		assert.equal(await link.evaluate(x => getComputedStyle(x).transitionDuration), '0s');
+		await page.emulateMedia({ contrast: 'more', reducedMotion: 'no-preference' });
+		await page.waitForFunction(() => !document.querySelector('.navigation')?.hasAttribute('data-lifeos-glass-role'));
+		assert.equal(await nav.evaluate(x => getComputedStyle(x).backdropFilter), 'none');
+		assert.equal(await nav.evaluate(x => getComputedStyle(x).backgroundColor), 'rgb(27, 34, 42)');
+		assert.notEqual(await link.evaluate(x => getComputedStyle(x).transitionDuration), '0s');
+		await page.emulateMedia({ contrast: 'no-preference' });
+		await page.waitForFunction(() => document.querySelector('.navigation')?.hasAttribute('data-lifeos-glass-role'));
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.waitForFunction(() => !document.querySelector('.navigation')?.hasAttribute('data-lifeos-glass-role'));
 		assert.equal(await nav.evaluate((x) => getComputedStyle(x).backdropFilter), 'none');

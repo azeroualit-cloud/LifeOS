@@ -21,7 +21,7 @@ export function useFloatingGlass(ref: RefObject<HTMLElement | null>) {
 		if (!el) return;
 		const mobile = matchMedia('(max-width:767px)'),
 			forced = matchMedia('(forced-colors:active)'),
-			transparency = matchMedia('(prefers-reduced-transparency:reduce)');
+			transparency = matchMedia('(prefers-reduced-transparency:reduce), (prefers-contrast:more)');
 		let engine: Engine | undefined,
 			observer: MutationObserver | undefined,
 			disposed = false,
