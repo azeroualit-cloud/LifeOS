@@ -68,6 +68,7 @@ struct NativeArchive: Codable {
     var plan: Record = [:]
     var changes110: [Record] = []
     var pending: [PendingWrite] = []
+    var planPaymentIntent: NativePlanPaymentIntent? = nil
     var demo = true
     var imported = false
     var refreshedAt: Date?
@@ -86,6 +87,7 @@ extension NativeArchive {
         plan = try c.decode(Record.self, forKey: .plan)
         changes110 = try c.decodeIfPresent([Record].self, forKey: .changes110) ?? []
         pending = try c.decode([PendingWrite].self, forKey: .pending)
+        planPaymentIntent = try c.decodeIfPresent(NativePlanPaymentIntent.self, forKey: .planPaymentIntent)
         demo = try c.decode(Bool.self, forKey: .demo)
         imported = try c.decode(Bool.self, forKey: .imported)
         refreshedAt = try c.decodeIfPresent(Date.self, forKey: .refreshedAt)

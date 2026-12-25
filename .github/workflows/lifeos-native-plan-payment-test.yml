@@ -1,0 +1,30 @@
+name: LifeOS native exact-tree direct plan payment test-only
+on:
+  push:
+    branches: ['dot/native-plan-payment-test-1225']
+    paths: ['.github/workflows/lifeos-native-plan-payment-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-plan-payment-test-only
+  cancel-in-progress: false
+jobs:
+  plan-payment-units:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-plan-payment-test-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: 7d3370275ffab561e84d954a806af24f1debacdb
+      LIFEOS_EXPECTED_TEST_COUNT: '493'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Run exact-tree direct plan payment regression gate (103 selected unit tests, no IPA)
+        run: bash scripts/test-native-plan-payment.sh

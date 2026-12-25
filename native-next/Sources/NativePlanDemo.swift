@@ -99,6 +99,29 @@ enum NativePlanDemo {
         data["plans"] = .array(plans.map(JSONValue.object)); data["payments"] = .array(payments.map(JSONValue.object)); data["commands"] = .object(commands)
         next.finance["plansV2"] = .object(data); project(month: next.financeMonth, state: &next, today: today); state = next
     }
+    /// Same existing demo allocations, assembled on a local copy before publishing once.
+    /// No connected transport, quote, or canonical server receipt is simulated.
+    static func recordDirect(_ payload: Record, difference: NativeExpenseSplit, uncovered: Int, state: inout NativeArchive) throws {
+        var next = state
+        try apply("recordFinancePlanPayment", payload: payload, state: &next)
+        var part = difference; part.savings = min(part.savings, uncovered)
+        let id = payload.text("requestId")
+        let paid = next.finance.record("plansV2").records("payments").first { $0.text("requestId") == id || $0.text("id") == id }
+        if NativeUtilityPeriodDraft(record: payload).enabled, uncovered > 0 {
+            guard let movementID = paid?.integer("movementId"), movementID > 0 else { throw Message(text: "Pagamento demo non trovato.") }
+            if part.savings > 0 {
+                try NativeExpenseDemo.apply("changeExpenseDestination", payload: ["requestId": .string(id + "-savings"), "movementId": .int(movementID),
+                    "expenseDestination": .string("billSavings"), "utilitySavingsCents": .int(part.savings)], state: &next)
+            }
+        } else if let split = part.planPayload(uncovered: uncovered, day: CivilDate.day()) {
+            guard let movementID = paid?.integer("movementId"), movementID > 0 else { throw Message(text: "Pagamento demo non trovato.") }
+            var change: Record = ["requestId": .string(id + "-split"), "movementId": .int(movementID), "expenseDestination": .string("budgetSplit")]
+            change.merge(split) { _, value in value }
+            try NativeExpenseDemo.apply("changeExpenseDestination", payload: change, state: &next)
+        }
+        state = next
+    }
+
     private static func recordCash(name: String, category: String, cents: Int, day: String, requestID: String, existing: Int = 0, state: inout NativeArchive) throws -> Int {
         if existing > 0 {
             guard let movement = state.finance.records("transactions").first(where: { $0.integer("row") == existing }), Int((-movement.amount("amount") * 100).rounded()) == cents, movement.text("date") == day else { throw Message(text: "Movimento non compatibile con importo e data.") }

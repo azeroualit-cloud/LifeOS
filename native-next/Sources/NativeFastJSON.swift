@@ -65,6 +65,7 @@ extension NativeArchive {
                 return row
             }
         ]
+        if let planPaymentIntent { root["planPaymentIntent"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(planPaymentIntent)) }
         if let refreshedAt { root["refreshedAt"] = refreshedAt.timeIntervalSinceReferenceDate }
         if let endpoint { root["endpoint"] = endpoint }
         if let financeRefreshedAt { root["financeRefreshedAt"] = financeRefreshedAt.timeIntervalSinceReferenceDate }
@@ -94,6 +95,9 @@ extension NativeArchive {
         }
         func date(_ key: String) -> Date? { (root[key] as? NSNumber).map { Date(timeIntervalSinceReferenceDate: $0.doubleValue) } }
         var archive = NativeArchive(life: life, finance: finance, plan: plan, pending: pending, demo: demo, imported: imported)
+        if let intent = root["planPaymentIntent"], !(intent is NSNull) {
+            archive.planPaymentIntent = try JSONDecoder().decode(NativePlanPaymentIntent.self, from: JSONSerialization.data(withJSONObject: intent))
+        }
         if let changes = root["changes110"] { archive.changes110 = NativeFastJSON.value(changes).array.map(\.object) }
         archive.refreshedAt = date("refreshedAt")
         archive.endpoint = root["endpoint"] as? String
