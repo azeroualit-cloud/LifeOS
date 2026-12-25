@@ -1,0 +1,1041 @@
+[
+  {
+    "route": "movements",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 2757
+    },
+    "first": {
+      "x": 33,
+      "y": 710,
+      "w": 309,
+      "h": 170
+    },
+    "headings": [
+      {
+        "label": "Movimenti",
+        "x": 16,
+        "y": 36,
+        "w": 113,
+        "h": 32
+      },
+      {
+        "label": "Filtri",
+        "x": 33,
+        "y": 155,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Riclassificazione multipla",
+        "x": 33,
+        "y": 550,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Registro",
+        "x": 33,
+        "y": 677,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 7,
+    "controlCount": 35,
+    "visibleControlLabels": [
+      "Nuovo movimento",
+      "Aggiorna",
+      "Mese",
+      "Cerca movimento",
+      "Tipo movimento",
+      "Categoria",
+      "Riclassifica spese"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "budget",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 1216
+    },
+    "first": {
+      "x": 33,
+      "y": 215,
+      "w": 309,
+      "h": 35
+    },
+    "headings": [
+      {
+        "label": "Budget",
+        "x": 16,
+        "y": 36,
+        "w": 75,
+        "h": 32
+      },
+      {
+        "label": "Budget residuo",
+        "x": 33,
+        "y": 181,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Impegni del mese",
+        "x": 33,
+        "y": 541,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Piani",
+        "x": 33,
+        "y": 818,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Stime",
+        "x": 33,
+        "y": 1105,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 2,
+    "controlCount": 3,
+    "visibleControlLabels": [
+      "Mese",
+      "Aggiorna"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "plans",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 1208
+    },
+    "first": {
+      "x": 16,
+      "y": 218,
+      "w": 343,
+      "h": 307
+    },
+    "headings": [
+      {
+        "label": "Piani",
+        "x": 16,
+        "y": 36,
+        "w": 51,
+        "h": 32
+      },
+      {
+        "label": "Fondo manutenzione demo",
+        "x": 33,
+        "y": 235,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Ricorrente demo",
+        "x": 33,
+        "y": 559,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Obiettivo chiuso demo",
+        "x": 33,
+        "y": 828,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Straordinarie storiche",
+        "x": 33,
+        "y": 1098,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 10,
+    "controlCount": 17,
+    "visibleControlLabels": [
+      "Mese",
+      "Aggiorna",
+      "Nuovo piano",
+      "Rinomina piano",
+      "Modifica quota",
+      "Registra pagamento",
+      "Fine del fondo",
+      "Interrompi",
+      "Rinomina piano",
+      "Modifica quota"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "analysis",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 1461
+    },
+    "first": {
+      "x": 33,
+      "y": 696,
+      "w": 309,
+      "h": 20
+    },
+    "headings": [
+      {
+        "label": "Analisi",
+        "x": 16,
+        "y": 36,
+        "w": 69,
+        "h": 32
+      },
+      {
+        "label": "Periodo",
+        "x": 33,
+        "y": 161,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Da tenere d'occhio",
+        "x": 33,
+        "y": 475,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Benzina",
+        "x": 33,
+        "y": 602,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Riepilogo del periodo",
+        "x": 33,
+        "y": 969,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Previsione patrimonio",
+        "x": 33,
+        "y": 1224,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Storico e patrimonio",
+        "x": 33,
+        "y": 1351,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 6,
+    "controlCount": 8,
+    "visibleControlLabels": [
+      "Aggiorna",
+      "Personalizza vista",
+      "Mese",
+      "Periodo",
+      "Categoria",
+      "Benzina · 122,50 € rispetto alla media"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "catalog",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 1266
+    },
+    "first": {
+      "x": 33,
+      "y": 241,
+      "w": 309,
+      "h": 51
+    },
+    "headings": [
+      {
+        "label": "Categorie",
+        "x": 16,
+        "y": 36,
+        "w": 100,
+        "h": 32
+      },
+      {
+        "label": "Auto e trasporti",
+        "x": 33,
+        "y": 153,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Casa",
+        "x": 33,
+        "y": 403,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Entrate",
+        "x": 33,
+        "y": 713,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Storico categorie",
+        "x": 33,
+        "y": 901,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Impostazioni iPhone",
+        "x": 33,
+        "y": 1028,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Dati e archivio",
+        "x": 33,
+        "y": 1155,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 11,
+    "controlCount": 17,
+    "visibleControlLabels": [
+      "Nuovo gruppo",
+      "Aggiorna",
+      "Modifica gruppo",
+      "Nuova categoria",
+      "Modifica",
+      "Modifica",
+      "Modifica gruppo",
+      "Nuova categoria",
+      "Modifica",
+      "Modifica",
+      "Modifica"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "alerts",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 2160
+    },
+    "first": {
+      "x": 33,
+      "y": 265,
+      "w": 309,
+      "h": 48
+    },
+    "headings": [
+      {
+        "label": "Avvisi",
+        "x": 16,
+        "y": 36,
+        "w": 67,
+        "h": 32
+      },
+      {
+        "label": "Spese da tenere d'occhio",
+        "x": 33,
+        "y": 181,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Spese ricorrenti fuori norma",
+        "x": 33,
+        "y": 363,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Regole esistenti",
+        "x": 33,
+        "y": 537,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Registro avvisi",
+        "x": 33,
+        "y": 898,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Regole personalizzate · simulazione",
+        "x": 33,
+        "y": 1045,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 4,
+    "controlCount": 19,
+    "visibleControlLabels": [
+      "Mese",
+      "Aggiorna",
+      "Nuova regola",
+      "Attiva riepilogo settimanale"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "guide",
+    "width": 375,
+    "height": 812,
+    "main": {
+      "x": 0,
+      "y": 0,
+      "w": 375,
+      "h": 1219
+    },
+    "first": {
+      "x": 33,
+      "y": 185,
+      "w": 309,
+      "h": 44
+    },
+    "headings": [
+      {
+        "label": "Guida",
+        "x": 16,
+        "y": 36,
+        "w": 61,
+        "h": 32
+      },
+      {
+        "label": "Dashboard",
+        "x": 33,
+        "y": 101,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Finanza",
+        "x": 33,
+        "y": 279,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Nutrizione",
+        "x": 33,
+        "y": 477,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Bloom",
+        "x": 33,
+        "y": 675,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Avvisi",
+        "x": 33,
+        "y": 873,
+        "w": 309,
+        "h": 23
+      },
+      {
+        "label": "Sincronizzazione",
+        "x": 33,
+        "y": 1051,
+        "w": 309,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 3,
+    "controlCount": 5,
+    "visibleControlLabels": [
+      "Apri Dashboard",
+      "Apri Finanza",
+      "Apri Nutrizione"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "movements",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 1749
+    },
+    "first": {
+      "x": 267,
+      "y": 440,
+      "w": 1130,
+      "h": 126
+    },
+    "headings": [
+      {
+        "label": "Movimenti",
+        "x": 250,
+        "y": 46,
+        "w": 164,
+        "h": 46
+      },
+      {
+        "label": "Filtri",
+        "x": 267,
+        "y": 126,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Riclassificazione multipla",
+        "x": 267,
+        "y": 279,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Registro",
+        "x": 267,
+        "y": 406,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 15,
+    "controlCount": 35,
+    "visibleControlLabels": [
+      "Nuovo movimento",
+      "Aggiorna",
+      "Mese",
+      "Cerca movimento",
+      "Tipo movimento",
+      "Categoria",
+      "Riclassifica spese",
+      "Cambia categoria",
+      "Modifica movimento",
+      "Cambia categoria",
+      "Modifica movimento",
+      "Cambia destinazione",
+      "Cambia categoria",
+      "Modifica movimento",
+      "Cambia destinazione"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "budget",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 710
+    },
+    "first": {
+      "x": 267,
+      "y": 162,
+      "w": 540,
+      "h": 60
+    },
+    "headings": [
+      {
+        "label": "Budget",
+        "x": 250,
+        "y": 48,
+        "w": 109,
+        "h": 46
+      },
+      {
+        "label": "Budget residuo",
+        "x": 267,
+        "y": 129,
+        "w": 540,
+        "h": 23
+      },
+      {
+        "label": "Impegni del mese",
+        "x": 267,
+        "y": 303,
+        "w": 540,
+        "h": 23
+      },
+      {
+        "label": "Piani",
+        "x": 857,
+        "y": 303,
+        "w": 540,
+        "h": 23
+      },
+      {
+        "label": "Stime",
+        "x": 267,
+        "y": 590,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 3,
+    "controlCount": 3,
+    "visibleControlLabels": [
+      "Mese",
+      "Aggiorna",
+      "Stime ricorrenti"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "plans",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 581
+    },
+    "first": {
+      "x": 250,
+      "y": 112,
+      "w": 377,
+      "h": 316
+    },
+    "headings": [
+      {
+        "label": "Piani",
+        "x": 250,
+        "y": 48,
+        "w": 74,
+        "h": 46
+      },
+      {
+        "label": "Fondo manutenzione demo",
+        "x": 267,
+        "y": 129,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Ricorrente demo",
+        "x": 660,
+        "y": 129,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Obiettivo chiuso demo",
+        "x": 1054,
+        "y": 129,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Straordinarie storiche",
+        "x": 267,
+        "y": 461,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 17,
+    "controlCount": 17,
+    "visibleControlLabels": [
+      "Mese",
+      "Aggiorna",
+      "Nuovo piano",
+      "Rinomina piano",
+      "Modifica quota",
+      "Registra pagamento",
+      "Fine del fondo",
+      "Interrompi",
+      "Rinomina piano",
+      "Modifica quota",
+      "Registra pagamento",
+      "Interrompi",
+      "Rinomina piano",
+      "Modifica quota",
+      "Registra pagamento",
+      "Interrompi",
+      "Gestisci stati storici"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "analysis",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 1315
+    },
+    "first": {
+      "x": 267,
+      "y": 560,
+      "w": 1130,
+      "h": 20
+    },
+    "headings": [
+      {
+        "label": "Analisi",
+        "x": 250,
+        "y": 46,
+        "w": 100,
+        "h": 46
+      },
+      {
+        "label": "Periodo",
+        "x": 267,
+        "y": 186,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Da tenere d'occhio",
+        "x": 267,
+        "y": 339,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Benzina",
+        "x": 267,
+        "y": 466,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Riepilogo del periodo",
+        "x": 267,
+        "y": 812,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Previsione patrimonio",
+        "x": 267,
+        "y": 1067,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Storico e patrimonio",
+        "x": 267,
+        "y": 1194,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 6,
+    "controlCount": 8,
+    "visibleControlLabels": [
+      "Aggiorna",
+      "Personalizza vista",
+      "Mese",
+      "Periodo",
+      "Categoria",
+      "Benzina · 122,50 € rispetto alla media"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "catalog",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 863
+    },
+    "first": {
+      "x": 267,
+      "y": 265,
+      "w": 343,
+      "h": 51
+    },
+    "headings": [
+      {
+        "label": "Categorie",
+        "x": 250,
+        "y": 46,
+        "w": 145,
+        "h": 46
+      },
+      {
+        "label": "Auto e trasporti",
+        "x": 267,
+        "y": 178,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Casa",
+        "x": 660,
+        "y": 178,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Entrate",
+        "x": 1054,
+        "y": 178,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Storico categorie",
+        "x": 267,
+        "y": 488,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Impostazioni iPhone",
+        "x": 267,
+        "y": 615,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Dati e archivio",
+        "x": 267,
+        "y": 743,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 17,
+    "controlCount": 17,
+    "visibleControlLabels": [
+      "Nuovo gruppo",
+      "Aggiorna",
+      "Modifica gruppo",
+      "Nuova categoria",
+      "Modifica",
+      "Modifica",
+      "Modifica gruppo",
+      "Nuova categoria",
+      "Modifica",
+      "Modifica",
+      "Modifica",
+      "Modifica gruppo",
+      "Nuova categoria",
+      "Modifica",
+      "Utilizzo storico",
+      "Barra dell'iPhone",
+      "Stato ed esportazione dati"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "alerts",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 1319
+    },
+    "first": {
+      "x": 267,
+      "y": 193,
+      "w": 1130,
+      "h": 48
+    },
+    "headings": [
+      {
+        "label": "Avvisi",
+        "x": 250,
+        "y": 48,
+        "w": 89,
+        "h": 46
+      },
+      {
+        "label": "Spese da tenere d'occhio",
+        "x": 267,
+        "y": 129,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Spese ricorrenti fuori norma",
+        "x": 267,
+        "y": 290,
+        "w": 1130,
+        "h": 23
+      },
+      {
+        "label": "Regole esistenti",
+        "x": 267,
+        "y": 424,
+        "w": 540,
+        "h": 23
+      },
+      {
+        "label": "Registro avvisi",
+        "x": 857,
+        "y": 424,
+        "w": 540,
+        "h": 23
+      },
+      {
+        "label": "Regole personalizzate · simulazione",
+        "x": 267,
+        "y": 656,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 9,
+    "controlCount": 19,
+    "visibleControlLabels": [
+      "Mese",
+      "Aggiorna",
+      "Nuova regola",
+      "Attiva riepilogo settimanale",
+      "Modifica Soglia benzina demo",
+      "Disattiva Soglia benzina demo",
+      "Elimina Soglia benzina demo",
+      "Nome bozza",
+      "Combinazione"
+    ],
+    "alerts": [],
+    "overflow": false
+  },
+  {
+    "route": "guide",
+    "width": 1440,
+    "height": 900,
+    "main": {
+      "x": 224,
+      "y": 0,
+      "w": 1216,
+      "h": 639
+    },
+    "first": {
+      "x": 267,
+      "y": 209,
+      "w": 343,
+      "h": 44
+    },
+    "headings": [
+      {
+        "label": "Guida",
+        "x": 250,
+        "y": 46,
+        "w": 88,
+        "h": 46
+      },
+      {
+        "label": "Dashboard",
+        "x": 267,
+        "y": 126,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Finanza",
+        "x": 660,
+        "y": 126,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Nutrizione",
+        "x": 1054,
+        "y": 126,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Bloom",
+        "x": 267,
+        "y": 324,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Avvisi",
+        "x": 660,
+        "y": 324,
+        "w": 343,
+        "h": 23
+      },
+      {
+        "label": "Sincronizzazione",
+        "x": 267,
+        "y": 522,
+        "w": 1130,
+        "h": 23
+      }
+    ],
+    "controlsAbove": 5,
+    "controlCount": 5,
+    "visibleControlLabels": [
+      "Apri Dashboard",
+      "Apri Finanza",
+      "Apri Nutrizione",
+      "Apri Bloom",
+      "Apri Avvisi"
+    ],
+    "alerts": [],
+    "overflow": false
+  }
+]
