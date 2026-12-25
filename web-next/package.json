@@ -5,7 +5,9 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite --host 127.0.0.1",
+		"prebuild": "node ../scripts/sync-web-layout-contract.mjs --check",
 		"build": "tsc --noEmit && vite build",
+		"pretypecheck": "node ../scripts/sync-web-layout-contract.mjs --check",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

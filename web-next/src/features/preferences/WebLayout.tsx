@@ -13,7 +13,7 @@ import {
 	type LayoutPage,
 	type LayoutGroup,
 	type GridColumns,
-} from '../../../../backend/preferences/web-layout-spec.mjs';
+} from './web-layout-spec.mjs';
 import './web-layout.css';
 export type { WebLayout };
 export type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack';
