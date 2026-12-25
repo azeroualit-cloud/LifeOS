@@ -67,7 +67,7 @@ export function TaskGroup({
 						onRight={() => toggleStatus(t)}
 						onLeft={() => onEdit(t)}
 					>
-						<div>
+						<div className="task-copy">
 							<strong>{t.title}</strong>
 							{t.notes && <p className="muted">{t.notes}</p>}
 							{t.dueDate && <small>Scadenza {t.dueDate}</small>}

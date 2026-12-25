@@ -131,3 +131,10 @@
 	min-inline-size: 20px;
 	min-block-size: 20px;
 }
+
+/* Wrap task text inside its flexible swipe surface; keep gesture clipping. */
+.task-copy {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}
