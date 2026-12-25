@@ -119,23 +119,29 @@ export default function HealthPage() {
 							group="observations"
 							render={(id) =>
 								id === 'chart' ? (
-									<div
-										className="nutrition-chart"
-										role="img"
-										aria-label={`Andamento ${metrics[key][0]}`}
-										style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
-									>
-										{points.map((p) => (
-											<span
-												className="nutrition-chart-column"
-												data-chart-point={p.v === null ? 'unknown' : 'known'}
-												key={p.day}
-												title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
-											>
-												<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
-											</span>
-										))}
-									</div>
+									known.length === 0 ? (
+										<p className="muted" role="status">
+											Nessuna osservazione per {metrics[key][0]} nel periodo selezionato.
+										</p>
+									) : (
+										<div
+											className="nutrition-chart"
+											role="img"
+											aria-label={`Andamento ${metrics[key][0]}`}
+											style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
+										>
+											{points.map((p) => (
+												<span
+													className="nutrition-chart-column"
+													data-chart-point={p.v === null ? 'unknown' : 'known'}
+													key={p.day}
+													title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
+												>
+													<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
+												</span>
+											))}
+										</div>
+									)
 								) : (
 									<details>
 										<summary>Dati giornalieri</summary>

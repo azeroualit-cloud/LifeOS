@@ -1,0 +1,20 @@
+# Phase 1 — Explicit observation states (Health / Analysis)
+
+**Scope:** objective data-read state clarity; no styling, domain calculation, API contract, saved layout defaults, or production changes. Baseline `c1b0bbe`. Synthetic local in-memory Workerd D1 only.
+
+## Independent baseline and acceptance
+
+- Health: one real recorded step sample of zero on 2024-06-07 and no body mass samples during the exact seven-day period. The GET returned seven null weights, and steps [null, null, null, null, null, null, 0]. Baseline rendered a blank image-role weight chart and 0 days with data; the first new test failed waiting for the explicit no-observation status. Candidate substitutes a compact status in the existing chart slot only when there are no known observations; one known zero still renders the existing chart with one known and six unknown points. Daily values are retained. The API's 503 failure remains an error with the existing refresh action, not an empty success.
+- Finance: actual synthetic ledger rows Benzina 100 EUR in July/August/September 2024, 300 in October, an unclassified expense in November. The reference-free June payload was `{reference:null,focused:[]}`, July (insufficient contiguous observations) and September (sufficient observations, same value) both returned an observed reference and no focused candidates; October returned delta 20,000 cents, November incomplete. Baseline omitted the focus slot entirely and failed the new test on its missing reference status. Candidate gives one contextual line for missing/incomplete reference, one neutral line for reference-without-signal, and a distinct message for unobserved selected-category values while retaining month-by-month "Non osservato"/"Non completo". Registered focus candidates and manual category selection remain unchanged. Actual 503 stays an error and retry restores the chosen category.
+- Existing phone-layout read, monetary privacy (including chart geometry), aggregate math and all other routes remain untouched. Both new chart/focus statuses are rendered within their existing `LayoutSequence` slots; hiding the slots with the saved layout explicitly hides their associated status, without hiding indicator/category controls.
+
+## Honest limits and criteria
+
+The domain source is `backend/health/controller.mjs`, `backend/finance-catalog/infrastructure/period-report.mjs` and `backend/finance-catalog/domain/trends.mjs`. Finance reference with an empty focused list is ambiguous by contract: it may mean no category was eligible for comparison or eligible categories did not exceed the threshold. No duplicate threshold logic or false all-clear is added to the client. A future backend DTO could expose an evaluated-category count from the authoritative computation; do not infer it from the UI.
+
+The existing Phase 0 matrix identifies missing observation vs zero and error vs empty success as required states. Status announcements use native role=status, in line with [WCAG 2.2 Understanding 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html); this is not a claim of full manual accessibility conformance.
+
+## Reproduction and verification
+
+`npm --prefix web-next run build` (strict TS plus generated layout-contract check); then `node --test web-next/tests/observation-states-browser.test.mjs`. Baseline failed 2/2 on missing status messages; candidate passed 2/2 (including expanded personalization and insufficient-vs-stable reference fixture). No runtime/backend tests or expected results weakened. Broader regression command: from web-next, `node --test --test-concurrency=1 tests/observation-states-browser.test.mjs tests/remaining-routes-browser.test.mjs tests/period-summary-browser.test.mjs tests/finance-privacy-browser.test.mjs tests/web-layout-extended-browser.test.mjs tests/accessibility-browser.test.mjs`.
+Result: 9/9 regression tests passed (62.1s), including all 14 routes in both themes via axe; the automated axe check still reports manual-review color-contrast nodes and is not a full contrast audit. Expanded new cases passed separately 2/2 (9.3s). Strict build passed.

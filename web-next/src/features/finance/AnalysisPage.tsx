@@ -86,7 +86,7 @@ export default function AnalysisPage() {
 						group="sections"
 						render={(section) =>
 							section === 'focus' ? (
-								data.attention.focused.length > 0 && (
+								data.attention.focused.length > 0 ? (
 									<Panel title="Da tenere d'occhio">
 										<div className="catalog-grid">
 											{data.attention.focused.map((f) => (
@@ -96,6 +96,12 @@ export default function AnalysisPage() {
 											))}
 										</div>
 									</Panel>
+								) : (
+									<p className="muted" role="status">
+										{data.attention.reference === null
+											? 'Confronto non disponibile: mancano dati osservati e completi per il mese di riferimento.'
+											: 'Nessun segnale disponibile: potrebbero mancare osservazioni consecutive o variazioni rilevanti.'}
+									</p>
 								)
 							) : section === 'trend' ? (
 								category && (
@@ -113,6 +119,11 @@ export default function AnalysisPage() {
 												) : (
 													'Media non disponibile nei mesi chiusi osservati.'
 												)}
+											</p>
+										)}
+										{values.every((v) => v.value === null) && (
+											<p className="muted" role="status">
+												Nessun importo osservato per questa categoria nei mesi completi del periodo.
 											</p>
 										)}
 										<ul className="trend-list">
