@@ -6,13 +6,48 @@ struct NativeNutritionQuickEntry: View {
     @EnvironmentObject private var health: NativeHealthStore
     @EnvironmentObject private var router: NativeRouter
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
+    @EnvironmentObject private var store: NativeStore
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var summary: NativeCanonicalNutritionDay?
+    @State private var summaryOrigin: URL?
+    @State private var summaryUnavailable = false
+    private var canonicalMode: Bool { !store.isDemo && !NativeHealthLaunchPolicy.simulated }
+    private var currentSummary: NativeCanonicalNutritionDay? {
+        guard canonicalMode, !store.needsSignIn, summaryOrigin == store.server, summary?.day == CivilDate.day() else { return nil }
+        return summary
+    }
+    private struct RefreshKey: Equatable {
+        let origin: URL?
+        let day: String
+        let diary: [NativeNutritionEntry]
+        let syncing: Bool
+        let active: Bool
+        let signIn: Bool
+    }
+    private var refreshKey: RefreshKey {
+        let day = CivilDate.day()
+        return RefreshKey(origin: store.server, day: day, diary: nutrition.entries.filter { CivilDate.day($0.date) == day },
+                          syncing: store.syncing, active: scenePhase == .active, signIn: store.needsSignIn)
+    }
+    private func refreshSummary() async {
+        guard canonicalMode, let origin = store.server, !store.needsSignIn else { summary = nil; return }
+        let day = CivilDate.day()
+        if summaryOrigin != origin { summary = nil; summaryOrigin = origin }
+        summaryUnavailable = false
+        do {
+            let result = try await store.readCanonicalNutritionDay(day: day)
+            guard !Task.isCancelled, store.server == origin, CivilDate.day() == day else { return }
+            summary = result
+        } catch { if !Task.isCancelled, store.server == origin { summaryUnavailable = true } }
+    }
 
     var body: some View {
         // NUTRITION-GOALS-93-2026-11-21: today's totals against the goals.
         let targets = health.goalTargets
-        let kcal = health.todayCalories
+        let kcal = canonicalMode ? currentSummary?.macros.calories.amount : health.todayCalories
+        let goal = canonicalMode ? currentSummary?.macros.calories.goal : targets?.calories
         let kcalText = kcal.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—"
-        let goalText = targets.map { $0.calories.formatted(.number.precision(.fractionLength(0))) }
+        let goalText = goal.map { $0.formatted(.number.precision(.fractionLength(0))) }
         Button { router.tab = .health } label: {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
                 DashboardTitle110(title: "Nutrizione", tint: NativeDesign.nutritionTitle)
@@ -20,11 +55,11 @@ struct NativeNutritionQuickEntry: View {
                     Text(kcalText).font(.title.bold()).monospacedDigit().foregroundStyle(.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .accessibilityIdentifier("home-nutrition-value")
-                    Text("kcal oggi").font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                    Text(summaryUnavailable && canonicalMode ? "kcal non aggiornate" : "kcal oggi").font(.subheadline).foregroundStyle(NativeDesign.secondary)
                 }
                 Spacer(minLength: NativeDesign.Space.none)
                 // CALORIE-CARD-FITIA-97: same Fitia colours as Salute (green reached, yellow still below).
-                LOProgressBar(value: kcal ?? 0, total: targets?.calories, color: NativeCalorieBand.of(kcal, goal: targets?.calories).color, warnAbove: NativeNutritionLimits.calories)
+                LOProgressBar(value: kcal ?? 0, total: goal, color: NativeCalorieBand.of(kcal, goal: goal).color, warnAbove: NativeNutritionLimits.calories)
                 if let goalText {
                     Text("su " + goalText + " kcal").font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
                 }
@@ -39,6 +74,7 @@ struct NativeNutritionQuickEntry: View {
         .accessibilityLabel("Nutrizione, calorie di oggi " + (kcal == nil ? "nessun dato" : kcalText) + (goalText.map { " di " + $0 } ?? ""))
         .accessibilityIdentifier("home-nutrition")
         .task { await NativeGenericFood.preload() }
+        .task(id: refreshKey) { if !refreshKey.syncing && refreshKey.active { await refreshSummary() } }
     }
 }
 

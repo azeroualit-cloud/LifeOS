@@ -543,6 +543,37 @@ import SwiftUI
         }
         throw URLError(.unknown)
     }
+    /// Read exactly the same recorded-intake contract as the web; never add Apple Health copies.
+    func readCanonicalNutritionDay(day: String) async throws -> NativeCanonicalNutritionDay {
+        let result: NativeCanonicalNutritionDay = try await canonicalNutritionRead("day", query: [URLQueryItem(name: "day", value: day)])
+        guard result.day == day, Set(result.nutrients.map(\.key)).count == result.nutrients.count else { throw URLError(.cannotParseResponse) }
+        return result
+    }
+    func readCanonicalNutritionPeriod(from: String, to: String) async throws -> NativeCanonicalNutritionPeriod {
+        let result: NativeCanonicalNutritionPeriod = try await canonicalNutritionRead("period", query: [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to)])
+        guard result.from == from, result.to == to, !result.days.isEmpty,
+              result.days.first?.day == from, result.days.last?.day == to,
+              result.days.enumerated().allSatisfy({ $0.element.day == CivilDate.adding($0.offset, to: from) && $0.element.entries >= 0 }),
+              result.daysWithEntries == result.days.filter({ $0.entries > 0 }).count else { throw URLError(.cannotParseResponse) }
+        return result
+    }
+    private func canonicalNutritionRead<T: Decodable>(_ path: String, query: [URLQueryItem]) async throws -> T {
+        guard !isDemo, let origin = server, !needsSignIn,
+              var components = URLComponents(url: origin.appendingPathComponent("api/v2/nutrition/" + path), resolvingAgainstBaseURL: false) else { throw URLError(.userAuthenticationRequired) }
+        components.queryItems = query
+        guard let url = components.url else { throw URLError(.badURL) }
+        let connectionRevision = revision
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
+        request.httpMethod = "GET"
+        let (data, response) = try await session.data(for: request)
+        try Task.checkCancellation()
+        guard origin == server, connectionRevision == revision, let http = response as? HTTPURLResponse,
+              http.url?.scheme == origin.scheme, http.url?.host == origin.host, http.url?.port == origin.port else { throw CancellationError() }
+        if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
+        guard http.statusCode == 200, http.mimeType == "application/json", http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" else { throw NativeServerUnavailable(status: http.statusCode) }
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+
     private func requestOnce(_ method: String, args: [JSONValue], conditional: Bool) async throws -> (JSONValue, Data) {
         guard let server else { throw Message(text: "Collega prima Life OS nelle Impostazioni.") }
         var request = URLRequest(url: server.appendingPathComponent("api/" + method))
