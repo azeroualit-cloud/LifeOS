@@ -58,41 +58,51 @@ export function TaskGroup({
 					onReorder={order}
 					render={(id) => <strong>{open.find((t) => String(t.id) === id)?.title}</strong>}
 				/>
-			) : (
-				tasks.map((t) => (
-					<SwipeGesture
-						className="category-row"
-						key={t.uid}
-						disabled={disabled || !!deleting || !!bulk}
-						onRight={() => toggleStatus(t)}
-						onLeft={() => onEdit(t)}
-					>
-						<div className="task-copy">
-							<strong>{t.title}</strong>
-							{t.notes && <p className="muted">{t.notes}</p>}
-							{t.dueDate && <small>Scadenza {t.dueDate}</small>}
-						</div>
-						<small>{t.status === 'done' ? 'Completata' : t.status === 'waiting' ? 'In attesa' : 'Da fare'}</small>
-						<div className="actions task-actions">
-							<Button
-								aria-label={(t.status === 'done' ? 'Riapri ' : 'Completa ') + t.title}
-								title={t.status === 'done' ? 'Riapri' : 'Completa'}
-								aria-pressed={t.status === 'done'}
+			) : tasks.length ? (
+				<div className="task-list-container">
+					<div className="task-list">
+						{tasks.map((t) => (
+							<SwipeGesture
+								className="category-row task-row"
+								key={t.uid}
 								disabled={disabled || !!deleting || !!bulk}
-								onClick={() => toggleStatus(t)}
+								onRight={() => toggleStatus(t)}
+								onLeft={() => onEdit(t)}
 							>
-								<Checkmark checked={t.status === 'done'} />
-							</Button>
-							<Button disabled={disabled || !!deleting || !!bulk} onClick={() => onEdit(t)}>
-								Modifica
-							</Button>
-							<Button aria-label={'Elimina attività ' + t.title} disabled={disabled || !!deleting || !!bulk} onClick={() => setDeleting(t)}>
-								Elimina
-							</Button>
-						</div>
-					</SwipeGesture>
-				))
-			)}
+								<div className="task-copy">
+									<strong>{t.title}</strong>
+									{t.notes && <p className="muted">{t.notes}</p>}
+									{t.dueDate && <small>Scadenza {t.dueDate}</small>}
+								</div>
+								<small className="task-status">
+									{t.status === 'done' ? 'Completata' : t.status === 'waiting' ? 'In attesa' : 'Da fare'}
+								</small>
+								<div className="actions task-actions">
+									<Button
+										aria-label={(t.status === 'done' ? 'Riapri ' : 'Completa ') + t.title}
+										title={t.status === 'done' ? 'Riapri' : 'Completa'}
+										aria-pressed={t.status === 'done'}
+										disabled={disabled || !!deleting || !!bulk}
+										onClick={() => toggleStatus(t)}
+									>
+										<Checkmark checked={t.status === 'done'} />
+									</Button>
+									<Button disabled={disabled || !!deleting || !!bulk} onClick={() => onEdit(t)}>
+										Modifica
+									</Button>
+									<Button
+										aria-label={'Elimina attività ' + t.title}
+										disabled={disabled || !!deleting || !!bulk}
+										onClick={() => setDeleting(t)}
+									>
+										Elimina
+									</Button>
+								</div>
+							</SwipeGesture>
+						))}
+					</div>
+				</div>
+			) : null}
 			{!reorder && (
 				<CompletedTasksDelete
 					tasks={tasks}

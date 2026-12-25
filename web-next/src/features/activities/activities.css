@@ -138,3 +138,65 @@
 	max-inline-size: 100%;
 	overflow-wrap: anywhere;
 }
+
+/* A task list shares one template at its own card width, not each title's width.
+   32rem matches measured actions (~246px) + longest status (~60px) + two
+   existing gaps (20px) + ~122px readable title space at the base 14px font. */
+.task-list-container {
+	container: task-list / inline-size;
+	min-inline-size: 0;
+}
+.task-list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	gap: var(--s3);
+}
+.task-list > .swipe-gesture {
+	grid-column: 1 / -1;
+}
+.task-row.category-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	align-items: start;
+	gap: var(--s3);
+}
+.task-row > .task-copy {
+	grid-column: 1;
+	grid-row: 1;
+}
+.task-row > .task-status {
+	grid-column: 2;
+	grid-row: 1;
+	text-align: end;
+}
+.task-row > .task-actions {
+	grid-column: 1 / -1;
+	grid-row: 2;
+	justify-self: start;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+@container task-list (min-width: 32rem) {
+	.task-list,
+	.task-row.category-row {
+		grid-template-columns: minmax(0, 1fr) max-content max-content;
+	}
+	.task-row > .task-status {
+		text-align: start;
+	}
+	.task-row > .task-actions {
+		grid-column: 3;
+		grid-row: 1;
+	}
+}
+/* The two nested grids share the parent status/action intrinsic tracks. Older
+   engines still get the same one/two-row template and end-aligned status. */
+@supports (grid-template-columns: subgrid) {
+	.task-list > .swipe-gesture,
+	.task-list > .swipe-gesture > .task-row.category-row {
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+		column-gap: var(--s3);
+	}
+}
