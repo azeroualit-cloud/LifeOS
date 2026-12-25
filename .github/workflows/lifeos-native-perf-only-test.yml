@@ -1,0 +1,49 @@
+name: LifeOS native exact benchmark watchdog test-only
+on:
+  push:
+    branches: ['dot/native-perf-only-1225']
+    paths: ['.github/workflows/lifeos-native-perf-only-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-perf-only-test
+  cancel-in-progress: false
+jobs:
+  perf-only:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-perf-only-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 85
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: 22e86ac9f55b885e8e136498d8bfaccd89b46c3a
+      LIFEOS_EXPECTED_TEST_COUNT: '506'
+      LIFEOS_TEST_SHARD: perf-only
+      LIFEOS_SHARD_COUNT: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Verify unchanged native source and compile synthetic app
+        timeout-minutes: 42
+        run: bash scripts/test-native-perf-only.sh build
+      - name: Execute only unchanged benchmark with 360s watchdog
+        timeout-minutes: 18
+        run: bash scripts/test-native-perf-only.sh test
+      - name: Preserve synthetic benchmark logs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-perf-only
+          path: |
+            app/build/perf-only-compile.log
+            app/build/perf-only-test.log
+            app/build/perf-only-summary.json
+            app/build/native-test-selectors.txt
+            app/build/PerfOnlyParity.xcresult
+          if-no-files-found: warn
+          retention-days: 3
