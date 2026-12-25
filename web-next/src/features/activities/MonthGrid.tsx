@@ -9,13 +9,17 @@ export function MonthGrid({
 	disabled,
 	onSave,
 	onOpen,
-	personalDays = [],
+	personalDays,
+	personalLoading,
+	onPersonalRetry,
 }: {
 	view: ActivityView;
 	disabled: boolean;
 	onSave: (c: ActivityCommand) => void;
 	onOpen: (e: Event) => void;
-	personalDays?: { day: string; count: number }[];
+	personalDays: { day: string; count: number }[] | null;
+	personalLoading: boolean;
+	onPersonalRetry: () => void;
 }) {
 	const [y, m] = view.month.split('-').map(Number),
 		count = new Date(Date.UTC(y!, m!, 0)).getUTCDate(),
@@ -35,7 +39,7 @@ export function MonthGrid({
 					const day = view.month + '-' + String(i + 1).padStart(2, '0'),
 						events = view.events.filter((e) => e.day === day),
 						shift = view.shifts.find((s) => s.day === day),
-						personalCount = personalDays.find((p) => p.day === day)?.count ?? 0;
+						personalCount = personalDays === null ? null : (personalDays.find((p) => p.day === day)?.count ?? 0);
 					return (
 						<section
 							className={
@@ -51,7 +55,7 @@ export function MonthGrid({
 								<small className="calendar-mobile-weekday"> {weekdays[(offset + i) % 7]}</small>
 							</strong>
 							{shift && <span className={'shift shift--' + shift.kind}>{shiftLabels[shift.kind] ?? shift.kind}</span>}
-							{personalCount > 0 && (
+							{personalCount !== null && personalCount > 0 && (
 								<span className="personal-badge">
 									{personalCount} {personalCount === 1 ? 'personale' : 'personali'}
 								</span>
@@ -93,7 +97,18 @@ export function MonthGrid({
 					);
 				})}
 			</div>
-			{!view.events.length && !view.shifts.length && !personalDays.length && <p className="muted">Nessun incontro o turno nel mese.</p>}
+			{personalDays === null &&
+				(personalLoading ? (
+					<p role="status">Caricamento incontri personali.</p>
+				) : (
+					<div className="actions">
+						<p role="alert">Incontri personali non disponibili. Il calendario degli altri incontri e turni resta utilizzabile.</p>
+						<Button onClick={onPersonalRetry}>Riprova incontri personali</Button>
+					</div>
+				))}
+			{!view.events.length && !view.shifts.length && personalDays !== null && !personalDays.some((d) => d.count > 0) && (
+				<p className="muted">Nessun incontro o turno nel mese.</p>
+			)}
 		</Panel>
 	);
 }

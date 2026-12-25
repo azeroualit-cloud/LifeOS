@@ -66,7 +66,13 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							/>
 						</label>
 					)}
-					<Button onClick={refresh} disabled={loading || saving}>
+					<Button
+					onClick={() => {
+						refresh();
+						if (calendar) personalSummary.refresh();
+					}}
+					disabled={loading || saving}
+				>
 						Aggiorna
 					</Button>
 					{calendar && (
@@ -184,7 +190,13 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							setEventEditor(e);
 						}}
 						onSave={(c) => void save(c)}
-						personalDays={personalSummary.data?.days ?? []}
+						personalDays={
+							!personalSummary.loading && !personalSummary.error && personalSummary.data?.month === month
+								? personalSummary.data.days
+								: null
+						}
+						personalLoading={personalSummary.loading}
+						onPersonalRetry={personalSummary.refresh}
 					/>
 				) : (
 					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'categories')}>
