@@ -22,3 +22,39 @@ final class NativeCanonicalNutritionTests: XCTestCase {
         XCTAssertThrowsError(try decoder.decode(NativeCanonicalMetric.self, from: Data(#"{"amount":"4","goal":30}"#.utf8)))
     }
 }
+
+private final class CanonicalNutritionMockAPI: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host?.hasSuffix("nutrition-test.invalid") == true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url, request.httpMethod == "GET", url.path == "/api/v2/nutrition/day",
+              URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.name == "day" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return
+        }
+        var headers = ["Content-Type":"application/json"]
+        if url.host == "good.nutrition-test.invalid" { headers["X-LifeOS-Data-Source"] = "shared" }
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers)!
+        let body = #"{"day":"2026-09-11","macros":{"calories":{"amount":731,"goal":2400},"protein":{"amount":42,"goal":100},"carbohydrate":{"amount":80,"goal":250},"fat":{"amount":25,"goal":80},"fibre":{"amount":null,"goal":30}},"nutrients":[]}"#
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+@MainActor final class NativeCanonicalNutritionTransportTests: XCTestCase {
+    func testReadsAuthenticatedCanonicalGETAndRejectsMismatchedDayOrMissingSharedSource() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [CanonicalNutritionMockAPI.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://good.nutrition-test.invalid")
+        let day = try await store.readCanonicalNutritionDay(day: "2026-09-11")
+        XCTAssertEqual(day.macros.calories.amount, 731)
+        do { _ = try await store.readCanonicalNutritionDay(day: "2026-09-10"); XCTFail("Mismatched day must fail") } catch { }
+        try store.configure("https://missing.nutrition-test.invalid")
+        do { _ = try await store.readCanonicalNutritionDay(day: "2026-09-11"); XCTFail("Missing shared source must fail") } catch { }
+    }
+}
