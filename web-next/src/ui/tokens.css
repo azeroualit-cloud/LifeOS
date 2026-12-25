@@ -91,6 +91,12 @@ button:disabled {
 small {
 	color: var(--ink-2);
 }
+/* Shared stack used by lazily loaded routes; keep it in the eager UI stylesheet. */
+.nutrition-stack {
+	display: grid;
+	gap: var(--s4);
+	min-inline-size: 0;
+}
 .catalog-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));

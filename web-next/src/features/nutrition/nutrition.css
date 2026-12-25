@@ -4,11 +4,6 @@
 	align-items: start;
 	gap: var(--s4);
 }
-.nutrition-stack {
-	display: grid;
-	gap: var(--s4);
-	min-inline-size: 0;
-}
 .nutrition-macros {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
