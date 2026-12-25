@@ -1,0 +1,17 @@
+# Wrapped canonical nutrition migration — native candidate, 2026-12-25
+
+Baseline root `f39f31d90849b3e4e729790e4f1f9fd473b064a5`, native tree `a6b82e3ef155e0abedbfc41a2c01f61b36dee092`. This narrowly changes native Wrapped nutrition. It does **not** create a React Wrapped screen or claim cross-client Wrapped UI parity. No production data was consulted.
+
+## Evidence and contract
+
+- Prior native loader passed local diary and server `listHealthDays` dietary mirrors into `NativeWrappedInput.build`. Each confirmed entry incremented `meals` and named food frequency including supplements. Empty local-diary days fell back to health dietary aggregates. Year/week food averages excluded values ≤300 kcal. That can disagree with confirmed period totals, and 0 did not count.
+- Existing authenticated `/api/v2/nutrition/period` returns one row per requested civil day (≤366), entry count for all kinds, nullable calories/macros/observed data. `NativeStore.readCanonicalNutritionPeriod` validates exact range/coverage/shared source; `NativeNutritionPeriodSnapshot` checks duplicate rows and consistent goals. Wrapped weekly input spans 35 days and annual ≤366, so one typed period call suffices. No new backend endpoint or layout required.
+- Date with no entries is absent from observed average. Recorded 0 is included. `entries` does not identify a meal or food-vs-supplement counts. The day endpoint contains names and kinds, but fetching a year per day would be excessive and its empty-day macro rule differs (day total 0 vs period null). Legacy `listFoodDiaryDays` has 5000-row limit and raw app data; not used for Connected Wrapped.
+
+## Candidate behavior
+
+Connected mode uses exact authenticated period once; strips dietary health aggregates and never consults local diary. Projection clears old nutrient values/name/meal count and retains server optional values. Only calorie-known observed days contribute, regardless of >300 threshold; year minimum 7 observed days retained, weekly uses any observed day. Missing/incomplete/wrong range fails rather than substituting old or local numbers. Frequent food line explicitly unavailable (the current DTO cannot identify named food frequency). No new food/meal aggregation. The original standalone/legacy builder and demo retain old logic; other finance/health movement/weight/steps/workouts/Bloom rules and artwork stay intact. Macro arcs use declared calorie length, unavailable macro fractions are neutral rather than fabricated. Reader ties visible report to exact requested period, origin, mode, revision and cancellation; backend connection/response checks still apply.
+
+## Independent tests
+
+`NativeWrappedCanonicalNutritionTests` (3 methods) authored before source implementation: 520 kcal + recorded 0 + missing despite competing 1900 local/HK, missing macro fraction neutral, mean 260 from 2 days rather than old >300 threshold, unavailable name and legacy-only meal counter cleared, other health/finance unchanged. 365-day year includes 7 observed low/zero/positive days (2,000 kcal / 7 rounds to 286), 358 absent; no invented supplement frequency. 366-day leap year and exact wrong/partial/unavailable range reject. Existing `NativeWrappedTests` still cover legacy/demo and story rendering semantics. Auth/shared source validation covered by existing `NativeCanonicalNutritionTransportTests`; add synthetic UI/race smoke when reviewing/authorizing test-only. Swift/Xcode unavailable on Windows: no new tests executed, no red-green claim. No new CI, IPA, signing, upload or deploy.
