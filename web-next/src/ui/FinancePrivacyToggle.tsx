@@ -1,10 +1,12 @@
 import type { ComponentProps } from 'react';
 import { useFinancePrivate, setFinancePrivate, maskedMoney } from '../core/finance-privacy';
 import { Button } from './primitives';
+import './finance-privacy.css';
 export function FinancePrivacyToggle() {
 	const hidden = useFinancePrivate();
 	return (
 		<Button
+			className="finance-privacy-toggle"
 			aria-pressed={hidden}
 			aria-label="Nascondi importi"
 			title="Privacy visiva: importi su questo dispositivo"

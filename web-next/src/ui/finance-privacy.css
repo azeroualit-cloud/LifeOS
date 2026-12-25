@@ -1,0 +1,8 @@
+/* Desktop sidebar labels share the link gutter. The inherited button border
+   occupies 1px of that gutter; mobile retains its intrinsic centered control. */
+@media (min-width: 768px) {
+	.navigation > .finance-privacy-toggle {
+		text-align: start;
+		padding-inline: calc(var(--s3) - 1px);
+	}
+}

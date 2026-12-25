@@ -1,0 +1,5 @@
+# Desktop sidebar privacy action text gutter (25 Dec 2026)
+
+Independent actual baseline Chromium/WebKit at768/1024/1440/1920: privacy button box x16 width191 height44, text inset60.92px (Nascondi €), 68.08px (Mostra €), while adjacent navigation labels inset10px (x26). User explicitly pointed out this inconsistent alignment. Button remains distinct operation and retains the same native element/state/fill/border; align only text with same desktop sidebar gutter.
+
+Dedicated `.finance-privacy-toggle` scoped eager CSS desktop >=768, text-align start and padding-inline calc(existing --s3 10px - inherited 1px button border) =9px. Actual text x26/inset10 matches native nav links across width and both states/themes; button remains x16 w191 h44, keyboard toggles same aria-pressed state and label. Mobile393 intrinsic 91.765625×54.59375 (Nascondi €) /77.453125×54.59375 (Mostra €), center, pad16/inset17 unchanged. No nav reorder, privacy logic/API, glass, colors or motion. Independent RED center→GREEN start, Chromium/WebKit2/2 (four desktop widths, mobile393, both themes, both states); build and architecture3/3 pass. No deploy.
