@@ -1,0 +1,19 @@
+/* A record's value belongs to its first line, not the action cluster.
+   Only rows with explicit operational actions use this layout. */
+.movement-list .actionable-value-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	align-items: start;
+}
+.actionable-value-row > .number {
+	justify-self: end;
+}
+.actionable-value-row > .actionable-value-row__actions {
+	grid-column: 1 / -1;
+	justify-content: flex-start;
+	min-inline-size: 0;
+}
+.actionable-value-row__actions > .button {
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}

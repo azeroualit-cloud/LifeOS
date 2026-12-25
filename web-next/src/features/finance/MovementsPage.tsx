@@ -359,7 +359,7 @@ function MovementsView() {
 					) : (
 						<ul className="movement-list">
 							{data.rows.map((r) => (
-								<li key={r.row}>
+								<li key={r.row} className="actionable-value-row">
 									<div>
 										<strong>{r.description || r.merchant || r.categoryName || 'Movimento'}</strong>
 										<p className="muted">
@@ -369,6 +369,9 @@ function MovementsView() {
 											{r.categoryId ? r.categoryName : 'Non classificato'}
 											{r.historicalCategory && r.categoryName !== r.historicalCategory && <small> · Storico: {r.historicalCategory}</small>}
 										</p>
+									</div>
+									<span className="number">{money(r.amountCents)}</span>
+									<div className="actions actionable-value-row__actions">
 										<Button
 											disabled={blocked || !r.editable || r.storageType === 'Trasferimento' || !r.allowedCategoryKinds.length}
 											onClick={(e) => {
@@ -409,7 +412,6 @@ function MovementsView() {
 											</Button>
 										)}
 									</div>
-									<span className="number">{money(r.amountCents)}</span>
 								</li>
 							))}
 						</ul>
