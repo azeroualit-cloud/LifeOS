@@ -73,6 +73,8 @@
 	border-color: transparent;
 }
 .release-indicators .button span {
+	display: block;
+	margin-inline: auto;
 	inline-size: 8px;
 	block-size: 8px;
 	border-radius: 50%;
