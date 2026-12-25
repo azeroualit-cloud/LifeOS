@@ -24,6 +24,8 @@ test('calendar cannot report an empty month while personal encounters are pendin
 		});
 		await page.goto(app.url + '/#calendar');
 		await page.getByLabel('Mese', { exact: true }).fill('2026-09');
+		// The user approved day-first on mobile; this existing regression still exercises the monthly view.
+		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
 		await page.getByRole('heading', { name: 'Mese selezionato' }).waitFor();
 		await page.getByRole('button', { name: 'Nuovo incontro', exact: true }).waitFor();
 		// Wait for the ordinary calendar data, not the held personal request.

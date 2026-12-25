@@ -76,6 +76,8 @@ test('actual authenticated resource refusal isolates catalogue, preserves exact 
 		assert.equal(f.calls.filter((c) => c.method === 'POST').length, 1);
 		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
+		// Explicitly open the original monthly view after the approved day-first default.
+		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
 		await page.getByRole('heading', { name: 'Mese selezionato', exact: true }).waitFor();
 		assert.equal(await page.getByRole('button', { name: 'Nuovo incontro', exact: true }).isEnabled(), true);
 		await page.getByRole('link', { name: 'Categorie', exact: true }).click();
