@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './primitives';
 import { SwipeGesture } from './SwipeGesture';
+import { designRelease } from '../core/published-release';
 import './release-dialog.css';
-const slides = [
+const reworkSlides = [
 	{
 		title: 'Un nuovo motore, la stessa LifeOS',
 		text: 'Il sito ora usa componenti condivisi e carica soltanto le sezioni che apri.',
@@ -34,7 +35,40 @@ const slides = [
 		after: '121 kcal · una cifra',
 	},
 ];
+const designSlides = [
+	{
+		title: 'Navigazione più chiara',
+		text: 'Le sezioni sono organizzate per gruppi nella sidebar desktop. Finanza si espande senza nascondere le sue pagine; la navigazione mobile resta familiare.',
+		before: 'Elenco piatto',
+		after: 'Gruppi e sottosezioni',
+	},
+	{
+		title: 'Nutrizione in primo piano',
+		text: 'Calorie, macronutrienti e diario hanno la priorità. Le azioni per cibo e integratori sono più vicine, mentre tutti i 30 micronutrienti restano consultabili.',
+		before: 'Dettagli con lo stesso peso',
+		after: 'Riepilogo e diario prima',
+	},
+	{
+		title: 'Finanza: prima i flussi',
+		text: 'Entrate, uscite e saldo del mese sono subito visibili. Nei trend, un mese senza osservazioni è distinto da un vero zero.',
+		before: 'Saldo e dettagli insieme',
+		after: 'Flussi del mese prima',
+	},
+	{
+		title: 'Le azioni che servono subito',
+		text: 'Agenda e abitudini in Dashboard, cinque giorni vicini nel Calendario, ricerca in Bloom e pagamento nei Piani. L’editor delle note conserva Testo e Appunti distinti.',
+		before: 'Azioni disperse',
+		after: 'Azioni principali in evidenza',
+	},
+	{
+		title: 'Materiali e movimento',
+		text: 'Vetro solo sugli elementi flottanti, contrasto più coerente, feedback al tocco e cifre animate singolarmente. Le preferenze di movimento ridotto sono rispettate.',
+		before: 'Feedback meno uniforme',
+		after: 'Contrasto e movimento coerenti',
+	},
+];
 export default function ReleaseDialog({ release }: { release: string }) {
+	const slides = release === designRelease ? designSlides : reworkSlides;
 	const ref = useRef<HTMLDialogElement>(null),
 		[index, setIndex] = useState(0),
 		[open, setOpen] = useState(true);

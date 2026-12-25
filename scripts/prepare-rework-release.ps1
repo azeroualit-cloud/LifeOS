@@ -4,6 +4,8 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'rework-runtime-inputs.ps1')
 $sourceCommit = Get-ReworkHead $root
+$release = (Get-Content -LiteralPath (Join-Path $root 'web-next/src/core/release-manifest.json') -Raw | ConvertFrom-Json).id
+if ($release -notmatch '^[a-z0-9-]+$') { throw 'Invalid release identifier' }
 Assert-ReworkRuntime $root $sourceCommit -ExactHead
 if (-not $Wrangler) { $Wrangler = Join-Path (Split-Path $root -Parent) 'node_modules/.bin/wrangler.cmd' }
 $Wrangler = (Resolve-Path -LiteralPath $Wrangler).Path
@@ -20,7 +22,7 @@ Assert-ReworkRuntime $root $sourceCommit -ExactHead
 $index = Join-Path $assets 'index.html'
 $html = [IO.File]::ReadAllText($index)
 if($html.Contains('lifeos-published-release') -or -not $html.Contains('</head>')){throw 'Unexpected HTML artifact'}
-$html = $html.Replace('</head>', '<meta name="lifeos-published-release" content="lifeos-rework-v2-20261224"></head>')
+$html = $html.Replace('</head>', ('<meta name="lifeos-published-release" content="'+$release+'"></head>'))
 [IO.File]::WriteAllText($index,$html,(New-Object System.Text.UTF8Encoding($false)))
 $dataset = [guid]::NewGuid().ToString()
 $config = [ordered]@{
@@ -47,7 +49,7 @@ finally{Remove-Item Env:LIFEOS_PRODUCTION_SHAPE_BUNDLE -ErrorAction SilentlyCont
 # Guard the same commit and clean runtime inputs after bundle/test, before freezing hashes.
 Assert-ReworkRuntime $root $sourceCommit -ExactHead
 $manifest=[ordered]@{
- version='lifeos-rework-v2-20261224'
+ version=$release
  commit=$sourceCommit
  build_provenance='fresh-source-v1'
  worker_sha256=(Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash
