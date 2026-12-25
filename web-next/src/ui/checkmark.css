@@ -23,12 +23,26 @@ button:not(:disabled) > .habit-check:not(.habit-check--drawn) {
 }
 .habit-check--drawn svg {
 	opacity: 1;
-	animation: draw-check 240ms cubic-bezier(0.15, 0.75, 0.2, 1) both;
 }
-@keyframes draw-check {
+.checkmark-stroke {
+	transform-box: view-box;
+	transform-origin: 0 0;
+}
+.habit-check--drawn .checkmark-stroke {
+	animation: draw-check-segment 90ms linear both;
+}
+.habit-check--drawn .checkmark-stroke--second {
+	animation-duration: 150ms;
+	animation-delay: 90ms;
+}
+@keyframes draw-check-segment {
 	from {
 		transform: scaleX(0);
 		opacity: 0;
+	}
+	10% {
+		transform: scaleX(0.1);
+		opacity: 1;
 	}
 	to {
 		transform: scaleX(1);
@@ -36,11 +50,10 @@ button:not(:disabled) > .habit-check:not(.habit-check--drawn) {
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.habit-check--drawn svg {
+	.habit-check--drawn .checkmark-stroke {
 		animation: none;
 	}
 }
-
 /* Center fixed glyphs in icon-only buttons without changing contextual padding. */
 .button > .habit-check:only-child {
 	margin-inline: auto;
