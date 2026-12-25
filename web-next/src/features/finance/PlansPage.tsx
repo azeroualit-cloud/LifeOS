@@ -14,7 +14,7 @@ type EditorSession = {
 	scope: string;
 	revision: number;
 	catalogRevision: number;
-	createView: PlanEditorView | null;
+	draftView: PlanEditorView | null;
 };
 export default function PlansPage() {
 	const money = usePrivateMoney();
@@ -29,8 +29,8 @@ export default function PlansPage() {
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
-	// Retain only the ordinary creation form's local inputs and catalog options;
-	// never retain stale plan fund/payment values when a live read fails.
+	// Retain the mounted creation and quota-edit drafts on ordinary reads.
+	// Quota editing needs no stale catalog/payment data or fund availability.
 	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
 	const editor =
 		editorSession &&
@@ -38,16 +38,22 @@ export default function PlansPage() {
 		editorSession.month === month &&
 		(data
 			? data.month === month && data.clientScope === editorSession.scope
-			: (loading || transient) && editorSession.value.mode === 'create')
+			: (loading || transient) && ['create', 'edit'].includes(editorSession.value.mode))
 			? editorSession.value
 			: null;
-	const editorView = editorSession && editor ? (data ?? editorSession.createView) : null;
+	const editorView = editorSession && editor ? (data ?? editorSession.draftView) : null;
 	const planChanged = !!editorSession && !!data && editorSession.revision !== data.revision;
 	const catalogChanged = !!editorSession && !!data && editorSession.catalogRevision !== data.catalogRevision;
 	useEffect(() => {
-		if (editorSession && (denied || editorSession.month !== month || (data && editorSession.scope !== data.clientScope)))
+		if (
+			editorSession &&
+			(denied ||
+				editorSession.month !== month ||
+				(data && editorSession.scope !== data.clientScope) ||
+				(editorSession.value.mode === 'edit' && !data && !loading && !transient))
+		)
 			setEditorSession(null);
-	}, [editorSession, denied, month, data]);
+	}, [editorSession, denied, month, data, loading, transient]);
 	function setEditor(value: PlanEditing | null) {
 		if (!value) setEditorSession(null);
 		else if (data?.month === month && !denied)
@@ -57,7 +63,12 @@ export default function PlansPage() {
 				scope: data.clientScope,
 				revision: data.revision,
 				catalogRevision: data.catalogRevision,
-				createView: value.mode === 'create' ? { month, catalog: data.catalog, payments: [] } : null,
+				draftView:
+					value.mode === 'create'
+						? { month, catalog: data.catalog, payments: [] }
+						: value.mode === 'edit'
+							? { month, catalog: { groups: [], categories: [] }, payments: [] }
+							: null,
 			});
 	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutatePlan, refresh, scope, 'plans');
@@ -78,7 +89,7 @@ export default function PlansPage() {
 		setEditorSession({
 			...editorSession,
 			catalogRevision: data.catalogRevision,
-			createView: { month, catalog: data.catalog, payments: [] },
+			draftView: { month, catalog: data.catalog, payments: [] },
 		});
 	}
 	async function save(command?: PlanCommand, fromEditor = false) {
@@ -141,7 +152,7 @@ export default function PlansPage() {
 			</header>
 			{loading && <p role="status">Aggiornamento…</p>}
 			{error && <p role="alert">{error}</p>}
-			{editor?.mode === 'create' && transient && !data && (
+			{(editor?.mode === 'create' || editor?.mode === 'edit') && transient && !data && (
 				<p role="status">Bozza conservata. Riprova per verificare i piani e le categorie prima di salvare.</p>
 			)}
 			{editor && (planChanged || (catalogChanged && editor.mode !== 'create')) && (

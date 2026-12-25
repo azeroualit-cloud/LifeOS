@@ -72,15 +72,16 @@ export function PlanEditor({
 	const availableCategories = availablePlanCategories(view),
 		chosen = availableCategories.some((c) => c.id === category) ? category : '',
 		cents = parseMoney(amount),
-		available = plan
-			? Math.max(
-					0,
-					plan.fundCents -
-						view.payments
-							.filter((p) => p.planId === plan.id && p.status === 'pending' && p.date.slice(0, 7) <= view.month)
-							.reduce((n, p) => n + p.amountCents, 0),
-				)
-			: 0,
+		available =
+			editor.mode === 'pay' && plan
+				? Math.max(
+						0,
+						plan.fundCents -
+							view.payments
+								.filter((p) => p.planId === plan.id && p.status === 'pending' && p.date.slice(0, 7) <= view.month)
+								.reduce((n, p) => n + p.amountCents, 0),
+					)
+				: 0,
 		finite = ['goal', 'advance', 'recovery'].includes(kind);
 	function submit() {
 		if (disabled || submitDisabled || catalogChanged) return;
