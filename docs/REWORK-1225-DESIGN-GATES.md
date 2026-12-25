@@ -15,15 +15,16 @@ Every route and reusable section has a data/interaction state contract, not one 
 |---|---|
 | Empty | Genuine absence only; clear next action and explain filters if relevant. Never substitute empty for unavailable. |
 | Loading | Explicit in-progress operation, stable geometry and accessible status; stale content clearly marked if shown. |
-| Skeleton | First-load placeholders preserving geometry, not animated indefinitely or used to imply known values. Respect reduced motion. |
+| Skeleton | Contextual first-load placeholders only when known geometry and measured benefit warrant them; never imply known values or animate indefinitely. Respect reduced motion. |
 | Error | Preserve draft and verified prior data when safe; specific failure, retry and no fabricated zero. |
 | Offline | Label stale/unavailable, retain safe draft and dataset scoped journal. Explicit retry of exact idempotent commands; no blind or hidden replay. |
 | Success | Confirm only after authoritative receipt/readback; retain correct outcome and focus. |
 | Disabled | Explain unavailable prerequisites/permissions; prevent duplicate actions while pending. |
 | Conflict | Preserve user's draft, distinguish server revision, allow explicit review; never overwrite or silently clear. |
-- Exit: route/state matrix with fixtures, wireframes, independent red-to-green tests including offline, error, empty, zero, pending/receipt, navigation and stale conflicts. No test tuning to force green.
+- Exit: [route/state matrix](REWORK-1225-PHASE1-STATE-MATRIX.md) records independent red-to-green evidence for scoped ordinary error, empty, zero, pending/receipt, navigation, stale conflict and actual offline cases. Current a33d365 closure is conditional on the exact combined build, canonical/browser and package/provenance gate; last three scoped fixes are not live yet. Cold offline reload, other offline operations and exhaustive nested state combinations remain documented limitations, not a claim of 100% coverage. No test tuning to force green.
 
 ## Phase 2 — component architecture
+- Begin after Phase 1 exact combined acceptance; follow the existing [component ownership audit](REWORK-1225-COMPONENT-OWNERSHIP.md) and evidence-first decision gate. Consolidate only equivalent contracts with measured benefits; domain-specific states, native semantics, preference and recovery invariants remain explicit. No palette or motion change is implied.
 - Consolidate shared Button/Panel/Badge/Input/Modal/Menu/Grid/Empty/Loading/Skeleton/Error/Offline/Success etc. components from approved structures and behaviors. Use semantic props, consistent accessibility/focus and state variants; separate domain logic and layout using components and explicit shared contracts rather than backend imports.
 - Persistent user-editable layout uses stable bounded IDs, generated neutral contract, CAS, no arbitrary CSS/business rules, keyboard accessible order/hide/reset. Default preserves essential functions; controls and data continuity never disappear.
 - Exit: reusable primitives and state components, one change propagates where intended, no duplicated CSS/JS behavior, verified integration through representative pages and 320/375/1440/1792.
