@@ -173,3 +173,5 @@ ordinary consequential defects remain actionable, documented gaps remain distinc
 from tested scenarios. Transition to Phase 2 only after the combined gate passes;
 shared component ownership already audited in `REWORK-1225-COMPONENT-OWNERSHIP.md`.
 No palette/motion decision or broad design approval follows from this handoff.
+
+**Release verification, 10:48 Italy:** exact a33d365 completed canonical243/243 and browser222/222, no failure/skip, package6/6 and 37 exact assets, deployed web100% with same native service and D1. The three historical G candidates above are now live (T). Scoped Phase1 exit accepted; limitations and independent physical-device gate remain unchanged. No claim of exhaustive coverage.
