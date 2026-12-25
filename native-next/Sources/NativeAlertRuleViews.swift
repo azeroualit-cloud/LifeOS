@@ -166,6 +166,7 @@ struct NativeAlertEditor: View {
     private var sample110: String {
         guard type.area == .finance else { return type.sample(preview) }
         guard !conceal110 else { return "Importi nascosti" }
+        if let message = NativeRecurringAlertSnapshot.previewMessage(ruleType: type.key) { return message }
         guard store.financeMonth == CivilDate.month(), !store.summary.isEmpty else { return "Apri il mese corrente in Finanza per vedere i dati." }
         let context = NativeHubContext(store: store, health: NativeServices.health)
         switch type.key {
