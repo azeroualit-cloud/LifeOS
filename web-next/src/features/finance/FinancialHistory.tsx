@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -128,13 +129,12 @@ export function FinancialHistory({ year }: { year: number }) {
 			</Button>
 			{open && (
 				<div className="nutrition-stack">
-					{q.loading && <p role="status">Caricamento storico.</p>}
-					{q.error && (
-						<>
-							<p role="alert">{q.error}</p>
-							<Button onClick={q.refresh}>Riprova storico</Button>
-						</>
-					)}
+					<ReadFeedback
+						loadingText={q.loading ? 'Caricamento storico.' : undefined}
+						errorText={q.error}
+						retryLabel="Riprova storico"
+						onRetry={q.refresh}
+					/>
 					{q.data && (
 						<>
 							<label>
