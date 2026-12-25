@@ -1,12 +1,12 @@
 # LifeOS design system - current source map
 
-25 Dec 2026. **React web source (`web-next`)**, snapshot from 82911db plus measured Phase 2 alignment corrections. This is a map of what exists, not an approved Phase 3 visual redesign. Historical monolithic HTML is not the authoring target. Native SwiftUI design system remains separate; frontend shares authoritative backend data, not CSS.
+25 Dec 2026. **React web source (`web-next`)**, snapshot from 82770ed plus measured Phase 2 ownership correction. This is a map of what exists, not an approved Phase 3 visual redesign. Historical monolithic HTML is not the authoring target. Native SwiftUI design system remains separate; frontend shares authoritative backend data, not CSS.
 
 ## Where to make a change
 
 | Concern | Current owner / contract |
 |---|---|
-| Global foundations | `web-next/src/ui/tokens.css`, eagerly imported in `main.tsx`: CSS variables, native input/select/textarea baselines, Button/Panel/Metric, shared stacks, grids, action rows, focus, numbers, navigation, responsive and existing odometer styles. This file is mixed ownership; do not casually split/move rule order. |
+| Global foundations | `web-next/src/ui/tokens.css`, eagerly imported in `main.tsx`: CSS variables, native input/select/textarea baselines, Button/Panel/Metric, shared stacks, grids, action rows, focus, numbers, navigation, responsive and existing odometer styles. `ui/page-layout.css` owns the final contiguous page heading focus and mobile primary/segmented action layout rules; imported immediately afterward before charts. Compiled CSS byte-identical across this extraction. Avoid unverified cascade changes. |
 | Theme | `ui/theme-store.ts` sets `html[data-theme]` before React renders, supports system/light/dark and existing `life-theme` local storage; `ThemeSelect.tsx` + `theme.css` expose control. Respect explicit override, not bare `prefers-color-scheme` styles. |
 | Button, Panel, Metric | `ui/primitives.tsx`; native button props, primary/secondary, opt-in `wrapLabel` for unconstrained user data only (not navigation), semantic section + h2, label/value; styles in tokens.css. Reuse these before creating feature variants. Native fields and labels remain semantic; there is no universal Field/Badge/Modal component yet. |
 | Layout and custom order | `features/preferences/WebLayout.tsx`, `web-layout.css`, `web-layout-spec.mjs` and generated shared contract; `AppLayoutSettings.tsx`. Saved visibility/order/column limits/density remain effective, with reset. Main `App.tsx` owns routes and `ui/useFloatingNavInsets.ts` measures actual floating navigation occlusion once; no duplicate hooks or arbitrary fixed spacers. |
