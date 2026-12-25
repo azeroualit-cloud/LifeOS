@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webkit, devices } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 const routes = [
 	'dashboard',
 	'calendar',
@@ -19,7 +19,7 @@ const routes = [
 	'guide',
 ];
 test('WebKit mobile emulation reads all routes and records canonical supplement, floating material has usable fallback', async () => {
-	const stage = await startLocal();
+	const stage = await startAuthenticatedStage();
 	let browser;
 	try {
 		await stage.DB.prepare(
@@ -30,6 +30,7 @@ test('WebKit mobile emulation reads all routes and records canonical supplement,
 		const context = await browser.newContext({ ...devices['iPhone 15 Pro'], reducedMotion: 'reduce' }),
 			page = await context.newPage();
 		page.setDefaultTimeout(10000);
+		await stage.authorize(page);
 		const errors = [];
 		page.on('pageerror', (e) => errors.push(e.message));
 		const results = [];
@@ -38,6 +39,7 @@ test('WebKit mobile emulation reads all routes and records canonical supplement,
 			for (const route of routes) {
 				await page.goto(stage.url + '/?webkit=' + colorScheme + '-' + route + '#' + route);
 				await page.locator('main h1').waitFor();
+				if (route === 'catalog') await page.getByText('Benzina', { exact: true }).waitFor();
 				await page.waitForFunction(
 					() => !Array.from(document.querySelectorAll('[role=status]')).some((e) => e.textContent?.startsWith('Aggiornamento')),
 				);

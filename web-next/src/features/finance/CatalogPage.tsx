@@ -1,14 +1,17 @@
 import { AdminData } from './AdminData';
 import { CategoryUsage } from './CategoryUsage';
 import { AppLayoutSettings } from '../preferences/AppLayoutSettings';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCatalog } from './useCatalog';
 import { CatalogEditor, type Editor } from './CatalogEditor';
 import type { Command } from './catalog-types';
 import { Button, Panel } from '../../ui/primitives';
 export function CatalogPage() {
-	const { catalog, error, loading, saving, notice, pending, refresh, save, ready } = useCatalog();
+	const { catalog, error, denied, loading, saving, notice, pending, refresh, save, ready } = useCatalog();
 	const [editor, setEditor] = useState<Editor | null>(null);
+	useEffect(() => {
+		if (denied || !catalog) setEditor(null);
+	}, [denied, catalog]);
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	async function submit(command?: Command) {
 		if (await save(command)) setEditor(null);

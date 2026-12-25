@@ -25,6 +25,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 	refresh: () => void | Promise<void>,
 	scope: string | null,
 	kind: string,
+	allowScope?: (scope: string) => boolean,
 ) {
 	const key = scope ? journalKey(scope, kind) : null;
 	const [saving, setSaving] = useState(false),
@@ -40,7 +41,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 		setPending(null);
 		setLoadedKey(null);
 		setSaving(false);
-		if (!key || !scope) return;
+		if (!key || !scope || (allowScope && !allowScope(scope))) return;
 		try {
 			const saved = restore<Request>(commandJournal(scope, kind, key).read(), scope);
 			pendingRef.current = saved;
@@ -53,16 +54,16 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 		return () => {
 			activeKey.current = null;
 		};
-	}, [key, scope, kind]);
+	}, [key, scope, kind, allowScope]);
 	const ready = !!key && loadedKey === key;
 	async function run(next?: Request) {
-		if (!ready || !key || !scope || inFlight.current) return false;
+		if (!ready || !key || !scope || inFlight.current || (allowScope && !allowScope(scope))) return false;
 		inFlight.current = true;
 		setSaving(true);
 		try {
 			const journal = commandJournal(scope, kind, key);
 			return await journal.exclusive(async () => {
-				if (activeKey.current !== key) return false;
+				if (activeKey.current !== key || (allowScope && !allowScope(scope))) return false;
 				const displayed = pendingRef.current;
 				let saved: Request | null, raw: string;
 				try {
@@ -74,7 +75,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 						return false;
 					}
 					const request = saved ?? displayed ?? next;
-					if (!request) return false;
+					if (!request || (allowScope && !allowScope(scope))) return false;
 					raw = journal.save(request);
 					pendingRef.current = request;
 					setPending(request);

@@ -1,0 +1,31 @@
+# Scoped access vertical slice: Finance catalogue (candidate only)
+
+Base: 2485fd0 + isolated access core f93a82f (equivalent 524b323). This branch is not production and is not authorized to be merged/deployed automatically.
+
+## Evidence and scope
+
+RED: actual production-shaped adapter with two isolated synthetic Workerd D1 datasets. A signed synthetic Access JWT successfully reads the catalogue. In old UI, switching to the actual adapter password 401 leaves Benzina visible (1 vs expected 0), with current draft. Independently authenticated B refuses old A command (403 resource) through original write guard; old UI has no local denial state and clears the pending command indiscriminately.
+
+Implementation: exact `finance.catalog` resource family and `/api/v2/finance/catalog` GET/POST registry. Scoped transport consumes actual browser fetch Response, same-origin/exact URL/typed decoder/adapter scope proof; no fallback to trust DTO-only or local direct fixture headers. App has one in-memory lease and epoch-keyed protected route subtree. Genuine session denial shows a recovery screen with shell/navigation/static Guide usable; explicit recovery uses existing validated catalogue read. Resource denial is local, independent Calendar remains usable. Catalog denies before showing old data or journal; old draft is reset on authorization loss, same-scope 503 retains disabled prior form. Optional command hook guard prevents reading/writing a journal or dispatching under a stale family lease. Pending journal stays scoped by original principal; rejected auth and uncertain receipts do not erase it. No automatic replay. On verified A→B, old route subtree remounts; an applied A response delivered after B cannot update B or erase the A journal. Explicit A receipt retry is idempotent and preserves revision. Existing guards and backend auth still enforce operations.
+
+Four browser regression scenarios: genuine 401/Access 403 session denial and explicit recovery; actual post-auth wrong-dataset 403 resource refusal and journal retry; 503 draft preservation, mismatched/no header rejects proof; held A receipt after B scope change, exact retry without duplicate effect. Local fixture bridge binds loopback and uses signed synthetic tokens, with only test issuer certs mocked; no production requests. Intentional header tampering only tests a negative mismatch, never grants a proof.
+
+## Compatibility and migration
+
+The direct development `startLocal` server invokes dispatchAPI directly and cannot produce authoritative adapter metadata. It remains valid for test cases that target still-unmigrated routes and backend-independent handlers; its catalogue is deliberately unavailable, never a production runtime exception. No scope or auth test bypass was added.
+
+Three existing catalogue CRUD/navigation tests moved to actual synthetic-stage Workerd login. Same fixture schema, seed IDs, commands and assertions; direct Movements/other assertions in the same file remain unchanged. The all-route layout, accessibility and WebKit matrices now use actual stage authentication and explicitly wait for a real populated catalogue; they must not obtain a false green on a denied empty page. Axe script instrumentation uses Playwright init script (no CSP weakening). Stage and production-shaped fixtures use isolated synthetic data exclusively. Existing admin export and category usage tests target independent, not-yet-migrated panels and retain their original semantics.
+
+Next steps: review this candidate before adoption; migrate each protected resource endpoint/family and direct helpers deliberately (Movements, personal events, Bloom local mitigation, then remaining screens). A global 403 is not inferred from arbitrary gateway responses; resource denial does not revoke unrelated family. Do not equate catalogue proof with permission to unrelated APIs; current unconverted routes retain their previous behavior. Recovery currently uses only existing catalogue read; when another family is integrated, consider an explicitly registered alternate authorized read if catalogue itself is denied. No new per-page auth probes.
+
+General fixture migration should use the existing stage authentication/context and same schema/IDs. Many direct setup POSTs omit Origin/scope and intentionally exercise raw controller paths. Migrate browser/auth tests to stage by default, preserve raw handler tests as such, and change setup calls explicitly to authenticated test requests with actual scope read where appropriate. Do not blanket-add fake headers or weaken assertions. Recheck all page layouts and mutation/idempotency tests as each family is migrated.
+
+## Known limitations
+
+Only catalogue listing/editing participates in the new shared gate; other panels/routes do not yet emit authority updates. Current candidate does not change native/API/write permissions, external Cloudflare interception semantics, journal protocol, backend data or schema. The old direct custom catalogue reader had no request deadline; this slice keeps that behavior while transport/auth changes are reviewed; subsequent common transport work should align with shared read deadline. No source or production changes beyond isolated candidate branch.
+
+## Exact candidate test results
+
+- New production-shaped browser RED on old source: catalogue remained visible after real 401 (1 != 0); post-authenticated resource 403 had no access-denied UI. New regression tests all passed after implementation.
+- TypeScript/Vite build succeeded. Full exact web test run: 64 test files, 110 cases; 109 passed, 1 failed before launch because default Playwright WebKit cache did not contain the executable. Same unchanged WebKit test rerun with existing installed cache via PLAYWRIGHT_BROWSERS_PATH: 1/1 passed (mobile-emulated all routes, actual populated catalogue, canonical supplement, floating blur fallback). Thus 110/110 cases verified across the two runs; no application assertion failures or skipped tests.
+- Existing three catalogue CRUD/navigation assertions kept intact on actual stage login; all-route layout and accessibility matrices now measure populated authenticated catalogue. Automated axe yielded no violations, manual contrast review entries remain (not accessibility certification). WebKit is emulation, not physical iPhone validation.

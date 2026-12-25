@@ -1,3 +1,5 @@
+import { useAppAccessLease } from './core/appAccessLease';
+import { AccessRecovery } from './ui/AccessRecovery';
 import { useFloatingNavInsets } from './ui/useFloatingNavInsets';
 import { RenderBoundary, RouteUnavailable } from './ui/RenderBoundary';
 import { FinancePrivacyToggle } from './ui/FinancePrivacyToggle';
@@ -61,6 +63,7 @@ export function App() {
 	const id = useSyncExternalStore(subscribe, snapshot),
 		route = routes.find((r) => r.id === id) ?? routes.find((r) => r.id === 'dashboard')!;
 	const Page = route.Page;
+	const { snapshot: access } = useAppAccessLease();
 	useEffect(() => {
 		document.title = 'LifeOS · ' + route.label;
 	}, [route.label]);
@@ -86,9 +89,9 @@ export function App() {
 				<ThemeSelect />
 			</nav>
 			<div className="view">
-				<RenderBoundary key={route.id} fallback={<RouteUnavailable label={route.label} />}>
+				<RenderBoundary key={route.id + ':' + access.epoch} fallback={<RouteUnavailable label={route.label} />}>
 					<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
-						<Page />
+						{access.status === 'denied' && route.id !== 'guide' ? <AccessRecovery /> : <Page />}
 						<RouteFocus id={route.id} />
 					</Suspense>
 				</RenderBoundary>

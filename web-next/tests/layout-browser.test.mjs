@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 
 const routes = {
 	dashboard: 'Dashboard',
@@ -20,12 +20,13 @@ const routes = {
 	guide: 'Guida',
 };
 test('all route layouts stay within viewport at 320/375/768/960/1440/1920 CSS px, light and dark; primary touch targets at least 44px', async () => {
-	const app = await startLocal();
+	const app = await startAuthenticatedStage();
 	let browser;
 	try {
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 320, height: 780 }, reducedMotion: 'reduce' });
 		page.setDefaultTimeout(7500);
+		await app.authorize(page);
 		await page.goto(app.url);
 		const failures = [];
 		for (const colorScheme of ['light', 'dark']) {
@@ -35,6 +36,7 @@ test('all route layouts stay within viewport at 320/375/768/960/1440/1920 CSS px
 				for (const [id, title] of Object.entries(routes)) {
 					await page.evaluate((id) => (location.hash = id), id);
 					await page.getByRole('heading', { name: title, exact: true }).first().waitFor();
+					if (id === 'catalog') await page.getByText('Benzina', { exact: true }).waitFor();
 					await page.waitForFunction(
 						() =>
 							!Array.from(document.querySelectorAll('main [role="status"]')).some((x) =>
