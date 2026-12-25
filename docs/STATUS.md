@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+2026-12-25 · codex/design-1225 dopo 0182021. Integrare in ordine 3c886a5 (Nutrizione), a16d907 (navigazione), poi questo checkpoint Finanza. Flussi prima dei saldi, filtri compatti, mesi non osservati distinti, personalizzazione in fondo. Build, 12 controlli Chromium inclusa regressione e 3 WebKit griglie/grafici passati. Confronti offline web/local-preview/{nutrition,overview,analysis}-1225.html verificati a 320/375/768/1440/2560 con dati sintetici. Nessun rilascio o prova iPhone fisico. Prossimo blocco Dashboard, Calendario, Bloom e Piani.
+
 SIDEBAR-1225 · 2026-12-25 · ACTIVE · Nas tramite Dot («approvo», «prossimo») approva la direzione sidebar 0182021.
 codex/design-1225 · Diario con azioni e riepilogo compatti, progressi micro. Build e 14 verifiche mirate passate. Confronto sintetico web/local-preview/nutrition-1225.html. Dot mantiene il dettaglio macro. Solo locale.
 

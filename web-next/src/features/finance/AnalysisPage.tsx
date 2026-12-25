@@ -1,3 +1,4 @@
+import './finance-summary.css';
 import { MonthFilter } from '../../ui/MonthFilter';
 import { useWebLayout, LayoutSettings, LayoutSequence } from '../preferences/WebLayout';
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
@@ -35,7 +36,7 @@ export default function AnalysisPage() {
 	}));
 	const max = Math.max(1, ...values.map((v) => v.value ?? 0));
 	return (
-		<main className="page" data-web-density={view.layout.density}>
+		<main className="page finance-summary" data-web-density={view.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Finanza</p>
@@ -45,9 +46,8 @@ export default function AnalysisPage() {
 					Aggiorna
 				</Button>
 			</header>
-			<LayoutSettings model={view} />
 			<Panel title="Periodo">
-				<div className="filter-grid filter-grid--period">
+				<div className="filter-grid filter-grid--period finance-period">
 					<MonthFilter month={month} onMonthChange={setMonth} />
 					<div>
 						<label htmlFor="period-count">Periodo</label>
@@ -105,7 +105,7 @@ export default function AnalysisPage() {
 											<p className="muted">
 												{average ? (
 													<>
-														Media {money(average.averageCents)} su{' '}
+														Media <strong className="finance-average">{money(average.averageCents)}</strong> su{' '}
 														{average.observations === 1 ? '1 mese chiuso osservato' : `${average.observations} mesi chiusi osservati`}.
 													</>
 												) : (
@@ -120,7 +120,7 @@ export default function AnalysisPage() {
 										)}
 										<ul className="trend-list">
 											{values.map((v) => (
-												<li key={v.month}>
+												<li key={v.month} data-unobserved={v.value === null}>
 													<span>{monthLabel(v.month)}</span>
 													<div className="trend-track">
 														{!hidden && <div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />}
@@ -153,6 +153,7 @@ export default function AnalysisPage() {
 			)}
 			<ForecastSettings />
 			<FinancialHistory year={Math.min(Number(month.slice(0, 4)), Number(currentMonth().slice(0, 4)))} />
+		<LayoutSettings model={view} />
 		</main>
 	);
 }

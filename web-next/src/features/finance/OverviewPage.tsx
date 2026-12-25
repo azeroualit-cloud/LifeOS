@@ -1,3 +1,4 @@
+import './finance-summary.css';
 import { useWebLayout, LayoutSettings, LayoutGrid } from '../preferences/WebLayout';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { PlanningSettings } from './PlanningSettings';
@@ -71,7 +72,7 @@ export default function OverviewPage() {
 		if (data || error) setPlanningReady(true);
 	}, [data, error]);
 	return (
-		<main className="page" data-web-density={view.layout.density}>
+		<main className="page finance-summary" data-web-density={view.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Finanza</p>
@@ -94,11 +95,44 @@ export default function OverviewPage() {
 					</Button>
 				</div>
 			</header>
-			<LayoutSettings model={view} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{data && (
 				<>
+					<Panel title="Flussi di cassa del mese">
+						{data.cashflow ? (
+							<LayoutGrid
+								layout={view.layout}
+								group="cashflow"
+								className="metric-grid finance-flows"
+								profile="metric"
+								render={(id) => {
+									const flow = data.cashflow!;
+									const entries: Record<string, [string, number]> = {
+										income: ['Entrate', flow.incomeCents],
+										expenses: ['Spese', flow.expenseCents],
+										refunds: ['Rimborsi', flow.refundCents],
+										net: ['Saldo netto', flow.netCents],
+									};
+									const entry = entries[id];
+									return (
+										entry && (
+											<Metric label={entry[0]}>
+												<Odometer text={money(entry[1])} />
+											</Metric>
+										)
+									);
+								}}
+							/>
+						) : (
+							<p>Flussi non disponibili.</p>
+						)}
+						<div className="actions finance-links">
+							<a href="#movements">Movimenti</a>
+							<a href="#analysis">Analisi</a>
+							<a href="#plans">Piani</a>
+						</div>
+					</Panel>
 					<LayoutGrid
 						layout={view.layout}
 						group="balances"
@@ -106,7 +140,7 @@ export default function OverviewPage() {
 						render={(id) =>
 							id === 'wealth' ? (
 								<Panel title="Patrimonio dei conti">
-									<div data-overview-total className="overview-primary">
+									<div data-overview-total data-missing={data.totalCents === null} className="overview-primary">
 										<Amount value={data.totalCents} />
 									</div>
 									{data.totalCents === null && <p role="status">Patrimonio non disponibile</p>}
@@ -122,7 +156,7 @@ export default function OverviewPage() {
 								</Panel>
 							) : (
 								<Panel title="Budget residuo">
-									<div className="overview-primary">
+									<div data-missing={data.budget?.remainingCents == null} className="overview-primary">
 										<Amount value={data.budget?.remainingCents ?? null} />
 									</div>
 									<p className="muted">Dopo spese e impegni del mese.</p>
@@ -157,43 +191,10 @@ export default function OverviewPage() {
 							<p className="muted">Saldo e impegni calcolati dal servizio condiviso.</p>
 						</Panel>
 					)}
-					<Panel title="Flussi di cassa del mese">
-						{data.cashflow ? (
-							<LayoutGrid
-								layout={view.layout}
-								group="cashflow"
-								className="metric-grid"
-								profile="metric"
-								render={(id) => {
-									const flow = data.cashflow!;
-									const entries: Record<string, [string, number]> = {
-										income: ['Entrate', flow.incomeCents],
-										expenses: ['Spese', flow.expenseCents],
-										refunds: ['Rimborsi', flow.refundCents],
-										net: ['Saldo netto', flow.netCents],
-									};
-									const entry = entries[id];
-									return (
-										entry && (
-											<Metric label={entry[0]}>
-												<Odometer text={money(entry[1])} />
-											</Metric>
-										)
-									);
-								}}
-							/>
-						) : (
-							<p>Flussi non disponibili.</p>
-						)}
-						<div className="actions">
-							<a href="#movements">Movimenti</a>
-							<a href="#analysis">Analisi</a>
-							<a href="#plans">Piani</a>
-						</div>
-					</Panel>
 				</>
 			)}
 			{(planningReady || data || error) && <PlanningSettings />}
+		<LayoutSettings model={view} />
 		</main>
 	);
 }

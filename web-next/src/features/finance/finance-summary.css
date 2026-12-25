@@ -1,0 +1,51 @@
+.finance-summary {
+	container: finance / inline-size;
+}
+.finance-summary .finance-links {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s2);
+}
+.panel .finance-links a {
+	justify-content: center;
+	display: grid;
+	place-items: center;
+	overflow-wrap: anywhere;
+	min-height: 44px;
+	background: var(--surface-2);
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	text-decoration: none;
+	font-weight: 600;
+}
+.finance-links a:hover {
+	border-color: currentColor;
+}
+.finance-summary .finance-flows strong,
+.finance-summary .finance-average {
+	font-size: clamp(1.15rem, 3cqi, 1.65rem);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.025em;
+	color: var(--ink);
+}
+.finance-summary .overview-primary[data-missing='true'] {
+	font-size: inherit;
+	line-height: 1;
+	color: var(--ink-2);
+}
+.finance-summary .trend-list [data-unobserved='true'] {
+	color: var(--ink-2);
+}
+.finance-summary [data-unobserved='true'] .trend-track {
+	height: 0;
+	border-top: 1px dashed var(--line);
+}
+/* Keep the month full-width when only the two shorter selects fit together. */
+@container finance (min-width: 20rem) and (max-width: 31rem) {
+	.finance-summary .finance-period.filter-grid {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	}
+	.finance-period > label {
+		grid-column: 1 / -1;
+	}
+}
