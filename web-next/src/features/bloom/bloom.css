@@ -150,3 +150,11 @@
 .bloom-layout--browse .bloom-library-tools {
 	margin-block-start: var(--s3);
 }
+
+.bloom-collections > label[for='bloom-filter'] {
+	display: block;
+	margin-block-end: var(--field-gap);
+}
+.bloom-collections > #bloom-filter + .actions {
+	margin-block-start: var(--control-gap);
+}

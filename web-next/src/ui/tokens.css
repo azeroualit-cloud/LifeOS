@@ -17,6 +17,10 @@
 	--s4: 16px;
 	--s6: 26px;
 	--tap: 44px;
+	--panel-inset: var(--s4);
+	--section-gap: var(--s4);
+	--control-gap: var(--s3);
+	--field-gap: var(--s2);
 	font:
 		14px/1.45 -apple-system,
 		BlinkMacSystemFont,
@@ -77,7 +81,7 @@ button:disabled {
 .page {
 	padding: clamp(16px, 2vw, 26px);
 	display: grid;
-	gap: var(--s4);
+	gap: var(--section-gap);
 }
 .page-header,
 .category-row,
@@ -85,7 +89,7 @@ button:disabled {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--s3);
+	gap: var(--control-gap);
 	flex-wrap: wrap;
 }
 .eyebrow,
@@ -102,13 +106,13 @@ small {
 .catalog-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-	gap: var(--s4);
+	gap: var(--section-gap);
 }
 .panel {
 	background: var(--surface);
 	border: 1px solid var(--line);
 	border-radius: var(--r-lg);
-	padding: var(--s4);
+	padding: var(--panel-inset);
 	min-width: 0;
 	display: grid;
 	gap: var(--s3);
@@ -333,7 +337,7 @@ select {
 .budget-detail-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-	gap: var(--s4);
+	gap: var(--section-gap);
 }
 .metric-grid {
 	display: grid;
