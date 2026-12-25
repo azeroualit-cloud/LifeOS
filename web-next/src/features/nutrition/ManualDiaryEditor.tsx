@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 import type { DiaryCommand, DiaryEntry } from './api';
 export type ManualEditing = { mode: 'manual-create' } | { mode: 'manual-edit'; entry: DiaryEntry };
@@ -23,6 +23,7 @@ export function ManualDiaryEditor({
 	onSave: (c: DiaryCommand) => void;
 	onCancel: () => void;
 }) {
+	const messageId = useId();
 	const entry = editor.mode === 'manual-edit' ? editor.entry : null,
 		[name, setName] = useState(entry?.name ?? ''),
 		[fields, setFields] = useState({
@@ -38,13 +39,23 @@ export function ManualDiaryEditor({
 		c = num(fields.carbohydrate),
 		f = num(fields.fat),
 		fibre = num(fields.fibre),
-		calories = num(fields.calories),
-		valid =
-			[p, c, f].every((v) => v !== null && Number.isFinite(v) && v >= 0 && v <= 10000) &&
-			[fibre, calories].every((v, i) => v === null || (Number.isFinite(v) && v >= 0 && v <= (i === 0 ? 10000 : 100000))) &&
-			(calories ?? (p ?? 0) * 4 + (c ?? 0) * 4 + (f ?? 0) * 9) <= 100000;
+		calories = num(fields.calories);
+	const inRange = (v: number | null, max: number) => v !== null && Number.isFinite(v) && v >= 0 && v <= max,
+		macroError = 'Inserisci un valore tra 0 e 10.000 g.',
+		errors = {
+			protein: inRange(p, 10000) ? null : macroError,
+			carbohydrate: inRange(c, 10000) ? null : macroError,
+			fat: inRange(f, 10000) ? null : macroError,
+			fibre: fibre === null || inRange(fibre, 10000) ? null : 'Inserisci un valore tra 0 e 10.000 g o lascia vuoto.',
+			calories: calories === null || inRange(calories, 100000) ? null : 'Inserisci un valore tra 0 e 100.000 kcal o lascia vuoto.',
+		},
+		fieldErrors = Object.values(errors).some(Boolean),
+		energyError = !fieldErrors && (calories ?? (p ?? 0) * 4 + (c ?? 0) * 4 + (f ?? 0) * 9) > 100000,
+		valid = !fieldErrors && !energyError;
+	const description = (k: keyof typeof fields) =>
+		[errors[k] && `${messageId}-${k}`, energyError && k !== 'fibre' && `${messageId}-energy`].filter(Boolean).join(' ') || undefined;
 	function save() {
-		if (!valid || p === null || c === null || f === null) return;
+		if (disabled || !valid || p === null || c === null || f === null) return;
 		const base = { requestId: crypto.randomUUID(), name, protein: p, carbohydrate: c, fat: f, fibre, calories };
 		onSave(
 			entry ? { ...base, type: 'edit_manual', id: entry.id, expectedToken: entry.token } : { ...base, type: 'create_manual', day, time },
@@ -68,11 +79,14 @@ export function ManualDiaryEditor({
 							{labels[k]}
 							<input
 								aria-label={labels[k]}
+								aria-invalid={errors[k] ? true : undefined}
+								aria-describedby={description(k)}
 								inputMode="decimal"
 								value={fields[k]}
 								onChange={(e) => setFields((old) => ({ ...old, [k]: e.target.value }))}
 								disabled={disabled}
 							/>
+							{errors[k] && <small id={`${messageId}-${k}`}>{errors[k]}</small>}
 						</label>
 					))}
 					{!entry && (
@@ -82,6 +96,9 @@ export function ManualDiaryEditor({
 						</label>
 					)}
 				</div>
+				{energyError && (
+					<p id={`${messageId}-energy`}>Il calcolo 4/4/9 supera 100.000 kcal. Riduci i macro o inserisci le calorie dichiarate.</p>
+				)}
 				<p className="muted">Lascia calorie vuote per il calcolo 4/4/9. Fibre vuote restano non dichiarate; zero è un valore effettivo.</p>
 				<div className="actions">
 					<Button type="submit" variant="primary" disabled={disabled || !valid}>
