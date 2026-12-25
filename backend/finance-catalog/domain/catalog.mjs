@@ -82,3 +82,9 @@ export function suggestCategory(catalog, input) {
 export function historicalCategory(movement) {
 	return movement?.category;
 }
+
+// An active expense target may be used for new decisions; historical report
+// classification deliberately does not exclude archived category IDs.
+export function isActiveExpenseCategory(category, groups) {
+	return category?.kind === 'expense' && !category.archived && groups.some((g) => g.id === category.groupId && !g.archived);
+}

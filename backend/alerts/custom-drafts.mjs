@@ -1,5 +1,6 @@
 import { readVersionedSetting, compareAndSetSetting, settingEqual } from '../common/versioned-setting.mjs';
 import { readCatalog } from '../finance-catalog/infrastructure/read.mjs';
+import { isActiveExpenseCategory } from '../finance-catalog/domain/catalog.mjs';
 import { variables, comparisons, parseNumber } from './rule-draft.mjs';
 export const draftKey = 'alerts-rule-drafts-v1';
 const opts = { catalogBound: true };
@@ -40,7 +41,7 @@ function validate(rule, catalog, forWrite) {
 		};
 		if (variables[c.variable].category) {
 			if (typeof c.category !== 'string' || !c.category || c.category.length > 100) invalid();
-			if (forWrite && !catalog.categories.some((x) => x.id === c.category && x.kind === 'expense' && !x.archived)) invalid();
+			if (forWrite && !catalog.categories.some((x) => x.id === c.category && isActiveExpenseCategory(x, catalog.groups))) invalid();
 			return { ...next, category: c.category };
 		}
 		return next;

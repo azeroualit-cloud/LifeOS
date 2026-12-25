@@ -2,6 +2,7 @@ import { readPeriodReport } from '../finance-catalog/infrastructure/period-repor
 import { previousMonth } from '../finance-catalog/domain/trends.mjs';
 import { readAlertSettings } from './settings.mjs';
 import { romeDay } from '../common/civil-date.mjs';
+import { isActiveExpenseCategory } from '../finance-catalog/domain/catalog.mjs';
 // Recurring-spend anomalies are not budget overruns. Compare current recorded
 // spending with two or three consecutive closed observations of the same ID.
 export function recurringCandidates(report, fixedIds, rules, month) {
@@ -10,11 +11,7 @@ export function recurringCandidates(report, fixedIds, rules, month) {
 	);
 	const current = history.get(month);
 	if (!current) return [];
-	const active = new Set(
-		report.catalog.categories
-			.filter((c) => c.kind === 'expense' && !c.archived && report.catalog.groups.some((g) => g.id === c.groupId && !g.archived))
-			.map((c) => c.id),
-	);
+	const active = new Set(report.catalog.categories.filter((c) => isActiveExpenseCategory(c, report.catalog.groups)).map((c) => c.id));
 	const out = [];
 	for (const c of current.values()) {
 		if (!fixedIds.has(c.id) || !active.has(c.id)) continue;

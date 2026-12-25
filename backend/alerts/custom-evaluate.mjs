@@ -3,30 +3,41 @@ import { draftState } from './custom-drafts.mjs';
 import { evaluateDraft } from './rule-draft.mjs';
 import { requireSinglePrincipal, scopeQuery, civilDay } from '../common/legacy-scope.mjs';
 import { previousMonth } from '../finance-catalog/domain/trends.mjs';
+import { isActiveExpenseCategory } from '../finance-catalog/domain/catalog.mjs';
+import {
+	recordedExpenseFilter,
+	expenseCents,
+	resolvedExpenseCategory,
+	unresolvedExpenseCategory,
+} from '../finance-catalog/infrastructure/recorded-expense-sql.mjs';
 import { getBudget } from '../finance-budget/application/get-budget.mjs';
 import { readNutritionDay } from '../nutrition/application/read.mjs';
 const number = (v) => typeof v === 'number' && Number.isFinite(v);
 const rounded = (v) => Math.round(v * 100) / 100;
 const unknown = (label, reason) => ({ value: null, label, reason });
 const known = (value, label) => ({ value: rounded(value), label, reason: null });
-const subtractDay = (day) => {
+const nextDay = (day) => {
 	const d = new Date(day + 'T12:00:00Z');
-	d.setUTCDate(d.getUTCDate() - 1);
+	d.setUTCDate(d.getUTCDate() + 1);
 	return d.toISOString().slice(0, 10);
 };
 async function expense(db, principal, scope, catalog, c, day) {
-	const category = catalog.categories.find((x) => x.id === c.category && x.kind === 'expense' && !x.archived);
+	const category = catalog.categories.find((x) => x.id === c.category && isActiveExpenseCategory(x, catalog.groups));
 	if (!category) return unknown('Categoria', 'Categoria non disponibile');
 	const first = day.slice(0, 7) + '-01';
 	const [from, to] =
-		c.period === 'day' ? [day, day] : c.period === 'month' ? [first, day] : [previousMonth(day.slice(0, 7)) + '-01', subtractDay(first)];
+		c.period === 'day'
+			? [day, nextDay(day)]
+			: c.period === 'month'
+				? [first, nextDay(day)]
+				: [previousMonth(day.slice(0, 7)) + '-01', first];
 	const [owners, rows] = await db.batch([
 		db.prepare(scopeQuery),
 		db
 			.prepare(
-				`SELECT SUM(CASE WHEN l.category_id=? THEN CAST(ROUND(-m.amount*100) AS INTEGER) END) cents, SUM(CASE WHEN l.category_id=? THEN 1 ELSE 0 END) observed, SUM(CASE WHEN c.id IS NULL THEN 1 ELSE 0 END) unresolved
+				`SELECT SUM(CASE WHEN c.id=? AND ${resolvedExpenseCategory} THEN ${expenseCents} END) cents, SUM(CASE WHEN c.id=? AND ${resolvedExpenseCategory} THEN 1 ELSE 0 END) observed, SUM(CASE WHEN ${unresolvedExpenseCategory} THEN 1 ELSE 0 END) unresolved
  FROM movements m LEFT JOIN finance_movement_category_v2 l ON l.account_id=? AND l.movement_source_row=m.source_row LEFT JOIN finance_categories_v2 c ON c.account_id=l.account_id AND c.id=l.category_id
- WHERE m.account IN ('Trade Republic','Revolut') AND m.status='Eseguito' AND m.movement_type='Spesa' AND m.amount<0 AND m.actual_date>=? AND m.actual_date<=?`,
+ WHERE ${recordedExpenseFilter}`,
 			)
 			.bind(category.id, category.id, principal, from, to),
 	]);
