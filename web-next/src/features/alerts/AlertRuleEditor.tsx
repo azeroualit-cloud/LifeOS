@@ -1,5 +1,6 @@
 import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { nonnegative } from '../../core/dto';
 import { Button, Panel } from '../../ui/primitives';
 import { defaultParams, types, type Rule, type AlertCategory } from './alert-settings-api';
 const prayers = [
@@ -26,6 +27,7 @@ export function AlertRuleEditor({
 	onSave: (rule: Rule) => void;
 	onCancel: () => void;
 }) {
+	const amountMessageId = useId();
 	const [draft, setDraft] = useState({
 		...initial,
 		name: initial.name ?? initial.title ?? '',
@@ -41,8 +43,10 @@ export function AlertRuleEditor({
 	}
 	const chosenDays = draft.days?.length ? draft.days : [1, 2, 3, 4, 5, 6, 7];
 	const selected = Array.isArray(draft.params.prayers) ? (draft.params.prayers as string[]) : [];
+	const amountError = definition?.fields.some((f) => f.key === 'amount') && !nonnegative(draft.params.amount);
 	const valid =
 		!!definition &&
+		!amountError &&
 		draft.name.trim().length > 0 &&
 		(draft.type !== 'categoryOver' ||
 			(typeof draft.params.categoryId === 'string' && categories.some((c) => c.id === draft.params.categoryId && !c.archived))) &&
@@ -108,12 +112,18 @@ export function AlertRuleEditor({
 						) : (
 							<PrivateMoneyInput
 								sensitive={f.key === 'amount'}
+								aria-label={f.key === 'amount' ? f.label : undefined}
+								aria-invalid={f.key === 'amount' && amountError ? true : undefined}
+								aria-describedby={f.key === 'amount' && amountError ? amountMessageId : undefined}
 								type={f.number ? 'number' : 'text'}
 								step={f.number ? 'any' : undefined}
 								value={String(draft.params[f.key] ?? '')}
 								onChange={(e) => setParam(f.key, f.number && e.target.value !== '' ? Number(e.target.value) : e.target.value)}
 								disabled={disabled}
 							/>
+						)}
+						{f.key === 'amount' && amountError && (
+							<small id={amountMessageId}>Inserisci una soglia in euro maggiore o uguale a zero.</small>
 						)}
 					</label>
 				))}
@@ -193,7 +203,13 @@ export function AlertRuleEditor({
 					<Button disabled={cancelDisabled} onClick={onCancel}>
 						Annulla
 					</Button>
-					<Button variant="primary" disabled={disabled || !valid} onClick={() => onSave(draft)}>
+					<Button
+						variant="primary"
+						disabled={disabled || !valid}
+						onClick={() => {
+							if (!disabled && valid) onSave(draft);
+						}}
+					>
 						Salva regola
 					</Button>
 				</div>
