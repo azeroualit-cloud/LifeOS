@@ -34,6 +34,7 @@ export default {
 		}
 		if (!productionConfigured(env, url)) return;
 		const { DB, principal, ledgerScope } = await productionContext(env);
-		await runServerAlerts(DB, principal, ledgerScope);
+		const result = await runServerAlerts(DB, principal, ledgerScope);
+		console.info('lifeos-alert-scheduler', result.status);
 	},
 };
