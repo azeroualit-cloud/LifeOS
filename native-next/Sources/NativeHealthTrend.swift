@@ -189,12 +189,14 @@ enum NativeWeightSimulation {
     }
 }
 
-/// Macros of one day (HealthKit totals), the input of the history bars.
+/// Macros of one day; a canonical diary row carries its declared energy (including recorded zero).
 struct NativeMacroDay: Equatable {
     var protein: Double
     var carbohydrate: Double
     var fat: Double
-    var calories: Double { protein * 4 + carbohydrate * 4 + fat * 9 }
+    var recordedCalories: Double? = nil
+    var calories: Double { recordedCalories ?? (protein * 4 + carbohydrate * 4 + fat * 9) }
+    var hasRecordedValue: Bool { recordedCalories != nil || calories > 0 }
 }
 
 /// Grouping of "Cronologia" (build 93 preview): Giorni, Settimane, Mesi, Trimestri.
@@ -214,7 +216,8 @@ struct NativeNutritionBar: Identifiable, Equatable {
     let fat: Double
     let days: Int
     var id: Date { start }
-    var calories: Double { protein * 4 + carbohydrate * 4 + fat * 9 }
+    var recordedCalories: Double? = nil
+    var calories: Double { recordedCalories ?? (protein * 4 + carbohydrate * 4 + fat * 9) }
 }
 
 enum NativeNutritionBars {
@@ -261,7 +264,8 @@ enum NativeNutritionBars {
             return NativeNutritionBar(start: bucket.start, label: bucket.label, name: bucket.name,
                 protein: logged.map(\.protein).reduce(0, +) / count,
                 carbohydrate: logged.map(\.carbohydrate).reduce(0, +) / count,
-                fat: logged.map(\.fat).reduce(0, +) / count, days: logged.count)
+                fat: logged.map(\.fat).reduce(0, +) / count, days: logged.count,
+                recordedCalories: logged.contains { $0.recordedCalories != nil } ? logged.map(\.calories).reduce(0, +) / count : nil)
         }
     }
 }
