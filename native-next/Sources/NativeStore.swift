@@ -286,7 +286,7 @@ import SwiftUI
         let known = Set(state.pending.map(\.id))
         let acknowledged = Set(state.pending.filter { $0.accepted }.map(\.id))
         let uncertain = Set(state.pending.filter { $0.awaitingVerification == true }.map(\.id))
-        if state.changes110 != next.changes110 || uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
+        if state.planPaymentIntent != next.planPaymentIntent || state.changes110 != next.changes110 || uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
             NativeArchiveWriter.shared.flush()
             try NativeArchiveWriter.store(next, to: file)
         } else {
@@ -327,6 +327,9 @@ import SwiftUI
             throw Message(text: "Inserisci l’indirizzo HTTPS del server Life OS.")
         }
         let clean = "https://" + host + (u.port.map { ":\($0)" } ?? "")
+        guard state.planPaymentIntent == nil || clean == state.endpoint else {
+            throw Message(text: "Conferma prima l’esito del pagamento in sospeso sul server originale.")
+        }
         let firstConnection = state.endpoint == nil && !state.pending.contains(where: { $0.accepted })
         guard state.pending.isEmpty || clean == state.endpoint || firstConnection else {
             throw Message(text: "Ci sono movimenti da conservare: non possono essere inviati automaticamente a un altro server.")
@@ -346,6 +349,7 @@ import SwiftUI
     func useDemo() throws {
         guard archiveWritable else { throw Message(text: "L’archivio precedente non è leggibile e non verrà sovrascritto.") }
         guard !busy, !syncing else { throw Message(text: "Attendi la fine dell’operazione.") }
+        guard state.planPaymentIntent == nil else { throw Message(text: "Conferma prima l’esito del pagamento in sospeso.") }
         guard !state.demo else { notice = "La demo è già aperta. Le modifiche locali sono conservate."; return }
         if !state.demo {
             try JSONEncoder().encode(state).write(to: connectionFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -572,6 +576,75 @@ import SwiftUI
         if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
         guard http.statusCode == 200, http.mimeType == "application/json", http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" else { throw NativeServerUnavailable(status: http.statusCode) }
         return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    /// Connected direct-plan payment only. The legacy attachment flow remains separate.
+    func readPlanPaymentQuote(_ draft: NativePlanPaymentDraft) async throws -> NativePlanPaymentProof {
+        guard !isDemo, let origin = server, !needsSignIn else { throw URLError(.userAuthenticationRequired) }
+        let generation = revision
+        let request = try NativePlanPaymentTransport.quoteRequest(draft, origin: origin)
+        let (data, http) = try await planPaymentResponse(request, origin: origin, generation: generation)
+        guard http.statusCode == 200 else { throw Message(text: "Anteprima pagamento non disponibile. Riprova.") }
+        let quote = try JSONDecoder().decode(NativePlanPaymentQuote.self, from: data)
+        try quote.validate(draft)
+        return NativePlanPaymentProof(draft: draft, quote: quote, origin: origin.absoluteString, connectionRevision: generation)
+    }
+
+    /// Persist the exact request before its first send; no automatic retry or offline enqueue.
+    func sendPlanPayment(_ proof: NativePlanPaymentProof, savingsCents: Int, budgetMonths: [String], requestID: String) async throws -> NativeCanonicalPlanResult {
+        guard let origin = server, !isDemo, !needsSignIn, !busy, !syncing,
+              state.pending.isEmpty, state.planPaymentIntent == nil,
+              proof.origin == origin.absoluteString, proof.connectionRevision == revision else {
+            throw Message(text: "Aggiorna l’anteprima o verifica il pagamento in sospeso prima di registrare.")
+        }
+        let intent = try NativePlanPaymentIntent(proof: proof, savingsCents: savingsCents, budgetMonths: budgetMonths, requestID: requestID)
+        var next = state; next.planPaymentIntent = intent
+        try save(next)
+        return try await transmitPlanPayment(intent, verifyScope: false)
+    }
+
+    /// After an uncertain response or relaunch, repeat *only* the stored bytes/identity, explicitly.
+    /// A paid fixed cycle may no longer be quotable; check scope independently, without recomputing allocation.
+    func retryPlanPayment() async throws -> NativeCanonicalPlanResult {
+        guard let intent = state.planPaymentIntent else { throw Message(text: "Nessun pagamento in sospeso.") }
+        return try await transmitPlanPayment(intent, verifyScope: true)
+    }
+
+    private func transmitPlanPayment(_ intent: NativePlanPaymentIntent, verifyScope: Bool) async throws -> NativeCanonicalPlanResult {
+        guard let origin = server, !isDemo, !needsSignIn, !busy, !syncing, state.pending.isEmpty,
+              state.planPaymentIntent == intent, intent.origin == origin.absoluteString else {
+            throw Message(text: "Verifica il pagamento sul server originale prima di continuare.")
+        }
+        busy = true; defer { busy = false }
+        operationReceipt = nil
+        let generation = revision
+        if verifyScope {
+            let scopeRequest = try NativePlanPaymentTransport.scopeRequest(intent, origin: origin)
+            let (data, http) = try await planPaymentResponse(scopeRequest, origin: origin, generation: generation)
+            try NativePlanPaymentTransport.verifyScope(data, status: http.statusCode, expected: intent.scope)
+        }
+        try Task.checkCancellation()
+        let request = try NativePlanPaymentTransport.paymentRequest(intent, origin: origin)
+        let (data, http) = try await planPaymentResponse(request, origin: origin, generation: generation)
+        let result = try NativePlanPaymentTransport.result(data, status: http.statusCode, intent: intent)
+        var next = state; next.planPaymentIntent = nil
+        try save(next)
+        if case .applied = result {
+            operationReceipt = NativeOperationReceipt(.refreshRequired)
+            notice = "Pagamento registrato. Aggiorna i piani prima di ripetere altre operazioni."
+        }
+        return result
+    }
+
+    private func planPaymentResponse(_ request: URLRequest, origin: URL, generation: Int) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await session.data(for: request, delegate: NativePlanNoRedirect())
+        try Task.checkCancellation()
+        guard server == origin, revision == generation, let http = response as? HTTPURLResponse,
+              http.url?.scheme == origin.scheme, http.url?.host == origin.host, http.url?.port == origin.port,
+              http.url?.path == request.url?.path else { throw CancellationError() }
+        if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
+        guard http.mimeType == "application/json", http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" else { throw URLError(.cannotParseResponse) }
+        return (data, http)
     }
 
     private func requestOnce(_ method: String, args: [JSONValue], conditional: Bool) async throws -> (JSONValue, Data) {
