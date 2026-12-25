@@ -14,12 +14,14 @@ export function ManualDiaryEditor({
 	editor,
 	day,
 	disabled,
+	submitDisabled,
 	onSave,
 	onCancel,
 }: {
 	editor: ManualEditing;
 	day: string;
 	disabled: boolean;
+	submitDisabled: boolean;
 	onSave: (c: DiaryCommand) => void;
 	onCancel: () => void;
 }) {
@@ -55,7 +57,7 @@ export function ManualDiaryEditor({
 	const description = (k: keyof typeof fields) =>
 		[errors[k] && `${messageId}-${k}`, energyError && k !== 'fibre' && `${messageId}-energy`].filter(Boolean).join(' ') || undefined;
 	function save() {
-		if (disabled || !valid || p === null || c === null || f === null) return;
+		if (disabled || submitDisabled || !valid || p === null || c === null || f === null) return;
 		const base = { requestId: crypto.randomUUID(), name, protein: p, carbohydrate: c, fat: f, fibre, calories };
 		onSave(
 			entry ? { ...base, type: 'edit_manual', id: entry.id, expectedToken: entry.token } : { ...base, type: 'create_manual', day, time },
@@ -101,7 +103,7 @@ export function ManualDiaryEditor({
 				)}
 				<p className="muted">Lascia calorie vuote per il calcolo 4/4/9. Fibre vuote restano non dichiarate; zero è un valore effettivo.</p>
 				<div className="actions">
-					<Button type="submit" variant="primary" disabled={disabled || !valid}>
+					<Button type="submit" variant="primary" disabled={disabled || submitDisabled || !valid}>
 						{entry ? 'Salva macro' : 'Registra macro'}
 					</Button>
 					<Button type="button" disabled={disabled} onClick={onCancel}>

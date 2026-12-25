@@ -1,3 +1,4 @@
+import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { DeskPanel } from './DeskPanel';
@@ -24,6 +25,7 @@ export default function MovementsPage() {
 	return <MovementsView key={snapshot.epoch + ':' + denied} />;
 }
 function MovementsView() {
+	const offline = useBrowserOffline();
 	const { gate } = useAppAccessLease();
 	const mounted = useRef(true);
 	useLayoutEffect(() => {
@@ -115,6 +117,7 @@ function MovementsView() {
 		if (verified && (await changes.run(command)) && currentGeneration(epoch)) setEditId(null);
 	}
 	async function create(command?: CreateCommand) {
+		if (command && browserOffline()) return;
 		const chosen = write.pending ?? command;
 		const epoch = gate.snapshot().epoch;
 		if (verified && (await write.run(command)) && currentGeneration(epoch)) {
@@ -243,6 +246,7 @@ function MovementsView() {
 				</Button>
 			)}
 			{write.notice && <p role="status">{write.notice}</p>}
+			{creating && offline && !write.pending && !write.saving && <p role="status">{offlineDraftMessage}</p>}
 			{changes.notice && <p role="status">{changes.notice}</p>}
 			{changes.pending && (
 				<Button disabled={!verified || changes.saving || loading} onClick={() => void change()}>
@@ -303,6 +307,7 @@ function MovementsView() {
 							catalog={data.catalog}
 							revision={data.revision}
 							disabled={blocked}
+							submitDisabled={offline}
 							onSave={(command) => void create(command)}
 							onCancel={() => setCreating(false)}
 						/>

@@ -20,6 +20,7 @@ export function CreateMovement({
 	catalog,
 	revision,
 	disabled,
+	submitDisabled,
 	onSave,
 	onCancel,
 }: {
@@ -28,6 +29,7 @@ export function CreateMovement({
 	catalog: Summary;
 	revision: number;
 	disabled: boolean;
+	submitDisabled: boolean;
 	onSave: (command: CreateCommand) => void;
 	onCancel: () => void;
 }) {
@@ -104,7 +106,7 @@ export function CreateMovement({
 						!bill.end ||
 						bill.start > bill.end))));
 	function submit() {
-		if (disabled || invalid || !cents || date > todayRome()) return;
+		if (disabled || submitDisabled || invalid || !cents || date > todayRome()) return;
 		onSave({
 			requestId: crypto.randomUUID(),
 			expectedRevision: revision,
@@ -320,7 +322,7 @@ export function CreateMovement({
 					</label>
 				)}
 				<div className="actions">
-					<Button type="submit" variant="primary" disabled={disabled || invalid}>
+					<Button type="submit" variant="primary" disabled={disabled || submitDisabled || invalid}>
 						Registra movimento
 					</Button>
 					<Button type="button" disabled={disabled} onClick={onCancel}>

@@ -66,12 +66,14 @@ export function DiaryEditor({
 	editor,
 	day,
 	disabled,
+	submitDisabled,
 	onSave,
 	onCancel,
 }: {
 	editor: PortionEditing;
 	day: string;
 	disabled: boolean;
+	submitDisabled: boolean;
 	onSave: (c: DiaryCommand) => void;
 	onCancel: () => void;
 }) {
@@ -87,7 +89,7 @@ export function DiaryEditor({
 		quantityError = quantityTouched && !valid && editor.mode !== 'delete' && (editor.mode !== 'create' || !!food),
 		unit = bone ? 'boneGram' : (food?.unit ?? entry?.unit ?? null);
 	function save() {
-		if (disabled) return;
+		if (disabled || submitDisabled) return;
 		const requestId = crypto.randomUUID();
 		if (editor.mode === 'create' && food && valid)
 			onSave({
@@ -164,7 +166,7 @@ export function DiaryEditor({
 					<Button
 						type="submit"
 						variant="primary"
-						disabled={disabled || (editor.mode !== 'delete' && (!valid || (editor.mode === 'create' && !food)))}
+						disabled={disabled || submitDisabled || (editor.mode !== 'delete' && (!valid || (editor.mode === 'create' && !food)))}
 					>
 						{editor.mode === 'create' ? 'Registra voce' : editor.mode === 'rescale' ? 'Salva quantità' : 'Conferma eliminazione'}
 					</Button>

@@ -1,3 +1,4 @@
+import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { useRoutePeriod } from '../../core/routePeriod';
 import { FoodCatalog } from './FoodCatalog';
 import { GoalsPanel } from './GoalsPanel';
@@ -17,6 +18,7 @@ import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './nutrition.css';
 export default function NutritionPage() {
 	const layout = useWebLayout('nutrition');
+	const offline = useBrowserOffline();
 	const periodGuard = useRef(false);
 	const [day, setDay] = useRoutePeriod('nutrition', periodGuard);
 	const [editorSession, setEditorSession] = useState<EditorSession | null>(null),
@@ -57,6 +59,7 @@ export default function NutritionPage() {
 	const blocked = diaryBlocked || stackDiaryBlocked;
 	periodGuard.current = !!editor || goals || saving || !!pending || stackDiaryBlocked || !!stack.editing;
 	async function save(command?: DiaryCommand) {
+		if (command && command.type !== 'delete' && browserOffline()) return;
 		if (command && (blocked || !data || !editor || data.clientScope !== editorSession?.scope || data.day !== day)) return;
 		if (await run(command)) setEditor(null);
 	}
@@ -171,6 +174,7 @@ export default function NutritionPage() {
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{editor && transient && !data && <p role="status">Bozza conservata. Riprova per verificare il diario prima di salvare.</p>}
+			{editor && editor.mode !== 'delete' && offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{notice && <p role="status">{notice}</p>}
 			<StackRecovery model={stack} />
 			{pending && (
@@ -185,6 +189,7 @@ export default function NutritionPage() {
 						editor={editor}
 						day={day}
 						disabled={blocked || !data}
+						submitDisabled={offline}
 						onSave={(c) => void save(c)}
 						onCancel={() => setEditor(null)}
 					/>
@@ -194,6 +199,7 @@ export default function NutritionPage() {
 						editor={editor}
 						day={day}
 						disabled={blocked || !data}
+						submitDisabled={offline && editor.mode !== 'delete'}
 						onSave={(c) => void save(c)}
 						onCancel={() => setEditor(null)}
 					/>
