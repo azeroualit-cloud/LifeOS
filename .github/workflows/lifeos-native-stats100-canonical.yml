@@ -1,0 +1,30 @@
+name: LifeOS native exact-tree Stats100 canonical nutrition test-only
+on:
+  push:
+    branches: ['dot/native-stats100-canonical-candidate-1225']
+    paths: ['.github/workflows/lifeos-native-stats100-canonical.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-stats100-canonical-test-only
+  cancel-in-progress: false
+jobs:
+  stats100-units:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-stats100-canonical-candidate-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: a6b82e3ef155e0abedbfc41a2c01f61b36dee092
+      LIFEOS_EXPECTED_TEST_COUNT: '487'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Run exact-tree Stats100 canonical nutrition gate (34 selected unit tests, no IPA)
+        run: bash scripts/test-native-stats100-canonical.sh
