@@ -19,9 +19,12 @@ foreach($asset in $manifest.assets){
 }
 $index=Get-Content -LiteralPath (Join-Path $assets 'index.html') -Raw
 if(!$index.Contains('content="'+$manifest.version+'"')){throw 'Release marker mismatch'}
-$changed=@(& git -C $root diff --name-only $manifest.commit HEAD -- backend web-next/src web-next/package.json web-next/package-lock.json web-next/index.html web-next/vite.config.ts)
-$dirty=@(& git -C $root status --porcelain -- backend web-next/src web-next/package.json web-next/package-lock.json web-next/index.html web-next/vite.config.ts)
-if($LASTEXITCODE -ne 0){throw 'Git check failed'}
+# Include neutral source and generators as build inputs, not only generated copies.
+$inputs=@('backend','contracts','scripts/sync-web-layout-contract.mjs','web-next/src','web-next/package.json','web-next/package-lock.json','web-next/index.html','web-next/vite.config.ts','web-next/tsconfig.json')
+$changed=@(& git -C $root diff --name-only $manifest.commit HEAD -- @inputs)
+if($LASTEXITCODE -ne 0){throw 'Git check failed: source commit or diff unavailable'}
+$dirty=@(& git -C $root status --porcelain --untracked-files=all -- @inputs)
+if($LASTEXITCODE -ne 0){throw 'Git check failed: status unavailable'}
 $runtimeChanges=@($changed | Where-Object {$_ -notmatch '^backend/finance-catalog/(tests|local)/'})
 $runtimeDirty=@($dirty | Where-Object {$_ -notmatch '^.{3}backend/finance-catalog/(tests|local)/'})
 if($runtimeChanges.Count -or $runtimeDirty.Count){throw 'Runtime source has changed since packaging: rebuild and reverify'}
