@@ -10,7 +10,7 @@ export function ActivityEditor({
 	onSave,
 	onCancel,
 }: {
-	view: ActivityView;
+	view: Pick<ActivityView, 'month' | 'today' | 'categories'>;
 	calendar: boolean;
 	initialDay?: string | undefined;
 	task: Task | null;
@@ -31,7 +31,9 @@ export function ActivityEditor({
 		[frequency, setFrequency] = useState('none'),
 		[until, setUntil] = useState(''),
 		[error, setError] = useState('');
+	const validCategory = view.categories.some((c) => c.key === category);
 	function submit() {
+		if (disabled || !validCategory) return;
 		if ((end && (!start || end < start)) || (due && day && due < day) || (until && day && until < day)) {
 			setError('Controlla inizio, fine e scadenza.');
 			return;
@@ -69,12 +71,20 @@ export function ActivityEditor({
 				<label>
 					Categoria
 					<select value={category} onChange={(e) => setCategory(e.target.value)} required disabled={disabled}>
+						{!validCategory && category && (
+							<option value={category} disabled>
+								Categoria non disponibile
+							</option>
+						)}
 						{view.categories.map((c) => (
 							<option key={c.key} value={c.key}>
 								{c.label}
 							</option>
 						))}
 					</select>
+					{!disabled && !validCategory && category && (
+						<small role="status">Categoria non più disponibile. Scegline una prima di salvare.</small>
+					)}
 				</label>
 				<div className="filter-grid">
 					<label>
@@ -124,7 +134,7 @@ export function ActivityEditor({
 				</label>
 				{error && <p role="alert">{error}</p>}
 				<div className="actions">
-					<Button type="submit" variant="primary" disabled={disabled || !category}>
+					<Button type="submit" variant="primary" disabled={disabled || !validCategory}>
 						Salva attività
 					</Button>
 					<Button type="button" onClick={onCancel} disabled={disabled}>

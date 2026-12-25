@@ -12,15 +12,17 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
-import { isActivityView, createActivity, type ActivityCommand, type Task, type Event } from './api';
+import { isActivityView, createActivity, type ActivityCommand, type CreateActivity, type ActivityView, type Task, type Event } from './api';
 import { ActivityEditor } from './ActivityEditor';
 import { MonthGrid } from './MonthGrid';
 import './activities.css';
+type EditorView = Pick<ActivityView, 'month' | 'today' | 'categories'>;
+type EditorSession = { value: true | Task; scope: string; view: EditorView; initialDay: string | undefined };
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	const layout = useWebLayout('activities', !calendar);
 	const periodGuard = useRef(false);
 	const [month, setMonth] = useRoutePeriod(calendar ? 'calendar' : null, periodGuard);
-	const [editor, setEditor] = useState<true | Task | null>(null),
+	const [editorSession, setEditorSession] = useState<EditorSession | null>(null),
 		[eventEditor, setEventEditor] = useState<Event | null>(null),
 		[scope, setScope] = useState<string | null>(null),
 		[shiftOpen, setShiftOpen] = useState(false),
@@ -28,11 +30,39 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		[showHabits, setShowHabits] = useState(false),
 		[personal, setPersonal] = useState<PersonalMode | null>(null);
 	const personalSummary = useQuery(personalPath(month), isPersonalSummary, calendar);
-	const { data, loading, error, refresh } = useQuery('/api/v2/activities?' + new URLSearchParams({ month }), isActivityView);
+	const { data, loading, error, refresh, denied, failure } = useQuery(
+		'/api/v2/activities?' + new URLSearchParams({ month }),
+		isActivityView,
+	);
 	const dayView = useCalendarDay(month, data?.today);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
+	// Only the ordinary form's local descriptor and category options survive a
+	// transient read. Agenda, shifts, series and personal panels keep their
+	// existing data paths; no full stale ActivityView is retained for rendering.
+	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
+	const editor =
+		editorSession &&
+		!denied &&
+		editorSession.view.month === month &&
+		(data ? data.month === month && data.clientScope === editorSession.scope : loading || transient)
+			? editorSession.value
+			: null;
+	const editorView = editorSession && editor ? (data ?? editorSession.view) : null;
+	useEffect(() => {
+		if (editorSession && !editor) setEditorSession(null);
+	}, [editorSession, editor]);
+	function setEditor(value: true | Task | null) {
+		if (!value) setEditorSession(null);
+		else if (data?.month === month && !denied)
+			setEditorSession({
+				value,
+				scope: data.clientScope,
+				view: { month: data.month, today: data.today, categories: data.categories },
+				initialDay: calendar && dayView.dayMode ? dayView.day : undefined,
+			});
+	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
 	async function save(c?: ActivityCommand) {
 		const applied = await run(c);
@@ -43,6 +73,18 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		return applied;
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
+	function saveOrdinary(c: CreateActivity) {
+		if (
+			blocked ||
+			!data ||
+			!editor ||
+			data.month !== month ||
+			data.clientScope !== editorSession?.scope ||
+			!data.categories.some((category) => category.key === c.category)
+		)
+			return;
+		void save(c);
+	}
 	periodGuard.current = !!editor || !!eventEditor || shiftOpen || !!personal || saving || !!pending;
 	return (
 		<main className="page" data-web-density={calendar ? undefined : layout.layout.density}>
@@ -71,12 +113,12 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						</label>
 					)}
 					<Button
-					onClick={() => {
-						refresh();
-						if (calendar) personalSummary.refresh();
-					}}
-					disabled={loading || saving}
-				>
+						onClick={() => {
+							refresh();
+							if (calendar) personalSummary.refresh();
+						}}
+						disabled={loading || saving}
+					>
 						Aggiorna
 					</Button>
 					{calendar && dayView.mobile && (
@@ -157,6 +199,9 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			{!calendar && <LayoutSettings model={layout} disabled={!!editor || !!showCategories || !!showHabits || saving || !!pending} />}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
+			{editor && transient && !data && (
+				<p role="status">Bozza conservata. Riprova per verificare le categorie e il mese prima di salvare.</p>
+			)}
 			{notice && <p role="status">{notice}</p>}
 			{pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>
@@ -188,15 +233,15 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					onCancel={() => setEventEditor(null)}
 				/>
 			)}
-			{editor && data && (
+			{editor && editorView && (
 				<ActivityEditor
 					key={editor === true ? 'new' : editor.uid}
 					task={editor === true ? null : editor}
-					view={data}
+					view={editorView}
 					calendar={calendar}
-					initialDay={calendar && dayView.dayMode ? dayView.day : undefined}
-					disabled={blocked}
-					onSave={(c) => void save(c)}
+					initialDay={editorSession?.initialDay}
+					disabled={blocked || !data}
+					onSave={saveOrdinary}
 					onCancel={() => setEditor(null)}
 				/>
 			)}
@@ -217,9 +262,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						}}
 						onSave={(c) => void save(c)}
 						personalDays={
-							!personalSummary.loading && !personalSummary.error && personalSummary.data?.month === month
-								? personalSummary.data.days
-								: null
+							!personalSummary.loading && !personalSummary.error && personalSummary.data?.month === month ? personalSummary.data.days : null
 						}
 						personalLoading={personalSummary.loading}
 						onPersonalRetry={personalSummary.refresh}
