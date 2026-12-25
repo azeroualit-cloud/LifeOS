@@ -2,8 +2,9 @@ import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { useCategorySuggestion } from './suggestion-api';
 import { useExpenseQuote } from './routing-api';
 import { ExpenseRouteFields, type RoutingChoice, type BillDraft } from './ExpenseRouteFields';
-import { parseMoney } from '../../core/format';
-import { useState } from 'react';
+import { parseMoney, todayRome } from '../../core/format';
+import { civilDay } from '../../core/dto';
+import { useId, useState } from 'react';
 import type { Summary } from './report-types';
 import type { CreateCommand, TransactionType } from './create-api';
 import { Button, Panel } from '../../ui/primitives';
@@ -13,15 +14,6 @@ const kinds: Record<TransactionType, string[]> = {
 	Rimborso: ['expense', 'income'],
 	Trasferimento: ['transfer'],
 };
-function today() {
-	const parts = new Intl.DateTimeFormat('en-CA', {
-		timeZone: 'Europe/Rome',
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-	}).formatToParts(new Date());
-	return ['year', 'month', 'day'].map((t) => parts.find((p) => p.type === t)?.value).join('-');
-}
 export function CreateMovement({
 	scope,
 	authorized,
@@ -39,10 +31,13 @@ export function CreateMovement({
 	onSave: (command: CreateCommand) => void;
 	onCancel: () => void;
 }) {
+	const amountErrorId = useId(),
+		dateErrorId = useId();
 	const [type, setType] = useState<TransactionType>('Spesa'),
 		[name, setName] = useState(''),
 		[amount, setAmount] = useState(''),
-		[date, setDate] = useState(today),
+		[amountTouched, setAmountTouched] = useState(false),
+		[date, setDate] = useState(todayRome),
 		[category, setCategory] = useState(''),
 		[categoryTouched, setCategoryTouched] = useState(false),
 		[note, setNote] = useState(''),
@@ -55,8 +50,8 @@ export function CreateMovement({
 		[planRecovery, setPlanRecovery] = useState(false),
 		[bill, setBill] = useState<BillDraft>({
 			enabled: false,
-			start: today().slice(0, 7),
-			end: today().slice(0, 7),
+			start: todayRome().slice(0, 7),
+			end: todayRome().slice(0, 7),
 			savings: '',
 			budgetMonths: '',
 		});
@@ -73,6 +68,9 @@ export function CreateMovement({
 					: '',
 		cents = parseMoney(amount),
 		recoverCents = recoveryAmount ? parseMoney(recoveryAmount) : null;
+	const maxDate = todayRome(),
+		amountError = amountTouched && cents === null ? 'Inserisci un importo da 0,01 a 1.000.000 € con al massimo due decimali.' : null,
+		dateError = !civilDay(date) ? 'Seleziona una data valida.' : date > maxDate ? 'La data non può essere successiva a oggi.' : null;
 	const quote = useExpenseQuote(
 		authorized && type === 'Spesa' && !!chosen,
 		chosen,
@@ -90,7 +88,7 @@ export function CreateMovement({
 		.filter(Boolean);
 	const invalid =
 		!name.trim() ||
-		!date ||
+		!!dateError ||
 		!chosen ||
 		!cents ||
 		(split && (!recoveryMonths.length || (recoveryAmount.length > 0 && recoverCents === null))) ||
@@ -106,7 +104,7 @@ export function CreateMovement({
 						!bill.end ||
 						bill.start > bill.end))));
 	function submit() {
-		if (invalid || !cents) return;
+		if (disabled || invalid || !cents || date > todayRome()) return;
 		onSave({
 			requestId: crypto.randomUUID(),
 			expectedRevision: revision,
@@ -190,16 +188,34 @@ export function CreateMovement({
 					<label>
 						Importo
 						<PrivateMoneyInput
+							aria-label="Importo"
+							aria-invalid={amountError ? true : undefined}
+							aria-describedby={amountError ? amountErrorId : undefined}
 							inputMode="decimal"
 							value={amount}
-							onChange={(e) => setAmount(e.target.value)}
+							onChange={(e) => {
+								setAmountTouched(true);
+								setAmount(e.target.value);
+							}}
 							disabled={disabled}
 							required
 						/>
+						{amountError && <small id={amountErrorId}>{amountError}</small>}
 					</label>
 					<label>
 						Data movimento
-						<input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} disabled={disabled} required />
+						<input
+							aria-label="Data movimento"
+							aria-invalid={dateError ? true : undefined}
+							aria-describedby={dateError ? dateErrorId : undefined}
+							type="date"
+							value={date}
+							max={maxDate}
+							onChange={(e) => setDate(e.target.value)}
+							disabled={disabled}
+							required
+						/>
+						{dateError && <small id={dateErrorId}>{dateError}</small>}
 					</label>
 					<div>
 						<label htmlFor="create-category">Categoria movimento</label>
