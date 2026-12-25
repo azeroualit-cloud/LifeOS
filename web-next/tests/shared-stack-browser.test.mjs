@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 
 const stackMetrics = (locator) =>
 	locator.evaluate((e) => {
@@ -28,7 +28,7 @@ async function openStack(page, route) {
 const routeLabels = { stats: 'Salute', movements: 'Movimenti', bloom: 'Bloom' };
 for (const width of [375, 1440])
 	test(`shared stack geometry does not depend on visiting Nutrition first at ${width}px`, async () => {
-		const app = await startLocal();
+		const app = await startAuthenticatedStage();
 		let browser;
 		try {
 			browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -36,6 +36,7 @@ for (const width of [375, 1440])
 			for (const route of Object.keys(routeLabels)) {
 				const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: 'dark' });
 				page.setDefaultTimeout(7500);
+				await app.authorize(page);
 				await page.goto(app.url + '/#' + route);
 				const cold = await stackMetrics(await openStack(page, route));
 				await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
@@ -60,12 +61,13 @@ for (const width of [375, 1440])
 
 for (const width of [375, 1440])
 	test(`Nutrition's own pre-existing stack style survives shared ownership at ${width}px`, async () => {
-		const app = await startLocal();
+		const app = await startAuthenticatedStage();
 		let browser;
 		try {
 			browser = await chromium.launch({ channel: 'chrome', headless: true });
 			const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: 'dark' });
 			page.setDefaultTimeout(7500);
+			await app.authorize(page);
 			await page.goto(app.url + '/#nutrition');
 			const stack = page.locator('.nutrition-stack[data-layout-group="diary"]');
 			await stack.waitFor();

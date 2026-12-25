@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 const fieldMetrics = (locator) =>
 	locator.evaluate((e) => {
 		const s = getComputedStyle(e),
@@ -45,7 +45,7 @@ async function bloomFields(page) {
 }
 for (const width of [375, 1440])
 	test(`textarea base is independent of route history and keeps domain overrides at ${width}px`, async () => {
-		const app = await startLocal();
+		const app = await startAuthenticatedStage();
 		let browser;
 		try {
 			browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -54,6 +54,7 @@ for (const width of [375, 1440])
 				const fresh = () => browser.newPage({ viewport: { width, height: 900 }, colorScheme });
 				const page = await fresh();
 				page.setDefaultTimeout(7500);
+				await app.authorize(page);
 				await page.goto(app.url + '/#nutrition');
 				const cold = await foodField(page);
 				await page.getByRole('link', { name: 'Attività', exact: true }).click();
@@ -63,11 +64,13 @@ for (const width of [375, 1440])
 				await page.close();
 				const activityPage = await fresh();
 				activityPage.setDefaultTimeout(7500);
+				await app.authorize(activityPage);
 				await activityPage.goto(app.url + '/#activities');
 				const activityCold = await activityField(activityPage);
 				await activityPage.close();
 				const bloomPage = await fresh();
 				bloomPage.setDefaultTimeout(7500);
+				await app.authorize(bloomPage);
 				await bloomPage.goto(app.url + '/#bloom');
 				const bloomCold = await bloomFields(bloomPage);
 				await bloomPage.getByRole('link', { name: 'Attività', exact: true }).click();
