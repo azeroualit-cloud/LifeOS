@@ -25,6 +25,12 @@ const Overview = lazy(() => import('./features/finance/OverviewPage'));
 const Health = lazy(() => import('./features/health/HealthPage'));
 const Alerts = lazy(() => import('./features/alerts/AlertsPage'));
 const Guide = lazy(() => import('./features/guide/GuidePage'));
+import { Sidebar } from './ui/Sidebar';
+const desktop = matchMedia('(min-width: 768px)');
+const subscribeDesktop = (cb: () => void) => {
+	desktop.addEventListener('change', cb);
+	return () => desktop.removeEventListener('change', cb);
+};
 const routes = [
 	{ id: 'dashboard', label: 'Dashboard', Page: Dashboard },
 	{ id: 'calendar', label: 'Calendario', Page: Calendar },
@@ -66,6 +72,7 @@ export function App() {
 		document.title = 'LifeOS · ' + route.label;
 	}, [route.label]);
 	const nav = useRef<HTMLElement>(null);
+	const preview = useSyncExternalStore(subscribeDesktop, () => desktop.matches && new URLSearchParams(location.search).has('sidebar'));
 	useFloatingGlass(nav);
 	useFloatingNavInsets(nav);
 	useNavigationReveal(nav, route.id);
@@ -74,11 +81,15 @@ export function App() {
 			<nav ref={nav} className="navigation" aria-label="Navigazione">
 				<span className="brand">LifeOS</span>
 				<FinancePrivacyToggle />
-				{routes.map((r) => (
-					<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
-						{r.label}
-					</a>
-				))}
+				{preview ? (
+					<Sidebar routes={routes} active={route.id} />
+				) : (
+					routes.map((r) => (
+						<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
+							{r.label}
+						</a>
+					))
+				)}
 				<ThemeSelect />
 			</nav>
 			<div className="view">

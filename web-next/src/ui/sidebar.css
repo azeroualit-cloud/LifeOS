@@ -1,0 +1,59 @@
+.sidebar-links {
+	--leaf: 18px;
+	--rail: calc(var(--s3) + var(--leaf) / 2);
+	--track: calc(var(--s3) + var(--leaf) + var(--s3));
+}
+.sidebar-links svg {
+	inline-size: var(--leaf);
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.65;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.sidebar-links a {
+	gap: var(--s3);
+}
+.sidebar-links a[aria-current] {
+	background: color-mix(in srgb, var(--ink) 10%, var(--surface));
+	border-radius: var(--r-lg);
+}
+.sidebar-links a:hover,
+.sidebar-parent button:hover {
+	background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+}
+.sidebar-parent {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) var(--tap);
+}
+.sidebar-parent button {
+	background: none;
+	border: 0;
+	color: var(--ink-2);
+	border-radius: var(--r-md);
+	display: grid;
+	place-items: center;
+	min-height: var(--tap);
+	cursor: pointer;
+}
+.sidebar-parent button:disabled {
+	cursor: default;
+}
+.sidebar-links #finance-links a {
+	position: relative;
+	padding-inline-start: var(--track);
+}
+#finance-links a::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: var(--rail);
+	inset-block: 0;
+	width: var(--s3);
+	border-inline-start: 1px solid var(--control-line);
+}
+#finance-links a:last-child::before {
+	inset-block-end: 50%;
+	border-end-start-radius: var(--r-md);
+	border-block-end: 1px solid var(--control-line);
+}
