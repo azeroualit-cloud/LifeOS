@@ -1,0 +1,128 @@
+/* Only explicitly operational lists share rails. Read-only category/trend
+   rows retain their current geometry. Match the panel's saved row density. */
+.operational-list {
+	container-type: inline-size;
+	display: grid;
+	row-gap: inherit;
+	column-gap: var(--s3);
+	min-inline-size: 0;
+}
+.operational-list:not(:has(.operational-row)) {
+	display: none;
+}
+.operational-list__rows {
+	display: grid;
+	row-gap: inherit;
+	column-gap: var(--s3);
+	min-inline-size: 0;
+}
+.category-row.operational-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+}
+.operational-row > div:first-child {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.operational-row > .actions {
+	justify-content: flex-start;
+	align-items: stretch;
+	min-inline-size: 0;
+}
+.operational-row > .actions > .button {
+	flex: 1 1 min-content;
+	min-inline-size: var(--tap);
+	max-inline-size: max-content;
+	white-space: normal;
+}
+/* When all three alert actions fit on a line (273.2 CSS px with current
+   type and padding), share their intrinsic tracks despite Attiva/Disattiva. */
+@container (inline-size >= 19.6rem) and (inline-size < 30rem) {
+	@supports (grid-template-columns: subgrid) {
+		.operational-list--alerts .operational-list__rows {
+			grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+		}
+		.operational-list--alerts .operational-row {
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+		}
+		.operational-list--alerts .operational-row > div:first-child {
+			grid-column: 1 / -1;
+		}
+		.operational-list--alerts .operational-row > .actions {
+			display: grid;
+			grid-column: 1 / 4;
+			grid-template-columns: subgrid;
+		}
+		.operational-list--alerts .operational-row > .actions > .button {
+			justify-self: stretch;
+			max-inline-size: none;
+		}
+		.operational-list--alerts .operational-row > .actions:has(> .button:only-child) {
+			display: flex;
+			grid-column: 1 / -1;
+		}
+		.operational-list--alerts .operational-row > .actions > .button:only-child {
+			max-inline-size: max-content;
+		}
+	}
+}
+/* Three alert actions need about 273px at existing sizes, plus the 10px
+   gap and at least 137px readable data. Use the actual card, not viewport. */
+@container (inline-size >= 30rem) {
+	.operational-list--alerts .operational-row {
+		grid-template-columns: minmax(0, 1fr) max-content;
+	}
+	.operational-list--alerts .operational-row > .actions {
+		justify-content: flex-end;
+		align-items: start;
+	}
+	@supports (grid-template-columns: subgrid) {
+		.operational-list--alerts .operational-list__rows {
+			grid-template-columns: minmax(0, 1fr) repeat(3, max-content);
+		}
+		.operational-list--alerts .operational-row {
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+		}
+		.operational-list--alerts .operational-row > .actions {
+			display: grid;
+			grid-column: 2 / -1;
+			grid-template-columns: subgrid;
+			justify-content: stretch;
+		}
+		.operational-list--alerts .operational-row > .actions > .button {
+			justify-self: stretch;
+			max-inline-size: none;
+		}
+		/* Unknown rule has only Delete; its data can use the unused tracks. */
+		.operational-list--alerts .operational-row:has(> .actions > .button:only-child) > div:first-child {
+			grid-column: 1 / 4;
+		}
+		.operational-list--alerts .operational-row:has(> .actions > .button:only-child) > .actions {
+			grid-column: 4;
+		}
+	}
+}
+/* Payment's longest action is 177px, leaving a 107px word-wrapping data
+   column at 294px. The existing single-action posted row stays compact. */
+@container (inline-size >= 21rem) {
+	.operational-list--payments .operational-row {
+		grid-template-columns: minmax(0, 1fr) max-content;
+	}
+	.operational-list--payments .operational-row > .actions {
+		display: grid;
+		grid-template-columns: max-content;
+		justify-items: end;
+		justify-content: end;
+	}
+}
+/* When a custom wide card accommodates both actions and data, keep one
+   compact horizontal action group rather than unnecessary extra rows. */
+@container (inline-size >= 38rem) {
+	.operational-list--payments .operational-row > .actions {
+		display: flex;
+		justify-content: end;
+	}
+}

@@ -90,46 +90,50 @@ export function AlertRules({
 						</Button>
 					</div>
 					{settings.rules.length === 0 && <p>Nessuna regola registrata.</p>}
-					{settings.rules.map((r) => (
-						<div className="category-row" key={r.id}>
-							<div>
-								<strong>{ruleName(r)}</strong>
-								<p className="muted">
-									{known(r) ? types[r.type!]?.label : 'Tipo non gestito'} ·{' '}
-									{r.enabled === true ? 'Attiva' : r.enabled === false ? 'Disattiva' : 'Stato non disponibile'}
-								</p>
-								{r.type === 'categoryOver' && (
-									<small>
-										{String(r.params?.category ?? 'Categoria non associata')} ·{' '}
-										{hidden ? maskedMoney : String(r.params?.amount ?? '\u2014') + ' \u20ac'}
-									</small>
-								)}
-							</div>
-							<div className="actions">
-								{known(r) && (
-									<>
-										<Button disabled={blocked} aria-label={'Modifica ' + ruleName(r)} onClick={() => edit(r)}>
-											Modifica
-										</Button>
+					<div className="operational-list operational-list--alerts">
+						<div className="operational-list__rows">
+							{settings.rules.map((r) => (
+								<div className="category-row operational-row" key={r.id}>
+									<div>
+										<strong>{ruleName(r)}</strong>
+										<p className="muted">
+											{known(r) ? types[r.type!]?.label : 'Tipo non gestito'} ·{' '}
+											{r.enabled === true ? 'Attiva' : r.enabled === false ? 'Disattiva' : 'Stato non disponibile'}
+										</p>
+										{r.type === 'categoryOver' && (
+											<small>
+												{String(r.params?.category ?? 'Categoria non associata')} ·{' '}
+												{hidden ? maskedMoney : String(r.params?.amount ?? '\u2014') + ' \u20ac'}
+											</small>
+										)}
+									</div>
+									<div className="actions">
+										{known(r) && (
+											<>
+												<Button disabled={blocked} aria-label={'Modifica ' + ruleName(r)} onClick={() => edit(r)}>
+													Modifica
+												</Button>
+												<Button
+													disabled={blocked}
+													aria-label={(r.enabled ? 'Disattiva ' : 'Attiva ') + ruleName(r)}
+													onClick={() => void save({ type: 'toggle', id: r.id, enabled: !r.enabled })}
+												>
+													{r.enabled ? 'Disattiva' : 'Attiva'}
+												</Button>
+											</>
+										)}
 										<Button
 											disabled={blocked}
-											aria-label={(r.enabled ? 'Disattiva ' : 'Attiva ') + ruleName(r)}
-											onClick={() => void save({ type: 'toggle', id: r.id, enabled: !r.enabled })}
+											aria-label={'Elimina ' + ruleName(r)}
+											onClick={() => setDeleting({ rule: r, token: settings!.token })}
 										>
-											{r.enabled ? 'Disattiva' : 'Attiva'}
+											Elimina
 										</Button>
-									</>
-								)}
-								<Button
-									disabled={blocked}
-									aria-label={'Elimina ' + ruleName(r)}
-									onClick={() => setDeleting({ rule: r, token: settings!.token })}
-								>
-									Elimina
-								</Button>
-							</div>
+									</div>
+								</div>
+							))}
 						</div>
-					))}
+					</div>
 				</>
 			)}
 			{editor && stale && <p role="alert">La configurazione è cambiata. Annulla e riapri la regola per evitare sovrascritture.</p>}

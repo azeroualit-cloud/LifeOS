@@ -222,33 +222,39 @@ export default function PlansPage() {
 									Interrompi
 								</Button>
 							</div>
-							{data.payments
-								.filter((payment) => payment.planId === p.id)
-								.map((payment) => (
-									<div key={payment.id} className="category-row">
-										<div>
-											<strong>{payment.status === 'posted' ? 'Pagamento registrato' : 'Pagamento da verificare'}</strong>
-											<p className="muted">
-												{payment.date} · {money(payment.amountCents)}
-											</p>
-										</div>
-										{['pending', 'deleting'].includes(payment.status) && (
-											<Button
-												variant="primary"
-												disabled={blocked}
-												onClick={() => void save({ type: 'resume_payment', planId: p.id, paymentId: payment.id })}
-											>
-												{payment.status === 'deleting' ? 'Completa eliminazione' : 'Completa registrazione'}
-											</Button>
-										)}
-										<Button
-											disabled={blocked || payment.status !== 'posted'}
-											onClick={() => setEditor({ mode: 'delete_payment', plan: p, payment })}
-										>
-											Elimina pagamento
-										</Button>
-									</div>
-								))}
+							<div className="operational-list operational-list--payments">
+								<div className="operational-list__rows">
+									{data.payments
+										.filter((payment) => payment.planId === p.id)
+										.map((payment) => (
+											<div key={payment.id} className="category-row operational-row">
+												<div>
+													<strong>{payment.status === 'posted' ? 'Pagamento registrato' : 'Pagamento da verificare'}</strong>
+													<p className="muted">
+														{payment.date} · {money(payment.amountCents)}
+													</p>
+												</div>
+												<div className="actions">
+													{['pending', 'deleting'].includes(payment.status) && (
+														<Button
+															variant="primary"
+															disabled={blocked}
+															onClick={() => void save({ type: 'resume_payment', planId: p.id, paymentId: payment.id })}
+														>
+															{payment.status === 'deleting' ? 'Completa eliminazione' : 'Completa registrazione'}
+														</Button>
+													)}
+													<Button
+														disabled={blocked || payment.status !== 'posted'}
+														onClick={() => setEditor({ mode: 'delete_payment', plan: p, payment })}
+													>
+														Elimina pagamento
+													</Button>
+												</div>
+											</div>
+										))}
+								</div>
+							</div>
 						</Panel>
 					))}
 				</div>
