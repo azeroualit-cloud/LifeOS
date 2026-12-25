@@ -140,6 +140,18 @@ select {
 .button:active:not(:disabled) {
 	transform: scale(0.97);
 }
+/* Native textarea baseline shared across editor routes. */
+textarea {
+	font: inherit;
+	color: inherit;
+	background: var(--surface-2);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	padding: var(--s3);
+	max-inline-size: 100%;
+	resize: vertical;
+	min-block-size: var(--tap);
+}
 form {
 	display: grid;
 	gap: var(--s3);
