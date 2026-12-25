@@ -54,6 +54,14 @@
 	.page-header > .actions {
 		justify-content: flex-start;
 	}
+	/* Grow only the native field after flex line breaking. Keep the
+	   intrinsic date width and the adjacent button's hit area. */
+	.page-header > .actions > label:has(> input:is([type='date'], [type='month'])) {
+		flex-grow: 1;
+	}
+	.page-header > .actions > label > input:is([type='date'], [type='month']) {
+		inline-size: 100%;
+	}
 	.page-header > .date-header-actions,
 	.page-header > .page-primary-actions {
 		inline-size: 100%;
@@ -83,5 +91,31 @@
 	.page-entry-actions > .button,
 	.segmented-actions > .button {
 		inline-size: 100%;
+	}
+}
+
+/* Paint within the existing target: no change in width or focus geometry. */
+.button[aria-busy='true'] {
+	position: relative;
+}
+.button[aria-busy='true']::after {
+	content: '';
+	position: absolute;
+	inset-inline: var(--s3);
+	inset-block-end: 4px;
+	block-size: 2px;
+	background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.button[aria-busy='true']::after {
+		animation: read-pulse 1.2s ease-in-out infinite alternate;
+	}
+	@keyframes read-pulse {
+		from {
+			opacity: 0.4;
+		}
+		to {
+			opacity: 1;
+		}
 	}
 }

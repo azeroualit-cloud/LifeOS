@@ -142,7 +142,7 @@ export default function PlansPage() {
 							}}
 						/>
 					</label>
-					<Button onClick={refresh} disabled={loading || saving}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading || saving}>
 						Aggiorna
 					</Button>
 					<Button variant="primary" onClick={() => setEditor({ mode: 'create' })} disabled={blocked || !data}>

@@ -196,7 +196,7 @@ export default function BloomPage() {
 							if (revoked) setCheckingSession(true);
 							refresh();
 						}}
-						disabled={saving || loading}
+						aria-busy={loading} disabled={saving || loading}
 					>
 						Aggiorna
 					</Button>

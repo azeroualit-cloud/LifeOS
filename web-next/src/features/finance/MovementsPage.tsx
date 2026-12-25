@@ -178,7 +178,7 @@ function MovementsView() {
 					>
 						Nuovo movimento
 					</Button>
-					<Button onClick={refresh} disabled={loading || saving || write.saving}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading || saving || write.saving}>
 						Aggiorna
 					</Button>
 				</div>

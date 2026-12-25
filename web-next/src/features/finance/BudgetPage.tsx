@@ -26,7 +26,7 @@ export default function BudgetPage() {
 				</div>
 				<div className="actions">
 					<MonthFilter month={month} onMonthChange={setMonth} />
-					<Button onClick={refresh} disabled={loading}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading}>
 						Aggiorna
 					</Button>
 				</div>

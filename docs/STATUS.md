@@ -1,5 +1,7 @@
 # LifeOS — stato corrente
 
+25 dicembre 2026 — codex/design-1225. Filtri calendario e data, spazi Bloom, token condivisi e stato Aggiorna. Build e 19 test mirati superati. Nessun deploy. [Evidenza e prove per Dot](CODEX-DOT-DESIGN-HANDOFF.md).
+
 25 dicembre 2026 — codex/design-1225 da 621eb44, solo locale. Nutrizione compatta, confronto B nelle fixture, sidebar desktop opzionale ?sidebar=1. Build, prove browser e zoom nel [passaggio a Dot](CODEX-DOT-DESIGN-HANDOFF.md). Valutazione visiva aperta.
 
 24 dicembre 2026 - REWORK-1224. Candidata isolata da web e924a1fe e sorgente IPA112 789ba9d. Catalogo SQL additivo e CAS D1 locale, React/TS inizializzato. Nessun deploy o IPA. Stato e prossimi passi in [REWORK-1224.md](REWORK-1224.md).

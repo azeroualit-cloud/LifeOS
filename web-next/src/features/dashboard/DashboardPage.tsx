@@ -60,7 +60,7 @@ export default function DashboardPage() {
 							disabled={saving || !!pending}
 						/>
 					</label>
-					<Button onClick={refresh} disabled={loading || saving}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading || saving}>
 						Aggiorna
 					</Button>
 				</div>

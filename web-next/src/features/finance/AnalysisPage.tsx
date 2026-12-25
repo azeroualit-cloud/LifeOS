@@ -41,7 +41,7 @@ export default function AnalysisPage() {
 					<p className="eyebrow">Finanza</p>
 					<h1>Analisi</h1>
 				</div>
-				<Button onClick={refresh} disabled={loading}>
+				<Button onClick={refresh} aria-busy={loading} disabled={loading}>
 					Aggiorna
 				</Button>
 			</header>

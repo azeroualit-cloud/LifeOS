@@ -110,7 +110,7 @@ export default function NutritionPage() {
 								disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
 							/>
 						</label>
-						<Button onClick={refresh} disabled={loading || saving || goals}>
+						<Button onClick={refresh} aria-busy={loading} disabled={loading || saving || goals}>
 							Aggiorna
 						</Button>
 					</div>

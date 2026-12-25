@@ -64,7 +64,7 @@ export default function HealthPage() {
 							}}
 						/>
 					</label>
-					<Button onClick={refresh} disabled={loading}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading}>
 						Aggiorna
 					</Button>
 				</div>

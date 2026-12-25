@@ -159,7 +159,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							refresh();
 							if (calendar) personalSummary.refresh();
 						}}
-						disabled={loading || saving}
+						aria-busy={loading} disabled={loading || saving}
 					>
 						Aggiorna
 					</Button>

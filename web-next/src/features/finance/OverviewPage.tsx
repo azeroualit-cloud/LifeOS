@@ -89,7 +89,7 @@ export default function OverviewPage() {
 							}}
 						/>
 					</label>
-					<Button onClick={refresh} disabled={loading}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading}>
 						Aggiorna
 					</Button>
 				</div>

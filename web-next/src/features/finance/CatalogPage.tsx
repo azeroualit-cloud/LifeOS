@@ -35,7 +35,7 @@ export function CatalogPage() {
 					<Button variant="primary" onClick={() => setEditor({ type: 'new_group' })} disabled={blocked || !catalog}>
 						Nuovo gruppo
 					</Button>
-					<Button onClick={refresh} disabled={loading || saving}>
+					<Button onClick={refresh} aria-busy={loading} disabled={loading || saving}>
 						Aggiorna
 					</Button>
 				</div>
