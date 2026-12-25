@@ -2,6 +2,8 @@
 
 Nas 07:33 explicitly corrected order: begin with structure and screen states, then components, then color/contrast and motion. Supersedes color-first sequence. Existing Nutrition CSS quality bar c394616 remains isolated and is NOT the approved visual direction nor a blocker for functional fixes. The user wants autonomous engineering in stages; no batch aesthetic rewrite and no design-phase claims without evidence. Functional fixes and data continuity remain independent release batches.
 
+Nas 07:40: before implementing each individual point, complete the [evidence-first decision gate](REWORK-1225-DESIGN-EVIDENCE.md): project requirements vs contextual best practices vs personal taste reserved for Nas. Research each point with primary sources, compare actual baseline and alternatives, define measurable acceptance, only then implement. No automatic progression past an undocumented evidence gate; independent work may continue.
+
 ## Phase 0 — inventory and information architecture
 - Baseline all 14 web routes against old exact release/PDFs; catalog primary user tasks, routes, data dependencies, actual layout and controls. Record missing/duplicate paths and current constraints. Use the same synthetic dataset and supported screen widths, no private records in artifacts.
 - Design structure top-down: page purpose, primary action, key data first vs disclosure, navigation, flow, desktop/mobile layout. Prioritize Nutrition, Dashboard, Finance, then remaining routes. Use grayscale wireframes to validate the hierarchy without distracting polish. Identify necessary structural changes explicitly before implementation; visual refactoring never silently changes business logic or data.
