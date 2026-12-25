@@ -17,7 +17,15 @@ struct NativeLifeStatsScreen: View {
     @State private var covered110: Set<String> = []
     @State private var weights110: [String: Double] = [:]
     @State private var data = NativeStats100.DayData()
-    @State private var loadedKey = ""
+    @StateObject private var canonicalNutrition = NativeNutritionPeriodReader()
+    @ObservedObject private var nutrition = NativeNutritionUIFixture.current
+    private var nutritionRequest: NativeNutritionPeriodReader.Request {
+        .init(store: store, start: CivilDate.date(period.from), end: CivilDate.date(period.to), entries: nutrition.entries)
+    }
+    private var currentNutritionData: NativeStats100.DayData {
+        let request = nutritionRequest
+        return NativeStats100.withNutrition(data, canonical: canonicalNutrition.snapshot(for: request), useCanonical: request.enabled, period: period)
+    }
     @State private var loading = false
     @State private var unlocked = false
     @State private var selected: String?
@@ -44,6 +52,7 @@ struct NativeLifeStatsScreen: View {
     private var accent: Color { NativeDesign.accent }
 
     var body: some View {
+        let request = nutritionRequest
         VStack(spacing: NativeDesign.Space.none) {
             header
             ScrollView {
@@ -66,7 +75,8 @@ struct NativeLifeStatsScreen: View {
             }
         }
         .background(Color(uiColor: .systemBackground))
-        .task(id: period.from + period.to + (store.isDemo ? "|demo" : "|real")) { await load() }
+        .task(id: period.from + period.to + (store.isDemo ? "|demo" : "|real") + (store.server?.absoluteString ?? "")) { await load() }
+        .task(id: request) { await canonicalNutrition.load(request, store: store) }
         .accessibilityIdentifier("stats-screen")
     }
 
@@ -249,12 +259,15 @@ struct NativeLifeStatsScreen: View {
         let days = period.days.filter { $0 <= today }
         let worked = days.filter { ["morning", "afternoon", "night"].contains(data.shifts[$0] ?? "") }.count
         let spend = days.isEmpty ? 0 : days.reduce(0) { $0 + (data.spend[$1] ?? 0) } / Double(days.count)
-        let kcal = NativeStats100.mean(days.compactMap { data.kcal[$0] }.filter { $0 > 0 })
+        let kcal = NativeStats100.averageCalories(days, data: currentNutritionData)
         return card("Dalla tua giornata", info: "Turni, spese, calorie, passi e allenamenti degli stessi giorni: servono per «Metti a confronto» dentro ogni tipo.", id: "stats-day") {
             HStack(alignment: .top) {
                 dayFigure("Turni", String(worked))
                 dayFigure("Spesa al giorno", hideMoney ? "••••" : spend.euro)
-                dayFigure("Calorie", kcal > 0 ? String(Int(kcal.rounded())) : "—")
+                dayFigure("Calorie", kcal.map { String(format: "%.0f", $0.rounded()) } ?? "—")
+            }
+            if canonicalNutrition.unavailable(nutritionRequest) {
+                Text("Dati del diario non disponibili.").font(.footnote).foregroundStyle(NativeDesign.secondary)
             }
             if steps != nil || training != nil {
                 HStack(alignment: .top) {
@@ -496,7 +509,7 @@ struct NativeLifeStatsScreen: View {
         let personOK = !people.isEmpty && ![.spend, .kcal, .count].contains(m.kind)
         let groups = NativeStats100.groupings.filter { $0.id != "pers" || personOK }
         let g = groups.contains { $0.id == groupChoice[t.id] } ? groupChoice[t.id]! : "turno"
-        let rows = NativeStats100.compare(metric: m, group: g, period: period, data: data, list: list, hideMoney: hideMoney)
+        let rows = NativeStats100.compare(metric: m, group: g, period: period, data: m.kind == .kcal ? currentNutritionData : data, list: list, hideMoney: hideMoney)
         return card("Metti a confronto", info: "Una metrica accanto a un raggruppamento: mostra cosa va insieme sugli stessi giorni, non il perché. Con meno di 3-4 giorni o eventi per gruppo il dato è debole.", id: "stats-compare") {
             HStack(spacing: NativeDesign.Space.small) {
                 Picker("Metrica", selection: Binding(get: { m.id }, set: { metricChoice[t.id] = $0 })) { ForEach(ms) { Text($0.name).tag($0.id) } }
@@ -505,7 +518,10 @@ struct NativeLifeStatsScreen: View {
                 Picker("Raggruppa per", selection: Binding(get: { g }, set: { groupChoice[t.id] = $0 })) { ForEach(groups, id: \.id) { Text($0.title).tag($0.id) } }
                     .pickerStyle(.menu).accessibilityIdentifier("stats-compare-group")
             }.tint(.primary)
-            if rows.isEmpty { Text("Nessun dato per questo confronto nel periodo.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+            if rows.isEmpty {
+                Text(m.kind == .kcal && canonicalNutrition.unavailable(nutritionRequest) ? "Dati del diario non disponibili." : "Nessun dato per questo confronto nel periodo.")
+                    .font(.footnote).foregroundStyle(NativeDesign.secondary)
+            }
             else {
                 hbars(rows.map { ($0.label, $0.value, $0.text, $0.dim) })
                 Text("Giorni o eventi per gruppo: " + rows.map { String($0.n) }.joined(separator: ", ") + ". Le barre spente hanno pochi dati.").font(LOReadingStyle.detail).foregroundStyle(NativeDesign.secondary)
@@ -549,7 +565,8 @@ struct NativeLifeStatsScreen: View {
     private func load() async {
         loading = true
         defer { loading = false }
-        let p = period
+        let p = period, origin = store.server
+        let useCanonical = nutritionRequest.enabled
         if store.isDemo {
             doc = NativeEventTypesDoc(NativeStats100.demoTypes)
             entries = NativeStats100.demoEntries(today: today)
@@ -576,8 +593,10 @@ struct NativeLifeStatsScreen: View {
             }
             if Task.isCancelled { return }
         }
-        for entry in NativeNutritionUIFixture.current.entries where entry.confirmed && entry.deletionPending != true {
-            next.kcal[CivilDate.day(entry.date), default: 0] += NSDecimalNumber(decimal: entry.calories).doubleValue
+        if !useCanonical {
+            for entry in nutrition.entries where entry.confirmed && entry.deletionPending != true {
+                next.kcal[CivilDate.day(entry.date), default: 0] += NSDecimalNumber(decimal: entry.calories).doubleValue
+            }
         }
         // STATS-HEALTH-108: passi e allenamenti da Salute (sul telefono, ultimi 400 giorni).
         let hp = NativeStats100.healthPeriod(p, today: today)
@@ -587,11 +606,11 @@ struct NativeLifeStatsScreen: View {
             next.trainCount[day] = list.count
             next.trainMin[day] = list.reduce(0.0) { $0 + Double($1.minutes) }
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, store.server == origin, period == p else { return }
         for item in health110.days {
             let day = CivilDate.day(item.date)
             if let weight = item.weight, weight > 0 { weights[day] = weight }
-            if let energy = item.calories, energy > 0 { next.kcal[day] = energy }
+            if !useCanonical, let energy = item.calories, energy > 0 { next.kcal[day] = energy }
         }
         weights110 = weights; covered110 = covered
         data = next

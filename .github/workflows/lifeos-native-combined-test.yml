@@ -1,0 +1,30 @@
+name: LifeOS native exact-tree plan payment, Stats100 and Wrapped test-only
+on:
+  push:
+    branches: ['dot/native-combined-test-1225']
+    paths: ['.github/workflows/lifeos-native-combined-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-combined-test-only
+  cancel-in-progress: false
+jobs:
+  combined-native-units:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-combined-test-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: cc9373d5925a188a166c617a998bf2a91e3e339e
+      LIFEOS_EXPECTED_TEST_COUNT: '499'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Run exact-tree plan payment, Stats100 and Wrapped regression gate (147 selected unit tests, no IPA)
+        run: bash scripts/test-native-combined-parity.sh
