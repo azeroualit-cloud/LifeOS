@@ -25,9 +25,11 @@ export default function DashboardPage() {
 	const [day, setDay] = useRoutePeriod('dashboard', periodGuard);
 	const [scope, setScope] = useState<string | null>(null);
 	const { data, loading, error, refresh } = useQuery('/api/v2/dashboard?' + new URLSearchParams({ day }), isDashboard);
+	const [layoutReady, setLayoutReady] = useState(false);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
-	}, [data]);
+		if (data || error) setLayoutReady(true);
+	}, [data, error]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(writeHabit, refresh, scope, 'habits');
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	periodGuard.current = saving || !!pending;
@@ -199,7 +201,7 @@ export default function DashboardPage() {
 					{!layout.layout.groups.metrics?.hidden.includes('calories') && !data.nutrition && <p role="status">Nutrizione non disponibile</p>}
 				</>
 			)}
-			<LayoutSettings model={layout} disabled={saving || !!pending} />
+			{(layoutReady || data || error) && <LayoutSettings model={layout} disabled={saving || !!pending} />}
 		</main>
 	);
 }

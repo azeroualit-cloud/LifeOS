@@ -34,9 +34,11 @@ export default function NutritionPage() {
 		'/api/v2/nutrition/day?' + new URLSearchParams({ day }),
 		isNutritionDay,
 	);
+	const [layoutReady, setLayoutReady] = useState(false);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
-	}, [data]);
+		if (data || error) setLayoutReady(true);
+	}, [data, error]);
 	// The draft belongs to the confirmed day and session that opened it. Keep
 	// only this local form mounted during ordinary transient reads, not stale
 	// diary totals or a draft from another day/session.
@@ -239,7 +241,7 @@ export default function NutritionPage() {
 					/>
 				)
 			)}
-			{!catalog && !stats && (
+			{!catalog && !stats && (layoutReady || data || error) && (
 				<LayoutSettings
 					model={layout}
 					disabled={!!editor || goals || saving || !!pending || stack.resolving || stack.m.saving || !!stack.editing}
