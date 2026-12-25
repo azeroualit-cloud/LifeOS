@@ -1,10 +1,8 @@
 import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { useRoutePeriod } from '../../core/routePeriod';
-import { FoodCatalog } from './FoodCatalog';
 import type { FoodNutrient } from './FoodCatalogEditor';
-import { GoalsPanel } from './GoalsPanel';
-import { NutritionStatistics } from './NutritionStatistics';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
+import { OptionalNutritionMode } from './OptionalNutritionMode';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button } from '../../ui/primitives';
@@ -18,6 +16,9 @@ import { NutritionDiaryLayout } from './NutritionDiaryLayout';
 import { SupplementStacks, StackRecovery, useSupplementStacks } from './SupplementStacks';
 import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './nutrition.css';
+const FoodCatalog = lazy(() => import('./FoodCatalog').then((m) => ({ default: m.FoodCatalog })));
+const NutritionStatistics = lazy(() => import('./NutritionStatistics').then((m) => ({ default: m.NutritionStatistics })));
+const GoalsPanel = lazy(() => import('./GoalsPanel').then((m) => ({ default: m.GoalsPanel })));
 export default function NutritionPage() {
 	const layout = useWebLayout('nutrition');
 	const offline = useBrowserOffline();
@@ -179,15 +180,17 @@ export default function NutritionPage() {
 			</div>
 			{goalNotice && <p role="status">{goalNotice}</p>}
 			{goals && data && (
-				<GoalsPanel
-					nutrients={data.nutrients}
-					onSaved={() => {
-						setGoals(false);
-						setGoalNotice('Obiettivi salvati.');
-						refresh();
-					}}
-					onCancel={() => setGoals(false)}
-				/>
+				<OptionalNutritionMode key="goals" onCancel={() => setGoals(false)}>
+					<GoalsPanel
+						nutrients={data.nutrients}
+						onSaved={() => {
+							setGoals(false);
+							setGoalNotice('Obiettivi salvati.');
+							refresh();
+						}}
+						onCancel={() => setGoals(false)}
+					/>
+				</OptionalNutritionMode>
 			)}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
@@ -223,13 +226,17 @@ export default function NutritionPage() {
 					/>
 				))}
 			{catalogContext ? (
-				<FoodCatalog
-					key={catalogContext.day + ':' + catalogContext.scope}
-					nutrients={catalogContext.nutrients}
-					parentBlocked={loading || !data || !!error}
-				/>
+				<OptionalNutritionMode key="catalog" onCancel={() => setCatalog(false)}>
+					<FoodCatalog
+						key={catalogContext.day + ':' + catalogContext.scope}
+						nutrients={catalogContext.nutrients}
+						parentBlocked={loading || !data || !!error}
+					/>
+				</OptionalNutritionMode>
 			) : stats ? (
-				<NutritionStatistics day={day} />
+				<OptionalNutritionMode key="stats" onCancel={() => setStats(false)}>
+					<NutritionStatistics day={day} />
+				</OptionalNutritionMode>
 			) : (
 				data && (
 					<NutritionDiaryLayout

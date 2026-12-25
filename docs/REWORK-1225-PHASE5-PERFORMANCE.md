@@ -85,3 +85,61 @@ No loading/interaction improvement claim. Candidate step adds just 19 all-output
 gzip bytes (182282 total), initial80467. Recheck LCP under quiet repeat before
 judging the separate asset-growth hypothesis; no changed budget, no field INP.
 The candidate is not yet included in any live or integrated verification gate.
+
+## Quiet serial repeat and optional Nutrition chunk experiment
+
+With no concurrent full browser gate, exact 39dbeca and b8c349e repeated
+serially using the unchanged nine-run lab (same throttling). Then the isolated
+optional-mode candidate repeated it, also serially. Raw LCP triples (ms):
+
+| Route | 39dbeca repeated | b8c349e CLS-only | Optional-mode candidate |
+|---|---|---|---|
+| Dashboard | 2128/2128/2144 | 2116/2056/2076 | 2052/2072/2032 |
+| Nutrition | 2508/2576/2616 | 2476/2460/2488 | 2368/2392/2360 |
+| Overview | 2124/2132/2172 | 2128/2108/2108 | 2100/2100/2084 |
+| LCP <=2500 | 6/9 | 9/9 | 9/9 |
+| CLS | .06014/.04956/0 by route | 0 all nine | 0 all nine |
+| Max sampled refresh EventTiming | 56ms | 56ms | 40ms |
+
+Quiet repeat confirms scoped CLS fix and no demonstrated timing regression
+from prior contended run. LCP Nutrition margin on b8c349e only 12ms worst;
+optional experiment improves worst margin to108ms and median from2476 to2368
+(-108ms, -4.4%). Ready predicate unchanged (not comprehensive readiness):
+Nutrition 2912/2895/2914ms -> 2798/2824/2758. Some whole-site timing variation
+remains; these local three-sample sets do not establish field INP or causality
+for every millisecond. No test threshold change.
+
+Optional experiment loads FoodCatalog, NutritionStatistics and GoalsPanel
+only when corresponding explicit mode opens; existing mode/session controllers,
+primary diary, manual, portion, stack actions and all domain read/write logic
+remain eager/unchanged. Nested existing RenderBoundary + Suspense keep pending
+optional load or rejected chunk scoped; cancel to diary or explicit page reload
+can recover without sacrificing primary route. A failed module is not silently
+retried; valid already-open mode retains the existing draft/read semantics.
+This adds a one-time network/parse cost to explicit secondary mode opening;
+no prefetch or new caching. It does not delay a primary action's dependencies.
+
+Exact fresh file bytes (Node gzipSync): Nutrition route JS 49589 ->31596
+(-36.3% raw), 14350 ->9937 gzip (-30.8%); three optional chunks combined
+19978 raw/7707 gzip. Initial global index HTML/JS/CSS 256837 raw/80562 gzip
+(+210 raw/+95 gzip vs b8c349e); entire build 40 files 566003 raw/185747 gzip
+(+3465 gzip vs b8c349e), but no optional chunk fetched before its explicit mode.
+Do not confuse total build bytes with initial route payload. The measured LCP
+margin, actual first-load chunk reduction and preserved primary entry paths
+justify this narrow tradeoff for review, not a blanket lazy rewrite.
+
+Independent actual network test red0/2 on b8c349e, green2/2 on candidate:
+manual/portion entry opens with no optional request, explicit Catalog/Stats/Goals
+loads one named chunk each, reopened mode no extra chunk; held Stats import
+shows status while main header/Diary remain usable, returning to diary cancels
+mode; actual rejected Goals chunk exposes local fallback, primary manual entry
+still works, user reload restores mode. No live data or deployment.
+
+Final targeted regression: 12/12 existing ordinary browser tests green plus
+2/2 new (14 distinct), including food editor capsule create/edit/log, primary
+503 retains food draft, both trailing layout guards, normal diary supplement
+scale/delete and 30 micros, selected statistics and known-zero/partial/empty
+observations, same-day manual/portion draft retention and one exact recovery,
+mobile goals editor syncs shared native DTO/readback, and desktop stats. Strict
+TS/Vite build green. No access/private test run or existing assertion changed.
+Candidate still requires parent's exact integrated gate before any release.
