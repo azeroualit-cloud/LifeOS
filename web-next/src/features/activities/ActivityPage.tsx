@@ -1,3 +1,4 @@
+import { useCalendarDay } from './useCalendarDay';
 import { useRoutePeriod } from '../../core/routePeriod';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { RoutineManager } from './RoutineManager';
@@ -28,6 +29,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		[personal, setPersonal] = useState<PersonalMode | null>(null);
 	const personalSummary = useQuery(personalPath(month), isPersonalSummary, calendar);
 	const { data, loading, error, refresh } = useQuery('/api/v2/activities?' + new URLSearchParams({ month }), isActivityView);
+	const dayView = useCalendarDay(month, data?.today);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
@@ -77,6 +79,26 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				>
 						Aggiorna
 					</Button>
+					{calendar && dayView.mobile && (
+						<>
+							{dayView.dayMode && (
+								<label>
+									Giorno calendario
+									<input
+										type="date"
+										min={dayView.from}
+										max={dayView.max}
+										value={dayView.day}
+										onChange={(e) => dayView.select(e.target.value)}
+										disabled={blocked || periodGuard.current}
+									/>
+								</label>
+							)}
+							<Button onClick={dayView.toggle} disabled={blocked || periodGuard.current}>
+								{dayView.dayMode ? 'Agenda del mese' : 'Vista giorno'}
+							</Button>
+						</>
+					)}
 					{calendar && (
 						<Button onClick={() => setShiftOpen((v) => !v)} disabled={blocked || !data || !!eventEditor}>
 							Modifica turno
@@ -172,6 +194,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					task={editor === true ? null : editor}
 					view={data}
 					calendar={calendar}
+					initialDay={calendar && dayView.dayMode ? dayView.day : undefined}
 					disabled={blocked}
 					onSave={(c) => void save(c)}
 					onCancel={() => setEditor(null)}
@@ -184,6 +207,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				(calendar ? (
 					<MonthGrid
 						view={data}
+						selectedDay={dayView.dayMode ? dayView.day : undefined}
 						disabled={blocked || !!eventEditor}
 						onOpen={(e) => {
 							setEditor(null);

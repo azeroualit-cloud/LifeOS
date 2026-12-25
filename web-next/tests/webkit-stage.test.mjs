@@ -92,6 +92,10 @@ async function navigateReady(page, url, route) {
 		page.off('request', onRequest);
 	}
 	await page.locator('main h1').waitFor();
+	if (route === 'calendar') {
+		await page.getByRole('heading', { name: 'Giorno selezionato', exact: true }).waitFor();
+		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
+	}
 	await spec.ready(page).waitFor();
 	if (spec.reads.includes(layoutRead(route))) await page.getByLabel('Densit\u00e0 vista', { exact: true }).waitFor({ state: 'attached' });
 	if (route === 'nutrition') await page.getByLabel('Aggiungi micronutriente', { exact: true }).waitFor({ state: 'attached' });

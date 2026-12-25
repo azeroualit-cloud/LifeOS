@@ -12,6 +12,8 @@ test('mobile calendar opens existing occurrence, splits future series and preser
 		await page.goto(s.url);
 		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
+		// Mobile default is day view; this scenario exercises the existing full month agenda.
+		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
 		const cell = page.getByRole('region', { name: '2026-10-18', exact: true });
 		await cell.getByRole('button', { name: 'Apri incontro Serie prova', exact: true }).click();
 		await page.getByRole('button', { name: 'Da questa occorrenza', exact: true }).click();

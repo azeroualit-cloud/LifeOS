@@ -70,7 +70,11 @@ async function routeSurvey(page, url, route) {
 	const labels = { calendar: 'Calendario', activities: 'Attivit\u00e0', stats: 'Salute e statistiche', alerts: 'Avvisi' };
 	await page.getByRole('heading', { name: labels[route], exact: true }).waitFor();
 	await page.waitForLoadState('networkidle');
-	if (route === 'calendar') await page.getByRole('button', { name: 'Apri incontro Fixture event 1', exact: true }).waitFor();
+	if (route === 'calendar') {
+		const monthView = page.getByRole('button', { name: 'Agenda del mese', exact: true });
+		if (await monthView.isVisible()) await monthView.click();
+		await page.getByRole('button', { name: 'Apri incontro Fixture event 1', exact: true }).waitFor();
+	}
 	if (route === 'activities') await page.getByRole('button', { name: 'Completa Fixture task 1', exact: true }).waitFor();
 	if (route === 'alerts') await page.getByRole('button', { name: 'Aggiungi condizione', exact: true }).waitFor();
 	if (route === 'stats')

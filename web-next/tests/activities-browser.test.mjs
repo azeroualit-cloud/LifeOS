@@ -25,6 +25,8 @@ test('activities and calendar reuse the backend; event creation keeps date and r
 		await task.waitFor({ state: 'detached' });
 		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
+		// Mobile default is day view; this scenario exercises the existing full month agenda.
+		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
 		await page.getByText('Serie prova', { exact: true }).first().waitFor();
 		assert.equal(await page.getByText('Serie prova', { exact: true }).count(), 3);
 		await page.getByText('Compito browser', { exact: true }).waitFor();

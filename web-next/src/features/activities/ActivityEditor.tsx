@@ -4,6 +4,7 @@ import type { ActivityView, CreateActivity, Task } from './api';
 export function ActivityEditor({
 	view,
 	calendar,
+	initialDay,
 	task,
 	disabled,
 	onSave,
@@ -11,6 +12,7 @@ export function ActivityEditor({
 }: {
 	view: ActivityView;
 	calendar: boolean;
+	initialDay?: string | undefined;
 	task: Task | null;
 	disabled: boolean;
 	onSave: (data: CreateActivity) => void;
@@ -20,7 +22,7 @@ export function ActivityEditor({
 		[notes, setNotes] = useState(task?.notes ?? ''),
 		[category, setCategory] = useState(task?.category ?? view.categories[0]?.key ?? ''),
 		[day, setDay] = useState(
-			task?.scheduledDate ?? (calendar ? (view.today.slice(0, 7) === view.month ? view.today : view.month + '-01') : ''),
+			task?.scheduledDate ?? (calendar ? (initialDay ?? (view.today.slice(0, 7) === view.month ? view.today : view.month + '-01')) : ''),
 		),
 		[due, setDue] = useState(task?.dueDate ?? ''),
 		[start, setStart] = useState(task?.scheduledTime ?? ''),

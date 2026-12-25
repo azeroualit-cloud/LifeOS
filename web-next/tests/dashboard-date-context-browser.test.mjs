@@ -81,6 +81,9 @@ test('dashboard historical links preserve source scope, authoritative nutrition 
 		await page.getByText('Synthetic October event', { exact: true }).waitFor();
 		await page.locator('[data-dashboard-metric=events]').click();
 		await assertPeriod(page, 'Calendario', '2026-10', 'Mese');
+		// Dashboard promises the selected month, not an unsupported specific Calendar day.
+		assert.equal(new URL(page.url()).hash, '#calendar?month=2026-10');
+		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
 		await page.getByRole('button', { name: 'Apri incontro Synthetic October event' }).waitFor();
 		assert.equal(await page.getByRole('button', { name: 'Apri incontro Synthetic November event' }).count(), 0);
 		await page.goBack();
