@@ -1,31 +1,40 @@
-# Design engineering gates (25 Dec 2026)
+# Design engineering gates (25 December 2026 — revised top-down)
 
-Nas 07:28: design must follow phases, not an all-at-once reskin. Functional regressions and data continuity remain independent release batches. The Nutrition quality-bar branch c394616 is a local reference awaiting acceptance, not permission to redesign every page.
+Nas 07:33 explicitly corrected order: begin with structure and screen states, then components, then color/contrast and motion. Supersedes color-first sequence. Existing Nutrition CSS quality bar c394616 remains isolated and is NOT the approved visual direction nor a blocker for functional fixes. The user wants autonomous engineering in stages; no batch aesthetic rewrite and no design-phase claims without evidence. Functional fixes and data continuity remain independent release batches.
 
-## Phase 0 — baseline and inventory
-- Capture the same synthetic dataset and viewport for 14 routes in dark/light; inventory actual computed surface/spacing/control styles and component owner. Record old verified reference(s) from PDFs plus the current production layout, not invented screenshots.
-- Freeze current UI geometry, data/behavior and baseline accessibility/performance. Exclude content changes, data calculations, live records and business logic from visual patch.
-- Output: a concise baseline matrix, prioritized deviations and one benchmark screen, with reproducible screenshot/test entrypoints.
+## Phase 0 — inventory and information architecture
+- Baseline all 14 web routes against old exact release/PDFs; catalog primary user tasks, routes, data dependencies, actual layout and controls. Record missing/duplicate paths and current constraints. Use the same synthetic dataset and supported screen widths, no private records in artifacts.
+- Design structure top-down: page purpose, primary action, key data first vs disclosure, navigation, flow, desktop/mobile layout. Prioritize Nutrition, Dashboard, Finance, then remaining routes. Use grayscale wireframes to validate the hierarchy without distracting polish. Identify necessary structural changes explicitly before implementation; visual refactoring never silently changes business logic or data.
+- Exit: complete route × purpose × primary action × information priority matrix and named screen skeletons with coherent responsive rules; compare with baseline and obtain direction acceptance for structural changes.
 
-## Phase 1 — foundations
-- Define semantic colors, typography, spacing and radius; responsive using intrinsic sizing, grid minmax, container/media rules and clamp where justified, no fixed patches per page; contrast targets WCAG AA text/interactive states. System/light/dark and reduced motion are respected.
-- No structural rearrangement, no added ornamental shadows on static content. Visual test one representative page (Nutrizione), same inputs and geometry; count overflow and computed colors. Compare before/after; obtain acceptance for the design direction before advancing.
-- Output: documented shared tokens, visual snapshots at 320/375/1440/1792, red-to-green regressions, explicit tradeoffs.
+## Phase 1 — interaction/state architecture
+Every route and reusable section has a data/interaction state contract, not one generic spinner/error for all contexts:
+| State | Behavior / acceptance |
+|---|---|
+| Empty | Genuine absence only; clear next action and explain filters if relevant. Never substitute empty for unavailable. |
+| Loading | Explicit in-progress operation, stable geometry and accessible status; stale content clearly marked if shown. |
+| Skeleton | First-load placeholders preserving geometry, not animated indefinitely or used to imply known values. Respect reduced motion. |
+| Error | Preserve draft and verified prior data when safe; specific failure, retry and no fabricated zero. |
+| Offline | Label stale/unavailable, retain safe draft and dataset scoped journal. Explicit retry of exact idempotent commands; no blind or hidden replay. |
+| Success | Confirm only after authoritative receipt/readback; retain correct outcome and focus. |
+| Disabled | Explain unavailable prerequisites/permissions; prevent duplicate actions while pending. |
+| Conflict | Preserve user's draft, distinguish server revision, allow explicit review; never overwrite or silently clear. |
+- Exit: route/state matrix with fixtures, wireframes, independent red-to-green tests including offline, error, empty, zero, pending/receipt, navigation and stale conflicts. No test tuning to force green.
 
-## Phase 2 — components and surfaces
-- Shared Button/Panel/Badge/Input/Modal/Menu/etc. styles; one source per semantic role. Floating-only glass (navigation, dialogs, menus, floating controls) with graceful reduced-motion/no-blur fallback. Static content opaque.
-- Prove a one-token update affects all instances, no page-specific override except documented layout. Compare alignment against PDF optical/geometry principles. Before/after across representative views; no DOM order, data, text, size/place changes unless explicitly approved.
-- Gate: keyboard/focus, touch min 44px, contrast and no nested glass, unchanged behavior. Small reviewed release diff rather than bundle with unrelated layout changes.
+## Phase 2 — component architecture
+- Consolidate shared Button/Panel/Badge/Input/Modal/Menu/Grid/Empty/Loading/Skeleton/Error/Offline/Success etc. components from approved structures and behaviors. Use semantic props, consistent accessibility/focus and state variants; separate domain logic and layout using components and explicit shared contracts rather than backend imports.
+- Persistent user-editable layout uses stable bounded IDs, generated neutral contract, CAS, no arbitrary CSS/business rules, keyboard accessible order/hide/reset. Default preserves essential functions; controls and data continuity never disappear.
+- Exit: reusable primitives and state components, one change propagates where intended, no duplicated CSS/JS behavior, verified integration through representative pages and 320/375/1440/1792.
 
-## Phase 3 — hierarchy and dynamic layout
-- This is separate product/layout work, not a reskin. Apply actual DOM ordering and responsive grids, meaningful density and priority, not hiding information by threshold or empty background. User-editable presentation settings use bounded stable IDs, verified shared contract and CAS. Essential controls stay reachable; default preserves behavior until accepted layout changes.
-- Nutrition first: target diary visibility and four macro cells; test before/after fold, missing data, 30 micronutrients, mobile and 27-inch desktop. Follow route by route. No structural changes without explicit approval unless already requested (editor/view preferences themselves authorized).
-- Gate: saved preferences survive reload, keyboard drag alternative and reset, zero overflow, no data change, compare screenshot/DOM order; feature behavior tests remain green.
+## Phase 3 — visual design system
+- Only now choose typography, palette, spacing/radius, contrast and surfaces. Dynamic sizing grid/minmax/clamp rather than fixed hacks; static opaque surfaces with no decorative shadow, Liquid Glass limited to floating navigation/menus/dialogs/controls. Theme system/light/dark and accessibility preserved.
+- Apply approved quality bar on one structure-approved screen then file-by-file. Visual previews before/after are matched synthetic data and layout states; no arbitrary changes to structure/logic/elements/text/sizes. Manual contrast/VoiceOver/Safari gates separate from automated axe.
+- Exit: semantic tokens and styles shared, contrast/design consistency, zero overflow, visual acceptance and screenshots.
 
 ## Phase 4 — microinteractions
-- Per-digit odometer only changed digits, press spring with release overshoot, drag lift, useful swipe actions, checkmark draw after confirmed write. Transform/opacity only where feasible, no expensive layout animations, prefers-reduced-motion. No animation used to conceal slow fetch or incorrect state.
-- Gate: unchanged/changed digit test, accessibility labels, keyboard equivalents, reduced-motion, cancel/retry/failed commands, frame responsiveness and no repeated effects.
+- Per-digit odometer only changed digits, press spring with release overshoot, drag lift, useful swipe actions, checkmark draw after confirmed write. Transform/opacity wherever feasible, prefers-reduced-motion, no animation to conceal slow/missing data.
+- Exit: each interaction tested for normal/disabled/loading/error/offline/conflict, cancellation, keyboard and reduced motion. Do not mix unverified interaction changes with structure or aesthetic release.
 
-## Phase 5 — integrated visual and release verification
-- 14 routes × themes × widths, actual CSS computed states and keyboard/touch, accessibility scan plus manual contrast/VoiceOver/Safari, performance LCP/CLS/INP measurements labeled laboratory vs field. Continue device testing independently.
-- Release only exact verified code with before/after and diff summaries. Keep independent functional releases from aesthetic acceptance; never declare later phases complete because one screenshot looks good. No private data in artifacts or logs.
+## Phase 5 — integrated product release
+- 14 routes × states × themes × widths, actual computed style and keyboard/touch, accessibility scan plus manual checks, measured LCP/CLS/INP lab vs field. Continue device testing independently.
+- Release only exact verified code with before/after and diff summaries. Keep independent functional releases from aesthetic acceptance; never declare later phases complete because a screenshot looks good. No private data in artifacts/logs.
