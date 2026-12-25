@@ -1,6 +1,6 @@
 import { useWebLayout, LayoutSettings, LayoutSequence, LayoutGrid } from '../preferences/WebLayout';
 import { TdeePanel } from './TdeePanel';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel, Metric } from '../../ui/primitives';
 import { todayRome, formatAmount } from '../../core/format';
@@ -128,7 +128,7 @@ export default function HealthPage() {
 											className="nutrition-chart"
 											role="img"
 											aria-label={`Andamento ${metrics[key][0]}`}
-											style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
+											style={{ '--chart-count': points.length } as CSSProperties}
 										>
 											{points.map((p) => (
 												<span

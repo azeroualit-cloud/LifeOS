@@ -1,5 +1,5 @@
 import { ReadFeedback } from '../../ui/ReadFeedback';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel, Metric } from '../../ui/primitives';
 import { formatAmount, macroKeys, macroLabels, type MacroKey, type Metric as NutritionMetric, type Nutrient } from './api';
@@ -100,7 +100,7 @@ export function NutritionStatistics({ day }: { day: string }) {
 								className="nutrition-chart"
 								role="img"
 								aria-label={`Andamento di ${macro ? macroLabels[metric as MacroKey] : (selected?.name ?? metric)}, ${known.length} giorni osservati su ${points.length}`}
-								style={{ gridTemplateColumns: `repeat(${points.length},minmax(0,1fr))` }}
+								style={{ '--chart-count': points.length } as CSSProperties}
 							>
 								{points.map((p) => (
 									<span

@@ -1,0 +1,7 @@
+# Long observation-chart grid containment
+
+Base 3fac5e3. Real authenticated synthetic local Health + Nutrition Statistics, both share .nutrition-chart.
+
+- R: with 365 days and two known observations (one recorded zero), fixed viewport-sized gap consumed all 364 inter-column spaces. Chromium independent regression: 20/96 route-period-width cases fail, all 365-day: known bar width 0; actual panel content exceeded by 36.06px at320, 32.25px at375, 215.875px at768 (actual available 478px due navigation), 202px at1024, 178.125px at1440. Page overflow itself can be zero at375 although chart breaks. 7/30/180 days pass baseline.
+- B: single shared CSS column count and gap cap evaluated on chart content width / observation count. Gap uses prior value unless it exceeds one quarter of a cell's stride, preserving at least three quarters for actual bars; no clipping/overflow hiding, aggregation, data/DTO, count, chart height or known/unknown semantics change.
+- T: independent same assertions 0 failures / 96 actual cases on Chromium and cached WebKit, widths 320/360/375/393/414/430/767/768/769/1024/1440/1920, all 7/30/180/365 days. Every bar positive width including 365; known zero has visible minimum bar, other known value intact; unknown count unchanged. Chart height 100-180px, chart and endpoints contained inside panel content, no viewport overflow. Build green, existing Nutrition statistics/absence/dairy and Health route regressions 6/6 green. No deployment.
