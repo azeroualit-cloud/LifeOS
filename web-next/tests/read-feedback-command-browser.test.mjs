@@ -60,6 +60,46 @@ const fixtures = [
 		},
 		hideOnFailure: true,
 	},
+	{
+		name: 'Routine',
+		path: '/api/v2/habits',
+		query: 'catalog=1',
+		route: '/#activities',
+		title: 'Abitudini',
+		open: 'Gestisci abitudini',
+		loading: 'Caricamento abitudini.',
+		pending: 'Riprova salvataggio',
+		save: 'Salva abitudine',
+		cancel: 'Annulla',
+		field: 'Nome abitudine',
+		draft: 'Synthetic draft',
+		initial: 'Allenamento',
+		external: 'Synthetic external',
+		conflict: 'Abitudine modificata altrove: annulla e rileggi.',
+		select: async (panel, title) => panel.getByRole('button', { name: 'Modifica ' + title, exact: true }).click(),
+		externalCommand: (data) => {
+			const row = data.routines.find((r) => r.id === 1);
+			return {
+				requestId: crypto.randomUUID(),
+				type: 'routine_edit',
+				id: row.id,
+				expectedToken: row.configToken,
+				title: 'Synthetic external',
+				schedule: row.schedule,
+			};
+		},
+		fault: async (db) => {
+			const row = await db.prepare('SELECT schedule_json FROM os_routines WHERE id=1').first();
+			const put = (raw) => db.prepare('UPDATE os_routines SET schedule_json=? WHERE id=1').bind(raw).run();
+			await put('{}');
+			return () => put(row.schedule_json);
+		},
+		verify: async (db) => {
+			assert.equal((await db.prepare('SELECT title FROM os_routines WHERE id=1').first()).title, 'Synthetic external');
+			assert.equal((await db.prepare('SELECT COUNT(*) n FROM os_routine_config_receipts').first()).n, 1);
+		},
+		hideOnFailure: false,
+	},
 ];
 const deferred = () => {
 	let resolve;
@@ -187,6 +227,7 @@ for (const f of fixtures) {
 				assert.equal(staleResponse.body.status, 'stale');
 				await pending.waitFor();
 				assert.equal(await pending.isDisabled(), true);
+				assert.equal(await panel.getByRole('button', { name: f.cancel, exact: true }).isDisabled(), true);
 				assert.equal(await save.isDisabled(), true);
 				assert.equal(await retry.count(), 0);
 				assert.deepEqual(calls, { GET: 1, POST: 1 });
@@ -209,6 +250,7 @@ for (const f of fixtures) {
 				} else {
 					assert.equal(await field.inputValue(), f.draft);
 					assert.equal(await save.isDisabled(), true);
+					assert.equal(await panel.getByRole('button', { name: f.cancel, exact: true }).isDisabled(), true);
 				}
 				assert.deepEqual(calls, { GET: 2, POST: 1 });
 				geometry.error = await snapshot(error);
@@ -237,7 +279,8 @@ for (const f of fixtures) {
 				assert.equal(await pending.count(), 0);
 				assert.deepEqual(calls, { GET: 3, POST: 1 });
 				const cancel = panel.getByRole('button', { name: f.cancel, exact: true });
-				assert.equal(await cancel.isEnabled(), true);
+				assert.equal(await field.isDisabled(), true);
+				assert.equal(await cancel.isEnabled(), true, 'A validated stale draft must remain explicitly discardable');
 				await cancel.click();
 				await f.select(panel, f.external);
 				assert.equal(await field.inputValue(), f.external);
@@ -254,3 +297,52 @@ for (const f of fixtures) {
 		},
 	);
 }
+
+test('Routine unresolved command receipt keeps cancel disabled after the in-flight write ends', async () => {
+	const app = await startAuthenticatedStage();
+	const browser = await chromium.launch({ channel: 'chrome', headless: true });
+	const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+	await app.authorize(page);
+	page.setDefaultTimeout(7500);
+	const commands = [];
+	page.on('request', (req) => {
+		if (new URL(req.url()).pathname === '/api/v2/habits' && req.method() === 'POST') commands.push(req.postDataJSON());
+	});
+	try {
+		await page.goto(app.url + '/#activities');
+		await page.getByRole('button', { name: 'Gestisci abitudini', exact: true }).click();
+		const panel = page.getByRole('heading', { name: 'Abitudini', exact: true }).locator('..');
+		await panel.getByRole('button', { name: 'Modifica Allenamento', exact: true }).click();
+		await panel.getByLabel('Nome abitudine', { exact: true }).fill('Synthetic pending');
+		await app.DB.prepare(
+			"CREATE TRIGGER synthetic_unavailable_routine BEFORE INSERT ON os_routine_config_receipts BEGIN SELECT RAISE(ABORT,'synthetic unavailable'); END",
+		).run();
+		const wait = () => page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v2/habits' && r.request().method() === 'POST');
+		const failed = wait();
+		await panel.getByRole('button', { name: 'Salva abitudine', exact: true }).click();
+		assert.equal((await failed).status(), 503);
+		await panel.getByText('Risposta non ricevuta. Riprova lo stesso salvataggio senza duplicarlo.', { exact: true }).waitFor();
+		const pending = panel.getByRole('button', { name: 'Riprova salvataggio', exact: true });
+		await page.waitForFunction(() =>
+			[...document.querySelectorAll('button')].some((b) => b.textContent === 'Riprova salvataggio' && !b.disabled),
+		);
+		assert.equal(await panel.getByRole('button', { name: 'Annulla', exact: true }).isDisabled(), true);
+		assert.equal(await panel.getByLabel('Nome abitudine', { exact: true }).inputValue(), 'Synthetic pending');
+		assert.equal(await panel.getByRole('button', { name: 'Salva abitudine', exact: true }).isDisabled(), true);
+		assert.equal((await app.DB.prepare('SELECT COUNT(*) n FROM os_routine_config_receipts').first()).n, 0);
+		assert.equal((await app.DB.prepare('SELECT title FROM os_routines WHERE id=1').first()).title, 'Allenamento');
+		assert.equal(commands.length, 1);
+		await app.DB.prepare('DROP TRIGGER synthetic_unavailable_routine').run();
+		const recovered = wait();
+		await pending.click();
+		assert.equal((await recovered).status(), 200);
+		await panel.getByRole('button', { name: 'Modifica Synthetic pending', exact: true }).waitFor();
+		assert.equal(commands.length, 2);
+		assert.deepEqual(commands[0], commands[1]);
+		assert.equal((await app.DB.prepare('SELECT COUNT(*) n FROM os_routine_config_receipts').first()).n, 1);
+		assert.equal((await app.DB.prepare('SELECT title FROM os_routines WHERE id=1').first()).title, 'Synthetic pending');
+	} finally {
+		await browser.close();
+		await app.close();
+	}
+});

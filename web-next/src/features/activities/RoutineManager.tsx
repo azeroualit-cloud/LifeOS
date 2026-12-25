@@ -41,11 +41,13 @@ const days = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Saba
 function RoutineForm({
 	source,
 	disabled,
+	cancelDisabled,
 	onSave,
 	onCancel,
 }: {
 	source: Routine | null;
 	disabled: boolean;
+	cancelDisabled: boolean;
 	onSave: (c: Command) => void;
 	onCancel: () => void;
 }) {
@@ -139,7 +141,7 @@ function RoutineForm({
 				<Button type="submit" variant="primary" disabled={disabled || (mode === 'weekdays' && !weekdays.length)}>
 					Salva abitudine
 				</Button>
-				<Button type="button" disabled={disabled} onClick={onCancel}>
+				<Button type="button" disabled={cancelDisabled} onClick={onCancel}>
 					Annulla
 				</Button>
 			</div>
@@ -199,6 +201,7 @@ export function RoutineManager({ onClose }: { onClose: () => void }) {
 					key={source?.configToken ?? 'new'}
 					source={source}
 					disabled={blocked || !!stale}
+					cancelDisabled={blocked}
 					onSave={(c) => void save(c)}
 					onCancel={() => setEditor(null)}
 				/>
