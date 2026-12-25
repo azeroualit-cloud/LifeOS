@@ -52,11 +52,28 @@ function applyCommand(old, command) {
 	}
 	throw Error('Invalid alert rule');
 }
+// Inbox is generated only by the server scheduler. When a rule changes or is disabled,
+// remove its old message immediately; it must not be re-scheduled from a stale document.
+function preserveInbox(before, after) {
+	if (!Object.hasOwn(before, 'inbox')) {
+		delete after.inbox;
+		return;
+	}
+	const previous = before.inbox;
+	if (!previous || !Array.isArray(previous.items)) {
+		after.inbox = previous;
+		return;
+	}
+	const oldById = new Map(before.rules.map((r) => [r.id, r]));
+	const unchanged = new Set(after.rules.filter((r) => r.enabled === true && settingEqual(r, oldById.get(r.id))).map((r) => r.id));
+	after.inbox = { ...previous, items: previous.items.filter((item) => item && unchanged.has(item.rule)) };
+}
 export async function writeAlertSettings(db, principal, scope, input) {
 	if (typeof input?.expectedToken !== 'string') throw Error('Invalid alert rule');
 	const old = await state(db, principal, scope);
 	if (old.doc.version !== 2) throw Error('Unsupported alert document version');
 	const doc = applyCommand(old, input.command);
+	preserveInbox(old.doc, doc);
 	preventNewDuplicateThresholds(old.doc.rules, doc.rules, old.catalog);
 	if (settingEqual(doc, old.doc)) return { status: 'applied', modified: old.modified, notificationWrites: false };
 	if (input.expectedToken !== old.token) return { status: 'stale', notificationWrites: false };
@@ -87,6 +104,7 @@ export async function writeLegacyAlerts(db, principal, scope, input, modified, e
 	// System checks are Worker-owned, never overwritten by a stale complete native document.
 	if (Object.hasOwn(old.doc, 'system')) doc.system = old.doc.system;
 	else delete doc.system;
+	preserveInbox(old.doc, doc);
 	if (settingEqual(old.doc, doc)) return { saved: true, ...dto(old) };
 	if (expected === undefined) {
 		if (old.raw !== null || modified <= old.modified || modified > Date.now() + 86400000) throw Error('Alert revision required');
