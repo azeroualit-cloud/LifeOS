@@ -13,6 +13,7 @@ struct FinanceScreen: View {
     @AppStorage("native-hide-money") private var hidden = false
     /// TRADE-REPUBLIC-HIDDEN-97: Trade Republic starts hidden, with its own Mostra/Nascondi.
     @AppStorage("native-hide-trade-republic") private var hideTradeRepublic = true
+    private var connectedFinance: Bool { !store.isDemo && store.server != nil }
     var body: some View {
         VStack(spacing: NativeDesign.Space.none) {
             HStack {
@@ -27,7 +28,7 @@ struct FinanceScreen: View {
             }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.large) // TITLES-MIXED-97: first row at the same height as the other screens
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
-                NativeBudgetHero93(summary: store.summary, categories: monthCategories, month: store.financeMonth, hidden: hidden)
+                NativeBudgetHero93(summary: store.summary, categories: connectedFinance ? [] : monthCategories, month: store.financeMonth, hidden: hidden, connected: connectedFinance)
                 if store.showingLocalFinance {
                     Label("Copia sul dispositivo. Aggiornamento in corso", systemImage: "arrow.triangle.2.circlepath")
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)
@@ -40,7 +41,11 @@ struct FinanceScreen: View {
                         .sheet(isPresented: $tools110) { NativeFinanceTools110() }
                 }
                 recentMovements
-                NativeSalaryMapCard(summary: store.summary, categories: monthCategories, plans: store.finance.record("plansV2").records("plans"), hidden: hidden)
+                if connectedFinance {
+                    NativeConnectedSalaryMapCard(summary: store.summary, month: store.financeMonth, hidden: hidden)
+                } else {
+                    NativeSalaryMapCard(summary: store.summary, categories: monthCategories, plans: store.finance.record("plansV2").records("plans"), hidden: hidden)
+                }
                 if !store.financialPending.isEmpty {
                     VStack(alignment: .leading, spacing: NativeDesign.Space.xs) {
                         Label("\(store.financialPending.count) movimenti salvati sul dispositivo", systemImage: "icloud.and.arrow.up").font(.subheadline)

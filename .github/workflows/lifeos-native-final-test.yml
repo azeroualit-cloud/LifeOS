@@ -1,0 +1,60 @@
+name: LifeOS native exact-tree final sharded test-only
+on:
+  push:
+    branches: ['dot/native-final-test-1225']
+    paths: ['.github/workflows/lifeos-native-final-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-final-test-only
+  cancel-in-progress: false
+jobs:
+  final-native-units:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-final-test-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - shard: plan-finance
+            count: 51
+          - shard: nutrition-wrapped-salary
+            count: 51
+          - shard: state-recovery
+            count: 52
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: 9845daee68b5a04e48d151f566906ed25333e71c
+      LIFEOS_EXPECTED_TEST_COUNT: '506'
+      LIFEOS_TEST_SHARD: ${{ matrix.shard }}
+      LIFEOS_SHARD_COUNT: ${{ matrix.count }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Verify source, inventory and compile exact synthetic app
+        timeout-minutes: 42
+        run: bash scripts/test-native-final-parity.sh build
+      - name: Stream selected unit test results
+        timeout-minutes: 65
+        run: bash scripts/test-native-final-parity.sh test
+      - name: Preserve synthetic diagnostic logs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-final-${{ matrix.shard }}
+          path: |
+            app/build/final-native-compile.log
+            app/build/final-native-test.log
+            app/build/final-native-summary.json
+            app/build/native-test-selectors.txt
+            app/build/FinalNativeParity.xcresult
+          if-no-files-found: warn
+          retention-days: 3
