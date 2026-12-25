@@ -59,7 +59,7 @@ struct NativeHealthDetail: View {
     @State private var canonicalWeek: NativeCanonicalNutritionPeriod?
     @State private var canonicalOrigin: URL?
     @State private var canonicalError = false
-    private var canonicalMode: Bool { !demo && !store.isDemo }
+    private var canonicalMode: Bool { !demo && !store.isDemo && store.server != nil }
     private var selectedNutrition: NativeCanonicalNutritionDay? {
         guard canonicalMode, !store.needsSignIn, canonicalOrigin == store.server,
               canonicalDay?.day == CivilDate.day(selectedDate) else { return nil }

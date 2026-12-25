@@ -11,7 +11,7 @@ struct NativeNutritionQuickEntry: View {
     @State private var summary: NativeCanonicalNutritionDay?
     @State private var summaryOrigin: URL?
     @State private var summaryUnavailable = false
-    private var canonicalMode: Bool { !store.isDemo && !NativeHealthLaunchPolicy.simulated }
+    private var canonicalMode: Bool { !store.isDemo && !NativeHealthLaunchPolicy.simulated && store.server != nil }
     private var currentSummary: NativeCanonicalNutritionDay? {
         guard canonicalMode, !store.needsSignIn, summaryOrigin == store.server, summary?.day == CivilDate.day() else { return nil }
         return summary

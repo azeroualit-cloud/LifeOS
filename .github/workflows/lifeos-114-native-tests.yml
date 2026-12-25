@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: lifeos-114-native-tests
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   units:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-hotfix-114'
@@ -16,7 +16,7 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: b2a3675e2530569585a7c4bc5da4c9a7a8e091f1
+      LIFEOS_NATIVE_TREE: 615c1dac7a1cdc457fca2a8e6ab5fbd9fabaeaf4
       LIFEOS_EXPECTED_TEST_COUNT: '479'
       LIFEOS_TEST_MODE: units
     steps:
@@ -36,7 +36,7 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: b2a3675e2530569585a7c4bc5da4c9a7a8e091f1
+      LIFEOS_NATIVE_TREE: 615c1dac7a1cdc457fca2a8e6ab5fbd9fabaeaf4
       LIFEOS_EXPECTED_TEST_COUNT: '479'
       LIFEOS_TEST_MODE: ui
     steps:
