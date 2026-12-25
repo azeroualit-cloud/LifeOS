@@ -141,11 +141,36 @@ enum NativeStats100 {
         var shifts: [String: String] = [:]
         var spend: [String: Double] = [:]
         var kcal: [String: Double] = [:]
+        var canonicalCalories = false
         /// STATS-HEALTH-108: passi del giorno, minuti di allenamento e numero di allenamenti (da Salute).
         var steps: [String: Double] = [:]
         var trainMin: [String: Double] = [:]
         var trainCount: [String: Int] = [:]
     }
+    /// Connected statistics render the server's recorded-period DTO, not device estimates or HealthKit mirrors.
+    /// A failed/incomplete range is unavailable; a recorded zero is valid.
+    static func withNutrition(_ base: DayData, canonical snapshot: NativeNutritionPeriodSnapshot?, useCanonical: Bool, period: Period) -> DayData {
+        guard useCanonical else { return base }
+        var result = base
+        result.canonicalCalories = true
+        result.kcal = [:]
+        guard let snapshot, period.days.allSatisfy({ snapshot.rows[$0] != nil }) else { return result }
+        for row in snapshot.rows.values where row.day >= period.from && row.day <= period.to && row.entries > 0 {
+            if let amount = row.macros.calories.amount { result.kcal[row.day] = amount }
+        }
+        return result
+    }
+
+    private static func recordedCalories(_ day: String, data: DayData) -> Double? {
+        guard let value = data.kcal[day], value.isFinite, (data.canonicalCalories ? value >= 0 : value > 0) else { return nil }
+        return value
+    }
+
+    static func averageCalories(_ days: [String], data: DayData) -> Double? {
+        let values = days.compactMap { recordedCalories($0, data: data) }
+        return values.isEmpty ? nil : mean(values)
+    }
+
     enum MetricKind: Equatable { case count, number, rating, bool, spend, kcal }
     struct Metric: Identifiable, Equatable {
         let id: String
@@ -208,7 +233,7 @@ enum NativeStats100 {
                 let k = groupKey(g, day: day, data: data)
                 acc[k, default: Acc()].days += 1
                 acc[k, default: Acc()].spend += data.spend[day] ?? 0
-                if let kc = data.kcal[day], kc > 0 { acc[k, default: Acc()].kcal.append(kc) }
+                if let kc = recordedCalories(day, data: data) { acc[k, default: Acc()].kcal.append(kc) }
             }
             if m.kind == .count { for e in list { let k = groupKey(g, day: e.text("day"), data: data); if acc[k] != nil { acc[k]!.events += 1 } } }
         } else if let f = m.field {
@@ -224,7 +249,7 @@ enum NativeStats100 {
             var v = 0.0, n = 0, text = ""
             switch m.kind {
             case .spend: v = a.days > 0 ? a.spend / Double(a.days) : 0; n = a.days; text = hideMoney ? "••••" : v.euro
-            case .kcal: v = mean(a.kcal); n = a.kcal.count; text = v > 0 ? String(Int(v.rounded())) + " kcal" : "—"
+            case .kcal: v = mean(a.kcal); n = a.kcal.count; text = n > 0 ? String(format: "%.0f", v.rounded()) + " kcal" : "—"
             case .count: v = a.days > 0 ? Double(a.events) / Double(a.days) * 10 : 0; n = a.days; text = number(v)
             case .bool: v = mean(a.values) * 100; n = a.values.count; text = String(Int(v.rounded())) + "%"
             default: v = mean(a.values); n = a.values.count; text = number(v) + (m.unit.isEmpty ? "" : " " + m.unit)
