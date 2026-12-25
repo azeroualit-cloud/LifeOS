@@ -6,6 +6,9 @@
 	color: var(--ink);
 	font-weight: 600;
 }
+.navigation .theme-control small {
+	color: var(--ink);
+}
 .navigation .theme-control select {
 	font-weight: 400;
 	min-inline-size: 88px;
