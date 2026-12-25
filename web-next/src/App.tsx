@@ -1,3 +1,4 @@
+import { useFloatingNavInsets } from './ui/useFloatingNavInsets';
 import { RenderBoundary, RouteUnavailable } from './ui/RenderBoundary';
 import { FinancePrivacyToggle } from './ui/FinancePrivacyToggle';
 import { publishedRelease } from './core/published-release';
@@ -65,6 +66,7 @@ export function App() {
 	}, [route.label]);
 	const nav = useRef<HTMLElement>(null);
 	useFloatingGlass(nav);
+	useFloatingNavInsets(nav);
 	useEffect(() => {
 		const n = nav.current,
 			a = n?.querySelector<HTMLElement>('[aria-current="page"]');

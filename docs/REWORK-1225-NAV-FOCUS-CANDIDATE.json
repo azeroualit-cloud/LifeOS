@@ -1,0 +1,1043 @@
+[
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "dashboard",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 12,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "calendar",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 16,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "activities",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 29,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "overview",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "bloom",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 21,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "stats",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "movements",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 33,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "budget",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "plans",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "analysis",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 9,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "catalog",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 17,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "alerts",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 20,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "guide",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "bloom",
+    "scenario": "note detail",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "TEXTAREA",
+        "label": "Testo",
+        "focusVisible": true,
+        "rect": [
+          33,
+          403,
+          309,
+          389.8
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 15.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "budget",
+    "scenario": "recurring estimates",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 6,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "overview",
+    "scenario": "planning settings",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "analysis",
+    "scenario": "forecast settings",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 18,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "calendar",
+    "scenario": "personal encounter form",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 29,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "dashboard",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 12,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "calendar",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 16,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "activities",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 33,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "overview",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "bloom",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 21,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "stats",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "movements",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 33,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "budget",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "plans",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "analysis",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 9,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "catalog",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 17,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "alerts",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 20,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "guide",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "bloom",
+    "scenario": "note detail",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "TEXTAREA",
+        "label": "Testo",
+        "focusVisible": true,
+        "rect": [
+          33,
+          335,
+          574,
+          280
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 14,
+        "overlap": 22.2,
+        "visiblePercent": 41.1,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "budget",
+    "scenario": "recurring estimates",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 6,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "overview",
+    "scenario": "planning settings",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "analysis",
+    "scenario": "forecast settings",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 18,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "calendar",
+    "scenario": "personal encounter form",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "85px",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 29,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "TEXTAREA",
+        "label": "Nota personale",
+        "focusVisible": true,
+        "rect": [
+          33,
+          320.9,
+          574,
+          62.6
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 269,
+        "overlap": 17.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  }
+]

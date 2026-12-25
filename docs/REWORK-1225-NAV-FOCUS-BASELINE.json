@@ -1,0 +1,3400 @@
+[
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "dashboard",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 12,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Allenamento",
+        "focusVisible": true,
+        "rect": [
+          33,
+          696.8,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 16.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "calendar",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 16,
+    "full": 1,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 4",
+        "focusVisible": true,
+        "rect": [
+          50,
+          720.6,
+          278,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 71,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 8",
+        "focusVisible": true,
+        "rect": [
+          50,
+          735.5,
+          278,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 454,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "activities",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 33,
+    "full": 3,
+    "partial": 3,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Completa Fixture task 3",
+        "focusVisible": true,
+        "rect": [
+          33,
+          748.8,
+          60,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          103,
+          748.8,
+          87.8,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Elimina attività Fixture task 3",
+        "focusVisible": true,
+        "rect": [
+          200.8,
+          748.8,
+          78.4,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Completa Fixture task 7",
+        "focusVisible": true,
+        "rect": [
+          33,
+          719.1,
+          60,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 476,
+        "overlap": 67.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          103,
+          719.1,
+          87.8,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 476,
+        "overlap": 67.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Elimina attività Fixture task 7",
+        "focusVisible": true,
+        "rect": [
+          200.8,
+          719.1,
+          78.4,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 476,
+        "overlap": 67.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "overview",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "bloom",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 21,
+    "full": 0,
+    "partial": 3,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Fixture note 6",
+        "focusVisible": true,
+        "rect": [
+          44,
+          727.8,
+          287,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 87.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Fixture note 2",
+        "focusVisible": true,
+        "rect": [
+          44,
+          698.5,
+          287,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 449,
+        "overlap": 20.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Fixture note 1",
+        "focusVisible": true,
+        "rect": [
+          44,
+          768.4,
+          287,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 484,
+        "overlap": 76.3,
+        "visiblePercent": 99,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "stats",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 1,
+    "partial": 0,
+    "overlaps": [
+      {
+        "tag": "SUMMARY",
+        "label": "Dati giornalieri",
+        "focusVisible": true,
+        "rect": [
+          33,
+          744.7,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "movements",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 33,
+    "full": 0,
+    "partial": 6,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Cambia categoria",
+        "focusVisible": true,
+        "rect": [
+          33,
+          767.8,
+          141.9,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 13,
+        "overlap": 77.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica movimento",
+        "focusVisible": true,
+        "rect": [
+          33,
+          767.8,
+          162.2,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 57,
+        "overlap": 77.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          33,
+          695.6,
+          162.3,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 577,
+        "overlap": 14.1,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          33,
+          695.4,
+          162.3,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 1025,
+        "overlap": 13.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          33,
+          696.2,
+          162.3,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 1472,
+        "overlap": 15.4,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          33,
+          696,
+          162.3,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 1920,
+        "overlap": 14.9,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "budget",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "plans",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "analysis",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 9,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "catalog",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 17,
+    "full": 2,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Modifica gruppo",
+        "focusVisible": true,
+        "rect": [
+          58.9,
+          746,
+          137.3,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Nuova categoria",
+        "focusVisible": true,
+        "rect": [
+          206.3,
+          746,
+          135.8,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          254.2,
+          768,
+          87.8,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 39,
+        "overlap": 77.2,
+        "visiblePercent": 99.9,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "alerts",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 18,
+    "full": 3,
+    "partial": 0,
+    "overlaps": [
+      {
+        "tag": "SELECT",
+        "label": "Periodo",
+        "focusVisible": true,
+        "rect": [
+          47.5,
+          752.4,
+          280,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 463,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Aggiungi condizione",
+        "focusVisible": true,
+        "rect": [
+          48.6,
+          739.9,
+          161.6,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 912,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Verifica regola",
+        "focusVisible": true,
+        "rect": [
+          220.3,
+          739.9,
+          121.7,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 912,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "guide",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "A",
+        "label": "Apri Bloom",
+        "focusVisible": true,
+        "rect": [
+          33,
+          768.2,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 11,
+        "overlap": 76.8,
+        "visiblePercent": 99.5,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "bloom",
+    "scenario": "note detail",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 2,
+    "overlaps": [
+      {
+        "tag": "TEXTAREA",
+        "label": "Testo",
+        "focusVisible": true,
+        "rect": [
+          33,
+          403,
+          309,
+          389.8
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 15.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Anteprima Markdown",
+        "focusVisible": true,
+        "rect": [
+          33,
+          767.7,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 35,
+        "overlap": 77.9,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "budget",
+    "scenario": "recurring estimates",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 6,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "overview",
+    "scenario": "planning settings",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 2,
+    "overlaps": [
+      {
+        "tag": "INPUT",
+        "label": "Risparmio mensile",
+        "focusVisible": true,
+        "rect": [
+          33,
+          702.3,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 668,
+        "overlap": 29.4,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Obiettivo risparmio",
+        "focusVisible": true,
+        "rect": [
+          33,
+          767.6,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 673,
+        "overlap": 78.1,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "analysis",
+    "scenario": "forecast settings",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 18,
+    "full": 1,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "INPUT",
+        "label": "Risparmio scenario",
+        "focusVisible": true,
+        "rect": [
+          33,
+          744.8,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 746,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Esplora storico finanziario",
+        "focusVisible": true,
+        "rect": [
+          33,
+          767.9,
+          309,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 1193,
+        "overlap": 77.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "375 CSS px, 100%",
+    "route": "calendar",
+    "scenario": "personal encounter form",
+    "dimensions": {
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "dpr": 1,
+      "visualScale": 1,
+      "visualWidth": 375,
+      "nav": {
+        "x": 10,
+        "y": 733.40625,
+        "w": 355,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 29,
+    "full": 2,
+    "partial": 3,
+    "overlaps": [
+      {
+        "tag": "TEXTAREA",
+        "label": "Nota personale",
+        "focusVisible": true,
+        "rect": [
+          33,
+          724.2,
+          309,
+          62.6
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 85.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Salva incontro personale",
+        "focusVisible": true,
+        "rect": [
+          65.8,
+          767.8,
+          185.5,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 29,
+        "overlap": 77.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Annulla",
+        "focusVisible": true,
+        "rect": [
+          261.3,
+          767.8,
+          80.7,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 29,
+        "overlap": 77.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 4",
+        "focusVisible": true,
+        "rect": [
+          50,
+          735.9,
+          278,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 586,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 8",
+        "focusVisible": true,
+        "rect": [
+          50,
+          735.8,
+          278,
+          44
+        ],
+        "nav": [
+          10,
+          733.4,
+          355,
+          68.6
+        ],
+        "scrollY": 1055,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "dashboard",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 12,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Allenamento",
+        "focusVisible": true,
+        "rect": [
+          33,
+          360.5,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 256,
+        "overlap": 68.1,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "calendar",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 16,
+    "full": 0,
+    "partial": 3,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 2",
+        "focusVisible": true,
+        "rect": [
+          50,
+          406.2,
+          543,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 26,
+        "overlap": 73.6,
+        "visiblePercent": 99.6,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 5",
+        "focusVisible": true,
+        "rect": [
+          50,
+          405.8,
+          543,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 378,
+        "overlap": 74.4,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 8",
+        "focusVisible": true,
+        "rect": [
+          50,
+          405.9,
+          543,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 729.5,
+        "overlap": 74.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "activities",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 29,
+    "full": 0,
+    "partial": 9,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Completa Attivita prova",
+        "focusVisible": true,
+        "rect": [
+          33,
+          360,
+          60,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 40.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          103,
+          360,
+          87.8,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 74,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Elimina attività Attivita prova",
+        "focusVisible": true,
+        "rect": [
+          200.8,
+          360,
+          78.4,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 74,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Completa Fixture task 3",
+        "focusVisible": true,
+        "rect": [
+          33,
+          405.8,
+          60,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 289,
+        "overlap": 42.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          103,
+          405.8,
+          87.8,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 289,
+        "overlap": 77.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Elimina attività Fixture task 3",
+        "focusVisible": true,
+        "rect": [
+          200.8,
+          405.8,
+          78.4,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 289,
+        "overlap": 77.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Completa Fixture task 6",
+        "focusVisible": true,
+        "rect": [
+          33,
+          406,
+          60,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 623.5,
+        "overlap": 42.4,
+        "visiblePercent": 99.9,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          103,
+          406,
+          87.8,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 623.5,
+        "overlap": 77.2,
+        "visiblePercent": 99.9,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Elimina attività Fixture task 6",
+        "focusVisible": true,
+        "rect": [
+          200.8,
+          406,
+          78.4,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 623.5,
+        "overlap": 77.2,
+        "visiblePercent": 99.9,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "overview",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Obiettivi risparmio",
+        "focusVisible": true,
+        "rect": [
+          33,
+          330,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 584,
+        "overlap": 5.4,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "bloom",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 21,
+    "full": 0,
+    "partial": 7,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Note",
+        "focusVisible": true,
+        "rect": [
+          358.1,
+          366.7,
+          64.7,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 89.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Archivio",
+        "focusVisible": true,
+        "rect": [
+          432.8,
+          366.7,
+          84,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 89.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cestino",
+        "focusVisible": true,
+        "rect": [
+          526.8,
+          366.7,
+          80.2,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 59.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Cerca nota",
+        "focusVisible": true,
+        "rect": [
+          33,
+          406,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 41,
+        "overlap": 70,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Fixture note 6",
+        "focusVisible": true,
+        "rect": [
+          44,
+          405.8,
+          552,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 322,
+        "overlap": 73.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Fixture note 3",
+        "focusVisible": true,
+        "rect": [
+          44,
+          406,
+          552,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 636.5,
+        "overlap": 72.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Nota esempio",
+        "focusVisible": true,
+        "rect": [
+          44,
+          406.2,
+          552,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 951,
+        "overlap": 72.3,
+        "visiblePercent": 99.5,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "stats",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Criteri TDEE",
+        "focusVisible": true,
+        "rect": [
+          33,
+          405.8,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 372.5,
+        "overlap": 70.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "movements",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 33,
+    "full": 0,
+    "partial": 13,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Riclassifica spese",
+        "focusVisible": true,
+        "rect": [
+          33,
+          368.2,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 83.9,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia categoria",
+        "focusVisible": true,
+        "rect": [
+          33,
+          338.7,
+          141.9,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 363.5,
+        "overlap": 20.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica movimento",
+        "focusVisible": true,
+        "rect": [
+          174.9,
+          338.7,
+          162.2,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 363.5,
+        "overlap": 25.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          337.1,
+          338.7,
+          162.3,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 363.5,
+        "overlap": 25.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia categoria",
+        "focusVisible": true,
+        "rect": [
+          33,
+          338.9,
+          141.9,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 635,
+        "overlap": 21.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica movimento",
+        "focusVisible": true,
+        "rect": [
+          174.9,
+          338.9,
+          162.2,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 635,
+        "overlap": 26.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          337.1,
+          338.9,
+          162.3,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 635,
+        "overlap": 26.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia categoria",
+        "focusVisible": true,
+        "rect": [
+          33,
+          338.7,
+          141.9,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 907,
+        "overlap": 20.8,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica movimento",
+        "focusVisible": true,
+        "rect": [
+          174.9,
+          338.7,
+          162.2,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 907,
+        "overlap": 25.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          337.1,
+          338.7,
+          162.3,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 907,
+        "overlap": 25.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia categoria",
+        "focusVisible": true,
+        "rect": [
+          33,
+          339,
+          141.9,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 1178.5,
+        "overlap": 21.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica movimento",
+        "focusVisible": true,
+        "rect": [
+          174.9,
+          339,
+          162.2,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 1178.5,
+        "overlap": 26.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Cambia destinazione",
+        "focusVisible": true,
+        "rect": [
+          337.1,
+          339,
+          162.3,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 1178.5,
+        "overlap": 26.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "budget",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "plans",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "analysis",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 9,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Esplora storico finanziario",
+        "focusVisible": true,
+        "rect": [
+          33,
+          330.4,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 745.5,
+        "overlap": 6.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "catalog",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 17,
+    "full": 0,
+    "partial": 5,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          207.2,
+          362.7,
+          87.8,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 80.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          519.2,
+          362.7,
+          87.8,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 55.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Modifica",
+        "focusVisible": true,
+        "rect": [
+          519.2,
+          406.2,
+          87.8,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 17.5,
+        "overlap": 53.2,
+        "visiblePercent": 99.6,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Utilizzo storico",
+        "focusVisible": true,
+        "rect": [
+          33,
+          406.1,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 387,
+        "overlap": 69.8,
+        "visiblePercent": 99.8,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Stato ed esportazione dati",
+        "focusVisible": true,
+        "rect": [
+          33,
+          330,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 717.5,
+        "overlap": 5.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "alerts",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 20,
+    "full": 1,
+    "partial": 8,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Nuova regola",
+        "focusVisible": true,
+        "rect": [
+          177.6,
+          405.9,
+          117.4,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 34.5,
+        "overlap": 77.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Nome bozza",
+        "focusVisible": true,
+        "rect": [
+          33,
+          405.8,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 323,
+        "overlap": 70.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "SELECT",
+        "label": "Confronto",
+        "focusVisible": true,
+        "rect": [
+          47.5,
+          388.8,
+          175,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 600,
+        "overlap": 92.9,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Soglia",
+        "focusVisible": true,
+        "rect": [
+          232.5,
+          388.8,
+          175,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 600,
+        "overlap": 100,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": true
+      },
+      {
+        "tag": "INPUT",
+        "label": "Valore di prova",
+        "focusVisible": true,
+        "rect": [
+          417.5,
+          388.8,
+          175,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 600,
+        "overlap": 92.9,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Giorno verifica",
+        "focusVisible": true,
+        "rect": [
+          33,
+          393.7,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 881,
+        "overlap": 90.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Giorno verifica",
+        "focusVisible": true,
+        "rect": [
+          33,
+          393.7,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 881,
+        "overlap": 90.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Giorno verifica",
+        "focusVisible": true,
+        "rect": [
+          33,
+          393.7,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 881,
+        "overlap": 90.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Giorno verifica",
+        "focusVisible": false,
+        "rect": [
+          33,
+          393.7,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 881,
+        "overlap": 90.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "guide",
+    "scenario": "default",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 5,
+    "full": 0,
+    "partial": 2,
+    "overlaps": [
+      {
+        "tag": "A",
+        "label": "Apri Nutrizione",
+        "focusVisible": true,
+        "rect": [
+          33,
+          403.4,
+          262,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 74.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "A",
+        "label": "Apri Bloom",
+        "focusVisible": true,
+        "rect": [
+          345,
+          403.4,
+          262,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 74.7,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "bloom",
+    "scenario": "note detail",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 11,
+    "full": 0,
+    "partial": 1,
+    "overlaps": [
+      {
+        "tag": "TEXTAREA",
+        "label": "Testo",
+        "focusVisible": true,
+        "rect": [
+          33,
+          349,
+          574,
+          280
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 22.2,
+        "visiblePercent": 36.1,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "budget",
+    "scenario": "recurring estimates",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 6,
+    "full": 0,
+    "partial": 0,
+    "overlaps": []
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "overview",
+    "scenario": "planning settings",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 14,
+    "full": 0,
+    "partial": 2,
+    "overlaps": [
+      {
+        "tag": "BUTTON",
+        "label": "Obiettivi risparmio",
+        "focusVisible": true,
+        "rect": [
+          33,
+          330,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 584,
+        "overlap": 5.4,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Obiettivo risparmio",
+        "focusVisible": true,
+        "rect": [
+          33,
+          343.5,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 832,
+        "overlap": 33.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "analysis",
+    "scenario": "forecast settings",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 18,
+    "full": 0,
+    "partial": 5,
+    "overlaps": [
+      {
+        "tag": "INPUT",
+        "label": "Mese iniziale statistiche",
+        "focusVisible": true,
+        "rect": [
+          33,
+          406,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 752.5,
+        "overlap": 70,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Mese iniziale statistiche",
+        "focusVisible": true,
+        "rect": [
+          33,
+          406,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 752.5,
+        "overlap": 70,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Mese iniziale statistiche",
+        "focusVisible": false,
+        "rect": [
+          33,
+          406,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 752.5,
+        "overlap": 70,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Importo tredicesima",
+        "focusVisible": true,
+        "rect": [
+          33,
+          387.4,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 1026,
+        "overlap": 90.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Esplora storico finanziario",
+        "focusVisible": true,
+        "rect": [
+          33,
+          374.4,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 1324.5,
+        "overlap": 90.6,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  },
+  {
+    "mode": "actual 200% Chrome zoom",
+    "route": "calendar",
+    "scenario": "personal encounter form",
+    "dimensions": {
+      "innerWidth": 640,
+      "innerHeight": 450,
+      "dpr": 2,
+      "visualScale": 1,
+      "visualWidth": 640,
+      "nav": {
+        "x": 60,
+        "y": 371.40625,
+        "w": 520,
+        "h": 68.59375,
+        "position": "fixed",
+        "z": "5"
+      },
+      "scrollRoot": "HTML",
+      "scrollPaddingBottom": "auto",
+      "bodyPaddingBottom": "76px"
+    },
+    "controls": 29,
+    "full": 0,
+    "partial": 12,
+    "overlaps": [
+      {
+        "tag": "INPUT",
+        "label": "Data personale",
+        "focusVisible": true,
+        "rect": [
+          33,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Data personale",
+        "focusVisible": true,
+        "rect": [
+          33,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Data personale",
+        "focusVisible": true,
+        "rect": [
+          33,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Data personale",
+        "focusVisible": false,
+        "rect": [
+          33,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Ora (facoltativa)",
+        "focusVisible": true,
+        "rect": [
+          325,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Ora (facoltativa)",
+        "focusVisible": true,
+        "rect": [
+          325,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "INPUT",
+        "label": "Ora (facoltativa)",
+        "focusVisible": false,
+        "rect": [
+          325,
+          349,
+          282,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 0,
+        "overlap": 44.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "SELECT",
+        "label": "Tipo incontro",
+        "focusVisible": true,
+        "rect": [
+          33,
+          405.8,
+          574,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 23.5,
+        "overlap": 70.5,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Salva incontro personale",
+        "focusVisible": true,
+        "rect": [
+          330.8,
+          356,
+          185.5,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 306.5,
+        "overlap": 64.9,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Annulla",
+        "focusVisible": true,
+        "rect": [
+          526.3,
+          356,
+          80.7,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 306.5,
+        "overlap": 43.2,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 3",
+        "focusVisible": true,
+        "rect": [
+          50,
+          405.9,
+          543,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 664.5,
+        "overlap": 74.3,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Apri incontro Fixture event 6",
+        "focusVisible": true,
+        "rect": [
+          50,
+          406,
+          543,
+          44
+        ],
+        "nav": [
+          60,
+          371.4,
+          520,
+          68.6
+        ],
+        "scrollY": 1016,
+        "overlap": 74.1,
+        "visiblePercent": 100,
+        "overlayHit": true,
+        "full": false
+      }
+    ]
+  }
+]
