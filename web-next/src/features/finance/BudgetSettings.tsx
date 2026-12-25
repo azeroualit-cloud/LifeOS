@@ -1,9 +1,11 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { postJSON } from '../../core/transport';
 import { Button, Panel } from '../../ui/primitives';
-import { money, parseMoney, monthLabel } from '../../core/format';
+import { parseMoney, monthLabel } from '../../core/format';
 interface Category {
 	id: string;
 	name: string;
@@ -57,6 +59,7 @@ const endpoint = '/api/v2/finance/budget-settings';
 const receipt = (v: unknown): v is { status: string } => record(v) && ['applied', 'stale', 'conflict'].includes(String(v.status));
 const mutate = (c: Command, scope: string) => postJSON(endpoint, c, receipt, scope);
 export function BudgetSettings({ onChanged }: { onChanged: () => void }) {
+	const money = usePrivateMoney();
 	const [open, setOpen] = useState(false),
 		[draft, setDraft] = useState<{
 			categoryId: string;
@@ -158,7 +161,7 @@ export function BudgetSettings({ onChanged }: { onChanged: () => void }) {
 								<>
 									<label>
 										Importo stima
-										<input
+										<PrivateMoneyInput
 											inputMode="decimal"
 											value={draft.amount}
 											onChange={(e) => setDraft((d) => (d ? { ...d, amount: e.target.value } : d))}

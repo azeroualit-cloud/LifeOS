@@ -1,9 +1,10 @@
 import { useWebLayout, LayoutSettings, LayoutGrid } from '../preferences/WebLayout';
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { PlanningSettings } from './PlanningSettings';
 import { useEffect, useState } from 'react';
 import { civilDay, record, cents, nullableCents, nonnegativeInt } from '../../core/dto';
 import { useQuery } from '../../core/useQuery';
-import { money } from '../../core/format';
+
 import { Button, Panel, Metric } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 import { todayRome } from '../../core/format';
@@ -57,10 +58,12 @@ function isOverview(v: unknown): v is Overview {
 	);
 }
 function Amount({ value }: { value: number | null }) {
+	const money = usePrivateMoney();
 	return <strong className="number">{value === null ? '—' : <Odometer text={money(value)} />}</strong>;
 }
 export default function OverviewPage() {
 	const view = useWebLayout('overview');
+	const money = usePrivateMoney();
 	const [day, setDay] = useState(todayRome),
 		{ data, loading, error, refresh } = useQuery('/api/v2/finance/overview?' + new URLSearchParams({ day }), isOverview);
 	const [planningReady, setPlanningReady] = useState(false);

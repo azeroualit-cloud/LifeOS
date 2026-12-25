@@ -1,3 +1,4 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 import { defaultParams, types, type Rule, type AlertCategory } from './alert-settings-api';
@@ -105,7 +106,8 @@ export function AlertRuleEditor({
 								))}
 							</select>
 						) : (
-							<input
+							<PrivateMoneyInput
+								sensitive={f.key === 'amount'}
 								type={f.number ? 'number' : 'text'}
 								step={f.number ? 'any' : undefined}
 								value={String(draft.params[f.key] ?? '')}

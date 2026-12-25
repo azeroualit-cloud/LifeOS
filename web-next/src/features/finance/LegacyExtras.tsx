@@ -1,9 +1,10 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { postJSON } from '../../core/transport';
 import { Button, Panel } from '../../ui/primitives';
-import { money } from '../../core/format';
+
 type Extra = {
 	sourceRow: number;
 	name: string;
@@ -34,6 +35,7 @@ const view = (v: unknown): v is View =>
 const receipt = (v: unknown): v is { status: string } => rec(v) && ['applied', 'stale', 'request_conflict'].includes(String(v.status));
 const mutate = (c: Change, scope: string) => postJSON('/api/v2/finance/legacy-extras', c, receipt, scope);
 export function LegacyExtras() {
+	const money = usePrivateMoney();
 	const [open, setOpen] = useState(false),
 		[editing, setEditing] = useState<Extra | null>(null),
 		[next, setNext] = useState('');

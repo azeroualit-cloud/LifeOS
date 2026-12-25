@@ -1,5 +1,7 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
-import { parseMoney, money } from '../../core/format';
+import { parseMoney } from '../../core/format';
 import type { Summary, Movement } from './report-types';
 import type { EditCommand } from './edit-api';
 import { Panel, Button } from '../../ui/primitives';
@@ -18,6 +20,7 @@ export function EditMovement({
 	onSave: (command: EditCommand) => void;
 	onCancel: () => void;
 }) {
+	const money = usePrivateMoney();
 	const [name, setName] = useState(row.description || row.merchant || row.categoryName),
 		[amount, setAmount] = useState((Math.abs(row.amountCents) / 100).toFixed(2).replace('.', ',')),
 		[date, setDate] = useState(row.date),
@@ -60,7 +63,13 @@ export function EditMovement({
 					</label>
 					<label>
 						Importo modifica
-						<input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} required disabled={disabled} />
+						<PrivateMoneyInput
+							value={amount}
+							inputMode="decimal"
+							onChange={(e) => setAmount(e.target.value)}
+							required
+							disabled={disabled}
+						/>
 					</label>
 					<label>
 						Data modifica

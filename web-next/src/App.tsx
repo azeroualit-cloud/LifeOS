@@ -1,3 +1,4 @@
+import { FinancePrivacyToggle } from './ui/FinancePrivacyToggle';
 import { publishedRelease } from './core/published-release';
 import { useFloatingGlass } from './ui/glass/useFloatingGlass';
 import { ThemeSelect } from './ui/ThemeSelect';
@@ -73,6 +74,7 @@ export function App() {
 		<div className="app-shell">
 			<nav ref={nav} className="navigation" aria-label="Navigazione">
 				<span className="brand">LifeOS</span>
+				<FinancePrivacyToggle />
 				{routes.map((r) => (
 					<a href={'#' + r.id} key={r.id} aria-current={r.id === route.id ? 'page' : undefined}>
 						{r.label}

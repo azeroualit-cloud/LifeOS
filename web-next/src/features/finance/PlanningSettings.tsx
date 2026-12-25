@@ -1,9 +1,11 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
 import { postJSON } from '../../core/transport';
 import { Button, Panel } from '../../ui/primitives';
-import { money, parseMoney } from '../../core/format';
+import { parseMoney } from '../../core/format';
 interface Plan {
 	goalCents: number | null;
 	monthlySavingCents: number | null;
@@ -29,6 +31,7 @@ const mutate = (token: string, values: Values, scope: string) => postJSON(endpoi
 const asInput = (v: number | null) => (v === null ? '' : String(v / 100));
 const parse = (s: string) => (s.trim() === '' ? null : /^0(?:[.,]0{1,2})?$/.test(s.trim()) ? 0 : parseMoney(s));
 export function PlanningSettings() {
+	const money = usePrivateMoney();
 	const [open, setOpen] = useState(false),
 		[draft, setDraft] = useState<{ goal: string; saving: string; target: string; token: string } | null>(null);
 	const q = useQuery(endpoint, isPlan, open);
@@ -86,11 +89,16 @@ export function PlanningSettings() {
 						<>
 							<label>
 								Obiettivo annuale
-								<input inputMode="decimal" value={form.goal} onChange={(e) => set('goal', e.target.value)} disabled={blocked || stale} />
+								<PrivateMoneyInput
+									inputMode="decimal"
+									value={form.goal}
+									onChange={(e) => set('goal', e.target.value)}
+									disabled={blocked || stale}
+								/>
 							</label>
 							<label>
 								Risparmio mensile
-								<input
+								<PrivateMoneyInput
 									inputMode="decimal"
 									value={form.saving}
 									onChange={(e) => set('saving', e.target.value)}
@@ -99,7 +107,7 @@ export function PlanningSettings() {
 							</label>
 							<label>
 								Obiettivo risparmio
-								<input
+								<PrivateMoneyInput
 									inputMode="decimal"
 									value={form.target}
 									onChange={(e) => set('target', e.target.value)}

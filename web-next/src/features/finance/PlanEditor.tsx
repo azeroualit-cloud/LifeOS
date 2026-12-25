@@ -1,5 +1,7 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
-import { currentMonth, parseMoney, money } from '../../core/format';
+import { currentMonth, parseMoney } from '../../core/format';
 import type { PlanView, Plan, Kind, PlanCommand, Payment } from './plans-api';
 import { Panel, Button } from '../../ui/primitives';
 export type PlanEditing =
@@ -37,6 +39,7 @@ export function PlanEditor({
 	onSave: (c: PlanCommand) => void;
 	onCancel: () => void;
 }) {
+	const money = usePrivateMoney();
 	const plan = editor.mode === 'create' ? null : editor.plan,
 		[kind, setKind] = useState<Kind>('fund'),
 		[name, setName] = useState(plan?.name ?? ''),
@@ -201,7 +204,13 @@ export function PlanEditor({
 				{['create', 'edit', 'pay'].includes(editor.mode) && (
 					<label>
 						{editor.mode === 'pay' ? 'Importo pagamento' : 'Importo piano'}
-						<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required disabled={disabled} />
+						<PrivateMoneyInput
+							inputMode="decimal"
+							value={amount}
+							onChange={(e) => setAmount(e.target.value)}
+							required
+							disabled={disabled}
+						/>
 					</label>
 				)}
 				{(editor.mode === 'create' || editor.mode === 'edit') && (
@@ -283,7 +292,7 @@ export function PlanEditor({
 								</div>
 								<label>
 									Parte dai risparmi
-									<input inputMode="decimal" value={savings} onChange={(e) => setSavings(e.target.value)} disabled={disabled} />
+									<PrivateMoneyInput inputMode="decimal" value={savings} onChange={(e) => setSavings(e.target.value)} disabled={disabled} />
 								</label>
 								<label>
 									Mesi dal budget, separati da virgola

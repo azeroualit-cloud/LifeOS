@@ -1,6 +1,7 @@
+import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
-import { money, monthLabel } from '../../core/format';
+import { monthLabel } from '../../core/format';
 import { Button, Panel } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 type HistMonth = {
@@ -72,6 +73,9 @@ const metrics = {
 } as const;
 type Metric = keyof typeof metrics;
 function Chart({ points, label }: { points: { month: string; value: number | null }[]; label: string }) {
+	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
+	if (hidden) return <p>Grafico nascosto per privacy.</p>;
 	const known = points.flatMap((p) => (p.value === null ? [] : [p.value]));
 	if (!known.length) return <p>Nessun valore osservato.</p>;
 	const min = Math.min(0, ...known),
@@ -107,6 +111,7 @@ function Chart({ points, label }: { points: { month: string; value: number | nul
 	);
 }
 export function FinancialHistory({ year }: { year: number }) {
+	const money = usePrivateMoney();
 	const [open, setOpen] = useState(false),
 		[metric, setMetric] = useState<Metric>('spentCents'),
 		q = useQuery('/api/v2/finance/history?year=' + year, decode, open);

@@ -1,3 +1,4 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { useCategorySuggestion } from './suggestion-api';
 import { useExpenseQuote } from './routing-api';
 import { ExpenseRouteFields, type RoutingChoice, type BillDraft } from './ExpenseRouteFields';
@@ -183,7 +184,13 @@ export function CreateMovement({
 					</label>
 					<label>
 						Importo
-						<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={disabled} required />
+						<PrivateMoneyInput
+							inputMode="decimal"
+							value={amount}
+							onChange={(e) => setAmount(e.target.value)}
+							disabled={disabled}
+							required
+						/>
 					</label>
 					<label>
 						Data movimento
@@ -276,7 +283,12 @@ export function CreateMovement({
 						</label>
 						<label>
 							Importo da recuperare (facoltativo)
-							<input value={recoveryAmount} onChange={(e) => setRecoveryAmount(e.target.value)} disabled={disabled} inputMode="decimal" />
+							<PrivateMoneyInput
+								value={recoveryAmount}
+								onChange={(e) => setRecoveryAmount(e.target.value)}
+								disabled={disabled}
+								inputMode="decimal"
+							/>
 						</label>
 					</>
 				)}

@@ -1,14 +1,17 @@
 import { useWebLayout, LayoutSettings, LayoutSequence } from '../preferences/WebLayout';
+import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { FinancialHistory } from './FinancialHistory';
 import { ForecastSettings } from './ForecastSettings';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
-import { currentMonth, monthLabel, money } from '../../core/format';
+import { currentMonth, monthLabel } from '../../core/format';
 import { isPeriodReport } from './report-types';
 import { CategorySelect } from './CategorySelect';
 import { Button, Panel } from '../../ui/primitives';
 export default function AnalysisPage() {
 	const view = useWebLayout('analysis');
+	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
 	const [month, setMonth] = useState(currentMonth),
 		[count, setCount] = useState(6),
 		[selected, setSelected] = useState('');
@@ -117,7 +120,7 @@ export default function AnalysisPage() {
 												<li key={v.month}>
 													<span>{monthLabel(v.month)}</span>
 													<div className="trend-track">
-														<div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />
+														{!hidden && <div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />}
 													</div>
 													<span className="number">
 														{v.complete ? (v.value === null ? 'Non osservato' : money(v.value)) : 'Non completo'}

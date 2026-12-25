@@ -1,3 +1,4 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { DeskPanel } from './DeskPanel';
 import { classifyDesk } from './desk-api';
 import { RoutingEditor } from './RoutingEditor';
@@ -7,7 +8,7 @@ import { editLedger, type EditCommand } from './edit-api';
 import { CreateMovement } from './CreateMovement';
 import { createTransaction, type CreateCommand } from './create-api';
 import { useEffect, useState } from 'react';
-import { currentMonth, monthBounds, money } from '../../core/format';
+import { currentMonth, monthBounds } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { isMovementPage } from './report-types';
@@ -16,6 +17,7 @@ import { classify } from './classification-api';
 import { Button, Panel } from '../../ui/primitives';
 const movementTypes = ['Spesa', 'Entrata', 'Rimborso', 'Trasferimento', 'Investimento', 'Da verificare'];
 export default function MovementsPage() {
+	const money = usePrivateMoney();
 	const [month, setMonth] = useState(currentMonth),
 		[category, setCategory] = useState(''),
 		[searchDraft, setSearchDraft] = useState(''),

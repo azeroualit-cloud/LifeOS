@@ -1,3 +1,5 @@
+import { useFinancePrivate, maskedMoney } from '../../core/finance-privacy';
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
@@ -35,6 +37,7 @@ function isPreview(v: unknown): v is { result: string; notificationWrites: false
 	return record(v) && ['match', 'no-match', 'unknown', 'invalid'].includes(String(v.result)) && v.notificationWrites === false;
 }
 export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'catalog'> }) {
+	const hidden = useFinancePrivate();
 	const q = useQuery(endpoint, isDrafts);
 	const [name, setName] = useState(''),
 		[editing, setEditing] = useState<{ id: string; token: string } | null>(null),
@@ -42,6 +45,7 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 		[day, setDay] = useState(todayRome),
 		[observations, setObservations] = useState<Observation | null>(null),
 		[evaluatedName, setEvaluatedName] = useState(''),
+		[financialObservations, setFinancialObservations] = useState<boolean[]>([]),
 		[realNotice, setRealNotice] = useState(''),
 		[evaluating, setEvaluating] = useState(false);
 	const mutation = useVersionedMutation(mutateDraft, q.refresh, q.data?.clientScope ?? null);
@@ -98,6 +102,7 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 		if (!q.data || evaluating || !day) return;
 		setEvaluating(true);
 		setEvaluatedName(r.name);
+		setFinancialObservations(r.conditions.map((c) => c.variable === 'expense' || c.variable === 'budget'));
 		setObservations(null);
 		setRealNotice('');
 		try {
@@ -224,11 +229,23 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 						</div>
 						<label>
 							Soglia
-							<input disabled={locked} inputMode="decimal" value={c.threshold} onChange={(e) => set(i, { threshold: e.target.value })} />
+							<PrivateMoneyInput
+								sensitive={c.variable === 'expense' || c.variable === 'budget'}
+								disabled={locked}
+								inputMode="decimal"
+								value={c.threshold}
+								onChange={(e) => set(i, { threshold: e.target.value })}
+							/>
 						</label>
 						<label>
 							Valore di prova
-							<input disabled={locked} inputMode="decimal" value={c.sample} onChange={(e) => set(i, { sample: e.target.value })} />
+							<PrivateMoneyInput
+								sensitive={c.variable === 'expense' || c.variable === 'budget'}
+								disabled={locked}
+								inputMode="decimal"
+								value={c.sample}
+								onChange={(e) => set(i, { sample: e.target.value })}
+							/>
 						</label>
 					</div>
 					{conditions.length > 1 && (
@@ -349,7 +366,7 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 							</p>
 							{observations.observations.map((o, i) => (
 								<p key={i}>
-									{o.label} · {o.value === null ? 'Non disponibile' : o.value}
+									{o.label} · {o.value === null ? 'Non disponibile' : hidden && financialObservations[i] !== false ? maskedMoney : o.value}
 									{o.reason && <small> ({o.reason})</small>}
 								</p>
 							))}

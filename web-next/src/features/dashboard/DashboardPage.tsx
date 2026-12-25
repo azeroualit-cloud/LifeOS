@@ -1,10 +1,10 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { Checkmark } from '../../ui/Checkmark';
 import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
-import { money } from '../../core/format';
 import { formatAmount, todayRome } from '../../core/format';
 import { isDashboard, writeHabit, type HabitCommand } from './api';
 import { LayoutGrid, LayoutSettings, useWebLayout } from '../preferences/WebLayout';
@@ -19,6 +19,7 @@ function MetricLink({ title, value, href, kind }: { title: string; value: string
 }
 export default function DashboardPage() {
 	const layout = useWebLayout('dashboard');
+	const money = usePrivateMoney();
 	const [day, setDay] = useState(todayRome),
 		[scope, setScope] = useState<string | null>(null);
 	const { data, loading, error, refresh } = useQuery('/api/v2/dashboard?' + new URLSearchParams({ day }), isDashboard);

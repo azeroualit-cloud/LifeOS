@@ -1,6 +1,8 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { Panel, Button } from '../../ui/primitives';
-import { money, parseMoney } from '../../core/format';
+import { parseMoney } from '../../core/format';
 import { ExpenseRouteFields, type RoutingChoice, type BillDraft } from './ExpenseRouteFields';
 import { useExpenseQuote } from './routing-api';
 import type { Movement } from './report-types';
@@ -18,6 +20,7 @@ export function RoutingEditor({
 	onSave: (c: DestinationCommand) => void;
 	onCancel: () => void;
 }) {
+	const money = usePrivateMoney();
 	const info = row.routing,
 		amount = Math.abs(row.amountCents),
 		[choice, setChoice] = useState<RoutingChoice>(info.destination),
@@ -141,7 +144,12 @@ export function RoutingEditor({
 						</label>
 						<label>
 							Importo recupero
-							<input inputMode="decimal" value={recoveryAmount} onChange={(e) => setRecoveryAmount(e.target.value)} disabled={disabled} />
+							<PrivateMoneyInput
+								inputMode="decimal"
+								value={recoveryAmount}
+								onChange={(e) => setRecoveryAmount(e.target.value)}
+								disabled={disabled}
+							/>
 						</label>
 					</>
 				)}

@@ -11,7 +11,7 @@ Source comparison against the archived exact web Worker embedded APP_HTML (SHA-2
 ## Open parity gaps / acceptance matrix
 | Severity | Old capability / current gap | Required proof before calling restored |
 |---|---|---|
-| P0 UX privacy | Old `assetsVisible` / `data-toggle-assets` masks financial amounts; no corresponding React privacy state. | One shared persisted privacy mode masks Dashboard/Finance values including charts, tooltip/accessibility text, no raw amounts in rendered DOM; keyboard and reload test. This is display privacy, not auth. |
+| P0 UX privacy | **Restored in follow-up.** Old `assetsVisible` / `data-toggle-assets` masks financial amounts; React now has persisted visual privacy. | Dashboard/Finance/Alerts monetary display, charts and input values are masked. Two independent synthetic browser widths and an Alerts threshold/log case verify reload, draft retention and unchanged DB. |
 | P1 backup/admin | Old full JSON backup, ZIP across tables, status auth/latency/storage/quotas vs selected allowlisted JSON/CSV only (bounded 10k rows/2MB). | Privacy-reviewed server-side consistent snapshot manifest and documented exclusions, independent row counts and restore rehearsal; no credentials; status read-only and honest failures. Current private operational backup remains separate. |
 | P1 Dashboard | Old Bloom rediscovery, next salary estimate, savings target/recent movements and richer task/event actions not present in the new summary Dashboard. | Canonical backend salary estimate and goals; no cloned finance calculations; actions tested with matching dates and existing notes/ledger identities. |
 | P1 Stats/recap | Old `renderStats` / `stPeriod` date range and cross-domain comparisons (personal meetings, shifts, expenses, calories), weekly/yearly Wrapped; React Health reports selected metric series and TDEE rather than that comparison. | Independent cross-domain fixture with missing days, small samples, multiple dates; no personal-event leak; Wrapped derived from verified summary. |
@@ -22,3 +22,5 @@ Source comparison against the archived exact web Worker embedded APP_HTML (SHA-2
 | P2 theme | Current React tokens use system color preference only; deliberate user theme override not surfaced. | Persistent user theme selection with contrast, floating-only glass fallback and reduced-motion checks. |
 
 Activities/calendar and Finanza category/budget/plans have substantial implemented workflows and tests; no claim of exhaustive parity until old controls, payloads, and outcomes each have acceptance evidence. The open items should not be papered over by a route passing a smoke test.
+
+Privacy is a local visual preference, not encryption or authorization. Intentionally requested exports remain unmodified; API data and arbitrary user-authored text are not rewritten. Stored money fields are masked/disabled while private; revealing values restores the existing draft without writes.

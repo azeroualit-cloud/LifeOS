@@ -1,3 +1,4 @@
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { ForecastResult } from './ForecastResult';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -83,7 +84,7 @@ export function ForecastSettings() {
 							</label>
 							<label>
 								Risparmio scenario
-								<input
+								<PrivateMoneyInput
 									type="number"
 									step="1"
 									value={s.saving ?? ''}
@@ -111,7 +112,7 @@ export function ForecastSettings() {
 							</label>
 							<label>
 								Importo tredicesima
-								<input
+								<PrivateMoneyInput
 									type="number"
 									step="1"
 									min="0"
@@ -126,7 +127,7 @@ export function ForecastSettings() {
 							</label>
 							<label>
 								Importo quattordicesima
-								<input
+								<PrivateMoneyInput
 									type="number"
 									step="1"
 									min="0"

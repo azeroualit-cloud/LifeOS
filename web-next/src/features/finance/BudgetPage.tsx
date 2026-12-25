@@ -1,11 +1,13 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { BudgetSettings } from './BudgetSettings';
 import { useState } from 'react';
-import { currentMonth, money } from '../../core/format';
+import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { isBudget, type BudgetRow } from './budget-types';
 import { Button, Panel, Metric } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 export default function BudgetPage() {
+	const money = usePrivateMoney();
 	const [month, setMonth] = useState(currentMonth),
 		{ data, loading, error, refresh } = useQuery('/api/v2/finance/budget?' + new URLSearchParams({ month }), isBudget);
 	const rowName = (r: BudgetRow) =>

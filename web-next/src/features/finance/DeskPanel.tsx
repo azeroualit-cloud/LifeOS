@@ -1,7 +1,8 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
 import type { Movement, MovementPage } from './report-types';
 import type { DeskCommand } from './desk-api';
-import { money } from '../../core/format';
+
 import { Button, Panel } from '../../ui/primitives';
 export function DeskPanel({
 	data,
@@ -12,6 +13,7 @@ export function DeskPanel({
 	disabled: boolean;
 	onSave: (command: DeskCommand) => Promise<boolean>;
 }) {
+	const money = usePrivateMoney();
 	const [open, setOpen] = useState(false),
 		[selected, setSelected] = useState<Movement[]>([]),
 		[revision, setRevision] = useState(data.revision),

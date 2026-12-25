@@ -1,5 +1,6 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { useQuery } from '../../core/useQuery';
-import { money, monthLabel } from '../../core/format';
+import { monthLabel } from '../../core/format';
 import { Button } from '../../ui/primitives';
 type Point = { month: string; balanceCents: number; savingCents: number; bonusCents: number; paymentCents: number };
 type Scenario = {
@@ -42,6 +43,7 @@ const reasons: Record<string, string> = {
 	history: 'Servono almeno due mesi ordinari osservati, oppure un risparmio manuale.',
 };
 export function ForecastResult({ token }: { token: string | null }) {
+	const money = usePrivateMoney();
 	const q = useQuery('/api/v2/finance/forecast?settings=' + encodeURIComponent(token ?? ''), decode, token !== null);
 	if (q.loading) return <p role="status">Calcolo scenario.</p>;
 	if (q.error || (q.data && q.data.settingsToken !== token))

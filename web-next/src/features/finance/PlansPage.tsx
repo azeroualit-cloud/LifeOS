@@ -1,12 +1,14 @@
+import { usePrivateMoney } from '../../core/finance-privacy';
 import { LegacyExtras } from './LegacyExtras';
 import { useEffect, useState } from 'react';
-import { currentMonth, money } from '../../core/format';
+import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { isPlanView, mutatePlan, type PlanCommand } from './plans-api';
 import { PlanEditor, type PlanEditing, kinds } from './PlanEditor';
 import { Button, Panel, Metric } from '../../ui/primitives';
 export default function PlansPage() {
+	const money = usePrivateMoney();
 	const [month, setMonth] = useState(currentMonth),
 		[editor, setEditor] = useState<PlanEditing | null>(null),
 		[scope, setScope] = useState<string | null>(null);

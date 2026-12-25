@@ -1,9 +1,10 @@
+import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { AlertRules } from './AlertRules';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { RulePreview } from './RulePreview';
 import { Button, Panel } from '../../ui/primitives';
-import { money, currentMonth } from '../../core/format';
+import { currentMonth } from '../../core/format';
 export interface AlertData {
 	month: string;
 	clientScope: string;
@@ -41,6 +42,8 @@ function isAlertData(v: unknown): v is AlertData {
 	);
 }
 export default function AlertsPage() {
+	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
 	const [month, setMonth] = useState(currentMonth),
 		{ data, loading, error, refresh } = useQuery('/api/v2/alerts?' + new URLSearchParams({ month }), isAlertData);
 	return (
@@ -113,8 +116,8 @@ export default function AlertsPage() {
 								data.log.map((r) => (
 									<div className="category-row" key={r.id}>
 										<div>
-											<strong>{r.title}</strong>
-											<p>{r.body}</p>
+											<strong>{hidden ? 'Avviso registrato' : r.title}</strong>
+											<p>{hidden ? 'Testo nascosto per privacy' : r.body}</p>
 											<small>{r.at}</small>
 										</div>
 									</div>

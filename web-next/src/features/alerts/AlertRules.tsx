@@ -1,3 +1,4 @@
+import { useFinancePrivate, maskedMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
@@ -6,6 +7,7 @@ import { AlertRuleEditor } from './AlertRuleEditor';
 import { endpoint, isSettings, mutateAlerts, defaultParams, known, ruleName, types, type Rule, type Command } from './alert-settings-api';
 
 export function AlertRules({ onChanged }: { onChanged: () => void }) {
+	const hidden = useFinancePrivate();
 	const q = useQuery(endpoint, isSettings);
 	const [editor, setEditor] = useState<{ rule: Rule; token: string } | null>(null),
 		[deleting, setDeleting] = useState<{ rule: Rule; token: string } | null>(null);
@@ -74,7 +76,8 @@ export function AlertRules({ onChanged }: { onChanged: () => void }) {
 								</p>
 								{r.type === 'categoryOver' && (
 									<small>
-										{String(r.params?.category ?? 'Categoria non associata')} · {String(r.params?.amount ?? '—')} €
+										{String(r.params?.category ?? 'Categoria non associata')} ·{' '}
+										{hidden ? maskedMoney : String(r.params?.amount ?? '\u2014') + ' \u20ac'}
 									</small>
 								)}
 							</div>

@@ -1,4 +1,6 @@
-import { money } from '../../core/format';
+import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
+import { usePrivateMoney } from '../../core/finance-privacy';
+
 import { Button } from '../../ui/primitives';
 import type { ExpenseQuote, RoutingPlan } from './routing-api';
 export type RoutingChoice = 'auto' | 'ordinary' | 'savings' | 'recovery' | 'plan';
@@ -40,6 +42,7 @@ export function ExpenseRouteFields({
 	onPlanRecovery: (b: boolean) => void;
 	disabled: boolean;
 }) {
+	const money = usePrivateMoney();
 	const utility = quote?.utilityCategory || bill.enabled;
 	return (
 		<div className="expense-routing">
@@ -125,7 +128,7 @@ export function ExpenseRouteFields({
 							</div>
 							<label>
 								Parte dai risparmi
-								<input
+								<PrivateMoneyInput
 									inputMode="decimal"
 									value={bill.savings}
 									onChange={(e) => onBill({ ...bill, savings: e.target.value })}
