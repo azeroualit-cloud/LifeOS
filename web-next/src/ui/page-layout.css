@@ -57,7 +57,6 @@
 		align-items: stretch;
 		gap: var(--s2);
 	}
-	.date-header-actions > .button,
 	.page-entry-actions > .button,
 	.segmented-actions > .button {
 		padding-inline: var(--s2);

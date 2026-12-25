@@ -86,3 +86,30 @@ route heading and actual selected-date GET200/value before measuring, not a
 sleep or weakened assertion. Final exact new tests 3/3 green including both
 engines' expanded matrix, thresholds/keyboard GET, actual Chrome200% zoom.
 No physical iPhone, production records, API writes or deployment in this work.
+
+## Integrated gate follow-up (23ecede)
+
+The full integrated suite identified two unchanged long-routine label tests
+(dark/light) protecting unrelated short refresh geometry: 44px height,
+91.03125px width, padding6px16px. Mobile compact refresh (71.03125px) introduced
+by the original candidate violated that exact existing contract, although the
+routine containment itself remained correct. No test assertion changed.
+
+Restore original shared button horizontal padding for date refresh universally;
+only Nutrition's primary logging pair and segmented actions retain their prior
+compact mobile padding. Content-driven native date flex wrap remains. Actual
+restored WebKit native intrinsic202 + refresh91.03125 + gap6 =299.03125px:
+container299 wraps,300/301 fits; Chromium167 +91.03125 +6 =264.03125:
+264 wraps,265/266 fits. Both three-route ±1 thresholds still pass. WebKit320
+available288 now wraps refresh to next row with full-width native date288,
+no overlap/clipping, rather than altering a short action's appearance. At393
+available361 date263.96875 +91.03125 refresh fits with bottoms aligned.
+Chrome320 date190.96875 +91.03125 fits. This supersedes 71px refresh and
+54px height saving at320 WebKit in historical measurements above, not the
+intrinsic-width fix. No fixed browser-specific breakpoint or test weakening.
+Exact unchanged expanded header matrix 3/3 green (78 records,18 thresholds,
+3 actual Chrome200% zoom), strict TS/Vite build green. No deploy.
+Both original dark/light routine tests now pass unchanged (2/2), all four
+widths320/375/1440/1792, exact original refresh width91.03125/44px and padding
+6px16px, habit long-label geometry/focus and confirmed keyboard DB checks
+retained. Total targeted result 5/5, zero failures or skips.
