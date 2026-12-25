@@ -1,8 +1,9 @@
+import { useRoutePeriod } from '../../core/routePeriod';
 import { SupplementStacks } from './SupplementStacks';
 import { FoodCatalog } from './FoodCatalog';
 import { GoalsPanel } from './GoalsPanel';
 import { NutritionStatistics } from './NutritionStatistics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { SwipeGesture } from '../../ui/SwipeGesture';
@@ -65,8 +66,9 @@ function EntryList({
 }
 export default function NutritionPage() {
 	const layout = useWebLayout('nutrition');
-	const [day, setDay] = useState(todayRome),
-		[editor, setEditor] = useState<Editing | null>(null),
+	const periodGuard = useRef(false);
+	const [day, setDay] = useRoutePeriod('nutrition', periodGuard);
+	const [editor, setEditor] = useState<Editing | null>(null),
 		[stats, setStats] = useState(false),
 		[catalog, setCatalog] = useState(false),
 		[goals, setGoals] = useState(false),
@@ -78,6 +80,7 @@ export default function NutritionPage() {
 	}, [data]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
 	const blocked = !ready || loading || saving || !!pending || !!error;
+	periodGuard.current = !!editor || goals || saving || !!pending;
 	async function save(command?: DiaryCommand) {
 		if (await run(command)) setEditor(null);
 	}

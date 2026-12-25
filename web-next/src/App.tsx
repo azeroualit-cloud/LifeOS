@@ -1,3 +1,4 @@
+import { routeId } from './core/routePeriod';
 import { useAppAccessLease } from './core/appAccessLease';
 import { AccessRecovery } from './ui/AccessRecovery';
 import { useFloatingNavInsets } from './ui/useFloatingNavInsets';
@@ -43,11 +44,7 @@ const subscribe = (cb: () => void) => {
 	window.addEventListener('hashchange', cb);
 	return () => window.removeEventListener('hashchange', cb);
 };
-const aliases: Record<string, string> = { today: 'dashboard', tasks: 'activities', extras: 'plans', admin: 'catalog' };
-const snapshot = () => {
-	const hash = window.location.hash.slice(1);
-	return aliases[hash] ?? (hash || 'dashboard');
-};
+const snapshot = () => routeId(window.location.hash);
 function RouteFocus({ id }: { id: string }) {
 	useLayoutEffect(() => {
 		window.scrollTo({ top: 0, behavior: 'instant' });

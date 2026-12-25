@@ -1,3 +1,4 @@
+import { useRoutePeriod } from '../../core/routePeriod';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { RoutineManager } from './RoutineManager';
 import { EventSeriesEditor } from './EventSeriesEditor';
@@ -6,8 +7,7 @@ import { PersonalEventsPanel, type PersonalMode } from './personal/PersonalEvent
 import { isPersonalSummary, personalPath } from './personal/api';
 import { ShiftEditor } from './ShiftEditor';
 import { TaskGroup } from './TaskGroup';
-import { useState, useEffect } from 'react';
-import { currentMonth } from '../../core/format';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
@@ -17,8 +17,9 @@ import { MonthGrid } from './MonthGrid';
 import './activities.css';
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	const layout = useWebLayout('activities', !calendar);
-	const [month, setMonth] = useState(currentMonth),
-		[editor, setEditor] = useState<true | Task | null>(null),
+	const periodGuard = useRef(false);
+	const [month, setMonth] = useRoutePeriod(calendar ? 'calendar' : null, periodGuard);
+	const [editor, setEditor] = useState<true | Task | null>(null),
 		[eventEditor, setEventEditor] = useState<Event | null>(null),
 		[scope, setScope] = useState<string | null>(null),
 		[shiftOpen, setShiftOpen] = useState(false),
@@ -40,6 +41,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		return applied;
 	}
 	const blocked = !ready || loading || saving || !!pending || !!error;
+	periodGuard.current = !!editor || !!eventEditor || shiftOpen || !!personal || saving || !!pending;
 	return (
 		<main className="page" data-web-density={calendar ? undefined : layout.layout.density}>
 			<header className="page-header">

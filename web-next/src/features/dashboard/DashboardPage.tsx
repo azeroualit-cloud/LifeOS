@@ -1,6 +1,7 @@
+import { periodHref, useRoutePeriod } from '../../core/routePeriod';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { Checkmark } from '../../ui/Checkmark';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
@@ -20,14 +21,16 @@ function MetricLink({ title, value, href, kind }: { title: string; value: string
 export default function DashboardPage() {
 	const layout = useWebLayout('dashboard');
 	const money = usePrivateMoney();
-	const [day, setDay] = useState(todayRome),
-		[scope, setScope] = useState<string | null>(null);
+	const periodGuard = useRef(false);
+	const [day, setDay] = useRoutePeriod('dashboard', periodGuard);
+	const [scope, setScope] = useState<string | null>(null);
 	const { data, loading, error, refresh } = useQuery('/api/v2/dashboard?' + new URLSearchParams({ day }), isDashboard);
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(writeHabit, refresh, scope, 'habits');
 	const blocked = !ready || loading || saving || !!pending || !!error;
+	periodGuard.current = saving || !!pending;
 	function check(c: HabitCommand) {
 		void run(c);
 	}
@@ -82,7 +85,7 @@ export default function DashboardPage() {
 									<MetricLink
 										title="Budget residuo"
 										kind="budget"
-										href="#budget"
+										href={periodHref('budget', data.day.slice(0, 7))}
 										value={data.budget?.remainingCents == null ? null : money(data.budget.remainingCents)}
 									/>
 								),
@@ -90,7 +93,7 @@ export default function DashboardPage() {
 									<MetricLink
 										title="Nutrizione"
 										kind="calories"
-										href="#nutrition"
+										href={periodHref('nutrition', data.day)}
 										value={
 											data.nutrition?.macros.calories.amount == null ? null : formatAmount(data.nutrition.macros.calories.amount) + ' kcal'
 										}
@@ -108,7 +111,7 @@ export default function DashboardPage() {
 									<MetricLink
 										title="Appuntamenti"
 										kind="events"
-										href="#calendar"
+										href={periodHref('calendar', data.day.slice(0, 7))}
 										value={data.activities ? String(data.activities.events.length) : null}
 									/>
 								),
@@ -152,7 +155,7 @@ export default function DashboardPage() {
 									) : (
 										<p role="status">Agenda non disponibile.</p>
 									)}
-									<a href="#calendar" className="dashboard-link">
+									<a href={periodHref('calendar', data.day.slice(0, 7))} className="dashboard-link">
 										Apri calendario
 									</a>
 								</Panel>

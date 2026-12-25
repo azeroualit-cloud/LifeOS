@@ -1,8 +1,7 @@
+import { useRoutePeriod } from '../../core/routePeriod';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, LayoutSequence, LayoutGrid, layoutGridAttrs } from '../preferences/WebLayout';
 import { BudgetSettings } from './BudgetSettings';
-import { useState } from 'react';
-import { currentMonth } from '../../core/format';
 import { useQuery } from '../../core/useQuery';
 import { isBudget, type BudgetRow } from './budget-types';
 import { Button, Panel, Metric } from '../../ui/primitives';
@@ -10,7 +9,7 @@ import { Odometer } from '../../ui/Odometer';
 export default function BudgetPage() {
 	const money = usePrivateMoney();
 	const view = useWebLayout('budget');
-	const [month, setMonth] = useState(currentMonth),
+	const [month, setMonth] = useRoutePeriod('budget'),
 		{ data, loading, error, refresh, denied } = useQuery('/api/v2/finance/budget?' + new URLSearchParams({ month }), isBudget);
 	const rowName = (r: BudgetRow) =>
 		r.name ??
