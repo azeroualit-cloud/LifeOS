@@ -1,0 +1,47 @@
+# Evidence-first UI engineering (25 December 2026)
+
+This is the mandatory design decision workflow for LifeOS, requested by Nas at 07:40. It is not a custom-assistant instruction. It extends REWORK-1225-DESIGN-GATES.md. Apply it separately BEFORE any implementation of a design decision. Existing prototype branches are experiments, not approved or complete work. Functional regression investigation and fixes remain independent.
+
+## Decision classification
+
+- **R — Required:** a stated project invariant, security/data requirement or applicable WCAG 2.2 A/AA success criterion (our agreed quality target). Cite exact criterion or contract. Do not equate project requirements with universal legal requirements.
+- **B — Best practice/contextual:** documented guidance or a reproducible usability measurement supporting an approach. Explain applicability, alternative and tradeoff. Define a measurable LifeOS acceptance criterion before coding; don't pretend particular pixel dimensions or layouts are universal.
+- **T — Taste:** multiple valid choices satisfying R/B constraints, e.g. palette, exact radius, glass treatment or aesthetic motion. Leave the choice to Nas. Batch meaningful alternatives in comparable previews. Do not block unrelated work awaiting a taste decision, and do not silently make a final change to taste-dependent styling.
+
+## Per-point research gate (one concise decision record, not another sprawling roadmap)
+
+1. State the problem, task and concrete baseline evidence from the existing route; include exact commit/viewport/data where useful.
+2. Consult primary specifications, official design-system/pattern guidance and relevant first-party research. Capture direct links, date, exact criterion and what it does NOT prescribe. Separate evidence from inference. No aesthetic choices justified with invented standards or universal golden ratio.
+3. Classify each proposal R/B/T. For B, compare viable alternatives and define why one better serves this product. For T, identify the choice and defer final appearance to Nas.
+4. Define acceptance and independent test cases before implementation, including failure/nonideal cases, existing behavior and preservation of personalized settings.
+5. Implement a bounded isolated slice only when the relevant evidence/contract is documented. Retain failing-before evidence where feasible; verify real user flows, responsive and accessibility, then update the decision record. No skipped/weakened assertions, no claiming complete until validated, no phase jumping.
+6. Reuse shared components only after semantics/layout/state contract has stabilized. Keep colors/contrast/token styling and motion for their later gates. Mandatory accessibility constraints (e.g. reading order, keyboard focus, semantics) apply throughout even before visual polish.
+
+## Phase 0 initial research: structure, hierarchy, responsive
+
+| Topic | R — required | B — contextual approach and test | T — personal choice |
+|---|---|---|---|
+| Page structure & hierarchy | WCAG 1.3.1/1.3.2 and 2.4.3/2.4.6: meaningful relationships, reading/focus sequence, descriptive headings. Preserve data/actions and personalized settings. | Per route establish primary job, primary action, summary, operational content, secondary detail. Test grayscale order and task completion on same fixture. Nutrition diary at 375px currently starts at 1236px; proposed <=650px under default settings is a LifeOS target based on earlier 625px baseline, not a usability standard. Validate explicit custom order separately. | Exact default distribution/order among equally valid jobs, dense vs relaxed default, visual composition. Respect already stated preference for low wasted space. |
+| Responsive & navigation | WCAG 1.4.10 (320 CSS px except inherently 2D content), 1.4.4 text resize, keyboard operation and meaningful focus. No lost controls at supported widths. | Content-driven minmax/auto placement; reading and visual order coherent; compare 320/375/1440/1792, long/empty values, zoom, navigation and keyboard. Measure usable density without merely relocating wasted space into canvas. | Number of columns/rail position where equally usable; user can personalize when supported. |
+| Primary vs secondary detail | Every essential task remains discoverable and operable; disclosure supports keyboard and accurately exposes expanded state. | Progressive disclosure when secondary analysis competes with daily operations; preserve all micronutrients and clear access. Compare number of interactions and actual y-offset to add/review a meal. | Which equally useful metrics are pinned by default; optional user preferences. |
+
+References checked 2026-12-25: [WCAG 2.2 normative](https://www.w3.org/TR/WCAG22/), [meaningful sequence](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html), [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [WAI keyboard APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/), [Core Web Vitals](https://web.dev/articles/vitals). Project target LCP <=2.5s, INP <=200ms, CLS <=0.1; field p75 segmented by device, lab synthetic results labelled separately. None of these sources mandates a universal grid, 44px target (our stronger touch target, WCAG 2.5.8 has 24px/exception rules), Fibonacci ratio or fixed diary position.
+
+## Phase 1 initial research: state semantics BEFORE component styles
+
+- Empty: authoritative successful read with genuinely no records, distinguish no filter matches, unknown, missing observations, and known zero; explain next action where helpful. IBM Carbon recommends contextual guidance rather than decoration; illustration optional (T). Test both zero and failed/filtered response separately.
+- Loading / skeleton: announce affected region and maintain stable layout; never render placeholders as real numbers. IBM Carbon recommends skeleton only on first-load structured containers with known geometry; spinner or progress for action processing, no indiscriminate skeleton for controls/menus. Skeleton is B, not a required UI ornament. Test delayed first read vs same-key refreshing; no focus jumps, no indefinite silent spinner.
+- Error: WCAG 3.3.1/3.3.3 for input error identification and correction guidance; WCAG 4.1.3 when status changes without focus. Preserve safe draft; distinguish 401/403/429/5xx/network, show appropriate route/panel retry, no private technical data. GOV.UK validation pattern recommends clear field-specific recovery, not generic notification. Test rejection vs read failure and recovery.
+- Success: real authoritative persisted receipt/readback only (LifeOS data invariant); no positive toast on failed, uncertain or merely loaded result. Announce appropriate status without stealing focus per 4.1.3. Toast vs inline and celebratory animation are T subject to accessibility/nondisruption.
+- Disabled: preserve valid accessible semantics and keyboard behavior. Real prerequisites, pending write/duplicate protection or permission, not speculative connection detection. Explain reason and route to remedy. WAI APG advises context-dependent focusability; do not make unreachable actions appear active. Test keyboard/mouse, pending and permission.
+- Offline/uncertain: MDN documents navigator.onLine as unreliable; use as hint, not solely as a feature lock. Actual request outcome and scoped last valid data govern state. Keep drafts and known/unknown distinction, mark stale; exact idempotent retry for supported writes, no automatic replay or pretending persistence. Test failed delivery vs lost receipt and multiple retries yielding a single registration.
+- Conflict/partial/refresh: preserve draft and exact-key last confirmed data when valid; never reuse stale A for selected B. Independent partial section failures don't masquerade as zeros; conflict cannot overwrite silently. Test reordered A/B requests, same-key failed refresh, partial calendar, conflicting writers.
+
+References checked 2026-12-25: [WCAG status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html), [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html), [GOV.UK validation](https://design-system.service.gov.uk/patterns/validation/), [GOV.UK notification banner](https://design-system.service.gov.uk/components/notification-banner/), [IBM Carbon empty states](https://carbondesignsystem.com/patterns/empty-states-pattern/), [IBM Carbon loading](https://carbondesignsystem.com/patterns/loading-pattern/), [MDN online detection](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine). These patterns inform choices, not a legal mandate to use a given component.
+
+## Future phases — research gate still outstanding, not completed
+
+Phase 2: research semantic component API/variants, WAI APG patterns and reuse vs domain-specific differences; compare actual repeated controls before consolidation.
+Phase 3: research each typography, spacing, contrast, surfaces, responsive tokens and floating material topic separately; exact WCAG contrast levels vs user palette, style and composition; compare valid alternatives side by side for Nas.
+Phase 4: research every proposed interaction, reduced-motion and cancellation; per-digit odometer, spring press, drag lift, swipe, confirmed checkmark. Measure rendering cost and usability; decorative effects are taste.
+Phase 5: independent quality gates and measured browser/device acceptance, independent review of any modified test. No visual rollout prior to applicable phase gates.
