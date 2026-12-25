@@ -1,0 +1,26 @@
+# LifeOS · IA matrix / Phase 0
+**Status: proposal only**. Order below is an informed product default based on Nas’s tasks, not an objective aesthetic rule. Existing saved preferences and URLs remain valid. No data logic, color, motion or deployment changes. Source: actual 14-route snapshot 2ccbfc2, 112 Chromium views; review Nutrition pilot first.
+
+| Route | Distinct primary job | Default reading order (leading → secondary) | Pass criterion |
+|---|---|---|---|
+| Dashboard | Decide what to do today | Date/status → next event/urgent action → four key metrics → agenda/habits → detail | One scan reveals next action; missing source not false zero |
+| Calendar | See day/month and log an event | Month → date/turn → selected-day agenda → add/modify event → secondary tools | Empty day still reachable and selectable; event creation accessible at 320 |
+| Activities | Find and complete next task | Active task + add → due/today list → groups → waiting/done/archive | Complete/reorder with keyboard; no success before receipt |
+| Nutrition | Log food and check today against goals | Date + log → calorie/4 macro → foods → supplements → micros/Health → stacks/settings | First food row target ≤650 px at 375; all 30 micros available; date, food/supplement and null/zero correct |
+| Finance overview | Know remaining spendable amount and explain changes | Period/privacy → budget/disposable → net cash flow → categories requiring attention → accounts/plans | One scope; unknown balance not €0; no invented trend |
+| Bloom | Retrieve and edit a personal note | Search/list → selected full note → editing/formatting → metadata → import/tools | Long note usable; drafts/private fields preserved, no accidental overwrite |
+| Health | Review measured health trend | Period + metric → current and goal → trend → observation/source → TDEE | Missing sample is missing; graph/values share source/scope |
+| Movements | Find, add or correct a transaction | Period/search → register/add → select/contextual edit → classification tools/history | Typical search and edit direct; empty filter differs from empty period; retry no duplicate |
+| Budget | Know available budget and commitments | Period → residual/income → committed vs actual → remaining categories → plans/estimates | Incomplete input marked; money values exactly match backend |
+| Plans | Track and manage active obligations/goals | Status/period → active plan progress → add/edit → completed/history | Atomic mutation, no lost/duplicated movement; zero plans actionable |
+| Analysis | Identify noteworthy spending pattern | Period/category → selected trend → comparison/history → details and projections | No observations ≠ zero; useful deviations prioritized; select any supported category |
+| Categories | Maintain one authoritative taxonomy | Search/tree → groups & categories → add/edit/rename → usage impact → archive/history/admin tools | Stable IDs, dynamic groups, historic records unchanged, stale revision rejected |
+| Alerts | Understand what needs attention and why | Actual notices → explanation/threshold → configure rules → history → custom conditions | No false alert on insufficient evidence; AND/OR rule validated |
+| Guide | Find task or sync/recovery help | Topic index/search → relevant instructions → status/recovery links | Direct navigation and descriptive links; no artificial data loading state |
+
+## Quality rules shared by every route
+- WCAG 2.2 [1.3.2 sequence](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html), [2.4.3 keyboard order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), [2.4.11 focus visible despite sticky elements](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum), [1.4.10 reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and [1.4.4 text resize](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) are accessibility requirements. Measure controls, real DOM, keyboard and zoom; LifeOS 44px touch stricter than AA minimum.
+- [NN/g progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) supports frequent tasks upfront and discoverable details. [Proximity](https://www.nngroup.com/articles/gestalt-proximity/) and [common region](https://www.nngroup.com/articles/common-region/) support grouping related concepts. They do not prove a specific order or spacing amount.
+- Actual order/density, what to expose by default, navigation grouping and visual taste remain Nas’s choices. Current preference contract stores bounded IDs and CAS; no migration or silent overwrite.
+- Screen states: initial and refresh, no results and missing observation, error and explicit recovery, success only after authoritative confirmed write, disabled rationale, network advisory, exact pending retry, conflict with preserved drafts. [WCAG 4.1.3 status](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html); [MDN offline signal](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine) advisory only.
+- Quality gate each route: same synthetic data before/after, no changes to domain values, no overflow at 320/375/1440/1792, 200% browser zoom, known keyboard sequence/focus, all essential controls reachable and old custom settings retained. Then show one actual flow and review. Color/contrast tokens and motion are subsequent phases.
