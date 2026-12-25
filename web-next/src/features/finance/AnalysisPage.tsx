@@ -47,7 +47,7 @@ export default function AnalysisPage() {
 			</header>
 			<LayoutSettings model={view} />
 			<Panel title="Periodo">
-				<div className="filter-grid">
+				<div className="filter-grid filter-grid--period">
 					<MonthFilter month={month} onMonthChange={setMonth} />
 					<div>
 						<label htmlFor="period-count">Periodo</label>

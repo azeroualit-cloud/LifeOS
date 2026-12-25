@@ -141,3 +141,17 @@
 	padding-block: var(--s2);
 }
 /* A settings checkbox still has a touch-sized label, and action targets retain tokens. */
+
+/* Read filters containing a native period widget need enough track capacity for
+ * its localized month text and browser chrome. Measured max-content at 14/16px
+ * needs up to 12em of content plus existing inline padding and border.
+ * Auto-fit still wraps, and explicit saved maximum columns use this same min. */
+.filter-grid.filter-grid--period {
+	--layout-min: max(160px, calc(12em + 2 * var(--s4) + 2px));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-min)), 1fr));
+}
+@media (max-width: 767px), (pointer: coarse) {
+	.filter-grid.filter-grid--period {
+		--layout-min: max(160px, calc(max(12em, 192px) + 2 * var(--s4) + 2px));
+	}
+}

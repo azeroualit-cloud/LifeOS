@@ -183,7 +183,7 @@ function MovementsView() {
 					</Button>
 				</div>
 			</header>
-			<section aria-label="Filtri" className="filter-grid" {...layoutGridAttrs(layout.layout, 'filters', 'filter')}>
+			<section aria-label="Filtri" className="filter-grid filter-grid--period" {...layoutGridAttrs(layout.layout, 'filters', 'filter')}>
 				<label>
 					Mese
 					<input type="month" value={month} disabled={filterLocked} onChange={(e) => changeMonth(e.target.value)} />
