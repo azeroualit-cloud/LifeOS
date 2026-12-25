@@ -24,11 +24,13 @@ export function movementRowGate(name,engine,opts){
   const g=await loc.evaluate(e=>{
     const rect=x=>{const b=x.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right,bottom:b.bottom}};
     const label=e.querySelector('strong'),amount=e.querySelector('.number'),buttons=[...e.querySelectorAll('button')];
-    const b=buttons.map(x=>rect(x));
+    const b=buttons.map(x=>{const t=document.createRange();t.selectNodeContents(x);const box=rect(x),text=[...t.getClientRects()];return {...box,textClipped:text.some(v=>v.left<box.x-.5||v.right>box.right+.5||v.top<box.y-.5||v.bottom>box.bottom+.5)};});
     return {row:rect(e),label:rect(label),amount:rect(amount),amountText:amount.textContent,buttons:b,gaps:b.slice(1).map((x,i)=>Math.max(x.y-b[i].bottom,x.x-b[i].right)),overflow:e.scrollWidth-e.clientWidth,documentOverflow:document.documentElement.scrollWidth-innerWidth};
   });
   const titleOffset=Math.abs(g.amount.y-g.label.y);
-  if(titleOffset>2.5||Math.abs(g.amount.right-g.row.right)>1||g.label.right>g.amount.x+.5||g.gaps.some(x=>x<9.5)||g.buttons.some(x=>x.w<43.9||x.h<43.9||x.x<g.row.x-.5||x.right>g.row.right+.5)||g.overflow>1||g.documentOverflow>1)issues.push({hidden,width,which,titleOffset,...g});
+  const lines=new Set(g.buttons.map(x=>Math.round(x.y))).size;
+  if(width===375&&lines>2)issues.push({hidden,width,which,lines,reason:'three native actions should fit in two or fewer lines without truncation'});
+  if(titleOffset>2.5||Math.abs(g.amount.right-g.row.right)>1||g.label.right>g.amount.x+.5||g.gaps.some(x=>x<9.5)||g.buttons.some(x=>x.w<43.9||x.h<43.9||x.textClipped||x.x<g.row.x-.5||x.right>g.row.right+.5)||g.overflow>1||g.documentOverflow>1)issues.push({hidden,width,which,titleOffset,...g});
   assert.equal(g.amountText.includes('••••'),hidden);
   if(which==='long'&&!hidden)assert.match(g.amountText,/1\.234\.567,89/);
   if(which==='long'&&[320,375,1440].includes(width))console.log('MOVEMENT_ROW',JSON.stringify({name,hidden,width,height:g.row.h,titleOffset,actionGaps:g.gaps,buttons:g.buttons.map(x=>[x.w,x.h]),amount:g.amount.w}));

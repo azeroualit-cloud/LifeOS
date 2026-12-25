@@ -11,9 +11,15 @@
 .actionable-value-row > .actionable-value-row__actions {
 	grid-column: 1 / -1;
 	justify-content: flex-start;
+	align-items: stretch;
 	min-inline-size: 0;
 }
 .actionable-value-row__actions > .button {
-	max-inline-size: 100%;
-	overflow-wrap: anywhere;
+	/* Wrap by actual words rather than whole-button max-content. Each
+	   line can use its spare width without making wide buttons oversized. */
+	flex: 1 1 min-content;
+	min-inline-size: var(--tap);
+	max-inline-size: max-content;
+	white-space: normal;
+	overflow-wrap: normal;
 }
