@@ -58,3 +58,46 @@ final class NativeNutritionStatsTests: XCTestCase {
         XCTAssertEqual(NativeStatsMetric.calories.format(nil), "—")
     }
 }
+
+extension NativeNutritionStatsTests {
+    private func canonicalPeriod(energy: Double = 520) throws -> NativeCanonicalNutritionPeriod {
+        let source = """
+        {"from":"2026-12-01","to":"2026-12-03","daysWithEntries":2,
+         "days":[
+          {"day":"2026-12-01","entries":1,"macros":{"calories":{"amount":\(energy),"goal":2200},"protein":{"amount":20,"goal":100},"carbohydrate":{"amount":30,"goal":200},"fat":{"amount":10,"goal":70},"fibre":{"amount":null,"goal":25}},"nutrients":{"magnesium":42,"zinc":null}},
+          {"day":"2026-12-02","entries":1,"macros":{"calories":{"amount":0,"goal":2200},"protein":{"amount":0,"goal":100},"carbohydrate":{"amount":0,"goal":200},"fat":{"amount":0,"goal":70},"fibre":{"amount":0,"goal":25}},"nutrients":{"magnesium":0,"zinc":null}},
+          {"day":"2026-12-03","entries":0,"macros":{"calories":{"amount":null,"goal":2200},"protein":{"amount":null,"goal":100},"carbohydrate":{"amount":null,"goal":200},"fat":{"amount":null,"goal":70},"fibre":{"amount":null,"goal":25}},"nutrients":{"magnesium":null,"zinc":null}}],
+         "nutrients":[{"key":"magnesium","goal":400,"amount":21,"percent":5,"partial":false,"estimated":false},{"key":"zinc","goal":10,"amount":null,"percent":null,"partial":true,"estimated":false}]}
+        """
+        return try JSONDecoder().decode(NativeCanonicalNutritionPeriod.self, from: Data(source.utf8))
+    }
+
+    @MainActor func testCanonicalHistoryKeepsDeclaredEnergyAndRecordedZeroSeparateFromMissing() throws {
+        let snapshot = try NativeNutritionPeriodSnapshot(periods: [canonicalPeriod()])
+        let first = day(2026, 12, 1), second = day(2026, 12, 2), third = day(2026, 12, 3)
+        XCTAssertEqual(snapshot.value(.calories, day: first), 520)
+        XCTAssertEqual(snapshot.value(.calories, day: second), 0)
+        XCTAssertNil(snapshot.value(.calories, day: third))
+        XCTAssertNil(snapshot.value(.fibre, day: first))
+        XCTAssertEqual(snapshot.value(.fibre, day: second), 0)
+        XCTAssertEqual(snapshot.value(.init(id: "magnesium"), day: first), 42)
+        XCTAssertEqual(snapshot.goal(.init(id: "magnesium")), 400)
+        let history = NativeHistoryDays.average(snapshot.macroDays, start: first, end: third, name: "Period")
+        XCTAssertEqual(history.days, 2)
+        XCTAssertEqual(history.calories, 260, accuracy: 0.001, "Use label energy, not 4/4/9, and count recorded zero")
+        let data = NativeStatsData(health: NativeHealthStore(), entries: [], canonical: snapshot, useCanonical: true)
+        XCTAssertEqual(data.summary(.calories, start: first, end: third).average, 260)
+        XCTAssertEqual(data.summary(.calories, start: first, end: third).recorded, 2)
+        XCTAssertEqual(data.goal(.calories), 2200)
+    }
+
+    @MainActor func testMissingCanonicalPeriodNeverSubstitutesLocalDiaryOrHealthKit() throws {
+        let first = day(2026, 12, 1)
+        let local = NativeNutritionEntry(id: UUID(), revision: 1, date: first, protein: 20, carbohydrate: 50, fat: 10, confirmed: true, labelCalories: 370, nutrientValues: ["magnesium": .init(amount: 42, estimateSource: nil)])
+        let data = NativeStatsData(health: NativeHealthStore(), entries: [local], canonical: nil, useCanonical: true)
+        XCTAssertNil(data.value(.calories, on: first))
+        XCTAssertNil(data.value(.init(id: "magnesium"), on: first))
+        XCTAssertNil(data.goal(.calories))
+        XCTAssertThrowsError(try NativeNutritionPeriodSnapshot(periods: [canonicalPeriod(), canonicalPeriod()]))
+    }
+}

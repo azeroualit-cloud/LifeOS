@@ -3,6 +3,8 @@ import HealthKit
 
 struct NativeNutritionScreen: View {
     @EnvironmentObject private var health: NativeHealthStore
+    @EnvironmentObject private var store: NativeStore
+    @StateObject private var canonical = NativeNutritionPeriodReader()
     @StateObject private var nutrition = NativeNutritionUIFixture.current
     @State private var protein = ""
     @State private var carbohydrate = ""
@@ -26,7 +28,7 @@ struct NativeNutritionScreen: View {
     @State private var selectedDay: Date?
     @State private var selectedWeek: String?
 
-    private var macros: [Date: NativeMacroDay] {
+    private var localMacros: [Date: NativeMacroDay] {
         var out: [Date: NativeMacroDay] = [:]
         for (day, values) in health.nutrientsByDay {
             out[NativeHealthWeek.calendar.startOfDay(for: day)] = NativeMacroDay(protein: values[.dietaryProtein] ?? 0, carbohydrate: values[.dietaryCarbohydrates] ?? 0, fat: values[.dietaryFatTotal] ?? 0)
@@ -38,7 +40,7 @@ struct NativeNutritionScreen: View {
     /// Today when it has data, otherwise the most recent day with food or macros.
     private func defaultDay(_ macros: [Date: NativeMacroDay], start: Date, end: Date) -> Date {
         let calendar = NativeHealthWeek.calendar
-        let fromMacros = macros.filter { $0.value.calories > 0 }.map(\.key)
+        let fromMacros = macros.filter { $0.value.hasRecordedValue }.map(\.key)
         let fromFoods = nutrition.entries.filter(\.confirmed).map { calendar.startOfDay(for: $0.date) }
         return Set(fromMacros + fromFoods).filter { $0 >= start && $0 <= end }.max() ?? end
     }
@@ -46,9 +48,11 @@ struct NativeNutritionScreen: View {
     /// HISTORY-REDESIGN-97: interval chips, coloured calendar, selected day with its meals,
     /// averages and one column per week; meals keep edit and delete.
     var body: some View {
-        let macros = self.macros
-        let targets = health.goalTargets
         let span = NativeHistoryDays.span(range, from: customFrom, to: customTo)
+        let request = NativeNutritionPeriodReader.Request(store: store, start: span.start, end: span.end, entries: nutrition.entries)
+        let snapshot = canonical.snapshot(for: request)
+        let macros = request.enabled ? snapshot?.macroDays ?? [:] : localMacros
+        let targets = HistoryGoals(snapshot: snapshot, canonical: request.enabled, local: health.goalTargets)
         let day = selectedDay.map { min(max($0, span.start), span.end) } ?? defaultDay(macros, start: span.start, end: span.end)
         let dayBar = NativeHistoryDays.average(macros, start: day, end: day, name: NativeHistoryDays.dayName(day))
         let mean = NativeHistoryDays.average(macros, start: span.start, end: span.end, name: "Media al giorno")
@@ -69,8 +73,11 @@ struct NativeNutritionScreen: View {
                     DatePicker("Al", selection: $customTo, in: ...Date.now, displayedComponents: .date)
                 }.listRowBackground(NativeDesign.surface)
             }
+            if canonical.unavailable(request) {
+                Section { Text("Dati del diario non disponibili. Scorri verso il basso per aggiornare.").font(.footnote).foregroundStyle(NativeDesign.secondary) }
+            }
             Section {
-                NativeNutritionCalendar(start: span.start, end: span.end, macros: macros, goal: targets?.calories,
+                NativeNutritionCalendar(start: span.start, end: span.end, macros: macros, goal: targets.calories,
                                         selected: Binding(get: { day }, set: { selectedDay = $0 }))
                     .padding(.vertical, NativeDesign.Space.small)
             }.listRowBackground(NativeDesign.surface)
@@ -100,8 +107,9 @@ struct NativeNutritionScreen: View {
                     legend("P", NativeDesign.macroProtein)
                     legend("C", NativeDesign.macroCarbohydrate)
                     legend("G", NativeDesign.macroFat)
+                    if request.enabled { legend("Altra", NativeDesign.secondary) }
                 }
-                LOStackedColumns(columns: weeks.map(column), goal: targets?.calories, selection: $selectedWeek, identifierPrefix: "nutrition-week-")
+                LOStackedColumns(columns: weeks.map(column), goal: targets.calories, selection: $selectedWeek, identifierPrefix: "nutrition-week-")
                     .padding(.vertical, NativeDesign.Space.small)
                 if let week = weeks.first(where: { key($0) == selectedWeek }) { detail(week, targets: targets) }
             }.listRowBackground(NativeDesign.surface)
@@ -153,6 +161,8 @@ struct NativeNutritionScreen: View {
                 }.listRowBackground(NativeDesign.surface)
             }
         }.modifier(NativeListAppearance()).navigationTitle("Cronologia").navigationBarTitleDisplayMode(.inline)
+            .task(id: request) { await canonical.load(request, store: store) }
+            .refreshable { await canonical.load(request, store: store) }
             .loDeleteMeal($deleting, entries: nutrition.entries, perform: remove)
             .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer()
                 let fields = ["Proteine", "Carboidrati", "Grassi", "Fibre"]
@@ -166,10 +176,19 @@ struct NativeNutritionScreen: View {
         return count == 0 ? "Nessun pasto registrato" : "Pasti " + String(count)
     }
     private func column(_ bar: NativeNutritionBar) -> LOStackedColumn {
-        LOStackedColumn(id: key(bar), label: bar.label, segments: [
-            LOSegment(id: "p", value: bar.protein * 4, color: NativeDesign.macroProtein),
-            LOSegment(id: "c", value: bar.carbohydrate * 4, color: NativeDesign.macroCarbohydrate),
-            LOSegment(id: "f", value: bar.fat * 9, color: NativeDesign.macroFat)],
+        var segments = [LOSegment(id: "p", value: bar.protein * 4, color: NativeDesign.macroProtein),
+                        LOSegment(id: "c", value: bar.carbohydrate * 4, color: NativeDesign.macroCarbohydrate),
+                        LOSegment(id: "f", value: bar.fat * 9, color: NativeDesign.macroFat)]
+        if bar.recordedCalories != nil {
+            let energy = segments.map(\.value).reduce(0, +)
+            if energy > bar.calories {
+                // No exact energy split available: render a neutral declared total, not invented macro shares.
+                segments = [LOSegment(id: "declared", value: bar.calories, color: NativeDesign.secondary)]
+            } else if energy < bar.calories {
+                segments.append(LOSegment(id: "other", value: bar.calories - energy, color: NativeDesign.secondary))
+            }
+        }
+        return LOStackedColumn(id: key(bar), label: bar.label, segments: segments,
             accessibilityLabel: bar.name + ": " + (bar.days == 0 ? "nessun dato" : whole(bar.calories) + " kcal"))
     }
     @ViewBuilder private func mealRow(_ entry: NativeNutritionEntry) -> some View {
@@ -200,8 +219,8 @@ struct NativeNutritionScreen: View {
             Text(letter).font(.footnote.weight(.semibold)).foregroundStyle(NativeDesign.secondary)
         }.accessibilityHidden(true)
     }
-    private func detail(_ bar: NativeNutritionBar, targets: NativeNutritionGoals.Targets?) -> some View {
-        let over = targets.map { bar.calories > $0.calories } ?? false
+    private func detail(_ bar: NativeNutritionBar, targets: HistoryGoals) -> some View {
+        let over = targets.calories.map { bar.calories > $0 } ?? false
         let empty = bar.days == 0
         return VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             HStack(alignment: .firstTextBaseline) {
@@ -209,17 +228,27 @@ struct NativeNutritionScreen: View {
                 Spacer()
                 Text(empty ? "—" : whole(bar.calories)).font(.headline.weight(.bold)).monospacedDigit()
                     .foregroundStyle(over ? NativeDesign.overGoal : Color.primary)
-                if let targets { Text("/ " + whole(targets.calories) + " kcal").font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit() }
+                if let goal = targets.calories { Text("/ " + whole(goal) + " kcal").font(.footnote).foregroundStyle(NativeDesign.secondary).monospacedDigit() }
             }
             HStack(alignment: .top, spacing: NativeDesign.Space.medium) {
-                LOMacroValue(title: "P", value: empty ? nil : bar.protein, goal: targets?.protein, unit: "g", color: NativeDesign.macroProtein, identifier: "nutrition-detail-protein")
-                LOMacroValue(title: "C", value: empty ? nil : bar.carbohydrate, goal: targets?.carbohydrate, unit: "g", color: NativeDesign.macroCarbohydrate, identifier: "nutrition-detail-carbohydrate")
-                LOMacroValue(title: "G", value: empty ? nil : bar.fat, goal: targets?.fat, unit: "g", color: NativeDesign.macroFat, identifier: "nutrition-detail-fat")
+                LOMacroValue(title: "P", value: empty ? nil : bar.protein, goal: targets.protein, unit: "g", color: NativeDesign.macroProtein, identifier: "nutrition-detail-protein")
+                LOMacroValue(title: "C", value: empty ? nil : bar.carbohydrate, goal: targets.carbohydrate, unit: "g", color: NativeDesign.macroCarbohydrate, identifier: "nutrition-detail-carbohydrate")
+                LOMacroValue(title: "G", value: empty ? nil : bar.fat, goal: targets.fat, unit: "g", color: NativeDesign.macroFat, identifier: "nutrition-detail-fat")
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("nutrition-selected-detail")
     }
+    private struct HistoryGoals {
+        let calories: Double?, protein: Double?, carbohydrate: Double?, fat: Double?
+        init(snapshot: NativeNutritionPeriodSnapshot?, canonical: Bool, local: NativeNutritionGoals.Targets?) {
+            calories = canonical ? snapshot?.goal(.calories) : local?.calories
+            protein = canonical ? snapshot?.goal(.protein) : local?.protein
+            carbohydrate = canonical ? snapshot?.goal(.carbohydrate) : local?.carbohydrate
+            fat = canonical ? snapshot?.goal(.fat) : local?.fat
+        }
+    }
+
     private func load(_ entry: NativeNutritionEntry) {
         editing = entry.id; expectedRevision = entry.revision
         protein = NSDecimalNumber(decimal: entry.protein).stringValue

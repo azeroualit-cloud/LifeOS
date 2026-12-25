@@ -1,0 +1,51 @@
+name: LifeOS 114 exact-tree iPhone nutrition verification
+on:
+  push:
+    branches: ['dot/native-hotfix-114']
+    paths: ['.github/workflows/lifeos-114-native-tests.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-114-native-tests
+  cancel-in-progress: false
+jobs:
+  units:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-hotfix-114'
+    runs-on: macos-15-intel
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: b2a3675e2530569585a7c4bc5da4c9a7a8e091f1
+      LIFEOS_EXPECTED_TEST_COUNT: '479'
+      LIFEOS_TEST_MODE: units
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Run exact-tree units regression gate
+        run: bash scripts/test-native-nutrition114.sh
+  ui:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-hotfix-114'
+    runs-on: macos-15-intel
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: b2a3675e2530569585a7c4bc5da4c9a7a8e091f1
+      LIFEOS_EXPECTED_TEST_COUNT: '479'
+      LIFEOS_TEST_MODE: ui
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Run exact-tree ui regression gate
+        run: bash scripts/test-native-nutrition114.sh
