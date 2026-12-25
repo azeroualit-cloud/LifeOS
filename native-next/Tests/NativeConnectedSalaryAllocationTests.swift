@@ -63,4 +63,29 @@ final class NativeConnectedSalaryAllocationTests: XCTestCase {
         XCTAssertEqual(Set(group.entries.map(\.id)).count, 2)
         XCTAssertEqual(r.groups(mode: .natura)?.first { $0.id == "nature:savings" }?.cents, 3001)
     }
+    func testBudgetHeroSignedRefundShowsCreditAndExactDenominator() {
+        let p = NativeConnectedSalaryPresentation(summary: fixture(committed: 0, spent: -10000, remaining: 190000, commitments: [],
+            spending: [row("ordinary", 10000), row("refund", -20000)]), month: "2026-10")
+        XCTAssertEqual(p.totals.spent, -10000)
+        XCTAssertEqual(p.totals.remaining, 190000)
+        XCTAssertEqual(p.budgetTotalCents, 180000)
+        XCTAssertFalse(p.canShowBudgetBar)
+    }
+    func testBudgetHeroUnknownIncomeDoesNotFabricateRemainingOrDenominator() {
+        let p = NativeConnectedSalaryPresentation(summary: fixture(salary: nil, committed: 0, spent: 10000, remaining: nil, commitments: [], complete: false), month: "2026-10")
+        XCTAssertEqual(p.totals.spent, 10000)
+        XCTAssertNil(p.totals.remaining)
+        XCTAssertNil(p.budgetTotalCents)
+        XCTAssertFalse(p.canShowBudgetBar)
+    }
+    func testBudgetHeroDeficitAndZeroKeepExactDenominator() {
+        let deficit = NativeConnectedSalaryPresentation(summary: fixture(salary: 5000, committed: 0, spent: 10000, remaining: -5000, commitments: []), month: "2026-10")
+        XCTAssertEqual(deficit.budgetTotalCents, 5000)
+        XCTAssertTrue(deficit.canShowBudgetBar)
+        let zero = NativeConnectedSalaryPresentation(summary: fixture(salary: 0, committed: 0, spent: 0, remaining: 0, commitments: [], spending: []), month: "2026-10")
+        XCTAssertEqual(zero.budgetTotalCents, 0)
+        XCTAssertEqual(zero.totals.remaining, 0)
+        XCTAssertFalse(zero.canShowBudgetBar)
+    }
+
 }

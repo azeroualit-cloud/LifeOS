@@ -28,7 +28,7 @@ struct FinanceScreen: View {
             }.padding(.horizontal, NativeDesign.Layout.screenInset).padding(.bottom, NativeDesign.Space.large) // TITLES-MIXED-97: first row at the same height as the other screens
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.section) {
-                NativeBudgetHero93(summary: store.summary, categories: connectedFinance ? [] : monthCategories, month: store.financeMonth, hidden: hidden)
+                NativeBudgetHero93(summary: store.summary, categories: connectedFinance ? [] : monthCategories, month: store.financeMonth, hidden: hidden, connected: connectedFinance)
                 if store.showingLocalFinance {
                     Label("Copia sul dispositivo. Aggiornamento in corso", systemImage: "arrow.triangle.2.circlepath")
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)

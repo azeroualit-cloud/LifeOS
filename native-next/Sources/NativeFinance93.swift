@@ -329,12 +329,32 @@ struct NativeBudgetHero93: View {
     let categories: [Record]
     let month: String
     let hidden: Bool
+    let connected: Bool
+    private let canonical: NativeConnectedSalaryPresentation?
     @ScaledMetric(relativeTo: .largeTitle) private var amountSize = NativeDesign.Layout.budgetAmount
 
     private var overview: NativeFinanceOverview { NativeFinanceOverview(summary: summary, month: month) }
     private var spent: Double { max(0, summary.amount("monthlySpent")) }
     private var total: Double { spent + max(0, summary.amount("monthlyRemaining")) }
-    private var dayShare: Double? { NativeBudgetBar.dayShare(month: month) }
+    init(summary: Record, categories: [Record], month: String, hidden: Bool, connected: Bool = false) {
+        self.summary = summary
+        self.categories = categories
+        self.month = month
+        self.hidden = hidden
+        self.connected = connected
+        canonical = connected ? NativeConnectedSalaryPresentation(summary: summary, month: month) : nil
+    }
+    private func euros(_ cents: Int?) -> Double? { cents.map { Double($0) / 100 } }
+    private var shownRemaining: Double? { connected ? euros(canonical?.totals.remaining) : overview.remaining }
+    private var shownSpent: Double? { connected ? euros(canonical?.totals.spent) : spent }
+    private var shownTotal: Double? { connected ? euros(canonical?.budgetTotalCents) : total }
+    private var usableBar: Bool { !connected || canonical?.canShowBudgetBar == true }
+    private var days: Int { connected ? NativeValidation.dailyBudget(summary, month: month).days : overview.days }
+    private var spendingLabel: String {
+        if hidden { return "speso ••••" }
+        guard let shownSpent else { return "Spesa non disponibile" }
+        return "speso " + shownSpent.euro + (shownTotal.map { " di " + $0.euro } ?? "")
+    }
     private var dayLabel: String { NativeBudgetBar.dayLabel(month: month) }
 
     var body: some View {
@@ -344,11 +364,16 @@ struct NativeBudgetHero93: View {
                 HStack(alignment: .firstTextBaseline, spacing: NativeDesign.Space.medium) { amount; Spacer(minLength: 0); daily }
                 VStack(alignment: .leading, spacing: NativeDesign.Space.xs) { amount; daily }
             }
-            NativeBudgetBar(spent: spent, total: total, month: month, hidden: hidden)
+            if usableBar, let shownSpent, let shownTotal {
+                NativeBudgetBar(spent: shownSpent, total: shownTotal, month: month, hidden: hidden)
+            } else {
+                Capsule().fill(NativeDesign.barTrack).frame(height: NativeDesign.Space.medium)
+                    .accessibilityLabel("Metrica di avanzamento non disponibile")
+            }
             HStack {
-                Text(hidden ? "speso ••••" : "speso " + spent.euro + " di " + total.euro)
+                Text(spendingLabel)
                 Spacer(minLength: NativeDesign.Space.small)
-                if !hidden, let pace = NativeBudgetBar.paceText(spent: spent, total: total, month: month) { Text(pace) } else { Text(dayLabel) }
+                if !hidden, usableBar, let shownSpent, let shownTotal, let pace = NativeBudgetBar.paceText(spent: shownSpent, total: shownTotal, month: month) { Text(pace) } else { Text(dayLabel) }
             }
             .font(.footnote).monospacedDigit().foregroundStyle(NativeDesign.secondary)
         }
@@ -361,7 +386,7 @@ struct NativeBudgetHero93: View {
     private var amount: some View {
         Group {
             if hidden { Text("•••• €") }
-            else if let remaining = overview.remaining { Text(remaining.euro).modifier(NativeNumericFeedback(value: remaining)) }
+            else if let remaining = shownRemaining { Text(remaining.euro).modifier(NativeNumericFeedback(value: remaining)) }
             else { Text("Da aggiornare") }
         }
         .font(NativeDesign.budgetValue(size: amountSize)).monospacedDigit()
@@ -369,8 +394,9 @@ struct NativeBudgetHero93: View {
         .accessibilityIdentifier("finance-budget-value")
     }
     @ViewBuilder private var daily: some View {
-        if !hidden, overview.remaining != nil, overview.days > 0 {
-            Text(overview.daily.euro + " al giorno").font(.subheadline.weight(.semibold)).monospacedDigit()
+        if !hidden, let remaining = shownRemaining, days > 0 {
+            let daily = connected ? remaining / Double(days) : overview.daily
+            Text(daily.euro + " al giorno").font(.subheadline.weight(.semibold)).monospacedDigit()
         }
     }
 }

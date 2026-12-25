@@ -44,6 +44,18 @@ struct NativeConnectedSalaryPresentation {
         totals = validated?.totals ?? fallback
     }
 
+    /// The hero's discretionary budget is the signed spent plus signed remaining.
+    /// A negative spent amount or unavailable denominator cannot be represented by a progress bar.
+    var budgetTotalCents: Int? {
+        guard let spent = totals.spent, let remaining = totals.remaining else { return nil }
+        let (total, overflow) = spent.addingReportingOverflow(remaining)
+        return !overflow && abs(Double(total)) <= Self.safe ? total : nil
+    }
+    var canShowBudgetBar: Bool {
+        guard let spent = totals.spent, let total = budgetTotalCents else { return false }
+        return spent >= 0 && total > 0
+    }
+
     private static let safe = 9_007_199_254_740_991.0
     private static func integer(_ value: JSONValue?) -> Int? {
         guard case .number(let n)? = value, n.isFinite, abs(n) <= safe, n.rounded() == n else { return nil }
