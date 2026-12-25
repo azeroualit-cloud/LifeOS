@@ -1,15 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { readHistoricalWorker } from './fixture.mjs';
 
 // Exact deployed artifact, not altered legacy or a fabricated reproducer.
-const raw = readFileSync(join(homedir(),'lifeos','LifeOS-dot-floating-glass-1223','web','local-preview','glass-paired-release','worker-release.mjs'));
-assert.equal(createHash('sha256').update(raw).digest('hex'),'12d13b32111eb4c20c330277d0a41872f12e4fccf7292c3a0f6634fc7317d044');
+const raw = readHistoricalWorker();
 const src=raw.toString('utf8');
 function fn(start,end,scope){
   const a=src.indexOf(`async function ${start}(`), b=src.indexOf(end,a);

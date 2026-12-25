@@ -22,3 +22,25 @@ Both compared commits retain the historical HEALTH-SYNC-106 direct façade case 
 New independent authenticated compatibility tests preserve old unexecuted valid assertions: Italian civil day across UTC midnight, sample metadata and UUID normalization, mirror-vs-external totals, summary, workout detail, digit-bearing B6/B12, malformed UUID/type/oversized and empty batch, atomic mixed invalid deletes, valid delete and no recreation. These are current gateway assertions, not a replacement artifact. No runtime, real-data, deploy or old expected-assertion changes.
 
 Verification: node --test backend/finance-catalog/tests/health-compatibility-d1.test.mjs backend/finance-catalog/tests/health-uuid-d1.test.mjs backend/finance-catalog/tests/health-alerts-v2.test.mjs — 6/6 passed (three new cases, three existing). No production data.
+
+## 25 Dec: portable canonical budget/category assertions
+
+The verified historical Worker is the Dec 23 website version e924a1fe, SHA-256 12d13b32111eb4c20c330277d0a41872f12e4fccf7292c3a0f6634fc7317d044 (3,159,550 bytes, Git blob f54bb6d353ebf2ee1bee3edaf102df9c84cbd70f; object absent from repo). Documentation: DOT-GLASS-FLOATING-1223 and DOT-WEB-LIVE-1223. It was assembled from the actual earlier deployed Worker with surgical source/HTML replacement, not a clean-checkout build. Ignored local-preview artifact; no external retrieval or file copy in this change.
+
+Canonical clean-checkout gate (no historical Worker, no fallback):
+    npm test --prefix backend/finance-catalog
+
+Explicit historical comparison only, with a separately authorized local file, not a release prerequisite:
+    # PowerShell
+    $env:LIFEOS_HISTORICAL_WEB_WORKER = '<authorized-local-path-to-exact-worker>'
+    npm run test:historical --prefix backend/finance-catalog
+Unset the variable after use. This requires the exact pinned SHA; missing environment/path or mismatched bytes exits nonzero. No discovery, substitution or skip. The two original exact-oracle tests are retained in tests/historical/*.oracle.mjs, preserving all historical assertions and byte verification. The separate suffix prevents ordinary recursive *.test.mjs discovery from miscounting historical evidence as canonical.
+
+Old-to-new assertion map:
+- Original budget-frozen-parity test compares 12 synthetic month tuples from the exact frozen Worker to canonical and independently pins spent 2551, committed 55334 (Jan–Feb) or 57334 (Mar–Dec). Historical oracle remains exact. New budget-portable-parity uses the same checked-in synthetic rows/roles/plan adoption, and explicit cent tuples Jan–Feb [55334,2551,122115], Mar–Dec [57334,2551,120115]. Expected arithmetic is independent: 180000 income, 3051 ordinary fuel less 500 refund, 4000 savings excluded, 50000/52000 rent + 5000 utility + 334 recovery commitments; remaining subtracts both. No expected values calculated by the implementation under test. Negative guard changes each controlled metric by one cent and requires rejection.
+- Original legacy-regression proves historical picker renamed to Carburante but old analytics remain Benzina/35, and expected current label assertion fails. Historical comparison preserved. New category-portable-regression executes real authenticated Workerd stage catalog rename, verifies adapter scope/current picker, v1/v2 native period and web period/movement list return current Carburante, stable fuel ID and 3500 expense cents, while raw historical label Benzina and -35 debit remain. No authority derived from mock DTO. Independent controlled old-label, changed identity, historical rename and one-cent errors must be rejected.
+- These tests cover the same observed correctness contract, not all unrelated historical worker behavior. Existing canonical tests untouched.
+
+Verification on 6de5592-based isolated worktree: new canonical cases 4/4 passed with explicitly unavailable historical path; exact historical comparisons 2/2 passed using authorized local pinned file; unset path and controlled wrong-hash tracked file exited 1 with explicit error (no historical test treated as pass). No runtime or production changes.
+
+Final portable gate: documented web-next build first, then npm test --prefix backend/finance-catalog with LIFEOS_HISTORICAL_WEB_WORKER set to a nonexistent path: 234/234 passed, 0 failures or skips. Initial run without required compiled dist had one unrelated stage UI 404; no assertion/runtime changes, corrected setup and reran full suite. Separate targeted run confirmed unavailable former home-relative path by temporarily selecting isolated USERPROFILE for that process; 4/4 passed. Historical tests explicitly remain 2/2 with exact authorized artifact, absent or wrong hash nonzero.

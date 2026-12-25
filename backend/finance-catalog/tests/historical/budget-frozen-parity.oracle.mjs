@@ -1,12 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {homedir} from 'node:os';
-import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
-import {computeMonthlyBudget} from '../../finance-budget/domain/monthly.mjs';
-const bytes=readFileSync(join(homedir(),'lifeos','LifeOS-dot-floating-glass-1223','web','local-preview','glass-paired-release','worker-release.mjs'));assert.equal(createHash('sha256').update(bytes).digest('hex'),'12d13b32111eb4c20c330277d0a41872f12e4fccf7292c3a0f6634fc7317d044');const source=bytes.toString('utf8');
+import {computeMonthlyBudget} from '../../../finance-budget/domain/monthly.mjs';
+import {readHistoricalWorker} from './fixture.mjs';
+const bytes=readHistoricalWorker();const source=bytes.toString('utf8');
 function extract(name){const start=source.lastIndexOf('\nfunction '+name+'(');assert.ok(start>0,name);const end=source.indexOf('\n}',start)+2;assert.ok(end>start);return source.slice(start,end);}
 const names=['monthlyBudgetAmounts','octoberAdvanceReconciliation','utilityMonthlyCost','hasUtilityBill','month','addMonth','months','cents','split','contribution','balance','adjustment','isUtilityCostFund','project','replacement','hideAdoptedLegacy','augmentFinance'];
 const old=runInNewContext(`const __name=x=>x,fail2=(m)=>{throw Error(m)},SAVINGS_CATEGORIES=['Assicurazione','Bollo','Manutenzione auto','Dentista','Straordinarie'],active=p=>p.status!=='Annullato',money=n=>Math.round(Number(n||0)*100);class PlanError extends Error {};${names.map(extract).join('\n')};({monthlyBudgetAmounts,project,augmentFinance})`,{structuredClone});
