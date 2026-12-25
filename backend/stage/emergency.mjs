@@ -52,6 +52,7 @@ const webReaders = new Set([
 	'/api/v2/bloom/item',
 	'/api/v2/habits',
 	'/api/v2/dashboard',
+	'/api/v2/settings/web-layout',
 	'/api/v2/health',
 	'/api/v2/health/tdee',
 	'/api/v2/alerts',

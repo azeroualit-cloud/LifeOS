@@ -11,6 +11,7 @@ import { handleForecast } from '../finance-overview/forecast-http.mjs';
 import { handlePlanningSettings } from '../finance-overview/settings-http.mjs';
 import { handleCategoryUsage } from '../finance-catalog/http/category-usage.mjs';
 import { handleBudgetSettings } from '../finance-budget/http/settings.mjs';
+import { handleWebLayout } from '../preferences/web-layout-http.mjs';
 import { handleAppLayout } from '../preferences/app-layout-http.mjs';
 import { handleCustomDrafts } from '../alerts/custom-http.mjs';
 import { handleAlertSettings } from '../alerts/settings-http.mjs';
@@ -68,6 +69,7 @@ const modules = [
 	[handleAlertSettings, ['/api/v2/alerts/settings']],
 	[handleCustomDrafts, ['/api/v2/alerts/drafts', '/api/v2/alerts/evaluate']],
 	[handleAppLayout, ['/api/v2/settings/app-layout']],
+	[handleWebLayout, ['/api/v2/settings/web-layout']],
 	[handleBudgetSettings, ['/api/v2/finance/budget-settings']],
 	[handleCategoryUsage, ['/api/v2/finance/catalog/usage']],
 	[handlePlanningSettings, ['/api/v2/finance/forecast-settings', '/api/v2/finance/planning-settings']],

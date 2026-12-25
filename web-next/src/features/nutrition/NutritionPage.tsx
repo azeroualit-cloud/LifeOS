@@ -12,6 +12,7 @@ import { DiaryEditor, type PortionEditing } from './DiaryEditor';
 import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
 type Editing = PortionEditing | ManualEditing;
 import { NutritionMetrics } from './NutritionMetrics';
+import { LayoutGrid, LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './nutrition.css';
 const time = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
 function EntryList({
@@ -63,6 +64,7 @@ function EntryList({
 	);
 }
 export default function NutritionPage() {
+	const layout = useWebLayout('nutrition');
 	const [day, setDay] = useState(todayRome),
 		[editor, setEditor] = useState<Editing | null>(null),
 		[stats, setStats] = useState(false),
@@ -175,6 +177,7 @@ export default function NutritionPage() {
 					Statistiche
 				</Button>
 			</div>
+			{!catalog && !stats && <LayoutSettings model={layout} disabled={!!editor || goals || saving || !!pending} />}
 			{goalNotice && <p role="status">{goalNotice}</p>}
 			{goals && data && (
 				<GoalsPanel
@@ -222,26 +225,43 @@ export default function NutritionPage() {
 				<NutritionStatistics day={day} />
 			) : (
 				data && (
-					<div className="nutrition-layout">
-						<div className="nutrition-stack">
-							<NutritionMetrics data={data} />
-						</div>
-						<div className="nutrition-stack">
-							<EntryList
-								title="Alimenti"
-								entries={data.entries.filter((e) => e.kind === 'food')}
-								block={blocked || goals}
-								onEdit={setEditor}
-							/>
-							<EntryList
-								title="Integratori"
-								entries={data.entries.filter((e) => e.kind === 'supplement')}
-								block={blocked || goals}
-								onEdit={setEditor}
-							/>
-							<SupplementStacks day={day} onDiaryChanged={refresh} disabled={blocked || goals || !!editor} />
-						</div>
-					</div>
+					<LayoutGrid
+						layout={layout.layout}
+						group="rails"
+						className="nutrition-layout"
+						profile="rail"
+						render={(id) =>
+							id === 'summary' ? (
+								<NutritionMetrics data={data} layout={layout.layout} />
+							) : id === 'diary' ? (
+								<LayoutGrid
+									layout={layout.layout}
+									group="diary"
+									className="nutrition-stack"
+									profile="stack"
+									render={(item) =>
+										item === 'foods' ? (
+											<EntryList
+												title="Alimenti"
+												entries={data.entries.filter((e) => e.kind === 'food')}
+												block={blocked || goals}
+												onEdit={setEditor}
+											/>
+										) : item === 'supplements' ? (
+											<EntryList
+												title="Integratori"
+												entries={data.entries.filter((e) => e.kind === 'supplement')}
+												block={blocked || goals}
+												onEdit={setEditor}
+											/>
+										) : item === 'stacks' ? (
+											<SupplementStacks day={day} onDiaryChanged={refresh} disabled={blocked || goals || !!editor} />
+										) : null
+									}
+								/>
+							) : null
+						}
+					/>
 				)
 			)}
 		</main>

@@ -7,6 +7,7 @@ import { Odometer } from '../../ui/Odometer';
 import { money } from '../../core/format';
 import { formatAmount, todayRome } from '../../core/format';
 import { isDashboard, writeHabit, type HabitCommand } from './api';
+import { LayoutGrid, LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './dashboard.css';
 function MetricLink({ title, value, href, kind }: { title: string; value: string | null; href: string; kind: string }) {
 	return (
@@ -17,6 +18,7 @@ function MetricLink({ title, value, href, kind }: { title: string; value: string
 	);
 }
 export default function DashboardPage() {
+	const layout = useWebLayout('dashboard');
 	const [day, setDay] = useState(todayRome),
 		[scope, setScope] = useState<string | null>(null);
 	const { data, loading, error, refresh } = useQuery('/api/v2/dashboard?' + new URLSearchParams({ day }), isDashboard);
@@ -57,6 +59,7 @@ export default function DashboardPage() {
 					</Button>
 				</div>
 			</header>
+			<LayoutSettings model={layout} disabled={saving || !!pending} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
@@ -67,102 +70,130 @@ export default function DashboardPage() {
 			)}
 			{data && (
 				<>
-					<div className="dashboard-metrics">
-						<MetricLink
-							title="Budget residuo"
-							kind="budget"
-							href="#budget"
-							value={data.budget?.remainingCents == null ? null : money(data.budget.remainingCents)}
-						/>
-						<MetricLink
-							title="Nutrizione"
-							kind="calories"
-							href="#nutrition"
-							value={data.nutrition?.macros.calories.amount == null ? null : formatAmount(data.nutrition.macros.calories.amount) + ' kcal'}
-						/>
-						<MetricLink
-							title="Attività aperte"
-							kind="tasks"
-							href="#activities"
-							value={data.activities ? String(data.activities.openTasks) : null}
-						/>
-						<MetricLink
-							title="Appuntamenti"
-							kind="events"
-							href="#calendar"
-							value={data.activities ? String(data.activities.events.length) : null}
-						/>
-					</div>
-					{!data.nutrition && <p role="status">Nutrizione non disponibile</p>}
-					<div className="dashboard-columns">
-						<Panel title="Agenda del giorno">
-							{data.activities ? (
-								<>
-									{data.activities.shift && (
-										<p className="muted">
-											Turno:{' '}
-											{({ morning: 'Mattina', afternoon: 'Pomeriggio', night: 'Notte', rest: 'Riposo' } as Record<string, string>)[
-												data.activities.shift
-											] ?? data.activities.shift}
-										</p>
-									)}
-									{data.activities.events.length ? (
-										data.activities.events.map((e) => (
-											<div className="category-row" key={e.uid}>
-												<strong>{e.title}</strong>
-												<small>
-													{e.startTime ?? 'Tutto il giorno'}
-													{e.endTime ? ' – ' + e.endTime : ''}
-												</small>
-											</div>
-										))
+					<LayoutGrid
+						layout={layout.layout}
+						group="metrics"
+						className="dashboard-metrics"
+						profile="metric"
+						render={(id) => {
+							const items = {
+								budget: (
+									<MetricLink
+										title="Budget residuo"
+										kind="budget"
+										href="#budget"
+										value={data.budget?.remainingCents == null ? null : money(data.budget.remainingCents)}
+									/>
+								),
+								calories: (
+									<MetricLink
+										title="Nutrizione"
+										kind="calories"
+										href="#nutrition"
+										value={
+											data.nutrition?.macros.calories.amount == null ? null : formatAmount(data.nutrition.macros.calories.amount) + ' kcal'
+										}
+									/>
+								),
+								tasks: (
+									<MetricLink
+										title="Attività aperte"
+										kind="tasks"
+										href="#activities"
+										value={data.activities ? String(data.activities.openTasks) : null}
+									/>
+								),
+								events: (
+									<MetricLink
+										title="Appuntamenti"
+										kind="events"
+										href="#calendar"
+										value={data.activities ? String(data.activities.events.length) : null}
+									/>
+								),
+							};
+							return items[id as keyof typeof items] ?? null;
+						}}
+					/>
+					{!layout.layout.groups.metrics?.hidden.includes('calories') && !data.nutrition && <p role="status">Nutrizione non disponibile</p>}
+					<LayoutGrid
+						layout={layout.layout}
+						group="panels"
+						className="dashboard-columns"
+						profile="panel"
+						render={(id) =>
+							id === 'agenda' ? (
+								<Panel title="Agenda del giorno">
+									{data.activities ? (
+										<>
+											{data.activities.shift && (
+												<p className="muted">
+													Turno:{' '}
+													{({ morning: 'Mattina', afternoon: 'Pomeriggio', night: 'Notte', rest: 'Riposo' } as Record<string, string>)[
+														data.activities.shift
+													] ?? data.activities.shift}
+												</p>
+											)}
+											{data.activities.events.length ? (
+												data.activities.events.map((e) => (
+													<div className="category-row" key={e.uid}>
+														<strong>{e.title}</strong>
+														<small>
+															{e.startTime ?? 'Tutto il giorno'}
+															{e.endTime ? ' – ' + e.endTime : ''}
+														</small>
+													</div>
+												))
+											) : (
+												<p className="muted">Nessun incontro.</p>
+											)}
+										</>
 									) : (
-										<p className="muted">Nessun incontro.</p>
+										<p role="status">Agenda non disponibile.</p>
 									)}
-								</>
-							) : (
-								<p role="status">Agenda non disponibile.</p>
-							)}
-							<a href="#calendar" className="dashboard-link">
-								Apri calendario
-							</a>
-						</Panel>
-						<Panel title="Abitudini">
-							{data.habits ? (
-								<>
-									<p className="muted">
-										{data.habits.done} di {data.habits.total} completate{' '}
-										{data.habits.day !== day ? ' · giorno abitudini ' + data.habits.day : ''}
-									</p>
-									{data.habits.routines.map((h) => (
-										<button
-											type="button"
-											className="habit-row"
-											key={h.id}
-											aria-label={h.title}
-											aria-pressed={h.checked}
-											disabled={blocked}
-											onClick={() =>
-												check({
-													requestId: crypto.randomUUID(),
-													id: h.id,
-													day: data.habits!.day,
-													checked: !h.checked,
-													expectedToken: h.token,
-												})
-											}
-										>
-											<Checkmark checked={h.checked} />
-											<strong>{h.title}</strong>
-										</button>
-									))}
-									{!data.habits.total && <p className="muted">Nessuna abitudine prevista.</p>}
-								</>
-							) : (
-								<p role="status">Abitudini non disponibili.</p>
-							)}
-						</Panel>
-					</div>
+									<a href="#calendar" className="dashboard-link">
+										Apri calendario
+									</a>
+								</Panel>
+							) : id === 'habits' ? (
+								<Panel title="Abitudini">
+									{data.habits ? (
+										<>
+											<p className="muted">
+												{data.habits.done} di {data.habits.total} completate{' '}
+												{data.habits.day !== day ? ' · giorno abitudini ' + data.habits.day : ''}
+											</p>
+											{data.habits.routines.map((h) => (
+												<button
+													type="button"
+													className="habit-row"
+													key={h.id}
+													aria-label={h.title}
+													aria-pressed={h.checked}
+													disabled={blocked}
+													onClick={() =>
+														check({
+															requestId: crypto.randomUUID(),
+															id: h.id,
+															day: data.habits!.day,
+															checked: !h.checked,
+															expectedToken: h.token,
+														})
+													}
+												>
+													<Checkmark checked={h.checked} />
+													<strong>{h.title}</strong>
+												</button>
+											))}
+											{!data.habits.total && <p className="muted">Nessuna abitudine prevista.</p>}
+										</>
+									) : (
+										<p role="status">Abitudini non disponibili.</p>
+									)}
+								</Panel>
+							) : null
+						}
+					/>
 				</>
 			)}
 		</main>

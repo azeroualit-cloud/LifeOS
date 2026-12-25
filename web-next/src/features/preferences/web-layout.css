@@ -1,0 +1,131 @@
+.web-layout-settings {
+	min-inline-size: 0;
+}
+.web-layout-settings > summary {
+	cursor: pointer;
+	min-block-size: var(--tap);
+	display: flex;
+	align-items: center;
+	gap: var(--s2);
+	font-weight: 600;
+	color: var(--ink-2);
+}
+.web-layout-settings > summary::before {
+	content: '▸';
+}
+.web-layout-settings[open] > summary::before {
+	content: '▾';
+}
+.web-layout-editor {
+	display: grid;
+	gap: var(--s4);
+	min-inline-size: 0;
+	border: 1px solid var(--line);
+	border-radius: var(--r-lg);
+	background: var(--surface);
+	padding: var(--s4);
+}
+.web-layout-groups {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+	gap: var(--s3);
+	align-items: start;
+}
+.web-layout-group {
+	min-inline-size: 0;
+	margin: 0;
+	padding: var(--s3);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	display: grid;
+	gap: var(--s2);
+}
+.web-layout-field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s2);
+	justify-content: space-between;
+}
+.web-layout-field > select {
+	max-inline-size: 100%;
+	min-inline-size: 0;
+}
+.web-layout-toggle {
+	display: flex;
+	align-items: center;
+	min-block-size: var(--tap);
+	gap: var(--s2);
+	overflow-wrap: anywhere;
+}
+.web-layout-toggle > input {
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
+	margin: 0;
+	accent-color: var(--accent);
+}
+.web-layout-actions {
+	justify-content: flex-start;
+}
+/* Column counts are a maximum, never a fixed desktop width. The minimum size
+   belongs to the existing component, so compact viewports still reflow. */
+[data-web-columns='1'] {
+	--layout-columns: 1;
+}
+[data-web-columns='2'] {
+	--layout-columns: 2;
+}
+[data-web-columns='3'] {
+	--layout-columns: 3;
+}
+[data-web-columns='4'] {
+	--layout-columns: 4;
+}
+[data-web-columns='5'] {
+	--layout-columns: 5;
+}
+[data-layout-profile='metric'] {
+	--layout-min: 155px;
+	--layout-gap: var(--s3);
+}
+[data-layout-profile='panel'] {
+	--layout-min: 300px;
+	--layout-gap: var(--s4);
+}
+[data-layout-profile='rail'] {
+	--layout-min: 430px;
+	--layout-gap: var(--s4);
+}
+[data-layout-profile='macro'] {
+	--layout-min: 108px;
+	--layout-gap: var(--s3);
+}
+[data-layout-profile='stack'] {
+	--layout-min: 300px;
+	--layout-gap: var(--s4);
+}
+[data-layout-profile][data-web-columns]:not([data-web-columns='auto']) {
+	grid-template-columns: repeat(
+		auto-fit,
+		minmax(min(100%, max(var(--layout-min), calc((100% - (var(--layout-columns) - 1) * var(--layout-gap)) / var(--layout-columns)))), 1fr)
+	);
+	gap: var(--layout-gap);
+}
+[data-layout-profile][data-web-density='compact'] {
+	--layout-gap: var(--s2);
+	gap: var(--s2);
+}
+[data-web-density='compact'] .dashboard-metric,
+[data-web-density='compact'] .panel {
+	padding: var(--s3);
+	gap: var(--s2);
+}
+[data-web-density='compact'] .nutrition-stack,
+[data-web-density='compact'].nutrition-stack {
+	gap: var(--s2);
+}
+[data-web-density='compact'] .nutrition-metric {
+	padding-block: var(--s2);
+}
+/* A settings checkbox still has a touch-sized label, and action targets retain tokens. */
