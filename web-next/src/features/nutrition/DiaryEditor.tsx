@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel } from '../../ui/primitives';
 import { isFoods, unitLabel, type DiaryCommand, type Food, type DiaryEntry } from './api';
@@ -75,15 +75,19 @@ export function DiaryEditor({
 	onSave: (c: DiaryCommand) => void;
 	onCancel: () => void;
 }) {
+	const quantityMessageId = useId();
 	const entry = editor.mode === 'create' ? null : editor.entry,
 		[food, setFood] = useState<Food | null>(null),
 		[quantity, setQuantity] = useState(entry?.quantity?.toString() ?? ''),
+		[quantityTouched, setQuantityTouched] = useState(false),
 		[time, setTime] = useState('12:00'),
 		[bone, setBone] = useState(false);
 	const q = Number(quantity.replace(',', '.')),
 		valid = Number.isFinite(q) && q > 0,
+		quantityError = quantityTouched && !valid && editor.mode !== 'delete' && (editor.mode !== 'create' || !!food),
 		unit = bone ? 'boneGram' : (food?.unit ?? entry?.unit ?? null);
 	function save() {
+		if (disabled) return;
 		const requestId = crypto.randomUUID();
 		if (editor.mode === 'create' && food && valid)
 			onSave({
@@ -114,6 +118,7 @@ export function DiaryEditor({
 						onChoose={(f) => {
 							setFood(f);
 							setBone(false);
+							setQuantityTouched(false);
 							setQuantity(String(f.defaultQuantity ?? (['gram', 'millilitre'].includes(f.unit) ? 100 : 1)));
 						}}
 						disabled={disabled}
@@ -132,12 +137,19 @@ export function DiaryEditor({
 						<label>
 							Quantità
 							<input
+								aria-label="Quantità"
+								aria-invalid={quantityError ? true : undefined}
+								aria-describedby={quantityError ? quantityMessageId : undefined}
 								inputMode="decimal"
 								value={quantity}
-								onChange={(e) => setQuantity(e.target.value)}
+								onChange={(e) => {
+									setQuantityTouched(true);
+									setQuantity(e.target.value);
+								}}
 								required
 								disabled={disabled || (editor.mode === 'create' && !food)}
 							/>
+							{quantityError && <small id={quantityMessageId}>Inserisci un numero maggiore di zero.</small>}
 						</label>
 						<p className="muted">{unitLabel(unit, q)}</p>
 						{editor.mode === 'create' && (
