@@ -158,7 +158,7 @@ function MovementsView() {
 		}
 	}
 	return (
-		<main className="page">
+		<main className="page movements-page">
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Finanza</p>

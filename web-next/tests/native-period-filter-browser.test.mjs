@@ -166,3 +166,50 @@ test('Movements saved maximum columns 1–4 reflow by actual native capacity, re
 		await stage.close();
 	}
 });
+
+for (const [name, engine] of [['WebKit', webkit], ['Chromium', chromium]]) {
+	test(name + ' Movements compact filter pair preserves actual native month and saved caps on narrow screens', async () => {
+		const stage = await startAuthenticatedStage();
+		let browser;
+		try {
+			browser = await engine.launch(name === 'Chromium' ? { channel: 'chrome', headless: true } : { headless: true });
+			const p = await browser.newPage({ ...devices['iPhone 15 Pro'], viewport: { width: 375, height: 812 }, locale: 'it-IT', timezoneId: 'Europe/Rome' });
+			await stage.authorize(p);
+			p.setDefaultTimeout(7500);
+			await p.goto(stage.url + '/#movements');
+			await p.locator('#finance-category-filter').waitFor();
+			const grid = p.getByRole('region', { name: 'Filtri', exact: true });
+			const month = grid.locator('input[type=month]');
+			for (const cap of ['auto', 1, 2, 3, 4]) {
+				if (cap !== 'auto') {
+					await p.getByText('Personalizza vista', { exact: true }).click();
+					await p.getByLabel('Colonne Filtri', { exact: true }).selectOption(String(cap));
+					const response = p.waitForResponse(r => r.url().includes('/api/v2/settings/web-layout?page=movements') && r.request().method() === 'POST');
+					await p.getByRole('button', { name: 'Salva vista', exact: true }).click();
+					assert.equal((await response).status(), 200);
+					await p.getByText('Configurazione salvata.', { exact: true }).waitFor();
+					await p.reload();
+					await p.locator('section[aria-label=Filtri][data-web-columns="' + cap + '"]').waitFor();
+					await p.locator('#finance-category-filter').waitFor();
+				}
+				await month.fill('2026-09');
+				assert.equal(await month.inputValue(), '2026-09');
+				for (const width of [320, 359, 360, 361, 375, 393, 430, 493, 494, 495]) {
+					await p.setViewportSize({ width, height: 812 });
+					await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+					for (const label of ['Mese', 'Cerca movimento', 'Tipo movimento', 'Categoria']) assert.ok(await p.getByLabel(label, { exact: true }).isVisible());
+					const m = await measure(month);
+					assert.equal(m.controls, 4);
+					assert.equal(m.font, '16px');
+					assert.equal(m.tracks, cap === 1 || width < 360 ? 1 : 2);
+					assert.ok(m.actual + .5 >= Math.min(m.intrinsic, m.gridW));
+					assert.ok(m.contained && !m.overlaps && m.rootOverflow === 0);
+					console.log('MOVEMENTS_COMPACT_FILTER', name, JSON.stringify({ width, cap, ...m }));
+				}
+			}
+		} finally {
+			await browser?.close();
+			await stage.close();
+		}
+	});
+}

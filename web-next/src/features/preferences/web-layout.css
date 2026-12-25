@@ -155,3 +155,26 @@
 		--layout-min: max(160px, calc(max(12em, 192px) + 2 * var(--s4) + 2px));
 	}
 }
+
+/* The register has four short read filters, unlike the period-analysis form.
+ * Between minimum usable pair width (month 192px content + 34px chrome,
+ * search 92px, 10px gap) and normal two-track capacity, use unequal tracks.
+ * A saved one-column preference always wins. The container is the actual
+ * page content width, not the physical device width. */
+.movements-page {
+	container: movements / inline-size;
+}
+@container movements (min-width: 328px) and (width < 462px) {
+	.movements-page .filter-grid--period:not([data-web-columns='1']) {
+		grid-template-columns: minmax(var(--layout-min), 3fr) minmax(92px, 2fr);
+		row-gap: var(--s2);
+	}
+	.movements-page .filter-grid--period:not([data-web-columns='1']) > label,
+	.movements-page .filter-grid--period:not([data-web-columns='1']) > div {
+		gap: calc(var(--s2) / 2);
+	}
+	.movements-page .filter-grid--period:not([data-web-columns='1']) input[type='search'],
+	.movements-page .filter-grid--period:not([data-web-columns='1']) select {
+		padding-inline: var(--s2);
+	}
+}
