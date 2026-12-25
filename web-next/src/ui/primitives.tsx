@@ -1,11 +1,11 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { ComponentPropsWithRef, HTMLAttributes, ReactNode } from 'react';
 export function Button({
 	children,
 	variant = 'secondary',
 	className = '',
 	wrapLabel = false,
 	...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary'; children: ReactNode; wrapLabel?: boolean }) {
+}: ComponentPropsWithRef<'button'> & { variant?: 'primary' | 'secondary'; children: ReactNode; wrapLabel?: boolean }) {
 	return (
 		<button {...props} className={`button button--${variant}${wrapLabel ? ' button--wrap-label' : ''} ${className}`.trim()}>
 			{children}

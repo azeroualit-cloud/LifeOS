@@ -1,5 +1,6 @@
 import { CompletedTasksDelete } from './CompletedTasksDelete';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useInlineConfirmationFocus } from '../../ui/useInlineConfirmationFocus';
 import { Panel, Button } from '../../ui/primitives';
 import { SwipeGesture } from '../../ui/SwipeGesture';
 import { Checkmark } from '../../ui/Checkmark';
@@ -23,6 +24,8 @@ export function TaskGroup({
 	const [reorder, setReorder] = useState(false),
 		[deleting, setDeleting] = useState<Task | null>(null),
 		[bulk, setBulk] = useState<Task[] | null>(null);
+	const opener = useRef<HTMLButtonElement>(null);
+	const { cancelRef, descriptionId, restoreOnCancel } = useInlineConfirmationFocus(!!deleting, opener);
 	const token = view.taskOrderTokens[category.key];
 	const toggleStatus = (t: Task) =>
 		void onSave({
@@ -93,7 +96,10 @@ export function TaskGroup({
 									<Button
 										aria-label={'Elimina attività ' + t.title}
 										disabled={disabled || !!deleting || !!bulk}
-										onClick={() => setDeleting(t)}
+										onClick={(e) => {
+											opener.current = e.currentTarget;
+											setDeleting(t);
+										}}
 									>
 										Elimina
 									</Button>
@@ -116,10 +122,11 @@ export function TaskGroup({
 			{!tasks.length && <p className="muted">Nessuna attività</p>}
 			{deleting && (
 				<div role="group" aria-label="Conferma eliminazione attività">
-					<p>Eliminare {deleting.title}?</p>
+					<p id={descriptionId}>Eliminare {deleting.title}?</p>
 					<div className="actions">
 						<Button
 							variant="primary"
+							aria-describedby={descriptionId}
 							disabled={disabled}
 							onClick={async () => {
 								if (
@@ -136,7 +143,15 @@ export function TaskGroup({
 						>
 							Conferma eliminazione attività
 						</Button>
-						<Button disabled={disabled} onClick={() => setDeleting(null)}>
+						<Button
+							ref={cancelRef}
+							aria-describedby={descriptionId}
+							disabled={disabled}
+							onClick={() => {
+								restoreOnCancel();
+								setDeleting(null);
+							}}
+						>
 							Annulla
 						</Button>
 					</div>
