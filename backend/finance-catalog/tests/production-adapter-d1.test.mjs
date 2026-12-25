@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID, createHmac, createHash } from 'node:crypto';
+import { randomUUID, createHmac, createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { fileURLToPath } from 'node:url';
@@ -398,5 +398,82 @@ test('both production-shaped origins are writable with exact shared receipts; st
 		assert.equal((await json(native, '/api/getSettings', ['private-log'])).doc.entries.find((e) => e.id === entry.id).note, 'Web fixture');
 	} finally {
 		await mf.dispose();
+	}
+});
+
+test('verified API scope and denial metadata reflect adapter authorization, not caller headers or response bodies', async () => {
+	const stage = await startStageWorker({ seed });
+	const oldFetch = globalThis.fetch;
+	try {
+		const issuer = 'https://auth-metadata-fixture.cloudflareaccess.com';
+		const audience = 'b'.repeat(64), owner = 'owner@example.invalid';
+		const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+		const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'fixture-key', alg: 'RS256', use: 'sig' };
+		globalThis.fetch = async (url, init) => {
+			if (String(url) === issuer + '/cdn-cgi/access/certs') return Response.json({ keys: [jwk] });
+			return oldFetch(url, init);
+		};
+		const now = Math.floor(Date.now() / 1000), encode = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+		const assertion = (claims = {}) => {
+			const message = encode({ alg: 'RS256', kid: 'fixture-key' }) + '.' +
+				encode({ iss: issuer, aud: [audience], type: 'app', email: owner, sub: 'synthetic-owner', iat: now, nbf: now - 5, exp: now + 300, ...claims });
+			return message + '.' + sign('RSA-SHA256', Buffer.from(message), privateKey).toString('base64url');
+		};
+		const base = {
+			DB: stage.DB, LIFEOS_RELEASE_MODE: 'production', LIFEOS_DATASET_ID: dataset, DATASET_PRINCIPAL: principal,
+			LIFEOS_ALLOWED_ORIGINS: JSON.stringify([origin]), LIFEOS_RELEASE_ACCESS: 'normal', APP_PASSWORD: stage.password,
+			AUTH_LIMITER: { limit: async () => ({ success: true }) },
+			ASSETS: { fetch: async () => new Response('<html>shell</html>', { headers: { 'content-type': 'text/html', 'x-lifeos-verified-scope': 'untrusted', 'x-lifeos-access-denial': 'session' } }) },
+		};
+		const access = { ...base, LIFEOS_AUTH_MODE: 'cloudflare-access', ACCESS_EMAIL: owner, ACCESS_ISSUER: issuer, ACCESS_AUDIENCE: audience };
+		const catalogPath = '/api/v2/finance/catalog';
+		const expected = createHash('sha256').update('lifeos:v2:principal:' + principal).digest('hex');
+		const request = (path, env, headers = {}, body) => production.fetch(new Request(origin + path, {
+			method: body === undefined ? 'GET' : 'POST',
+			headers: { 'x-lifeos-verified-scope': 'forged', 'x-lifeos-access-denial': 'resource', ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+			...(body === undefined ? {} : { body: JSON.stringify(body) }),
+		}), env);
+		async function expect(r, status, denial = null, scope = null) {
+			assert.equal(r.status, status);
+			assert.equal(r.headers.get('x-lifeos-access-denial'), denial);
+			assert.equal(r.headers.get('x-lifeos-verified-scope'), scope);
+			assert.equal(r.headers.get('cache-control'), 'no-store');
+			assert.equal(r.headers.get('access-control-allow-origin'), null);
+			assert.equal(r.headers.get('access-control-expose-headers'), null);
+			return r;
+		}
+		const accessHeaders = { 'cf-access-jwt-assertion': assertion() };
+		await expect(await request(catalogPath, access), 403, 'session');
+		await expect(await request(catalogPath, access, { 'cf-access-jwt-assertion': assertion({ email: 'other@example.invalid' }) }), 403, 'session');
+		await expect(await request(catalogPath, access, { 'cf-access-jwt-assertion': assertion().replace(/\.[^.]+$/, '.AAAA') }), 403, 'session');
+		await expect(await request(catalogPath, base), 401, 'session');
+		const basic = { authorization: 'Basic ' + Buffer.from('nas:' + stage.password).toString('base64') };
+		for (const [env, auth] of [[access, accessHeaders], [base, basic]]) {
+			const result = await expect(await request(catalogPath, env, auth), 200, null, expected);
+			const catalog = await result.json();
+			assert.equal(catalog.clientScope, expected);
+			assert.ok(catalog.categories.some((x) => x.name === 'Benzina'));
+			const command = { requestId: randomUUID(), expectedRevision: catalog.revision, command: { type: 'renameCategory', id: 'fuel', name: 'Never applied' } };
+			const oldScope = await expect(await request(catalogPath, env, { ...auth, origin, 'x-lifeos-scope': 'wrong' }, command), 403, 'resource');
+			assert.match((await oldScope.json()).error, /Session scope changed/);
+			const wrongOrigin = await expect(await request(catalogPath, env, { ...auth, origin: 'https://other.invalid', 'x-lifeos-scope': expected }, command), 403, 'resource');
+			assert.match((await wrongOrigin.json()).error, /Origin not allowed/);
+			await expect(await request('/api/v2/nonexistent', env, auth), 404);
+			await expect(await request(catalogPath, { ...env, DATASET_PRINCIPAL: 'wrong' }, auth), 503);
+			await expect(await request(catalogPath, { ...env, LIFEOS_RELEASE_ACCESS: 'read-only' }, { ...auth, origin, 'x-lifeos-scope': expected }, command), 503);
+			await expect(await request('/', env, auth), 200); // never propagate even forged asset headers
+			const native = await expect(await request('/api/getSettings', env, { ...auth, origin }, ['finance-categories']), 200, null, expected);
+			assert.ok((await native.json()).doc.groups.flatMap((g) => g.items).includes('Benzina'));
+			const after = await (await request(catalogPath, env, auth)).json();
+			assert.equal(after.revision, catalog.revision);
+		}
+		const login = await expect(await request('/auth/login', base, { origin }, { user: 'nas', password: stage.password }), 200);
+		const cookie = login.headers.get('set-cookie').split(';')[0];
+		await expect(await request(catalogPath, base, { cookie }), 200, null, expected);
+		await expect(await request('/login', base), 200);
+		await expect(await request('/', base), 302);
+	} finally {
+		globalThis.fetch = oldFetch;
+		await stage.close();
 	}
 });

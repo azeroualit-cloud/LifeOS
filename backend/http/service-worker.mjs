@@ -4,9 +4,10 @@ import { dispatchAPI } from './dispatcher.mjs';
 import { boundedJSON, problem, json } from '../common/http.mjs';
 import { authenticate, passwordMatches, sessionCookie, validSession } from '../stage/auth.mjs';
 import { handleLegacy } from '../stage/legacy.mjs';
+import { clientScope } from '../common/hash.mjs';
 const csp =
 	"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-function protect(response, source) {
+function protect(response, source, api, verifiedScope, sessionDenied) {
 	const headers = new Headers(response.headers);
 	for (const [k, v] of Object.entries({
 		'content-security-policy': csp,
@@ -18,6 +19,22 @@ function protect(response, source) {
 		headers.set(k, v);
 	if (source) headers.set('x-lifeos-data-source', source);
 	else headers.delete('x-lifeos-data-source');
+	// Metadata belongs only to the authenticated adapter, never to caller input,
+	// a handler's response headers, an HTML page or an unverified dataset.
+	headers.delete('x-lifeos-access-denial');
+	headers.delete('x-lifeos-verified-scope');
+	if (api) {
+		if (response.status === 401 || response.status === 403) {
+			if (sessionDenied) headers.set('x-lifeos-access-denial', 'session');
+			else if (verifiedScope) headers.set('x-lifeos-access-denial', 'resource');
+		} else if (
+			response.ok &&
+			verifiedScope &&
+			headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'application/json'
+		) {
+			headers.set('x-lifeos-verified-scope', verifiedScope);
+		}
+	}
 	return new Response(response.body, { status: response.status, headers });
 }
 function loginHTML(synthetic) {
@@ -44,21 +61,29 @@ const retry = () =>
 export function createServiceWorker(policy) {
 	return {
 		async fetch(request, env) {
-			let source = policy.synthetic ? 'synthetic-stage' : null;
-			const finish = (r) => protect(r, source);
+			let source = policy.synthetic ? 'synthetic-stage' : null,
+				api = false,
+				verifiedScope = null,
+				sessionDenied = false;
+			const finish = (r) => protect(r, source, api, verifiedScope, sessionDenied);
 			try {
 				const url = new URL(request.url),
 					path = url.pathname;
+				api = path.startsWith('/api/');
 				const accessAuth = policy.authMode?.(env) === 'cloudflare-access';
 				if (!policy.configured(env, url) || (!accessAuth && (typeof env.APP_PASSWORD !== 'string' || env.APP_PASSWORD.length < 24)))
 					return finish(problem('Service not configured', 503));
 				async function context() {
 					const ctx = await policy.context(env);
 					source = policy.synthetic ? 'synthetic-stage' : 'shared';
+					if (api) verifiedScope = await clientScope(ctx.principal);
 					return ctx;
 				}
 				if (accessAuth) {
-					if (!(await policy.verifyAccess?.(request, env))) return finish(problem('Access denied', 403));
+					if (!(await policy.verifyAccess?.(request, env))) {
+						sessionDenied = true;
+						return finish(problem('Access denied', 403));
+					}
 					if (path === '/login') return finish(new Response(null, { status: 302, headers: { location: '/' } }));
 					if (path === '/auth/login') return finish(problem('Use Cloudflare Access', 403));
 				} else {
@@ -93,12 +118,14 @@ export function createServiceWorker(policy) {
 						!(await policy.rateLimit(request, env))
 					)
 						return finish(retry());
-					if (!(await authenticate(request, env.APP_PASSWORD)))
+					if (!(await authenticate(request, env.APP_PASSWORD))) {
+						sessionDenied = true;
 						return finish(
 							path.startsWith('/api/')
 								? problem('Unauthorized', 401)
 								: new Response(null, { status: 302, headers: { location: '/login' } }),
 						);
+					}
 				}
 				let ctx = await context();
 				if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return finish(problem('Origin not allowed', 403));

@@ -10,7 +10,10 @@ test('isolated Worker login/cookie and native Basic verify principal; API does n
 			base = 'http://localhost';
 		const request = (path, init) => mf.dispatchFetch(base + path, init);
 		const auth = 'Basic ' + Buffer.from('nas:' + password).toString('base64');
-		assert.equal((await request('/api/v2/finance/catalog')).status, 401);
+		const anonymous = await request('/api/v2/finance/catalog');
+		assert.equal(anonymous.status, 401);
+		assert.equal(anonymous.headers.get('x-lifeos-access-denial'), 'session');
+		assert.equal(anonymous.headers.get('x-lifeos-verified-scope'), null);
 		assert.equal(
 			(await request('/api/v2/finance/catalog', { headers: { authorization: 'Basic ' + Buffer.from('nas:wrong').toString('base64') } }))
 				.status,
@@ -38,6 +41,10 @@ test('isolated Worker login/cookie and native Basic verify principal; API does n
 		assert.equal(result.status, 200);
 		assert.equal(result.headers.get('x-lifeos-data-source'), 'synthetic-stage');
 		const catalog = await result.json();
+		assert.equal(result.headers.get('x-lifeos-verified-scope'), catalog.clientScope);
+		assert.equal(result.headers.get('x-lifeos-access-denial'), null);
+		assert.equal(ui.headers.get('x-lifeos-verified-scope'), null);
+		assert.equal(ok.headers.get('x-lifeos-verified-scope'), null);
 		const payload = {
 			requestId: randomUUID(),
 			expectedRevision: catalog.revision,
@@ -69,6 +76,7 @@ test('isolated Worker login/cookie and native Basic verify principal; API does n
 			body: JSON.stringify(['finance-categories']),
 		});
 		assert.equal(legacy.status, 200);
+		assert.equal(legacy.headers.get('x-lifeos-verified-scope'), catalog.clientScope);
 		assert.equal((await legacy.json()).doc.groups[0].items.includes('Benzina'), true);
 		assert.equal(
 			(
