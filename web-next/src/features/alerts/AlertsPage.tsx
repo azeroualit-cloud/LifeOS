@@ -2,7 +2,7 @@ import { MonthFilter } from '../../ui/MonthFilter';
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { AlertRules } from './AlertRules';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { RulePreview } from './RulePreview';
 import { Button, Panel } from '../../ui/primitives';
@@ -47,8 +47,19 @@ export default function AlertsPage() {
 	const money = usePrivateMoney();
 	const hidden = useFinancePrivate();
 	const [month, setMonth] = useState(currentMonth),
-		{ data, loading, error, refresh, denied } = useQuery('/api/v2/alerts?' + new URLSearchParams({ month }), isAlertData);
+		[ruleScope, setRuleScope] = useState<string | null>(null),
+		{ data, loading, error, refresh, denied, failure } = useQuery('/api/v2/alerts?' + new URLSearchParams({ month }), isAlertData);
 	const layout = useWebLayout('alerts', !!data && !denied);
+	// Global rule form and its exact in-memory confirmation are independent of
+	// the month-specific report. Establish the initial owner from a verified
+	// report; retain it only through ordinary loading/transient failures.
+	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
+	const activeRuleScope = denied ? null : (data?.clientScope ?? (loading || transient ? ruleScope : null));
+	const reportReady = !!data && !loading && !error && !denied;
+	useEffect(() => {
+		if (denied || (!data && !loading && !transient)) setRuleScope(null);
+		else if (data) setRuleScope(data.clientScope);
+	}, [data, loading, denied, transient]);
 	return (
 		<main className="page">
 			<header className="page-header">
@@ -103,8 +114,18 @@ export default function AlertsPage() {
 							{!data.recurring.candidates.length && <p>Nessun superamento delle soglie ricorrenti nei dati disponibili.</p>}
 						</Panel>
 					)}
-					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'panels')}>
-						<AlertRules onChanged={refresh} />
+				</>
+			)}
+			{activeRuleScope && (
+				<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'panels')}>
+					<AlertRules
+						key={activeRuleScope}
+						scope={activeRuleScope}
+						reportBlocked={!reportReady}
+						reportMonth={reportReady ? month : null}
+						onChanged={refresh}
+					/>
+					{data && (
 						<Panel title="Registro avvisi">
 							{data.log.length ? (
 								data.log.map((r) => (
@@ -120,7 +141,11 @@ export default function AlertsPage() {
 								<p>Nessun avviso registrato.</p>
 							)}
 						</Panel>
-					</div>
+					)}
+				</div>
+			)}
+			{data && (
+				<>
 					<RulePreview data={data} />
 					<LayoutSettings
 						model={layout}
