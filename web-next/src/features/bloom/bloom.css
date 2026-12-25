@@ -106,3 +106,47 @@
 		display: none;
 	}
 }
+
+/* When no note is selected the library is the page, not a 285px sidebar.
+ * These wrappers are layout-only: selected-note mode retains the original list
+ * layout and component instances, including open collection/editor state. */
+.bloom-layout--browse {
+	grid-template-columns: minmax(0, 1fr);
+}
+.bloom-library-controls,
+.bloom-library-filters,
+.bloom-library-views,
+.bloom-note-grid,
+.bloom-library-tools {
+	display: contents;
+}
+.bloom-layout--browse .bloom-library-controls,
+.bloom-layout--browse .bloom-note-grid,
+.bloom-layout--browse .bloom-library-tools {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-min)), 1fr));
+	gap: var(--layout-gap);
+	min-inline-size: 0;
+}
+.bloom-layout--browse .bloom-library-controls,
+.bloom-layout--browse .bloom-library-tools {
+	align-items: start;
+}
+.bloom-layout--browse .bloom-library-filters {
+	display: grid;
+	gap: var(--s3);
+	min-inline-size: 0;
+}
+.bloom-layout--browse .bloom-library-views {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s3);
+}
+.bloom-layout--browse .bloom-list-entry {
+	margin-block: 0;
+	align-content: start;
+}
+.bloom-layout--browse .bloom-library-tools {
+	margin-block-start: var(--s3);
+}

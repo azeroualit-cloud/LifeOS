@@ -1,4 +1,4 @@
-import { useWebLayout, LayoutSettings } from '../preferences/WebLayout';
+import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { ImportPanel } from '../imports/ImportPanel';
 import { BloomTools } from './BloomTools';
 import { BloomCollections } from './BloomCollections';
@@ -224,88 +224,96 @@ export default function BloomPage() {
 					Riprova salvataggio
 				</Button>
 			)}
-			<div className={'bloom-layout' + (detail ? ' bloom-layout--detail' : '')}>
+			<div className={'bloom-layout' + (detail ? ' bloom-layout--detail' : !sessionBlocked ? ' bloom-layout--browse' : '')}>
 				{!sessionBlocked && (
 					<aside className="bloom-list">
 						<Panel title="Libreria">
-							<BloomCollections
-								onInvalidSession={invalidateSession}
-								collections={collections}
-								scope={scope}
-								filter={filter}
-								onFilter={(id) => {
-									setFilter(id);
-									setUncategorized(false);
-									setOffset(0);
-								}}
-								refresh={refresh}
-								disabled={saving || !!pending}
-							/>
-							<Button
-								aria-pressed={uncategorized}
-								disabled={saving || !!pending}
-								onClick={() => {
-									setFilter('');
-									setUncategorized((v) => !v);
-									setOffset(0);
-								}}
-							>
-								Non categorizzate
-							</Button>
-							<div role="group" aria-label="Vista libreria" className="actions">
-								{[
-									['active', 'Note'],
-									['archive', 'Archivio'],
-									['trash', 'Cestino'],
-								].map(([key, label]) => (
-									<Button
-										key={key}
-										variant={view === key ? 'primary' : 'secondary'}
-										disabled={saving || !!pending}
-										onClick={() => {
-											if (!allowLeave()) return;
-											setDirty(false);
-											setView(key!);
-											setUncategorized(false);
-											setOffset(0);
-											setChosen(null);
-											setNewNote(false);
-										}}
-									>
-										{label}
-									</Button>
+							<div className="bloom-library-controls" data-layout-profile="panel">
+								<BloomCollections
+									onInvalidSession={invalidateSession}
+									collections={collections}
+									scope={scope}
+									filter={filter}
+									onFilter={(id) => {
+										setFilter(id);
+										setUncategorized(false);
+										setOffset(0);
+									}}
+									refresh={refresh}
+									disabled={saving || !!pending}
+								/>
+								<div className="bloom-library-filters">
+									<div className="bloom-library-views">
+										<Button
+											aria-pressed={uncategorized}
+											disabled={saving || !!pending}
+											onClick={() => {
+												setFilter('');
+												setUncategorized((v) => !v);
+												setOffset(0);
+											}}
+										>
+											Non categorizzate
+										</Button>
+										<div role="group" aria-label="Vista libreria" className="actions">
+											{[
+												['active', 'Note'],
+												['archive', 'Archivio'],
+												['trash', 'Cestino'],
+											].map(([key, label]) => (
+												<Button
+													key={key}
+													variant={view === key ? 'primary' : 'secondary'}
+													disabled={saving || !!pending}
+													onClick={() => {
+														if (!allowLeave()) return;
+														setDirty(false);
+														setView(key!);
+														setUncategorized(false);
+														setOffset(0);
+														setChosen(null);
+														setNewNote(false);
+													}}
+												>
+													{label}
+												</Button>
+											))}
+										</div>
+									</div>
+									<label>
+										Cerca nota
+										<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
+									</label>
+								</div>
+							</div>
+							<div className="bloom-note-grid" {...layoutGridAttrs(layout.layout, 'previews', 'panel')}>
+								{data?.items.map((i) => (
+									<div className="bloom-list-entry" key={i.id}>
+										<button
+											type="button"
+											className="bloom-list-item"
+											aria-label={i.title || 'Senza titolo'}
+											aria-describedby={preview && i.preview ? 'bloom-preview-' + i.id : undefined}
+											aria-current={chosen === i.id ? 'true' : undefined}
+											disabled={saving || !!pending}
+											onClick={() => {
+												if (chosen === i.id) return;
+												if (!allowLeave()) return;
+												setDirty(false);
+												setChosen(i.id);
+												setNewNote(false);
+											}}
+										>
+											<strong>{i.title || 'Senza titolo'}</strong>
+										</button>
+										{preview && (
+											<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
+												{i.preview}
+											</small>
+										)}
+									</div>
 								))}
 							</div>
-							<label>
-								Cerca nota
-								<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
-							</label>
-							{data?.items.map((i) => (
-								<div className="bloom-list-entry" key={i.id}>
-									<button
-										type="button"
-										className="bloom-list-item"
-										aria-label={i.title || 'Senza titolo'}
-										aria-describedby={preview && i.preview ? 'bloom-preview-' + i.id : undefined}
-										aria-current={chosen === i.id ? 'true' : undefined}
-										disabled={saving || !!pending}
-										onClick={() => {
-											if (chosen === i.id) return;
-											if (!allowLeave()) return;
-											setDirty(false);
-											setChosen(i.id);
-											setNewNote(false);
-										}}
-									>
-										<strong>{i.title || 'Senza titolo'}</strong>
-									</button>
-									{preview && (
-										<small id={'bloom-preview-' + i.id} className="bloom-list-preview">
-											{i.preview}
-										</small>
-									)}
-								</div>
-							))}
 							{data && !data.items.length && <p className="muted">Nessuna nota in questa vista.</p>}
 							<div className="actions">
 								{!!offset && (
@@ -320,56 +328,60 @@ export default function BloomPage() {
 								)}
 							</div>
 						</Panel>
-						<ImportPanel
-							kind="bloom"
-							onInvalidSession={invalidateSession}
-							scope={scope}
-							disabled={blocked || detail || dirty}
-							onImported={() => {
-								setOffset(0);
-								refresh();
-							}}
-						/>
-						<BloomTools
-							scope={scope}
-							onInvalidSession={invalidateSession}
-							disabled={blocked || detail || dirty}
-							onChanged={() => {
-								setOffset(0);
-								refresh();
-							}}
-						/>
+						<div className="bloom-library-tools" data-layout-profile="panel">
+							<ImportPanel
+								kind="bloom"
+								onInvalidSession={invalidateSession}
+								scope={scope}
+								disabled={blocked || detail || dirty}
+								onImported={() => {
+									setOffset(0);
+									refresh();
+								}}
+							/>
+							<BloomTools
+								scope={scope}
+								onInvalidSession={invalidateSession}
+								disabled={blocked || detail || dirty}
+								onChanged={() => {
+									setOffset(0);
+									refresh();
+								}}
+							/>
+						</div>
 					</aside>
 				)}
-				<div className="bloom-detail">
-					{!sessionBlocked && newNote ? (
-						<NoteEditor
-							key="new"
-							item={null}
-							collections={collections}
-							disabled={blocked}
-							onSave={(c) => void save(c)}
-							onBack={back}
-							onDirty={setDirty}
-						/>
-					) : !sessionBlocked && chosen ? (
-						<NoteDetail
-							key={chosen + ':' + version}
-							id={chosen}
-							scope={scope}
-							collections={collections}
-							blocked={blocked}
-							onInvalidSession={invalidateSession}
-							onSave={(c) => void save(c)}
-							onBack={back}
-							onDirty={setDirty}
-						/>
-					) : (
-						<Panel title="Apri una nota">
-							<p className="muted">Seleziona una nota a sinistra o creane una nuova.</p>
-						</Panel>
-					)}
-				</div>
+				{(detail || sessionBlocked) && (
+					<div className="bloom-detail">
+						{!sessionBlocked && newNote ? (
+							<NoteEditor
+								key="new"
+								item={null}
+								collections={collections}
+								disabled={blocked}
+								onSave={(c) => void save(c)}
+								onBack={back}
+								onDirty={setDirty}
+							/>
+						) : !sessionBlocked && chosen ? (
+							<NoteDetail
+								key={chosen + ':' + version}
+								id={chosen}
+								scope={scope}
+								collections={collections}
+								blocked={blocked}
+								onInvalidSession={invalidateSession}
+								onSave={(c) => void save(c)}
+								onBack={back}
+								onDirty={setDirty}
+							/>
+						) : (
+							<Panel title="Apri una nota">
+								<p className="muted">Seleziona una nota a sinistra o creane una nuova.</p>
+							</Panel>
+						)}
+					</div>
+				)}
 			</div>
 		</main>
 	);
