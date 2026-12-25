@@ -85,7 +85,7 @@ export function App() {
 			</nav>
 			<div className="view">
 				<RenderBoundary key={route.id} fallback={<RouteUnavailable label={route.label} />}>
-					<Suspense fallback={<p role="status">Caricamento pagina.</p>}>
+					<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
 						<Page />
 						<RouteFocus id={route.id} />
 					</Suspense>
