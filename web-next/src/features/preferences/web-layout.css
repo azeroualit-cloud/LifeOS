@@ -105,6 +105,14 @@
 	--layout-min: 300px;
 	--layout-gap: var(--s4);
 }
+[data-layout-profile='budget-metric'] {
+	--layout-min: 135px;
+	--layout-gap: var(--s4);
+}
+[data-layout-profile='budget-detail'] {
+	--layout-min: 360px;
+	--layout-gap: var(--s4);
+}
 [data-layout-profile][data-web-columns]:not([data-web-columns='auto']) {
 	grid-template-columns: repeat(
 		auto-fit,

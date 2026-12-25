@@ -31,7 +31,7 @@ const routes = {
 	},
 	movements: { reads: ['/api/v2/finance/movements'], ready: (p) => p.getByRole('heading', { name: 'Registro', exact: true }) },
 	budget: {
-		reads: ['/api/v2/finance/budget', '/api/v2/finance/budget-settings'],
+		reads: ['/api/v2/finance/budget', '/api/v2/finance/budget-settings', layoutRead('budget')],
 		ready: (p) => p.locator('[data-budget-value="remaining"]'),
 	},
 	plans: {

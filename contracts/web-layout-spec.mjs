@@ -1,5 +1,6 @@
 // Shared, bounded presentation contract. IDs are stable; no HTML, CSS, data queries or business rules in preferences.
 const item = (id, label) => ({ id, label });
+const required = (id, label) => ({ id, label, hideable: false });
 const group = (label, maxColumns, items) => ({ label, maxColumns, items });
 export const layoutSpecs = {
 	dashboard: {
@@ -24,6 +25,14 @@ export const layoutSpecs = {
 			item('refunds', 'Rimborsi'),
 			item('net', 'Saldo netto'),
 		]),
+	},
+	budget: {
+		metrics: group('Indicatori del budget', 3, [
+			required('salary', 'Reddito medio effettivo'),
+			required('committed', 'Impegnato'),
+			required('spent', 'Speso'),
+		]),
+		details: group('Dettagli budget', 2, [required('commitments', 'Impegni del mese'), item('plans', 'Piani')]),
 	},
 	analysis: {
 		sections: group('Analisi del periodo', 1, [
@@ -99,7 +108,7 @@ export function isWebLayout(page, layout) {
 				g.order.every((id) => ids.includes(id)) &&
 				Array.isArray(g.hidden) &&
 				new Set(g.hidden).size === g.hidden.length &&
-				g.hidden.every((id) => ids.includes(id))
+				g.hidden.every((id) => s.items.some((i) => i.id === id && i.hideable !== false))
 			);
 		})
 	);

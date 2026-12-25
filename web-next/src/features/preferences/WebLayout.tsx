@@ -16,7 +16,7 @@ import {
 } from './web-layout-spec.mjs';
 import './web-layout.css';
 export type { WebLayout };
-export type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack';
+export type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack' | 'budget-metric' | 'budget-detail';
 const endpoint = (page: LayoutPage) => '/api/v2/settings/web-layout?' + new URLSearchParams({ page });
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 type LayoutResponse = { page: LayoutPage; layout: WebLayout; token: string; clientScope: string; configured: boolean };
@@ -123,22 +123,32 @@ export function LayoutSettings({ model, disabled = false }: { model: ReturnType<
 												disabled={blocked}
 												onReorder={(order) => groupChange(key, { ...g, order })}
 												render={(id) => {
-													const label = spec.items.find((i) => i.id === id)!.label;
+													const item = spec.items.find((i) => i.id === id)!;
+													const required = item.hideable === false;
+													const label = item.label;
 													return (
 														<label className="web-layout-toggle">
 															<input
 																type="checkbox"
-																aria-label={'Mostra ' + label}
+																aria-label={'Mostra ' + label + (required ? ' (sempre visibile)' : '')}
 																checked={!g.hidden.includes(id)}
-																disabled={blocked}
+																disabled={blocked || required}
 																onChange={(e) =>
+																	!required &&
 																	groupChange(key, {
 																		...g,
 																		hidden: e.target.checked ? g.hidden.filter((x) => x !== id) : [...g.hidden, id],
 																	})
 																}
 															/>
-															{label}
+															{required ? (
+																<span>
+																	{label}
+																	<small className="muted"> · Sempre visibile</small>
+																</span>
+															) : (
+																label
+															)}
 														</label>
 													);
 												}}

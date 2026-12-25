@@ -1,4 +1,5 @@
 import { usePrivateMoney } from '../../core/finance-privacy';
+import { useWebLayout, LayoutSettings, LayoutSequence, LayoutGrid, layoutGridAttrs } from '../preferences/WebLayout';
 import { BudgetSettings } from './BudgetSettings';
 import { useState } from 'react';
 import { currentMonth } from '../../core/format';
@@ -8,15 +9,16 @@ import { Button, Panel, Metric } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 export default function BudgetPage() {
 	const money = usePrivateMoney();
+	const view = useWebLayout('budget');
 	const [month, setMonth] = useState(currentMonth),
-		{ data, loading, error, refresh } = useQuery('/api/v2/finance/budget?' + new URLSearchParams({ month }), isBudget);
+		{ data, loading, error, refresh, denied } = useQuery('/api/v2/finance/budget?' + new URLSearchParams({ month }), isBudget);
 	const rowName = (r: BudgetRow) =>
 		r.name ??
 		data?.catalog.categories.find((c) => c.id === r.categoryId)?.name ??
 		{ extra: 'Accantonamenti e straordinarie', advance: 'Anticipo netto', recovery: 'Recupero' }[r.kind] ??
 		'Voce';
 	return (
-		<main className="page">
+		<main className="page" data-web-density={view.layout.density}>
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Finanza</p>
@@ -56,57 +58,78 @@ export default function BudgetPage() {
 								<p className="muted">Dopo impegni e spese del mese.</p>
 							)}
 						</div>
-						<div className="panel metric-grid">
-							<Metric label="Reddito medio effettivo" valueProps={{ 'data-budget-value': 'salary' }}>
-								{data.salaryCents === null ? '-' : <Odometer text={money(data.salaryCents)} />}
-							</Metric>
-							<Metric label="Impegnato" valueProps={{ 'data-budget-value': 'committed' }}>
-								{data.committedCents === null ? '-' : <Odometer text={money(data.committedCents)} />}
-							</Metric>
-							<Metric label="Speso" valueProps={{ 'data-budget-value': 'spent' }}>
-								{data.spentCents === null ? '-' : <Odometer text={money(data.spentCents)} />}
-							</Metric>
+						<div className="panel metric-grid" {...layoutGridAttrs(view.layout, 'metrics', 'budget-metric')}>
+							<LayoutSequence
+								layout={view.layout}
+								group="metrics"
+								render={(id) =>
+									id === 'salary' ? (
+										<Metric label="Reddito medio effettivo" valueProps={{ 'data-budget-value': 'salary' }}>
+											{data.salaryCents === null ? '-' : <Odometer text={money(data.salaryCents)} />}
+										</Metric>
+									) : id === 'committed' ? (
+										<Metric label="Impegnato" valueProps={{ 'data-budget-value': 'committed' }}>
+											{data.committedCents === null ? '-' : <Odometer text={money(data.committedCents)} />}
+										</Metric>
+									) : (
+										<Metric label="Speso" valueProps={{ 'data-budget-value': 'spent' }}>
+											{data.spentCents === null ? '-' : <Odometer text={money(data.spentCents)} />}
+										</Metric>
+									)
+								}
+							/>
 							<small>
 								{data.salaryWindow.months}/{data.salaryWindow.requested} mesi osservati, tredicesima e quattordicesima comprese se
 								registrate.
 							</small>
 						</div>
 					</section>
-					<div className="budget-detail-grid">
-						<Panel title="Impegni del mese">
-							<ul className="movement-list">
-								{data.breakdown
-									.filter((r) => r.cents !== 0)
-									.map((r, i) => (
-										<li key={`${r.kind}:${r.categoryId ?? r.planId ?? r.row ?? i}`}>
-											<span>{rowName(r)}</span>
-											<strong className="number">{money(r.cents)}</strong>
-										</li>
-									))}
-							</ul>
-							{data.unknownCount > 0 && <p role="status">{data.unknownCount} movimenti da classificare.</p>}
-						</Panel>
-						<Panel title="Piani">
-							<ul className="movement-list">
-								{data.planView.plans.map((p) => (
-									<li key={p.id}>
-										<div>
-											<strong>{p.name}</strong>
-											<p className="muted">
-												Quota {money(p.contributionCents)}
-												{p.utilityCostFund ? ' · Costo utenza separato' : ''}
-											</p>
-										</div>
-										<strong className="number">{money(p.fundCents)}</strong>
-									</li>
-								))}
-							</ul>
-							{!data.planView.plans.length && <p className="muted">Nessun piano registrato.</p>}
-						</Panel>
-					</div>
+					<LayoutGrid
+						layout={view.layout}
+						group="details"
+						className="budget-detail-grid"
+						profile="budget-detail"
+						render={(id) =>
+							id === 'commitments' ? (
+								<Panel title="Impegni del mese">
+									<ul className="movement-list">
+										{data.breakdown
+											.filter((r) => r.cents !== 0)
+											.map((r, i) => (
+												<li key={`${r.kind}:${r.categoryId ?? r.planId ?? r.row ?? i}`}>
+													<span>{rowName(r)}</span>
+													<strong className="number">{money(r.cents)}</strong>
+												</li>
+											))}
+									</ul>
+									{data.unknownCount > 0 && <p role="status">{data.unknownCount} movimenti da classificare.</p>}
+								</Panel>
+							) : (
+								<Panel title="Piani">
+									<ul className="movement-list">
+										{data.planView.plans.map((p) => (
+											<li key={p.id}>
+												<div>
+													<strong>{p.name}</strong>
+													<p className="muted">
+														Quota {money(p.contributionCents)}
+														{p.utilityCostFund ? ' · Costo utenza separato' : ''}
+													</p>
+												</div>
+												<strong className="number">{money(p.fundCents)}</strong>
+											</li>
+										))}
+									</ul>
+									{!data.planView.plans.length && <p className="muted">Nessun piano registrato.</p>}
+								</Panel>
+							)
+						}
+					/>
 				</>
 			)}
 			<BudgetSettings onChanged={refresh} />
+			{/* Keep original Budget card and header geometry; preferences are an additional trailing control. */}
+			<LayoutSettings model={view} disabled={loading || !!error || denied || !data} />
 		</main>
 	);
 }
