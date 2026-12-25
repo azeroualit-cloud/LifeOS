@@ -2,12 +2,35 @@ import { appAccessLease } from './appAccessLease';
 import { RejectedMutation } from './transport';
 import { READ_DEADLINE_MS } from './readDeadline';
 type Decoder<T> = (value: unknown) => value is T;
-// Explicit registry for the one migrated permission family. No implicit path
+// Explicit registry for migrated permission families. No implicit path
 // grouping or trust in arbitrary DTOs from non-adapter fixture servers.
 export const catalogAccess = Object.freeze({ family: 'finance.catalog', path: '/api/v2/finance/catalog' });
-type AccessRoute = typeof catalogAccess;
-export async function readScoped<T>(route: AccessRoute, decode: Decoder<T>, recovery = false, signal?: AbortSignal) {
+const movementPath = '/api/v2/finance/movements';
+export const movementsAccess = Object.freeze({ family: 'finance.movements', path: movementPath });
+export const movementCommands = Object.freeze({
+	classify: { family: movementsAccess.family, path: movementPath + '/classify' },
+	create: { family: movementsAccess.family, path: movementPath + '/create' },
+	edit: { family: movementsAccess.family, path: movementPath + '/edit' },
+	destination: { family: movementsAccess.family, path: movementPath + '/destination' },
+	desk: { family: movementsAccess.family, path: '/api/v2/finance/desk' },
+});
+export const movementListRoute = (p: URLSearchParams) => ({ ...movementsAccess, path: movementPath + '?' + p });
+export const movementQuoteRoute = (p: URLSearchParams) => ({
+	family: 'finance.movements.quote',
+	path: '/api/v2/finance/expense-routing?' + p,
+});
+export const movementSuggestionRoute = Object.freeze({ family: 'finance.movements.suggest', path: '/api/v2/finance/suggest' });
+type AccessRoute = Readonly<{ family: string; path: string }>;
+export async function readScoped<T>(
+	route: AccessRoute,
+	decode: Decoder<T>,
+	recovery = false,
+	signal?: AbortSignal,
+	bound?: { parent: AccessRoute; scope: string; body?: unknown },
+) {
 	const gate = appAccessLease();
+	if (bound && gate.acquire(bound.parent.family)?.scope !== bound.scope)
+		return { kind: 'unavailable' as const, invalidProof: false, timedOut: false };
 	const ticket = gate.beginRead(route.family, route.path, { recovery });
 	if (!ticket) return { kind: 'denied' as const, invalidProof: false, timedOut: false };
 	const controller = new AbortController();
@@ -24,7 +47,14 @@ export async function readScoped<T>(route: AccessRoute, decode: Decoder<T>, reco
 	}, READ_DEADLINE_MS);
 	const failed = () => ({ ...gate.failRead(ticket), invalidProof: false, timedOut });
 	try {
-		const response = await fetch(ticket.url, { cache: 'no-store', signal: controller.signal });
+		const response = await fetch(ticket.url, {
+			cache: 'no-store',
+			signal: controller.signal,
+			...(bound
+				? { headers: { 'x-lifeos-scope': bound.scope, ...(bound.body !== undefined ? { 'content-type': 'application/json' } : {}) } }
+				: {}),
+			...(bound?.body !== undefined ? { method: 'POST', body: JSON.stringify(bound.body) } : {}),
+		});
 		let value: unknown = null;
 		if (response.ok) {
 			try {
@@ -34,7 +64,10 @@ export async function readScoped<T>(route: AccessRoute, decode: Decoder<T>, reco
 			}
 		}
 		if (controller.signal.aborted) return failed();
-		const result = gate.completeRead(ticket, response, value, decode);
+		const validate: Decoder<T> = bound
+			? (candidate): candidate is T => response.headers.get('x-lifeos-verified-scope') === bound.scope && decode(candidate)
+			: decode;
+		const result = gate.completeRead(ticket, response, value, validate);
 		if (!response.ok) controller.abort(); // Do not continue consuming rejected response bodies.
 		return {
 			...result,
