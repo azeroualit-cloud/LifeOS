@@ -175,30 +175,44 @@ enum NativeFinanceAlertRules {
         guard enabled, status == .authorized || status == .provisional, month == CivilDate.month() else { return }
         let doc = NativeAlertsStore.shared.doc, now = Date()
         guard NativeAlertsDoc.isV2(doc) else { return }
-        let canonical=NativeFinanceCategories.current?.catalogVersion == 2
-        let remote:Record? = canonical ? (try? await store.readDetailed("getFinanceAlertCandidates",args:[],useCache:false).value.object) : nil
-        let confirmed = remote?.integer("revision") == NativeFinanceCategories.current?.catalogRevision && remote?.text("month") == month && remote?.text("settingsToken") == NativeAlertsStore.shared.revisionForEdit
-        guard !Task.isCancelled else{return}
+        let origin = store.server, token = NativeAlertsStore.shared.revisionForEdit
+        var canonical: NativeRecurringAlertSnapshot?
+        // Never derive a recurring financial notification from an absent or stale category cache.
+        if origin != nil, let token, doc.records("rules").contains(where: { $0.text("type") == "recurringOver" && $0["enabled"]?.bool != false }) {
+            canonical = await NativeRecurringAlertSnapshot.fetch(month: month, settingsToken: token) { method, args in
+                try await store.readDetailed(method, args: args, useCache: false)
+            }
+        }
+        guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+              NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
+        let pending: [String]
+        if canonical != nil { pending = await center.pendingNotificationRequests().map(\.identifier) } else { pending = [] }
+        guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+              NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
         let quiet = doc.record("quiet")
         var log = self.log
         for rule in doc.records("rules") where rule["enabled"]?.bool != false && ["paceAbove", "recurringOver"].contains(rule.text("type")) {
+            guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+                  NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
+            log = self.log.merging(log) { max($0, $1) }
             let settings = NativeFinanceAlertRules.settings(rule)
             let prefix = rule.text("id") + "|"
+            let candidates: [NativeFinanceAlertCandidate]
+            if rule.text("type") == "recurringOver" {
+                guard let canonical else { continue } // Legacy/standalone/unavailable: no estimate-based recurring alert.
+                let ruleId = rule.text("id")
+                log = canonical.migratedLog(log, ruleId: ruleId)
+                let obsolete = canonical.obsoleteLegacyPending(pending, ruleId: ruleId)
+                if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
+                candidates = canonical.candidates(ruleId: ruleId)
+            } else {
+                candidates = NativeFinanceAlertRules.candidates(finance: finance, transactions: transactions, settings: settings, month: month)
+            }
             var ruleLog = log.filter { $0.key.hasPrefix(prefix) }
-            let candidates:[NativeFinanceAlertCandidate]
-            if canonical && rule.text("type") == "recurringOver" {
-                guard confirmed,let remote else{continue}
-                candidates=remote.records("candidates").filter{$0.text("ruleId")==rule.text("id")}.compactMap{row in
-                    let id=row.text("categoryId"),name=row.text("name")
-                    guard !id.isEmpty,!name.isEmpty,row.integer("observations")>=2,row.amount("averageCents")>0 else{return nil}
-                    let actual=(row.amount("actualCents")/100).euro,average=(row.amount("averageCents")/100).euro
-                    let key="recurring-"+id
-                    if let legacy=ruleLog[prefix+"recurring-"+name],ruleLog[prefix+key]==nil {ruleLog[prefix+key]=legacy;log[prefix+key]=legacy}
-                    return .init(key:key,title:name,body:actual+", il "+String(row.integer("deltaPercent"))+"% sopra la media di "+String(row.integer("observations"))+" mesi ("+average+").")
-                }
-            } else {candidates=NativeFinanceAlertRules.candidates(finance:finance,transactions:transactions,settings:settings,month:month)}
             for candidate in candidates
             where NativeFinanceAlertRules.allowed(prefix + candidate.key, now: now, log: ruleLog, frequency: settings.frequency) {
+                guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+                      NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
                 let content = UNMutableNotificationContent()
                 content.title = rule.text("type") == "paceAbove" ? rule.text("name", fallback: candidate.title) : candidate.title
                 content.body = candidate.body
@@ -216,10 +230,11 @@ enum NativeFinanceAlertRules {
                     // A second candidate in this refresh must respect the same weekly/monthly cap.
                     ruleLog[prefix + candidate.key] = now
                     log[prefix + candidate.key] = now
+                    self.log = self.log.merging(log) { max($0, $1) }
                     recent.insert(candidate, at: 0); recent = Array(recent.prefix(3))
                 } catch {}
             }
         }
-        self.log = log
+        self.log = self.log.merging(log) { max($0, $1) }
     }
 }
