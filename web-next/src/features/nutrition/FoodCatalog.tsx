@@ -5,18 +5,19 @@ import { useFoodCatalogRead, foodCatalogAllowed } from './useFoodCatalogRead';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { foodCatalogAccess, writeScoped } from '../../core/scopedTransport';
 import { Button, Panel } from '../../ui/primitives';
-import { type Food, type Nutrient, unitLabel } from './api';
-import { FoodCatalogEditor, families, type CatalogCommand } from './FoodCatalogEditor';
+import { type Food, unitLabel } from './api';
+import { FoodCatalogEditor, families, type CatalogCommand, type FoodNutrient } from './FoodCatalogEditor';
 const receipt = (v: unknown): v is { status: string } =>
 	!!v && typeof v === 'object' && 'status' in v && ['applied', 'stale', 'conflict'].includes(String(v.status));
 const mutate = (c: CatalogCommand, scope: string) => writeScoped(foodCatalogAccess, c, receipt, scope);
 type Editor = { type: 'create' } | { type: 'edit' | 'delete'; food: Food };
-export function FoodCatalog({ nutrients }: { nutrients: Nutrient[] }) {
+type Props = { nutrients: FoodNutrient[]; parentBlocked: boolean };
+export function FoodCatalog({ nutrients, parentBlocked }: Props) {
 	const { gate, snapshot } = useAppAccessLease();
 	const denied = gate.resourceStatus(foodCatalogAccess.family) === 'denied';
-	return <FoodCatalogView key={snapshot.epoch + ':' + denied} nutrients={nutrients} />;
+	return <FoodCatalogView key={snapshot.epoch + ':' + denied} nutrients={nutrients} parentBlocked={parentBlocked} />;
 }
-function FoodCatalogView({ nutrients }: { nutrients: Nutrient[] }) {
+function FoodCatalogView({ nutrients, parentBlocked }: Props) {
 	const { gate } = useAppAccessLease();
 	const mounted = useRef(true);
 	useLayoutEffect(() => {
@@ -37,12 +38,12 @@ function FoodCatalogView({ nutrients }: { nutrients: Nutrient[] }) {
 		if (q.invalidProof) setEditor(null);
 	}, [q.invalidProof]);
 	const m = useCommandMutation(mutate, q.refreshAfterSave, q.scope, 'food-catalog', foodCatalogAllowed);
-	const blocked = !q.verified || !m.ready || m.saving || !!m.pending || q.loading || !!q.error;
+	const blocked = parentBlocked || !q.verified || !m.ready || m.saving || !!m.pending || q.loading || !!q.error;
 	const source = editor && editor.type !== 'create' ? editor.food : null;
 	const stale = source && q.data?.foods.find((f) => f.id === source.id && f.token !== source.token);
 	const missing = source && q.data && !q.data.foods.some((f) => f.id === source.id);
 	async function save(command?: CatalogCommand) {
-		if (!q.verified || (command && (stale || missing))) return;
+		if (!q.verified || parentBlocked || (command && (stale || missing))) return;
 		const epoch = gate.snapshot().epoch;
 		if (
 			(await m.run(command)) &&
@@ -78,10 +79,11 @@ function FoodCatalogView({ nutrients }: { nutrients: Nutrient[] }) {
 					</>
 				)}
 				{q.loading && <p role="status">Ricerca.</p>}
+				{parentBlocked && editor && <p role="status">Bozza conservata. Aggiorna il diario prima di salvare.</p>}
 				{q.data && !q.verified && !q.loading && !q.error && <Button onClick={q.refresh}>Riprova ricerca</Button>}
 				{m.notice && <p role="status">{m.notice}</p>}
 				{m.pending && (
-					<Button disabled={!q.verified || m.saving} onClick={() => void save()}>
+					<Button disabled={parentBlocked || !q.verified || m.saving} onClick={() => void save()}>
 						Riprova salvataggio
 					</Button>
 				)}
@@ -116,7 +118,9 @@ function FoodCatalogView({ nutrients }: { nutrients: Nutrient[] }) {
 				{!editor && q.data?.more && <p className="muted">Mostrati i primi 50 risultati. Affina la ricerca.</p>}
 				{!editor && q.data && !q.data.foods.length && <p>Nessun alimento trovato.</p>}
 			</Panel>
-			{!editor && <ImportPanel kind="foods" scope={q.verified ? q.scope : null} disabled={blocked} onImported={q.refresh} />}
+			{!editor && (
+				<ImportPanel kind="foods" scope={q.verified && !parentBlocked ? q.scope : null} disabled={blocked} onImported={q.refresh} />
+			)}
 			{missing && <p role="status">Alimento non presente nei risultati verificati. Annulla per cercarlo di nuovo.</p>}
 			{!q.invalidProof && stale && (
 				<Panel title="Alimento aggiornato altrove">

@@ -1,6 +1,7 @@
 import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { useRoutePeriod } from '../../core/routePeriod';
 import { FoodCatalog } from './FoodCatalog';
+import type { FoodNutrient } from './FoodCatalogEditor';
 import { GoalsPanel } from './GoalsPanel';
 import { NutritionStatistics } from './NutritionStatistics';
 import { useEffect, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import { DiaryEditor, type PortionEditing } from './DiaryEditor';
 import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
 type Editing = PortionEditing | ManualEditing;
 type EditorSession = { value: Editing; day: string; scope: string };
+type CatalogSession = { day: string; scope: string; nutrients: FoodNutrient[] };
 import { NutritionDiaryLayout } from './NutritionDiaryLayout';
 import { SupplementStacks, StackRecovery, useSupplementStacks } from './SupplementStacks';
 import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
@@ -24,6 +26,7 @@ export default function NutritionPage() {
 	const [editorSession, setEditorSession] = useState<EditorSession | null>(null),
 		[stats, setStats] = useState(false),
 		[catalog, setCatalog] = useState(false),
+		[catalogSession, setCatalogSession] = useState<CatalogSession | null>(null),
 		[goals, setGoals] = useState(false),
 		[goalNotice, setGoalNotice] = useState(''),
 		[scope, setScope] = useState<string | null>(null);
@@ -52,6 +55,19 @@ export default function NutritionPage() {
 		if (!value) setEditorSession(null);
 		else if (data?.day === day && !denied) setEditorSession({ value, day, scope: data.clientScope });
 	}
+	// Food editing needs only the validated nutrient field descriptions, not
+	// stale diary values. Preserve the mounted form on a same-day transient read.
+	const currentCatalog =
+		catalog && data?.day === day && !denied
+			? { day, scope: data.clientScope, nutrients: data.nutrients.map(({ key, name, unit }) => ({ key, name, unit })) }
+			: null;
+	const catalogContext =
+		currentCatalog ?? (catalog && !denied && catalogSession?.day === day && !data && (loading || transient) ? catalogSession : null);
+	useEffect(() => {
+		if (catalog && data?.day === day && !denied)
+			setCatalogSession({ day, scope: data.clientScope, nutrients: data.nutrients.map(({ key, name, unit }) => ({ key, name, unit })) });
+		else if (!catalog || denied || catalogSession?.day !== day || (!loading && !transient)) setCatalogSession(null);
+	}, [catalog, data, day, denied, loading, transient, catalogSession?.day]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
 	const diaryBlocked = !ready || loading || saving || !!pending || !!error;
 	const stack = useSupplementStacks(day, refresh, diaryBlocked || goals || !!editor, data?.clientScope ?? null);
@@ -204,8 +220,12 @@ export default function NutritionPage() {
 						onCancel={() => setEditor(null)}
 					/>
 				))}
-			{catalog && data ? (
-				<FoodCatalog nutrients={data.nutrients} />
+			{catalogContext ? (
+				<FoodCatalog
+					key={catalogContext.day + ':' + catalogContext.scope}
+					nutrients={catalogContext.nutrients}
+					parentBlocked={loading || !data || !!error}
+				/>
 			) : stats ? (
 				<NutritionStatistics day={day} />
 			) : (

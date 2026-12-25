@@ -41,6 +41,7 @@ const labels = {
 export type CatalogCommand = { requestId: string; id: string } & (
 	{ type: 'create' | 'edit'; expectedToken?: string; food: Record<string, unknown> } | { type: 'delete'; expectedToken: string }
 );
+export type FoodNutrient = Pick<Nutrient, 'key' | 'name' | 'unit'>;
 export function FoodCatalogEditor({
 	source,
 	nutrients,
@@ -49,7 +50,7 @@ export function FoodCatalogEditor({
 	onCancel,
 }: {
 	source: Food | null;
-	nutrients: Nutrient[];
+	nutrients: FoodNutrient[];
 	disabled: boolean;
 	onSave: (c: CatalogCommand) => void;
 	onCancel: () => void;
