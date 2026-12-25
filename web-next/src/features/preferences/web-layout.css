@@ -138,7 +138,7 @@
 	gap: var(--s2);
 }
 [data-web-density='compact'] .nutrition-metric {
-	padding-block: var(--s2);
+	gap: 2px;
 }
 /* A settings checkbox still has a touch-sized label, and action targets retain tokens. */
 

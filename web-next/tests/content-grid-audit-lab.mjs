@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 import { seedCatalog } from '../../backend/finance-catalog/tests/catalog-layout-fixture.mjs';
@@ -21,7 +22,8 @@ const routes = {
 	alerts: 'Avvisi',
 	guide: 'Guida',
 };
-const widths = [320, 360, 375, 393, 414, 430, 768, 1024, 1440, 1920];
+const review = process.env.LIFEOS_DESIGN_REVIEW;
+const widths = review ? [320,375,768,1440,2560] : [320, 360, 375, 393, 414, 430, 768, 1024, 1440, 1920];
 const transitions = [370, 371, 372, 475, 476, 477, 767, 769, 949, 950, 951, 485, 486, 487, 499, 500, 501];
 const focused = new Set(['dashboard', 'nutrition', 'calendar', 'stats', 'overview', 'movements', 'budget', 'plans', 'analysis', 'catalog']);
 const day = '2026-10-15',
@@ -68,7 +70,7 @@ try {
 		),
 	]);
 	browser = await chromium.launch({ channel: 'chrome', headless: true });
-	const page = await browser.newPage({ viewport: { width: 375, height: 900 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+	const page = await browser.newPage({ viewport: { width: 375, height: 900 }, reducedMotion: 'reduce', colorScheme: review === 'light' ? 'light' : 'dark' });
 	await app.authorize(page);
 	await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
 	page.setDefaultTimeout(7500);
@@ -208,10 +210,11 @@ try {
 			};
 		});
 		records.push({ id, width, variant, ...result });
-		if ((id === 'nutrition' || id === 'stats') && [375, 430, 768, 1920].includes(width))
+		if (review || (id === 'nutrition' || id === 'stats') && [375, 430, 768, 1920].includes(width))
 			await page.screenshot({ path: join(out, id + '-' + variant + '-' + width + '.png') });
 	}
 	for (const [id, title] of Object.entries(routes)) {
+		if (review === 'calories' && id !== 'nutrition') continue;
 		await page.evaluate((id) => (location.hash = id), id);
 		await page.getByRole('heading', { name: title, exact: true }).first().waitFor();
 		if (id === 'nutrition') {
@@ -224,7 +227,8 @@ try {
 		}
 		if (id === 'catalog') await page.getByText('Benzina', { exact: true }).waitFor();
 		await settle();
-		for (const width of focused.has(id) ? [...new Set([...widths, ...transitions])].sort((a, b) => a - b) : widths)
+		if (review === 'calories') await page.addStyleTag({path: fileURLToPath(new URL('./fixtures/nutrition-preview.css', import.meta.url))});
+        for (const width of !review && focused.has(id) ? [...new Set([...widths, ...transitions])].sort((a, b) => a - b) : widths)
 			await measure(id, width);
 		if (id === 'stats') {
 			await page.getByRole('button', { name: '365 g', exact: true }).click();

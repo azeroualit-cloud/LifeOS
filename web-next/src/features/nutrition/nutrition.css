@@ -15,7 +15,7 @@
 	flex-direction: column;
 	gap: 4px;
 	min-inline-size: 0;
-	padding: var(--s3) 0;
+	padding: 0;
 	overflow-wrap: anywhere;
 }
 .nutrition-metric > strong {
@@ -24,6 +24,7 @@
 }
 .nutrition-metric > progress {
 	width: 100%;
+	margin-block-start: auto;
 	height: 4px;
 	accent-color: var(--accent);
 }
@@ -53,8 +54,17 @@
 .diary-entry {
 	flex-wrap: wrap;
 }
+.diary-entry > :first-child {
+	flex: 1 1 18rem;
+	min-inline-size: 0;
+}
 .diary-entry .actions {
+	flex: 1 1 16rem;
+	min-inline-size: 0;
 	justify-content: flex-end;
+}
+.diary-entry .actions > button {
+	flex: 1 1 auto;
 }
 .food-selection {
 	min-inline-size: 0;

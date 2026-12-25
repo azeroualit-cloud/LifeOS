@@ -1,0 +1,31 @@
+.nutrition-macros--balanced > [data-layout-value='calories'] {
+	flex-basis: 100%;
+	display: flex;
+	flex-direction: row;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+}
+.nutrition-macros--balanced > [data-layout-value='calories'] strong {
+	font-size: 24px;
+	margin-inline-start: auto;
+}
+.nutrition-macros--balanced > [data-layout-value='calories'] progress {
+	flex-basis: 100%;
+}
+.nutrition-macros--balanced > .nutrition-metric:not(:first-child) {
+	flex-basis: max(var(--macro-min), 21%);
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 6px;
+}
+.nutrition-macros--balanced > .nutrition-metric:not(:first-child) span:first-child {
+	flex-basis: 100%;
+}
+@container (max-width: 430px) {
+	.nutrition-macros--balanced > .nutrition-metric:not(:first-child) {
+		flex-basis: 45%;
+	}
+}
