@@ -37,8 +37,8 @@ export default function GuidePage() {
 			</div>
 			<Panel title="Sincronizzazione">
 				<p>
-					Web e iPhone devono usare gli stessi dati e contratti. In questa versione di sviluppo sono presenti soltanto dati di prova; il
-					sito online non cambia.
+					I dati LifeOS sono registrati sul servizio condiviso. Controlla la data selezionata e aggiorna la pagina per leggere i valori più
+					recenti. I campioni Apple Salute possono arrivare dopo il diario: verifica la fonte in Salute prima di confrontare i totali.
 				</p>
 			</Panel>
 		</main>

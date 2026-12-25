@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel } from '../../ui/primitives';
+import { movementCsv } from './movement-csv';
 type Table = { name: string; label: string; rows: number };
 type Status = { tables: Table[]; lastMovement: string | null; exportKind: string };
 const rec = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -25,8 +26,8 @@ export function AdminData() {
 		[notice, setNotice] = useState('');
 	const q = useQuery('/api/v2/admin/status', decode, open),
 		table = q.data?.tables.find((t) => t.name === selected);
-	async function download() {
-		if (!table || downloading) return;
+	async function download(format: 'json' | 'csv' = 'json') {
+		if (!table || downloading || (format === 'csv' && table.name !== 'movements')) return;
 		setDownloading(true);
 		setNotice('');
 		try {
@@ -42,10 +43,14 @@ export function AdminData() {
 				typeof data.snapshotToken !== 'string'
 			)
 				throw Error('Invalid export');
-			const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+			const url = URL.createObjectURL(
+				new Blob([format === 'csv' ? movementCsv(data.rows) : JSON.stringify(data, null, 2)], {
+					type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
+				}),
+			);
 			const a = document.createElement('a');
 			a.href = url;
-			a.download = 'LifeOS-' + table.name + '.json';
+			a.download = 'LifeOS-' + table.name + '.' + format;
 			document.body.appendChild(a);
 			a.click();
 			a.remove();
@@ -99,6 +104,11 @@ export function AdminData() {
 							<Button variant="primary" disabled={!table || q.loading || downloading} onClick={() => void download()}>
 								Scarica JSON
 							</Button>
+							{table?.name === 'movements' && (
+								<Button disabled={q.loading || downloading} onClick={() => void download('csv')}>
+									Scarica CSV movimenti
+								</Button>
+							)}
 							<details>
 								<summary>Conteggi delle tabelle</summary>
 								<ul className="trend-list">

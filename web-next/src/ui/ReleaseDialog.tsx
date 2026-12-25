@@ -16,8 +16,8 @@ const slides = [
 		after: 'Carburante · stessa categoria',
 	},
 	{
-		title: 'Analisi e avvisi più pertinenti',
-		text: 'Le medie considerano soltanto i mesi chiusi osservati; gli avvisi ricorrenti non ripetono un confronto con una stima fissa. I trasferimenti collegati restano coerenti.',
+		title: 'Analisi e anteprima avvisi',
+		text: 'Le medie considerano soltanto i mesi chiusi osservati. Le regole IF/AND/OR si possono valutare senza inviare notifiche. I trasferimenti collegati restano coerenti.',
 		before: 'Stima fissa',
 		after: '210 e 225 € → media 217,50 €',
 	},

@@ -41,7 +41,8 @@ test('release carousel appears once on a published artifact, keyboard and reduce
 		await dialog.getByText('2 / 5', { exact: true }).waitFor();
 		await dialog.getByRole('button', { name: 'Avanti', exact: true }).click();
 		await dialog.getByText('3 / 5', { exact: true }).waitFor();
-		await dialog.getByRole('heading', { name: 'Analisi e avvisi più pertinenti' }).waitFor();
+		await dialog.getByRole('heading', { name: 'Analisi e anteprima avvisi' }).waitFor();
+		await dialog.getByText(/Le regole IF\/AND\/OR si possono valutare senza inviare notifiche/).waitFor();
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('ArrowRight');
 		await dialog.getByText('5 / 5', { exact: true }).waitFor();

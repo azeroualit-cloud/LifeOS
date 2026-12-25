@@ -204,6 +204,8 @@ export async function handleFinance(request, context) {
 					from: p.get('from'),
 					to: p.get('to'),
 					categoryId: p.get('categoryId'),
+					q: p.get('q'),
+					type: p.get('type'),
 					cursor: p.get('cursor'),
 					limit: p.has('limit') ? Number(p.get('limit')) : 50,
 				},
@@ -212,7 +214,7 @@ export async function handleFinance(request, context) {
 			clientScope: await clientScope(principal),
 		});
 	} catch (error) {
-		return /^Invalid (date|period|cursor|limit|category ID)$/.test(error.message)
+		return /^Invalid (date|period|cursor|limit|category ID|search|movement type)$/.test(error.message)
 			? problem('Invalid finance query', 400)
 			: problem('Finance data unavailable', 503);
 	}

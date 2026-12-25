@@ -29,3 +29,31 @@ test('admin selected data export downloads exact private JSON from synthetic D1'
 		await s.close();
 	}
 });
+
+test('CSV movimenti downloads same selected snapshot with literal text and safe spreadsheet cells', async () => {
+	const s = await startLocal();
+	let browser;
+	try {
+		await s.DB.prepare('UPDATE movements SET description=?,merchant=?,notes=? WHERE source_row=1')
+			.bind('Riga; con "virgolette"', '=1+1', '+formula')
+			.run();
+		browser = await chromium.launch({ channel: 'chrome', headless: true });
+		const page = await browser.newPage({ viewport: { width: 320, height: 820 }, acceptDownloads: true });
+		page.setDefaultTimeout(5000);
+		await page.goto(s.url + '/#catalog');
+		await page.getByRole('button', { name: 'Stato ed esportazione dati', exact: true }).click();
+		await page.getByLabel('Tabella da esportare', { exact: true }).selectOption('movements');
+		const pending = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Scarica CSV movimenti', exact: true }).click();
+		const download = await pending;
+		assert.equal(download.suggestedFilename(), 'LifeOS-movements.csv');
+		const csv = await readFile(await download.path(), 'utf8');
+		assert.match(csv, /^\uFEFFactual_date;description;amount;account;category;movement_type;status;merchant;notes\r\n/);
+		assert.match(csv, /"Riga; con ""virgolette""";-35;/);
+		assert.match(csv, /;'=1\+1;'\+formula$/);
+		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+	} finally {
+		await browser?.close();
+		await s.close();
+	}
+});

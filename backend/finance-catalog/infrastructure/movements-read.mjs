@@ -14,7 +14,20 @@ function parseCursor(cursor) {
 	if (!Number.isSafeInteger(row) || row < 1) throw Error('Invalid cursor');
 	return { date: civilDay(m[1]), row };
 }
-export async function listMovements(db, principal, { from, to, categoryId = null, cursor = null, limit = 50 }, scope) {
+// The existing ledger read is keyset-paginated. Apply every filter in SQL
+// before LIMIT, otherwise a first-page-only search hides valid older rows.
+const semanticTypes = new Set(['Spesa', 'Entrata', 'Rimborso', 'Trasferimento', 'Investimento', 'Da verificare']);
+const semanticTypeSQL = `CASE WHEN m.movement_type='Spesa' AND ROUND(m.amount*100)>0 THEN 'Rimborso' ELSE m.movement_type END`;
+// SQLite lower() is ASCII-only. Cover the accented Italian letters supported
+// by the previous web search; keep accent significance and literal %, _ etc.
+const searchText = `COALESCE(m.description,'') || ' ' || COALESCE(m.merchant,'') || ' ' || COALESCE(c.name,'') || ' ' || COALESCE(link.label_at_write,m.category,'')`;
+const searchSQL = [...'ÀÈÉÌÒÓÙ'].reduce((sql, c) => `replace(${sql},'${c}','${c.toLowerCase()}')`, `lower(${searchText})`);
+export async function listMovements(
+	db,
+	principal,
+	{ from, to, categoryId = null, cursor = null, limit = 50, q = null, type = null },
+	scope,
+) {
 	if (scope !== 'single-principal') throw Error('Unverified ledger scope');
 	civilDay(from);
 	civilDay(to);
@@ -22,12 +35,23 @@ export async function listMovements(db, principal, { from, to, categoryId = null
 	if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Error('Invalid limit');
 	if (categoryId !== null && (typeof categoryId !== 'string' || !categoryId.trim() || categoryId.length > 128))
 		throw Error('Invalid category ID');
+	if (q !== null && (typeof q !== 'string' || q.length > 256)) throw Error('Invalid search');
+	if (type !== null && !semanticTypes.has(type)) throw Error('Invalid movement type');
+	const search = q?.trim().toLocaleLowerCase('it-IT');
 	const after = parseCursor(cursor),
 		args = [principal, principal, from, to];
 	let conditions = 'm.actual_date>=? AND m.actual_date<?';
 	if (categoryId !== null) {
 		conditions += ' AND link.category_id=?';
 		args.push(categoryId);
+	}
+	if (search) {
+		conditions += ` AND instr(${searchSQL},?)>0`;
+		args.push(search);
+	}
+	if (type !== null) {
+		conditions += ` AND (${semanticTypeSQL})=?`;
+		args.push(type);
 	}
 	if (after) {
 		conditions += ' AND (substr(m.actual_date,1,10)<? OR (substr(m.actual_date,1,10)=? AND m.source_row<?))';

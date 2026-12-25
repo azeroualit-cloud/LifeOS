@@ -14,14 +14,20 @@ import { isMovementPage } from './report-types';
 import { CategorySelect } from './CategorySelect';
 import { classify } from './classification-api';
 import { Button, Panel } from '../../ui/primitives';
+const movementTypes = ['Spesa', 'Entrata', 'Rimborso', 'Trasferimento', 'Investimento', 'Da verificare'];
 export default function MovementsPage() {
 	const [month, setMonth] = useState(currentMonth),
 		[category, setCategory] = useState(''),
+		[searchDraft, setSearchDraft] = useState(''),
+		[search, setSearch] = useState(''),
+		[type, setType] = useState(''),
 		[cursors, setCursors] = useState<string[]>([]),
 		[editing, setEditing] = useState<number | null>(null),
 		[newCategory, setNewCategory] = useState('');
 	const p = new URLSearchParams({ ...monthBounds(month), limit: '50' });
 	if (category) p.set('categoryId', category);
+	if (search) p.set('q', search);
+	if (type) p.set('type', type);
 	const cursor = cursors.at(-1);
 	if (cursor) p.set('cursor', cursor);
 	const { data, loading, error, refresh } = useQuery('/api/v2/finance/movements?' + p, isMovementPage);
@@ -41,23 +47,29 @@ export default function MovementsPage() {
 	const desk = useCommandMutation(classifyDesk, refresh, scope, 'desk');
 	const [routingId, setRoutingId] = useState<number | null>(null);
 	const [editId, setEditId] = useState<number | null>(null);
-	const blocked =
-		!desk.ready ||
+	const mutationReady = desk.ready && ready && write.ready && changes.ready && routing.ready;
+	const mutationPending =
 		desk.saving ||
 		!!desk.pending ||
-		!ready ||
-		!write.ready ||
-		!changes.ready ||
-		!routing.ready ||
 		routing.saving ||
 		!!routing.pending ||
 		saving ||
 		!!pending ||
-		loading ||
 		write.saving ||
 		!!write.pending ||
 		changes.saving ||
 		!!changes.pending;
+	const filterLocked = mutationPending || creating || editing !== null || editId !== null || routingId !== null;
+	const searchPending = searchDraft.trim() !== search;
+	const blocked = !mutationReady || mutationPending || loading || searchPending;
+	useEffect(() => {
+		if (!searchPending || filterLocked) return;
+		const timer = setTimeout(() => {
+			setSearch(searchDraft.trim());
+			setCursors([]);
+		}, 250);
+		return () => clearTimeout(timer);
+	}, [searchDraft, searchPending, filterLocked]);
 	const monetaryRow = data?.rows.find((r) => r.row === editId),
 		routingRow = data?.rows.find((r) => r.row === routingId);
 	async function route(command?: DestinationCommand) {
@@ -73,6 +85,9 @@ export default function MovementsPage() {
 			if (chosen) {
 				setMonth(chosen.date.slice(0, 7));
 				setCategory('');
+				setSearchDraft('');
+				setSearch('');
+				setType('');
 				setCursors([]);
 			}
 		}
@@ -129,12 +144,41 @@ export default function MovementsPage() {
 				<div className="filter-grid">
 					<label>
 						Mese
-						<input type="month" value={month} disabled={saving || !!pending} onChange={(e) => changeMonth(e.target.value)} />
+						<input type="month" value={month} disabled={filterLocked} onChange={(e) => changeMonth(e.target.value)} />
+					</label>
+					<label>
+						Cerca movimento
+						<input
+							type="search"
+							maxLength={256}
+							value={searchDraft}
+							disabled={filterLocked}
+							onChange={(e) => setSearchDraft(e.target.value)}
+						/>
+					</label>
+					<label>
+						Tipo movimento
+						<select
+							aria-label="Tipo movimento"
+							value={type}
+							disabled={filterLocked}
+							onChange={(e) => {
+								setType(e.target.value);
+								setCursors([]);
+							}}
+						>
+							<option value="">Tutti</option>
+							{movementTypes.map((kind) => (
+								<option key={kind} value={kind}>
+									{kind}
+								</option>
+							))}
+						</select>
 					</label>
 					{summary && (
 						<div>
-							{saving || pending ? (
-								<p className="muted">Filtro bloccato durante il salvataggio.</p>
+							{filterLocked ? (
+								<p className="muted">Categoria non modificabile durante una modifica o un salvataggio.</p>
 							) : (
 								<CategorySelect
 									catalog={summary}
@@ -256,7 +300,9 @@ export default function MovementsPage() {
 			{data && (
 				<Panel title="Registro">
 					{data.rows.length === 0 ? (
-						<p className="muted">Nessun movimento registrato nel periodo.</p>
+						<p className="muted">
+							{category || search || type ? 'Nessun movimento corrispondente ai filtri.' : 'Nessun movimento registrato nel periodo.'}
+						</p>
 					) : (
 						<ul className="movement-list">
 							{data.rows.map((r) => (
@@ -314,7 +360,7 @@ export default function MovementsPage() {
 					)}
 					<div className="actions">
 						<Button
-							disabled={!cursors.length || blocked}
+							disabled={!cursors.length || blocked || filterLocked}
 							onClick={() => {
 								setCursors((c) => c.slice(0, -1));
 								setEditing(null);
@@ -323,7 +369,7 @@ export default function MovementsPage() {
 							Precedente
 						</Button>
 						<Button
-							disabled={!data.nextCursor || blocked}
+							disabled={!data.nextCursor || blocked || filterLocked}
 							onClick={() => {
 								if (data.nextCursor) setCursors((c) => [...c, data.nextCursor!]);
 								setEditing(null);
