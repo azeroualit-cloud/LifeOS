@@ -1,7 +1,8 @@
 import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { usePrivateMoney } from '../../core/finance-privacy';
-import { useState } from 'react';
-import { parseMoney } from '../../core/format';
+import { useId, useState } from 'react';
+import { parseMoney, todayRome } from '../../core/format';
+import { civilDay } from '../../core/dto';
 import type { Summary, Movement } from './report-types';
 import type { EditCommand } from './edit-api';
 import { Panel, Button } from '../../ui/primitives';
@@ -21,6 +22,8 @@ export function EditMovement({
 	onCancel: () => void;
 }) {
 	const money = usePrivateMoney();
+	const amountErrorId = useId(),
+		dateErrorId = useId();
 	const [name, setName] = useState(row.description || row.merchant || row.categoryName),
 		[amount, setAmount] = useState((Math.abs(row.amountCents) / 100).toFixed(2).replace('.', ',')),
 		[date, setDate] = useState(row.date),
@@ -31,7 +34,10 @@ export function EditMovement({
 			(c) => !c.archived && kinds.includes(c.kind) && catalog.groups.some((g) => g.id === c.groupId && !g.archived),
 		),
 		chosen = choices.some((c) => c.id === category) || category === row.categoryId ? category : '',
-		cents = parseMoney(amount);
+		cents = parseMoney(amount),
+		maxDate = todayRome(),
+		amountError = cents === null ? 'Inserisci un importo da 0,01 a 1.000.000 € con al massimo due decimali.' : null,
+		dateError = !civilDay(date) ? 'Seleziona una data valida.' : date > maxDate ? 'La data non può essere successiva a oggi.' : null;
 	const base = () => ({ requestId: crypto.randomUUID(), row: row.row, expectedRevision: revision, expectedToken: row.versionToken });
 	return (
 		<Panel title="Modifica movimento">
@@ -54,7 +60,8 @@ export function EditMovement({
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
-						if (cents && chosen) onSave({ ...base(), action: 'edit', name, amountCents: cents, date, categoryId: chosen });
+						if (!disabled && name.trim() && cents && chosen && civilDay(date) && date <= todayRome())
+							onSave({ ...base(), action: 'edit', name, amountCents: cents, date, categoryId: chosen });
 					}}
 				>
 					<label>
@@ -64,16 +71,31 @@ export function EditMovement({
 					<label>
 						Importo modifica
 						<PrivateMoneyInput
+							aria-label="Importo modifica"
+							aria-invalid={amountError ? true : undefined}
+							aria-describedby={amountError ? amountErrorId : undefined}
 							value={amount}
 							inputMode="decimal"
 							onChange={(e) => setAmount(e.target.value)}
 							required
 							disabled={disabled}
 						/>
+						{amountError && <small id={amountErrorId}>{amountError}</small>}
 					</label>
 					<label>
 						Data modifica
-						<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required disabled={disabled} />
+						<input
+							aria-label="Data modifica"
+							aria-invalid={dateError ? true : undefined}
+							aria-describedby={dateError ? dateErrorId : undefined}
+							type="date"
+							max={maxDate}
+							value={date}
+							onChange={(e) => setDate(e.target.value)}
+							required
+							disabled={disabled}
+						/>
+						{dateError && <small id={dateErrorId}>{dateError}</small>}
 					</label>
 					<label htmlFor="edit-movement-category">Categoria modifica</label>
 					<select id="edit-movement-category" value={chosen} onChange={(e) => setCategory(e.target.value)} disabled={disabled}>
@@ -92,7 +114,7 @@ export function EditMovement({
 						{row.pairedTransfer && 'Importo e data verranno aggiornati su entrambe le registrazioni.'}
 					</p>
 					<div className="actions">
-						<Button type="submit" variant="primary" disabled={disabled || !name.trim() || !date || !cents || !chosen}>
+						<Button type="submit" variant="primary" disabled={disabled || !name.trim() || !!dateError || !cents || !chosen}>
 							Salva movimento
 						</Button>
 						<Button type="button" disabled={disabled} onClick={() => setConfirm(true)}>
