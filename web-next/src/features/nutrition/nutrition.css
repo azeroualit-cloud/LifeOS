@@ -5,8 +5,9 @@
 	gap: var(--s4);
 }
 .nutrition-macros {
+	--macro-min: 108px;
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--macro-min)), 1fr));
 	gap: var(--s3);
 }
 .nutrition-metric {
@@ -80,7 +81,7 @@
 		grid-template-columns: 1fr;
 	}
 	.nutrition-macros {
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr));
+		--macro-min: 95px;
 	}
 }
 .nutrition-goal-grid {
@@ -96,4 +97,28 @@
 .nutrition-goal-grid select {
 	width: 100%;
 	min-inline-size: 0;
+}
+
+/* Balance the default metric group within its own panel. Explicitly reordered,
+   hidden or column-configured groups retain their original grid. */
+@supports (width: calc(round(down, 100cqi / 95px, 1) * 1px)) {
+	.panel:has(> .nutrition-macros--balanced) {
+		container-type: inline-size;
+	}
+	.nutrition-macros--balanced {
+		--macro-fit: clamp(1, round(down, calc((100cqi + var(--layout-gap)) / (var(--macro-min) + var(--layout-gap))), 1), var(--macro-count));
+		--macro-rows: round(up, calc(var(--macro-count) / var(--macro-fit)), 1);
+		--macro-columns: round(up, calc(var(--macro-count) / var(--macro-rows)), 1);
+		--macro-basis: calc((100% - (var(--macro-columns) - 1) * var(--layout-gap)) / var(--macro-columns));
+		display: flex;
+		flex-wrap: wrap;
+	}
+	.nutrition-macros--balanced > .nutrition-metric {
+		flex: 1 1 var(--macro-basis);
+	}
+	/* When only two can fit, start with the existing Calories metric,
+	   leaving two even rows instead of one stretched low-priority item. */
+	.nutrition-macros--balanced > [data-layout-value='calories'] {
+		flex-basis: calc(var(--macro-basis) + clamp(0, 3 - var(--macro-fit), 1) * (100% - var(--macro-basis)));
+	}
 }

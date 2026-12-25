@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, Fragment, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, Fragment, type CSSProperties, type ReactNode } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { postJSON } from '../../core/transport';
 import { useVersionedMutation } from '../../core/useVersionedMutation';
@@ -196,18 +196,20 @@ export function LayoutGrid({
 	group,
 	className,
 	profile = 'panel',
+	style,
 	render,
 }: {
 	layout: WebLayout;
 	group: string;
 	className: string;
 	profile?: GridProfile;
+	style?: CSSProperties | undefined;
 	render: (id: string) => ReactNode;
 }) {
 	const items = visibleLayoutItems(layout, group);
 	if (!items.length) return null;
 	return (
-		<div className={className} {...layoutGridAttrs(layout, group, profile)}>
+		<div className={className} style={style} {...layoutGridAttrs(layout, group, profile)}>
 			<LayoutSequence layout={layout} group={group} render={render} />
 		</div>
 	);

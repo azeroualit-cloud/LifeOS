@@ -1,14 +1,20 @@
+import type { CSSProperties } from 'react';
+import { defaultWebLayout, visibleLayoutItems } from '../preferences/web-layout-spec.mjs';
 import { MicronutrientsPanel } from './MicronutrientsPanel';
 import { Panel } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 import { LayoutGrid, type WebLayout } from '../preferences/WebLayout';
 import { macroKeys, macroLabels, formatAmount, type NutritionDay, type MacroKey } from './api';
 export function NutritionMacroValues({ data, layout }: { data: NutritionDay; layout: WebLayout }) {
+	const macros = layout.groups.macros;
+	const defaults = defaultWebLayout('nutrition').groups.macros;
+	const balanced = macros?.columns === 'auto' && !macros.hidden.length && macros.order.join('|') === defaults?.order.join('|');
 	return (
 		<LayoutGrid
 			layout={layout}
 			group="macros"
-			className="nutrition-macros"
+			className={balanced ? 'nutrition-macros nutrition-macros--balanced' : 'nutrition-macros'}
+			style={balanced ? ({ '--macro-count': visibleLayoutItems(layout, 'macros').length } as CSSProperties) : undefined}
 			profile="macro"
 			render={(id) => {
 				const k = id as MacroKey,

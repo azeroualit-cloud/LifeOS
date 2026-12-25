@@ -72,7 +72,7 @@ export default function HealthPage() {
 			<LayoutSettings model={view} />
 			<Panel title="Apple Salute · osservazioni sincronizzate">
 				<p className="muted">Campioni ricevuti dal telefono, non necessariamente completi in tempo reale. Valori assenti non sono zero.</p>
-				<div className="actions">
+				<div className="period-filter">
 					<div role="group" aria-label="Periodo salute">
 						{[7, 30, 180, 365].map((n) => (
 							<Button variant={n === span ? 'primary' : 'secondary'} key={n} onClick={() => setSpan(n)}>

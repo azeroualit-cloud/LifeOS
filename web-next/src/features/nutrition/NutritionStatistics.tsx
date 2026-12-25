@@ -47,7 +47,7 @@ export function NutritionStatistics({ day }: { day: string }) {
 		high = Math.max(1, ...values, goal ?? 0);
 	return (
 		<Panel title="Statistiche del diario">
-			<div className="actions">
+			<div className="period-filter">
 				<div role="group" aria-label="Periodo">
 					{[7, 30, 180, 365].map((n) => (
 						<Button key={n} aria-pressed={span === n} variant={span === n ? 'primary' : 'secondary'} onClick={() => setSpan(n)}>
