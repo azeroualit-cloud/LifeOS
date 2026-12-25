@@ -89,6 +89,10 @@
 	--layout-min: 155px;
 	--layout-gap: var(--s3);
 }
+[data-layout-profile='filter'] {
+	--layout-min: 160px;
+	--layout-gap: var(--s3);
+}
 [data-layout-profile='panel'] {
 	--layout-min: 300px;
 	--layout-gap: var(--s4);

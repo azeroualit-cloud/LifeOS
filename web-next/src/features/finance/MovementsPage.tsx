@@ -1,4 +1,5 @@
 import { usePrivateMoney } from '../../core/finance-privacy';
+import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { DeskPanel } from './DeskPanel';
 import { classifyDesk } from './desk-api';
 import { RoutingEditor } from './RoutingEditor';
@@ -47,6 +48,7 @@ function MovementsView() {
 	const cursor = cursors.at(-1);
 	if (cursor) p.set('cursor', cursor);
 	const { data, summary, scope, loading, error, refresh, refreshAfterSave, verified, denied } = useMovementsRead(p);
+	const layout = useWebLayout('movements', !!summary && !denied);
 	const { ready, pending, saving, notice, run } = useCommandMutation(classify, refreshAfterSave, scope, 'classify', movementAllowed);
 	const [creating, setCreating] = useState(false);
 	const write = useCommandMutation(createTransaction, refreshAfterSave, scope, 'create', movementAllowed);
@@ -178,7 +180,7 @@ function MovementsView() {
 					</Button>
 				</div>
 			</header>
-			<section aria-label="Filtri" className="filter-grid">
+			<section aria-label="Filtri" className="filter-grid" {...layoutGridAttrs(layout.layout, 'filters', 'filter')}>
 				<label>
 					Mese
 					<input type="month" value={month} disabled={filterLocked} onChange={(e) => changeMonth(e.target.value)} />
@@ -428,6 +430,13 @@ function MovementsView() {
 						</Button>
 					</div>
 				</Panel>
+			)}
+			{summary && !denied && (
+				<LayoutSettings
+					model={layout}
+					disabled={blocked || filterLocked || !data}
+					description="Scegli densità e numero massimo di colonne dei filtri. Filtri e movimenti restano tutti visibili. Il salvataggio vale per questa pagina su tutti i browser."
+				/>
 			)}
 		</main>
 	);

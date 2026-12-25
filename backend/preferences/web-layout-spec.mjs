@@ -27,6 +27,9 @@ export const layoutSpecs = {
 			item('net', 'Saldo netto'),
 		]),
 	},
+	movements: {
+		filters: group('Filtri', 4, []),
+	},
 	budget: {
 		metrics: group('Indicatori del budget', 3, [
 			required('salary', 'Reddito medio effettivo'),

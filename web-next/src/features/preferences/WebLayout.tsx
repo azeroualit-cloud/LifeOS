@@ -16,7 +16,7 @@ import {
 } from './web-layout-spec.mjs';
 import './web-layout.css';
 export type { WebLayout };
-export type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack' | 'budget-metric' | 'budget-detail';
+export type GridProfile = 'metric' | 'panel' | 'rail' | 'macro' | 'stack' | 'budget-metric' | 'budget-detail' | 'filter';
 const endpoint = (page: LayoutPage) => '/api/v2/settings/web-layout?' + new URLSearchParams({ page });
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 type LayoutResponse = { page: LayoutPage; layout: WebLayout; token: string; clientScope: string; configured: boolean };

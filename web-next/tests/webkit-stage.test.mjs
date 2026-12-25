@@ -29,7 +29,7 @@ const routes = {
 				.or(p.getByText('Nessuna osservazione per Peso nel periodo selezionato.', { exact: true }))
 				.first(),
 	},
-	movements: { reads: ['/api/v2/finance/movements'], ready: (p) => p.getByRole('heading', { name: 'Registro', exact: true }) },
+	movements: { reads: ['/api/v2/finance/movements', layoutRead('movements')], ready: (p) => p.getByRole('heading', { name: 'Registro', exact: true }) },
 	budget: {
 		reads: ['/api/v2/finance/budget', '/api/v2/finance/budget-settings', layoutRead('budget')],
 		ready: (p) => p.locator('[data-budget-value="remaining"]'),
