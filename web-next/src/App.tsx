@@ -1,5 +1,6 @@
 import { publishedRelease } from './core/published-release';
 import { useFloatingGlass } from './ui/glass/useFloatingGlass';
+import { ThemeSelect } from './ui/ThemeSelect';
 import { lazy, Suspense, useSyncExternalStore, useEffect, useRef, useLayoutEffect } from 'react';
 const ReleaseDialog = lazy(() => import('./ui/ReleaseDialog'));
 const initialRelease = publishedRelease();
@@ -77,6 +78,7 @@ export function App() {
 						{r.label}
 					</a>
 				))}
+				<ThemeSelect />
 			</nav>
 			<div className="view">
 				<Suspense key={route.id} fallback={<p role="status">Caricamento pagina…</p>}>

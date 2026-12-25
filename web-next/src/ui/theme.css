@@ -1,0 +1,32 @@
+.navigation .theme-control {
+	flex: 0 0 auto;
+	padding-top: var(--s2);
+}
+.navigation .theme-control label {
+	color: var(--ink);
+	font-weight: 600;
+}
+.navigation .theme-control select {
+	font-weight: 400;
+	min-inline-size: 88px;
+}
+@media (max-width: 767px) {
+	.navigation .theme-control {
+		padding-top: 0;
+		scroll-snap-align: center;
+	}
+	.navigation .theme-control label {
+		display: flex;
+		align-items: center;
+		gap: var(--s2);
+		font-size: clamp(11px, 3vw, 14px);
+	}
+	.navigation .theme-control select {
+		inline-size: auto;
+		padding-inline: var(--s3);
+	}
+	.navigation .theme-control small {
+		display: block;
+		max-inline-size: 165px;
+	}
+}

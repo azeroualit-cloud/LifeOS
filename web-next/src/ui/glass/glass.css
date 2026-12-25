@@ -43,15 +43,13 @@
 		1
 	);
 }
-@media (prefers-color-scheme: light) {
-	:root {
-		--lifeos-glass-float: rgb(250 253 255 / 78%);
-		--lifeos-glass-float-solid: #f2f6f9;
-		--lifeos-glass-edge: rgb(103 129 148 / 20%);
-		--lifeos-glass-nav-ink: #36434f;
-		--lifeos-glass-shadow: 0 8px 28px rgb(44 71 94 / 11%);
-		--lifeos-glass-rim: 0.7;
-	}
+:root[data-theme='light'] {
+	--lifeos-glass-float: rgb(250 253 255 / 78%);
+	--lifeos-glass-float-solid: #f2f6f9;
+	--lifeos-glass-edge: rgb(103 129 148 / 20%);
+	--lifeos-glass-nav-ink: #36434f;
+	--lifeos-glass-shadow: 0 8px 28px rgb(44 71 94 / 11%);
+	--lifeos-glass-rim: 0.7;
 }
 /* The mobile bar is the only currently floating React surface. No data cards,
    non-floating controls, grid cells or desktop layout are glass surfaces. */
