@@ -30,3 +30,11 @@ node --test web-next/tests/tdee-browser.test.mjs web-next/tests/forecast-plannin
 ```
 
 For comparative geometry reproduce the browser test unchanged on baseline source/build and candidate source/build, compare only its two FEEDBACK_GEOMETRY lines for each viewport. Do not compare screenshots or bake machine-specific pixel constants into the regression gate.
+
+## BudgetSettings extension (separate slice)
+
+The Budget read feedback fragment has the same R/B/T decision as the pilot: identical role/status, role/alert, native Button and q.refresh. The route uses durable `useCommandMutation` (not the versioned in-memory hook). The pending command action "Riprova stima" and draft policy stay in BudgetSettings; the shared component receives only the read feedback.
+
+Independent authenticated Workerd/D1 browser baseline on `0e76211` and candidate both passed at 375×812 and 1792×900. Actual authorized second client changes rent estimate 500→650 (one receipt); stale original draft 600 save is rejected 409, distinct pending retry disabled in flight. Its read refresh returns real 503 from a temporary malformed synthetic utility configuration (restored immediately). While loading the old draft is visible and blocked; when failed the editor is absent because q.data is null, but the draft is retained and recovers after retry. Keyboard read retry adds exactly one GET and zero additional POST; revalidated draft 600 vs external 650 blocks stale save, explicit discard and reselection restore 650 and permit normal editing. D1 still shows 65000 cents and exactly one external receipt, no stale write. Ten feedback geometry/ARIA/DOM records exact string-equal before/after. Widths309/1482, retry height44, relative y 133.484375/72.59375; same parent and sibling order. Existing Budget mobile save test and BudgetSettings D1 history/CAS test pass; 4 candidate test executions (375 regression + two existing, 1792 regression), zero failures/skips. Build passes; BudgetPage now imports the same ReadFeedback chunk as TDEE/Planning.
+
+RoutineManager not changed in this extension. Its existing stale form disables "Annulla" even though it tells the user to cancel and reread. Actual synthetic stale/read-failure/recovery demonstrated this separate domain behavior, so handle separately rather than hiding it in a presentation refactor.

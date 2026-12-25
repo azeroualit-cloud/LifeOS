@@ -1,3 +1,4 @@
+import { ReadFeedback } from '../../ui/ReadFeedback';
 import { PrivateMoneyInput } from '../../ui/FinancePrivacyToggle';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useState } from 'react';
@@ -123,13 +124,12 @@ export function BudgetSettings({ onChanged }: { onChanged: () => void }) {
 						Imposta una stima per una categoria dal mese scelto. Lo storico non cambia; per le utenze i consumi osservati possono aggiornare
 						la previsione.
 					</p>
-					{q.loading && <p role="status">Aggiornamento stime.</p>}
-					{q.error && (
-						<>
-							<p role="alert">{q.error}</p>
-							<Button onClick={q.refresh}>Riprova</Button>
-						</>
-					)}
+					<ReadFeedback
+						loadingText={q.loading ? 'Aggiornamento stime.' : undefined}
+						errorText={q.error}
+						retryLabel="Riprova"
+						onRetry={q.refresh}
+					/>
 					{mutation.notice && <p role="status">{mutation.notice}</p>}
 					{mutation.pending && (
 						<Button disabled={mutation.saving || q.loading} onClick={() => void save()}>
