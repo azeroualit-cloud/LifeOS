@@ -49,47 +49,57 @@ export function createServiceWorker(policy) {
 			try {
 				const url = new URL(request.url),
 					path = url.pathname;
-				if (!policy.configured(env, url) || typeof env.APP_PASSWORD !== 'string' || env.APP_PASSWORD.length < 24)
+				const accessAuth = policy.authMode?.(env) === 'cloudflare-access';
+				if (!policy.configured(env, url) || (!accessAuth && (typeof env.APP_PASSWORD !== 'string' || env.APP_PASSWORD.length < 24)))
 					return finish(problem('Service not configured', 503));
 				async function context() {
 					const ctx = await policy.context(env);
 					source = policy.synthetic ? 'synthetic-stage' : 'shared';
 					return ctx;
 				}
-				if (request.method === 'GET' && path === '/login')
-					return finish(new Response(loginHTML(policy.synthetic), { headers: { 'content-type': 'text/html; charset=utf-8' } }));
-				if (request.method === 'GET' && path === '/login.js')
-					return finish(new Response(loginJS, { headers: { 'content-type': 'text/javascript; charset=utf-8' } }));
-				if (request.method === 'POST' && path === '/auth/login') {
-					if (request.headers.get('origin') !== url.origin) return finish(problem('Origin not allowed', 403));
-					if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return finish(problem('JSON required', 415));
-					if (policy.rateLimit && !(await policy.rateLimit(request, env))) return finish(retry());
-					let input;
-					try {
-						input = await boundedJSON(request, 2000);
-					} catch {
-						return finish(problem('Invalid login', 400));
+				if (accessAuth) {
+					if (!(await policy.verifyAccess?.(request, env))) return finish(problem('Access denied', 403));
+					if (path === '/login') return finish(new Response(null, { status: 302, headers: { location: '/' } }));
+					if (path === '/auth/login') return finish(problem('Use Cloudflare Access', 403));
+				} else {
+					if (request.method === 'GET' && path === '/login')
+						return finish(new Response(loginHTML(policy.synthetic), { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+					if (request.method === 'GET' && path === '/login.js')
+						return finish(new Response(loginJS, { headers: { 'content-type': 'text/javascript; charset=utf-8' } }));
+					if (request.method === 'POST' && path === '/auth/login') {
+						if (request.headers.get('origin') !== url.origin) return finish(problem('Origin not allowed', 403));
+						if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return finish(problem('JSON required', 415));
+						if (policy.rateLimit && !(await policy.rateLimit(request, env))) return finish(retry());
+						let input;
+						try {
+							input = await boundedJSON(request, 2000);
+						} catch {
+							return finish(problem('Invalid login', 400));
+						}
+						if (!(await passwordMatches(input?.user, input?.password, env.APP_PASSWORD)))
+							return finish(problem('Invalid credentials', 401));
+						// Authenticate before touching D1, but require a verified production
+						// identity before minting the cookie or claiming a shared source.
+						if (!policy.synthetic) await context();
+						const response = json({}),
+							headers = new Headers(response.headers);
+						headers.set('set-cookie', await sessionCookie(env.APP_PASSWORD));
+						return finish(new Response(response.body, { status: 200, headers }));
 					}
-					if (!(await passwordMatches(input?.user, input?.password, env.APP_PASSWORD))) return finish(problem('Invalid credentials', 401));
-					// Authenticate before touching D1, but require a verified production
-					// identity before minting the cookie or claiming a shared source.
-					if (!policy.synthetic) await context();
-					const response = json({}),
-						headers = new Headers(response.headers);
-					headers.set('set-cookie', await sessionCookie(env.APP_PASSWORD));
-					return finish(new Response(response.body, { status: 200, headers }));
+					if (
+						policy.rateLimit &&
+						request.headers.get('authorization')?.startsWith('Basic ') &&
+						!(await validSession(request, env.APP_PASSWORD)) &&
+						!(await policy.rateLimit(request, env))
+					)
+						return finish(retry());
+					if (!(await authenticate(request, env.APP_PASSWORD)))
+						return finish(
+							path.startsWith('/api/')
+								? problem('Unauthorized', 401)
+								: new Response(null, { status: 302, headers: { location: '/login' } }),
+						);
 				}
-				if (
-					policy.rateLimit &&
-					request.headers.get('authorization')?.startsWith('Basic ') &&
-					!(await validSession(request, env.APP_PASSWORD)) &&
-					!(await policy.rateLimit(request, env))
-				)
-					return finish(retry());
-				if (!(await authenticate(request, env.APP_PASSWORD)))
-					return finish(
-						path.startsWith('/api/') ? problem('Unauthorized', 401) : new Response(null, { status: 302, headers: { location: '/login' } }),
-					);
 				let ctx = await context();
 				if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return finish(problem('Origin not allowed', 403));
 				const access = policy.access(env);

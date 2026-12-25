@@ -1,5 +1,9 @@
+import { accessConfigured } from './access-auth.mjs';
 import { scopeQuery, requireSinglePrincipal } from '../common/legacy-scope.mjs';
 import { sha256 } from '../common/hash.mjs';
+export function productionAuthMode(env) {
+	return env.LIFEOS_AUTH_MODE ?? 'password';
+}
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export function productionConfigured(env, url) {
 	if (
@@ -11,12 +15,15 @@ export function productionConfigured(env, url) {
 		typeof env.AUTH_LIMITER?.limit !== 'function'
 	)
 		return false;
+	const authMode = productionAuthMode(env);
+	if (!['password', 'cloudflare-access'].includes(authMode)) return false;
+	if (authMode === 'cloudflare-access' && !accessConfigured(env)) return false;
 	try {
 		const origins = JSON.parse(env.LIFEOS_ALLOWED_ORIGINS ?? '');
 		return (
 			Array.isArray(origins) &&
 			origins.length >= 1 &&
-			origins.length <= 2 &&
+			origins.length <= (authMode === 'cloudflare-access' ? 1 : 2) &&
 			new Set(origins).size === origins.length &&
 			origins.every((o) => typeof o === 'string' && new URL(o).protocol === 'https:' && new URL(o).origin === o) &&
 			origins.includes(url.origin)
