@@ -200,6 +200,18 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					/>
 				) : (
 					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'categories')}>
+						{!loading && !error && !data.categories.length && (
+							<div role="status">
+								<p>Nessuna categoria configurata.</p>
+								<p className="muted">Usa «Gestisci categorie» per aggiungerne una.</p>
+							</div>
+						)}
+						{!loading && !error && !!data.categories.length && !data.tasks.length && (
+							<div role="status">
+								<p>Nessuna attività registrata.</p>
+								<p className="muted">Usa «Nuova attività» per aggiungere la prima.</p>
+							</div>
+						)}
 						{data.categories.map((c) => (
 							<TaskGroup key={c.key} view={data} category={c} disabled={blocked || showCategories} onSave={save} onEdit={setEditor} />
 						))}
