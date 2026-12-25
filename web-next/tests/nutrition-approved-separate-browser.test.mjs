@@ -363,3 +363,29 @@ test('desktop secondary nutrient rail starts alongside daily diary even with a l
 		}
 	});
 });
+
+test('Default Nutrition prioritizes calories and fits the mode row only when labels have room', async () => {
+ await run(async (app, browser) => {
+  for (const width of [320, 375, 1440]) {
+   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+   await load(app, page);
+   const g = await page.evaluate(() => {
+    const rect = e => {const r=e.getBoundingClientRect();return {w:r.width,h:r.height,y:r.y,x:r.x,scroll:e.scrollWidth>e.clientWidth};};
+    const tabs=[...document.querySelectorAll('.segmented-actions button')].map(rect);
+    const group=rect(document.querySelector('.nutrition-macros--balanced'));
+    const metrics=[...document.querySelectorAll('.nutrition-macros--balanced .nutrition-metric')].map(rect);
+    return {tabs,group,metrics,firstFood:rect(document.querySelector('[data-diary-entry]')),overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   assert.equal(g.overflow,false);
+   assert.equal(g.tabs.length,4);
+   assert.ok(g.tabs.every(t=>t.h>=44&&t.w>=44&&!t.scroll));
+   assert.equal(g.metrics.length,5);
+   assert.ok(g.metrics.every(m=>!m.scroll));
+   if(width===375) assert.equal(new Set(g.tabs.map(t=>t.y)).size,1,'labels fit on one mode row');
+   if(width===320) assert.equal(new Set(g.tabs.map(t=>t.y)).size,2,'tight screen retains two clear rows');
+   if(width<768){assert.ok(Math.abs(g.group.w-g.metrics[0].w)<1,'calories use full priority row');assert.ok(g.firstFood.y<650,'first food is visible without excessive controls');}
+   else assert.ok(g.metrics[0].w>g.metrics[1].w*1.25,'calories have a wider track');
+   await page.close();
+  }
+ });
+});
