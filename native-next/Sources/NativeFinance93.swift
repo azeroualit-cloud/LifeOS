@@ -10,7 +10,8 @@ struct NativeSalaryItem: Equatable, Identifiable {
     /// IPA-102: the plan's category (or the spending category) and the plan kind, to place the item in its area.
     var category = ""
     var kind = ""
-    var id: String { String(group) + "|" + name }
+    var canonicalID: String? = nil
+    var id: String { canonicalID ?? (String(group) + "|" + name) }
 }
 struct NativeSalaryRow: Equatable { let label: String; let value: Double }
 
@@ -483,6 +484,7 @@ struct NativeSalaryGroupSheet: View {
     let items: [NativeSalaryItem]
     let salary: Double
     let hidden: Bool
+    var heading: String? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var selected: String?
     var body: some View {
@@ -511,7 +513,7 @@ struct NativeSalaryGroupSheet: View {
                 .padding(.horizontal, NativeDesign.Layout.screenInset).padding(.vertical, NativeDesign.Space.large)
             }
             .background(NativeDesign.canvas)
-            .navigationTitle(NativeSalaryMap.groupTitles[group]).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(heading ?? NativeSalaryMap.groupTitles[group]).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
