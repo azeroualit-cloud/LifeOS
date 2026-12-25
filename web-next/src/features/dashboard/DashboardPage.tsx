@@ -63,7 +63,6 @@ export default function DashboardPage() {
 					</Button>
 				</div>
 			</header>
-			<LayoutSettings model={layout} disabled={saving || !!pending} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
@@ -74,52 +73,6 @@ export default function DashboardPage() {
 			)}
 			{data && (
 				<>
-					<LayoutGrid
-						layout={layout.layout}
-						group="metrics"
-						className="dashboard-metrics"
-						profile="metric"
-						render={(id) => {
-							const items = {
-								budget: (
-									<MetricLink
-										title="Budget residuo"
-										kind="budget"
-										href={periodHref('budget', data.day.slice(0, 7))}
-										value={data.budget?.remainingCents == null ? null : money(data.budget.remainingCents)}
-									/>
-								),
-								calories: (
-									<MetricLink
-										title="Nutrizione"
-										kind="calories"
-										href={periodHref('nutrition', data.day)}
-										value={
-											data.nutrition?.macros.calories.amount == null ? null : formatAmount(data.nutrition.macros.calories.amount) + ' kcal'
-										}
-									/>
-								),
-								tasks: (
-									<MetricLink
-										title="Attività aperte"
-										kind="tasks"
-										href="#activities"
-										value={data.activities ? String(data.activities.openTasks) : null}
-									/>
-								),
-								events: (
-									<MetricLink
-										title="Appuntamenti"
-										kind="events"
-										href={periodHref('calendar', data.day.slice(0, 7))}
-										value={data.activities ? String(data.activities.events.length) : null}
-									/>
-								),
-							};
-							return items[id as keyof typeof items] ?? null;
-						}}
-					/>
-					{!layout.layout.groups.metrics?.hidden.includes('calories') && !data.nutrition && <p role="status">Nutrizione non disponibile</p>}
 					<LayoutGrid
 						layout={layout.layout}
 						group="panels"
@@ -198,8 +151,55 @@ export default function DashboardPage() {
 							) : null
 						}
 					/>
+					<LayoutGrid
+						layout={layout.layout}
+						group="metrics"
+						className="dashboard-metrics"
+						profile="metric"
+						render={(id) => {
+							const items = {
+								budget: (
+									<MetricLink
+										title="Budget residuo (mese)"
+										kind="budget"
+										href={periodHref('budget', data.day.slice(0, 7))}
+										value={data.budget?.remainingCents == null ? null : money(data.budget.remainingCents)}
+									/>
+								),
+								calories: (
+									<MetricLink
+										title="Nutrizione"
+										kind="calories"
+										href={periodHref('nutrition', data.day)}
+										value={
+											data.nutrition?.macros.calories.amount == null ? null : formatAmount(data.nutrition.macros.calories.amount) + ' kcal'
+										}
+									/>
+								),
+								tasks: (
+									<MetricLink
+										title="Attività aperte (totale)"
+										kind="tasks"
+										href="#activities"
+										value={data.activities ? String(data.activities.openTasks) : null}
+									/>
+								),
+								events: (
+									<MetricLink
+										title="Appuntamenti"
+										kind="events"
+										href={periodHref('calendar', data.day.slice(0, 7))}
+										value={data.activities ? String(data.activities.events.length) : null}
+									/>
+								),
+							};
+							return items[id as keyof typeof items] ?? null;
+						}}
+					/>
+					{!layout.layout.groups.metrics?.hidden.includes('calories') && !data.nutrition && <p role="status">Nutrizione non disponibile</p>}
 				</>
 			)}
+			<LayoutSettings model={layout} disabled={saving || !!pending} />
 		</main>
 	);
 }
