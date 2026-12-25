@@ -2,6 +2,7 @@ import { routeId } from './core/routePeriod';
 import { useAppAccessLease } from './core/appAccessLease';
 import { AccessRecovery } from './ui/AccessRecovery';
 import { useFloatingNavInsets } from './ui/useFloatingNavInsets';
+import { useNavigationReveal } from './ui/useNavigationReveal';
 import { RenderBoundary, RouteUnavailable } from './ui/RenderBoundary';
 import { FinancePrivacyToggle } from './ui/FinancePrivacyToggle';
 import { publishedRelease } from './core/published-release';
@@ -67,12 +68,7 @@ export function App() {
 	const nav = useRef<HTMLElement>(null);
 	useFloatingGlass(nav);
 	useFloatingNavInsets(nav);
-	useEffect(() => {
-		const n = nav.current,
-			a = n?.querySelector<HTMLElement>('[aria-current="page"]');
-		if (n && a && n.scrollWidth > n.clientWidth)
-			n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: 'instant' });
-	}, [route.id]);
+	useNavigationReveal(nav, route.id);
 	return (
 		<div className="app-shell">
 			<nav ref={nav} className="navigation" aria-label="Navigazione">
