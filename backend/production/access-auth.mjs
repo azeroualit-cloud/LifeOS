@@ -29,7 +29,7 @@ async function keys(issuer) {
 		now = Date.now();
 	if (old && old.until > now) return old.promise;
 	const promise = (async () => {
-		const r = await fetch(issuer + '/cdn-cgi/access/certs', { redirect: 'error', signal: AbortSignal.timeout(5000) });
+		const r = await fetch(issuer + '/cdn-cgi/access/certs', { redirect: 'manual', signal: AbortSignal.timeout(5000) });
 		if (!r.ok) throw Error('Access keys unavailable');
 		const j = await r.json();
 		if (!Array.isArray(j.keys) || j.keys.length > 10) throw Error('Invalid Access keys');

@@ -58,7 +58,8 @@ test('static asset router strips context: signed app token still works; forged, 
 	const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 	const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'key1', alg: 'RS256', use: 'sig' };
 	const oldFetch = globalThis.fetch;
-	globalThis.fetch = async (url) => {
+	globalThis.fetch = async (url, init) => {
+		assert.equal(init.redirect, 'manual', 'workerd does not implement redirect:error');
 		assert.equal(String(url), issuer + '/cdn-cgi/access/certs');
 		return Response.json({ keys: [jwk] });
 	};
