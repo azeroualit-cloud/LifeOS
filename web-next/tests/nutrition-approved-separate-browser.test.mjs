@@ -187,7 +187,8 @@ async function extraLongEntries(app) {
 async function keyboardWalk(page) {
 	await page.locator('main h1').focus();
 	const visited = [],
-		obscured = [];
+		obscured = [],
+		rowActions = [];
 	for (let i = 0; i < 80; i++) {
 		await page.keyboard.press('Tab');
 		const item = await page.evaluate(async () => {
@@ -197,16 +198,60 @@ async function keyboardWalk(page) {
 			const b = e.getBoundingClientRect(),
 				n = nav.getBoundingClientRect();
 			const overlap = getComputedStyle(nav).position === 'fixed' && b.y < n.bottom && b.bottom > n.y && b.x < n.right && b.right > n.x;
-			return { main: !!e.closest('main'), text: e.getAttribute('aria-label') || e.textContent?.trim().slice(0, 40) || e.tagName, overlap };
+			const row = e.closest('[data-diary-entry]');
+			const rowIndex = row ? [...document.querySelectorAll('[data-diary-entry]')].indexOf(row) : -1;
+			const text = e.getAttribute('aria-label') || e.labels?.[0]?.textContent?.trim() || e.textContent?.trim().slice(0, 40) || e.tagName;
+			const rowAction = rowIndex >= 0 && e.matches('button');
+			const probes = [
+				// Midpoints avoid the intentionally rounded corner exclusion.
+				[b.left + 2, b.top + b.height / 2],
+				[b.right - 2, b.top + b.height / 2],
+				[b.left + b.width / 2, b.top + 2],
+				[b.left + b.width / 2, b.bottom - 2],
+				[b.left + b.width / 2, b.top + b.height / 2],
+			];
+			const hit = probes.every(([x, y]) => {
+				const target = document.elementFromPoint(x, y);
+				return target === e || e.contains(target);
+			});
+			return {
+				main: !!e.closest('main'),
+				text,
+				overlap,
+				rowAction,
+				rowIndex,
+				visible: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight,
+				size: [b.width, b.height],
+				rect: [b.x, b.y, b.right, b.bottom],
+				navTop: n.top,
+				hit,
+			};
 		});
 		if (!item.main) break;
 		visited.push(item.text);
+		if (item.rowAction) rowActions.push(item);
 		if (item.overlap) obscured.push(item);
 	}
 	assert.equal(visited.filter((t) => t === 'Modifica quantità').length, 5);
 	assert.equal(visited.filter((t) => t === 'Elimina voce').length, 5);
 	assert.ok(visited.includes('Tutti i 30 micronutrienti'));
 	assert.ok(visited.includes('Personalizza vista'));
+	// Every entry must be independently reachable by sequential Tab traversal;
+	// a single repeated label or programmatic focus would not prove this.
+	assert.deepEqual(
+		rowActions.map((r) => [r.rowIndex, r.text]),
+		Array.from({ length: 5 }, (_, i) => [
+			[i, 'Modifica quantità'],
+			[i, 'Elimina voce'],
+		]).flat(),
+	);
+	for (const text of ['Giorno', 'Aggiungi voce', 'Macro a mano', 'Catalogo alimenti', 'Obiettivi', 'Diario', 'Statistiche'])
+		assert.ok(visited.includes(text), `missing keyboard stop: ${text}`);
+	console.log('NUTRITION_KEYBOARD_ROW_ACTIONS', JSON.stringify(rowActions));
+	assert.deepEqual(
+		rowActions.filter((r) => !r.visible || !r.hit || r.size.some((v) => v < 43.9)),
+		[],
+	);
 	assert.deepEqual(obscured, []);
 }
 for (const mode of ['375', '200%'])
