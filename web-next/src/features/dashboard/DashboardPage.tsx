@@ -39,8 +39,7 @@ export default function DashboardPage() {
 	return (
 		<main className="page">
 			<header className="page-header">
-				<div>
-					<p className="eyebrow">LifeOS</p>
+				<div className="dashboard-heading">
 					<h1>Dashboard</h1>
 					<p className="muted">
 						{day === todayRome()
@@ -122,6 +121,9 @@ export default function DashboardPage() {
 												{data.habits.done} di {data.habits.total} completate{' '}
 												{data.habits.day !== day ? ' · giorno abitudini ' + data.habits.day : ''}
 											</p>
+											{data.habits.total > 0 && (
+												<progress className="habit-progress" aria-label="Abitudini completate" value={data.habits.done} max={data.habits.total} />
+											)}
 											{data.habits.routines.map((h) => (
 												<button
 													type="button"

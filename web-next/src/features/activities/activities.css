@@ -200,3 +200,25 @@
 		column-gap: var(--s3);
 	}
 }
+.nearby-days {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: var(--s2);
+}
+.nearby-days button {
+	display: grid;
+	justify-items: center;
+	background: var(--surface);
+	color: var(--ink);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	font: inherit;
+	padding: var(--s2) 0;
+	cursor: pointer;
+}
+.nearby-days button[aria-pressed='true'] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+.nearby-days strong { font-size: 1.15rem; }
+.nearby-days button:disabled { opacity: .6; cursor: default; }

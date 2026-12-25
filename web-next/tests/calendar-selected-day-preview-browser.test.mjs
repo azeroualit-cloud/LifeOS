@@ -72,6 +72,12 @@ for (const colorScheme of ['dark', 'light'])
 				await input(p).waitFor();
 				assert.equal(await input(p).getAttribute('min'), '2027-01-01');
 				assert.equal(await input(p).getAttribute('max'), '2027-01-31');
+				const strip = p.getByRole('group', { name: 'Giorni vicini' });
+				await choose(p, '2027-01-31');
+				await strip.getByRole('button').nth(3).click();
+				assert.equal(await input(p).inputValue(), '2027-01-30');
+				assert.deepEqual(await visibleDays(p), ['2027-01-30']);
+				assert.equal(await strip.locator('[aria-pressed=true]').count(), 1);
 				await choose(p, '2027-01-04');
 				await p.getByText('Nessun incontro ordinario o turno in questo giorno.', { exact: true }).waitFor();
 				assert.deepEqual(await visibleDays(p), ['2027-01-04']);

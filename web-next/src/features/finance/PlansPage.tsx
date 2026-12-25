@@ -1,3 +1,4 @@
+import './plan-actions.css';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { LegacyExtras } from './LegacyExtras';
@@ -183,7 +184,7 @@ export default function PlansPage() {
 						<Panel key={p.id} title={p.name}>
 							<p className="muted">
 								{kinds[p.kind]} · {p.categoryName} ·{' '}
-								{p.status === 'active'
+								<span className="plan-state" data-state={p.status}>{p.status === 'active'
 									? 'Attivo'
 									: p.status === 'closed'
 										? 'Chiuso'
@@ -191,13 +192,19 @@ export default function PlansPage() {
 											? 'Interrotto'
 											: p.status === 'cancelled'
 												? 'Annullato'
-												: p.status}
+												: p.status}</span>
 							</p>
 							<div className="metric-grid">
 								<Metric label="Quota">{money(p.contributionCents)}</Metric>
 								<Metric label="Disponibile">{money(p.fundCents)}</Metric>
 							</div>
-							<div className="actions">
+							<div className="plan-actions">
+								<Button variant="primary"
+									onClick={() => setEditor({ mode: 'pay', plan: p })}
+									disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
+								>
+									Registra pagamento
+								</Button>
 								<Button onClick={() => setEditor({ mode: 'rename', plan: p })} disabled={blocked}>
 									Rinomina piano
 								</Button>
@@ -206,12 +213,6 @@ export default function PlansPage() {
 									disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
 								>
 									Modifica quota
-								</Button>
-								<Button
-									onClick={() => setEditor({ mode: 'pay', plan: p })}
-									disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
-								>
-									Registra pagamento
 								</Button>
 								{p.kind === 'fund' && (
 									<Button onClick={() => setEditor({ mode: 'fund_end', plan: p })} disabled={blocked || p.status !== 'active'}>

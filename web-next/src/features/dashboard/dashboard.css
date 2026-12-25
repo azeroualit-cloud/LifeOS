@@ -53,3 +53,33 @@
 	min-inline-size: 0;
 	overflow-wrap: anywhere;
 }
+
+.dashboard-heading {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: var(--s3);
+}
+.dashboard-columns .dashboard-link {
+	justify-content: space-between;
+	padding-inline: var(--s3);
+	background: var(--surface-2);
+	border-radius: var(--r-md);
+	text-decoration: none;
+	font-weight: 600;
+}
+.dashboard-link::after { content: '→' / ''; }
+.habit-progress {
+	display: block;
+	inline-size: 100%;
+	block-size: 6px;
+	border: none;
+	border-radius: 6px;
+	overflow: hidden;
+	background: var(--surface-2);
+	accent-color: var(--accent);
+}
+.habit-progress::-webkit-progress-bar { background: var(--surface-2); }
+.habit-progress::-webkit-progress-value { background: var(--accent); }
+.habit-progress::-moz-progress-bar { background: var(--accent); }
+.habit-row[aria-pressed='true'] strong { color: var(--ink-2); }

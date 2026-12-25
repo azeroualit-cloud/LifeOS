@@ -1,3 +1,4 @@
+import { NearbyDays } from './NearbyDays';
 import { useCalendarDay } from './useCalendarDay';
 import { useRoutePeriod } from '../../core/routePeriod';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
@@ -238,6 +239,9 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					</Button>
 				</div>
 			</header>
+			{calendar && dayView.dayMode && (
+				<NearbyDays day={dayView.day} max={dayView.max} select={dayView.select} disabled={blocked || periodGuard.current} />
+			)}
 			{!calendar && <LayoutSettings model={layout} disabled={!!editor || !!showCategories || !!showHabits || saving || !!pending} />}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}

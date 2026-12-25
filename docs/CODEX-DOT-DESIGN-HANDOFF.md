@@ -1,5 +1,7 @@
 # Codex design handoff
 
+2026-12-25 · codex/design-1225 dopo 44a4acc. Dashboard progresso abitudini e accesso calendario, cinque giorni selezionabili su mobile, Bloom ricerca in alto e Testo più ampio, Piani pagamento in evidenza. Build e 12 test mirati verdi. Calendario rieseguito con selezione 31→30 in entrambi i temi e due fusi. Confronti offline web/local-preview/{dashboard,calendar,bloom,plans}-1225.html verificati in Chrome a cinque larghezze. Solo dati sintetici. Nessun deploy.
+
 2026-12-25 · codex/design-1225 dopo 0182021. Integrare in ordine 3c886a5 (Nutrizione), a16d907 (navigazione), poi questo checkpoint Finanza. Flussi prima dei saldi, filtri compatti, mesi non osservati distinti, personalizzazione in fondo. Build, 12 controlli Chromium inclusa regressione e 3 WebKit griglie/grafici passati. Confronti offline web/local-preview/{nutrition,overview,analysis}-1225.html verificati a 320/375/768/1440/2560 con dati sintetici. Nessun rilascio o prova iPhone fisico. Prossimo blocco Dashboard, Calendario, Bloom e Piani.
 
 SIDEBAR-1225 · 2026-12-25 · ACTIVE · Nas tramite Dot («approvo», «prossimo») approva la direzione sidebar 0182021.

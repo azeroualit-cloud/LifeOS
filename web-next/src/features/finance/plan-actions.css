@@ -1,0 +1,21 @@
+.plan-actions {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+	gap: var(--s2);
+}
+.plan-actions > :first-child { grid-column: 1 / -1; }
+.plan-actions > .button {
+	padding-inline: var(--s2);
+	overflow-wrap: anywhere;
+}
+.plan-state {
+	display: inline-block;
+	border-radius: var(--r-md);
+	padding-inline: var(--s2);
+	border: 1px solid var(--line);
+}
+.plan-state[data-state='active'] {
+	background: var(--surface-2);
+	color: var(--ink);
+	font-weight: 600;
+}

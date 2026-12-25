@@ -214,7 +214,6 @@ export default function BloomPage() {
 					</Button>
 				</div>
 			</header>
-			<LayoutSettings model={layout} disabled={detail || dirty || saving || !!pending} />
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{revoked && <p role="alert">Sessione cambiata. Aggiorna la libreria.</p>}
@@ -229,20 +228,11 @@ export default function BloomPage() {
 					<aside className="bloom-list">
 						<Panel title="Libreria">
 							<div className="bloom-library-controls" data-layout-profile="panel">
-								<BloomCollections
-									onInvalidSession={invalidateSession}
-									collections={collections}
-									scope={scope}
-									filter={filter}
-									onFilter={(id) => {
-										setFilter(id);
-										setUncategorized(false);
-										setOffset(0);
-									}}
-									refresh={refresh}
-									disabled={saving || !!pending}
-								/>
 								<div className="bloom-library-filters">
+									<label>
+										Cerca nota
+										<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
+									</label>
 									<div className="bloom-library-views">
 										<Button
 											aria-pressed={uncategorized}
@@ -263,6 +253,7 @@ export default function BloomPage() {
 											].map(([key, label]) => (
 												<Button
 													key={key}
+													aria-pressed={view === key}
 													variant={view === key ? 'primary' : 'secondary'}
 													disabled={saving || !!pending}
 													onClick={() => {
@@ -280,11 +271,20 @@ export default function BloomPage() {
 											))}
 										</div>
 									</div>
-									<label>
-										Cerca nota
-										<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={saving || !!pending} />
-									</label>
 								</div>
+								<BloomCollections
+									onInvalidSession={invalidateSession}
+									collections={collections}
+									scope={scope}
+									filter={filter}
+									onFilter={(id) => {
+										setFilter(id);
+										setUncategorized(false);
+										setOffset(0);
+									}}
+									refresh={refresh}
+									disabled={saving || !!pending}
+								/>
 							</div>
 							<div className="bloom-note-grid" {...layoutGridAttrs(layout.layout, 'previews', 'panel')}>
 								{data?.items.map((i) => (
@@ -383,6 +383,7 @@ export default function BloomPage() {
 					</div>
 				)}
 			</div>
+			<LayoutSettings model={layout} disabled={detail || dirty || saving || !!pending} />
 		</main>
 	);
 }

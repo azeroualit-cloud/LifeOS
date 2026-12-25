@@ -158,3 +158,23 @@
 .bloom-collections > #bloom-filter + .actions {
 	margin-block-start: var(--control-gap);
 }
+
+.bloom-library-views .actions[role='group'] {
+	flex: 1 1 15rem;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s2);
+}
+.bloom-library-views .actions .button {
+	padding-inline: var(--s2);
+	overflow-wrap: anywhere;
+}
+.bloom-form .bloom-body {
+	min-block-size: clamp(320px, 55dvh, 840px);
+	line-height: 1.65;
+	padding: var(--s4);
+}
+.bloom-form textarea:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
