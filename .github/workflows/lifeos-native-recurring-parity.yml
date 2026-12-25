@@ -1,0 +1,30 @@
+name: LifeOS native exact-tree recurring alerts test-only
+on:
+  push:
+    branches: ['dot/native-recurring-parity-candidate-1225']
+    paths: ['.github/workflows/lifeos-native-recurring-parity.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeos-native-recurring-parity-test-only
+  cancel-in-progress: false
+jobs:
+  recurring-units:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-recurring-parity-candidate-1225'
+    runs-on: macos-15-intel
+    timeout-minutes: 95
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      LIFEOS_TEST_SHA: ${{ github.sha }}
+      LIFEOS_NATIVE_TREE: eea70491fc23687dfb1ca9ce42b129f665e03613
+      LIFEOS_EXPECTED_TEST_COUNT: '484'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/native-compat76
+        with:
+          variant: primary
+      - name: Run exact-tree recurring alert regression gate (37 selected unit tests, no IPA)
+        run: bash scripts/test-native-recurring-parity.sh
