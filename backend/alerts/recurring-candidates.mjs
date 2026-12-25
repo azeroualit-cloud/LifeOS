@@ -54,7 +54,7 @@ export function recurringCandidates(report, fixedIds, rules, month) {
 export async function readRecurringCandidates(db, principal, scope, today = romeDay()) {
 	const month = today.slice(0, 7),
 		settings = await readAlertSettings(db, principal, scope);
-	const report = await readPeriodReport(db, principal, month, 6, scope);
+	const report = await readPeriodReport(db, principal, month, 6, scope, { asOfDay: today });
 	const fixed = await db
 		.prepare(
 			'SELECT category_id FROM finance_budget_fixed_v2 WHERE account_id=? UNION SELECT category_id FROM finance_budget_utility_v2 WHERE account_id=?',

@@ -4,6 +4,13 @@ export function civilDay(value) {
 	if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw Error('Invalid date');
 	return value;
 }
+// Exclusive upper bound after this recorded civil day (not a local-time conversion).
+export function nextCivilDay(value) {
+	const day = civilDay(value);
+	const d = new Date(day + 'T12:00:00Z');
+	d.setUTCDate(d.getUTCDate() + 1);
+	return d.toISOString().slice(0, 10);
+}
 // Historic ledger dates are civil dates, even when stored with an ISO time.
 export function storedCivilDay(value) {
 	if (typeof value !== 'string') throw Error('Invalid date');

@@ -1,5 +1,6 @@
 import { summarizeCategoryPeriod } from '../domain/period-summary.mjs';
 import { currentRomeMonth } from '../domain/trends.mjs';
+import { civilDay, nextCivilDay } from '../../common/civil-date.mjs';
 import { summaryQueries, catalogSummary } from './catalog-summary.mjs';
 import { requireSinglePrincipal, scopeQuery } from './ledger-scope.mjs';
 import { recordedExpenseFilter, expenseCents, resolvedExpenseCategory, unresolvedExpenseCategory } from './recorded-expense-sql.mjs';
@@ -15,9 +16,13 @@ const safe = (x) => {
 };
 // Legacy ledger lacks an application-account owner column. Explicitly limited
 // to the trusted single-principal deployment; no tenant-wide totals by inference.
-export async function readPeriodReport(db, principal, last, count, ledgerScope) {
+export async function readPeriodReport(db, principal, last, count, ledgerScope, { asOfDay } = {}) {
 	if (ledgerScope !== 'single-principal') throw Error('Unverified ledger scope');
-	const { months, from, to } = dates(last, count);
+	const { months, from, to: fullMonthEnd } = dates(last, count);
+	// The default report remains full-month. Recurring candidates explicitly
+	// request a cutoff within the last month; previous closed months are intact.
+	if (asOfDay !== undefined && civilDay(asOfDay).slice(0, 7) !== last) throw Error('Invalid period cutoff');
+	const to = asOfDay === undefined ? fullMonthEnd : nextCivilDay(asOfDay);
 	const [owners, totals, cats, groups, categories, savings, profile] = await db.batch([
 		db.prepare(scopeQuery),
 		db
@@ -71,7 +76,7 @@ export async function readPeriodReport(db, principal, last, count, ledgerScope) 
 		summary: summarizeCategoryPeriod(
 			report,
 			new Set(savings.results.map((r) => r.category_id)),
-			currentRomeMonth(),
+			asOfDay === undefined ? currentRomeMonth() : last,
 			profile.results[0]?.source_complete === 1,
 		),
 	};

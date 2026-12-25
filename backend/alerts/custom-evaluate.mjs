@@ -1,4 +1,4 @@
-import { romeDay } from '../common/civil-date.mjs';
+import { romeDay, nextCivilDay } from '../common/civil-date.mjs';
 import { draftState } from './custom-drafts.mjs';
 import { evaluateDraft } from './rule-draft.mjs';
 import { requireSinglePrincipal, scopeQuery, civilDay } from '../common/legacy-scope.mjs';
@@ -16,20 +16,15 @@ const number = (v) => typeof v === 'number' && Number.isFinite(v);
 const rounded = (v) => Math.round(v * 100) / 100;
 const unknown = (label, reason) => ({ value: null, label, reason });
 const known = (value, label) => ({ value: rounded(value), label, reason: null });
-const nextDay = (day) => {
-	const d = new Date(day + 'T12:00:00Z');
-	d.setUTCDate(d.getUTCDate() + 1);
-	return d.toISOString().slice(0, 10);
-};
 async function expense(db, principal, scope, catalog, c, day) {
 	const category = catalog.categories.find((x) => x.id === c.category && isActiveExpenseCategory(x, catalog.groups));
 	if (!category) return unknown('Categoria', 'Categoria non disponibile');
 	const first = day.slice(0, 7) + '-01';
 	const [from, to] =
 		c.period === 'day'
-			? [day, nextDay(day)]
+			? [day, nextCivilDay(day)]
 			: c.period === 'month'
-				? [first, nextDay(day)]
+				? [first, nextCivilDay(day)]
 				: [previousMonth(day.slice(0, 7)) + '-01', first];
 	const [owners, rows] = await db.batch([
 		db.prepare(scopeQuery),
