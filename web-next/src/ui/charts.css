@@ -30,11 +30,13 @@
 
 /* One content filter shared by both observation views, independent of page
    header controls. Buttons keep the tap token and their own equal tracks. */
-.panel:has(> .period-filter) {
-	container-type: inline-size;
-}
 .period-filter {
 	display: flex;
+	/* Fit the combined native intrinsic widths on wide panels; when that
+	   exceeds the available inline size, each wrapped line can fill it. */
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	justify-self: start;
 	flex-wrap: wrap;
 	justify-content: flex-start;
 	align-items: flex-end;
@@ -53,15 +55,7 @@
 	min-inline-size: var(--tap);
 }
 .period-filter > div {
+	flex: 1 1 max-content;
 	min-inline-size: 0;
 	max-inline-size: 100%;
-}
-/* The common minimum row accommodates four touch controls plus the
-   longest Nutrition indicator label, including native select chrome;
-   below that, both lines use the
-   actual available width. Wide controls retain their intrinsic widths. */
-@container (inline-size < 31rem) {
-	.period-filter > div {
-		flex-basis: 100%;
-	}
 }

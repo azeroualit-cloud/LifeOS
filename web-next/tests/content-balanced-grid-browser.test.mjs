@@ -225,7 +225,7 @@ test(
 				const indicator = page.getByLabel('Indicatore', { exact: true });
 				const expected = kind === 'stats' ? 7 : 35;
 				await page.waitForFunction((expected) => document.querySelector('select[id$="-indicator"]')?.options.length === expected, expected);
-				for (const width of [...widths, 485, 486, 487, 499, 500, 501].sort((a, b) => a - b)) {
+				for (const width of [...widths, 421, 422, 423, 427, 428, 429, 485, 486, 487, 499, 500, 501, 502, 503, 504, 508, 509, 510].sort((a, b) => a - b)) {
 					await resize(page, width);
 					const m = await group.evaluate((e) => {
 						const b = (x) => {
@@ -238,6 +238,7 @@ test(
 							buttons = [...e.querySelectorAll('button')].map((x) => ({ ...b(x), scroll: x.scrollWidth - x.clientWidth }));
 						return {
 							parent: b(p),
+							available: p.parentElement.clientWidth - parseFloat(getComputedStyle(p.parentElement).paddingLeft) - parseFloat(getComputedStyle(p.parentElement).paddingRight),
 							group: b(e),
 							indicator: b(s),
 							indicatorContainer: b(sc),
@@ -255,7 +256,8 @@ test(
 						m.indicator.right > m.parent.right + 1 ||
 						m.indicator.h < 43.9 ||
 						m.overflow > 1 ||
-						(wrapped && Math.abs(m.indicator.w - m.parent.w) > 1)
+						(wrapped && (Math.abs(m.indicator.w - m.parent.w) > 1 || Math.abs(m.available - m.parent.w) > 1)) ||
+						(!wrapped && Math.abs(m.group.bottom - m.indicator.bottom) > 1)
 					)
 						failures.push({ kind, width, wrapped, ...m });
 					records.push({
