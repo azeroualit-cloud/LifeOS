@@ -1,17 +1,11 @@
 import { existingExpense, detachState, verifyExistingCategory } from './existing.mjs';
 import { canonicalPlanState } from '../finance-budget/application/legacy-plan-adapter.mjs';
-import { balance, isUtilityPlan } from '../finance-budget/domain/plans.mjs';
-import { cycleKey } from '../finance-plans/domain/payment.mjs';
+import { isUtilityPlan } from '../finance-budget/domain/plans.mjs';
+import { cycleKey, availablePlanFunds } from '../finance-plans/domain/payment.mjs';
 import { planSnapshot } from '../finance-plans/infrastructure/state.mjs';
 import { expenseTerms, resolveCategory, categoryByID } from './contract.mjs';
 export function available(state, plan, month) {
-	return Math.max(
-		0,
-		balance(state, plan, month).fundCents -
-			Object.values(state.payments ?? {})
-				.filter((p) => p.planId === plan.id && p.status === 'pending' && p.date.slice(0, 7) <= month)
-				.reduce((s, p) => s + p.amountCents, 0),
-	);
+	return availablePlanFunds(state, plan, month);
 }
 export function eligiblePlans(state, categoryId, terms, utilityIds) {
 	const month = terms.date.slice(0, 7);

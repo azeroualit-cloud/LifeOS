@@ -101,25 +101,26 @@ export function normalizePay(c) {
 		recoveryEndMonth: c.recoveryEndMonth,
 	};
 }
-// Payment reservation and final state are built in memory; cash and movementId
-// are committed together with the plan state by the repository.
-export function preparePayment(state, command, requestId, sig, today, planRevision, utilityPlan = false) {
-	const next = structuredClone(state);
-	next.payments ??= {};
-	next.commands ??= {};
-	const plan = Object.hasOwn(next.plans ?? {}, command.planId) ? next.plans[command.planId] : null;
+export function availablePlanFunds(state, plan, month) {
+	return Math.max(
+		0,
+		balance(state, plan, month).fundCents -
+			Object.values(state.payments ?? {})
+				.filter((p) => p.planId === plan.id && p.status === 'pending' && p.date.slice(0, 7) <= month)
+				.reduce((n, p) => n + p.amountCents, 0),
+	);
+}
+
+// An uncommitted quote has no request ID; validate deterministic fixed/goal settlements,
+// while fund and utility payment identities are checked at the actual write.
+export function paymentQuoteTerms(state, command, today, utilityPlan, requestId = null) {
+	const plan = Object.hasOwn(state.plans ?? {}, command.planId) ? state.plans[command.planId] : null;
 	if (!plan || plan.status !== 'active' || ['advance', 'recovery'].includes(plan.kind)) throw Error('Invalid payable plan');
 	if (command.date > today || command.cycleMonth > today.slice(0, 7)) throw Error('Invalid future payment');
 	if (command.utilityPeriod && !utilityPlan) throw Error('Invalid utility plan');
 	if (['fixed', 'estimated'].includes(plan.kind) && command.cycleMonth < plan.startMonth && !(command.utilityPeriod && utilityPlan))
 		throw Error('Invalid payment before plan start');
-	const available = Math.max(
-		0,
-		balance(next, plan, command.date.slice(0, 7)).fundCents -
-			Object.values(next.payments)
-				.filter((p) => p.planId === plan.id && p.status === 'pending' && p.date.slice(0, 7) <= command.date.slice(0, 7))
-				.reduce((n, p) => n + p.amountCents, 0),
-	);
+	const available = availablePlanFunds(state, plan, command.date.slice(0, 7));
 	if (command.expectedAvailableCents !== undefined && command.expectedAvailableCents !== available)
 		throw Error('Invalid stale plan balance quote');
 	const settlement =
@@ -130,7 +131,10 @@ export function preparePayment(state, command, requestId, sig, today, planRevisi
 				: ['fixed', 'estimated'].includes(plan.kind)
 					? cycleKey(plan, command.cycleMonth)
 					: requestId;
-	if (Object.values(next.payments).some((p) => p.planId === plan.id && p.status !== 'deleted' && p.settlementKey === settlement))
+	if (
+		settlement !== null &&
+		Object.values(state.payments ?? {}).some((p) => p.planId === plan.id && p.status !== 'deleted' && p.settlementKey === settlement)
+	)
 		throw Error('Duplicate payment already registered');
 	const covered = Math.min(command.amountCents, available),
 		uncovered = command.amountCents - covered,
@@ -142,6 +146,16 @@ export function preparePayment(state, command, requestId, sig, today, planRevisi
 		command.recoveryAmountCents > uncovered
 	)
 		throw Error('Invalid budget distribution');
+	return { plan, available, settlement, covered, uncovered, firstOpen };
+}
+
+// Payment reservation and final state are built in memory; cash and movementId
+// are committed together with the plan state by the repository.
+export function preparePayment(state, command, requestId, sig, today, planRevision, utilityPlan = false) {
+	const next = structuredClone(state);
+	next.payments ??= {};
+	next.commands ??= {};
+	const { plan, settlement, covered, firstOpen } = paymentQuoteTerms(next, command, today, utilityPlan, requestId);
 	let recovery = null;
 	if (command.recoverDifference) {
 		const excess =

@@ -42,6 +42,7 @@ import { legacyTaskStatus } from '../activities/application/task-status.mjs';
 import { legacyLifeRead } from '../activities/application/legacy-read.mjs';
 import { changeExistingExpense } from '../finance-routing/change.mjs';
 import { readLegacyMovement } from '../finance-routing/existing.mjs';
+import { quotePlanPayment } from '../finance-plans/application/quote.mjs';
 import { quoteExpense } from '../finance-routing/quote.mjs';
 import { saveRoutedExpense } from '../finance-routing/write.mjs';
 import { expenseStatus, cancelExpense } from '../finance-routing/status.mjs';
@@ -161,6 +162,10 @@ export async function handleLegacy(request, context) {
 			return json(await legacyDeleteMovement(context.DB, context.principal, context.ledgerScope, args[0], args[1], romeDay()));
 		if (method === 'getMovement')
 			return json(await readLegacyMovement(context.DB, context.principal, context.ledgerScope, Number(args[0])));
+		if (method === 'getFinancePlanPaymentQuote') {
+			if (args.length !== 1) return problem('Invalid arguments', 400);
+			return json(await quotePlanPayment(...resultContext, romeDay()));
+		}
 		if (method === 'getExpenseRouting') return json(await quoteExpense(...resultContext, romeDay()));
 		if (method === 'getExpenseRequestStatus') return json(await expenseStatus(...resultContext));
 		if (method === 'cancelExpenseRequest') return json(await cancelExpense(...resultContext));

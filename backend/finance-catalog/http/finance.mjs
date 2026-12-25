@@ -4,6 +4,7 @@ import { quoteExpense } from '../../finance-routing/quote.mjs';
 import { saveRoutedExpense } from '../../finance-routing/write.mjs';
 import { createReceipt } from '../../finance-ledger/infrastructure/create-write.mjs';
 import { readOverview } from '../../finance-overview/read.mjs';
+import { quotePlanPayment } from '../../finance-plans/application/quote.mjs';
 import { readPlans, mutatePlan } from '../../finance-plans/application/service.mjs';
 import { getBudget } from '../../finance-budget/application/get-budget.mjs';
 import { clientScope } from '../../common/hash.mjs';
@@ -35,6 +36,31 @@ export async function handleFinance(request, context) {
 			return json(await suggestCategory(DB, principal, ledgerScope, input?.description));
 		} catch (error) {
 			return /^Invalid/.test(error.message) ? problem('Invalid suggestion', 400) : problem('Suggestion unavailable', 503);
+		}
+	}
+	if (path === root + '/plans/quote') {
+		if (request.method !== 'GET') return problem('Method not allowed', 405);
+		try {
+			const p = url.searchParams;
+			return json(
+				await quotePlanPayment(
+					DB,
+					principal,
+					ledgerScope,
+					{
+						planId: p.get('planId'),
+						date: p.get('date'),
+						cycleMonth: p.get('cycleMonth'),
+						amountCents: Number(p.get('amountCents')),
+						competenceMonths: p.has('competenceMonths') ? Number(p.get('competenceMonths')) : undefined,
+						competenceStartMonth: p.get('competenceStartMonth'),
+						competenceEndMonth: p.get('competenceEndMonth'),
+					},
+					romeDay(),
+				),
+			);
+		} catch (error) {
+			return /^(Invalid|Duplicate)/.test(error.message) ? problem('Invalid plan quote', 400) : problem('Plan quote unavailable', 503);
 		}
 	}
 	if (path === root + '/plans') {

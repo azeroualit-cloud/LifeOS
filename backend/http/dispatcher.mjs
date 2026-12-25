@@ -52,6 +52,7 @@ const modules = [
 			'/api/v2/finance/period',
 			'/api/v2/finance/budget',
 			'/api/v2/finance/plans',
+			'/api/v2/finance/plans/quote',
 			'/api/v2/finance/overview',
 			'/api/v2/finance/expense-routing',
 		],
