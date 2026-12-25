@@ -7,6 +7,10 @@
 	border: 1px solid var(--line);
 	border-radius: 8px;
 }
+/* The unchecked glyph itself is the visible state/operation cue. */
+button:not(:disabled) > .habit-check:not(.habit-check--drawn) {
+	border-color: var(--control-line);
+}
 .habit-check svg {
 	inline-size: 20px;
 	block-size: 20px;

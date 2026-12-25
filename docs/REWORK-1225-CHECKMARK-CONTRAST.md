@@ -1,0 +1,7 @@
+# Shared Checkmark non-text contrast (25 Dec 2026)
+
+Actual ordinary baseline 3454a79, then independent RED on field-contrast commit: unchecked Dashboard routine icon is a transparent 26px square with SVG opacity0; dark border#1f1f1f adjacent panel#0e0e0e ratio1.171, light#ddd vs#fff1.358. Activities icon-only completion button has no visible text; unchecked icon same border against button fill#141414/#f0f0f0 ratio1.118/1.192. The square is the visible state/operation cue, so WCAG 1.4.11 applies; checked white glyph on green#386b4f ratio6.205 already passes. See REWORK-1225-FIELD-CONTRAST.md for W3C reference. This is separate from border contrast of decorative panels and recognizable text buttons.
+
+Use the existing dedicated semantic neutral `--control-line` for unchecked shared glyph border only on enabled native buttons. Dark actual adjacent ratios3.262 panel/3.113 button fill; light3.545 panel/3.111 button fill. No changes to checked border, fill, glyph/path, dimensions, content, motion, gesture or focus. Disabled exception remains unchanged.
+
+Independent actual red-to-green verifies Dashboard historical-day ordinary routine and Activities ordinary icon-only task at 320/375/1440/1792, both themes, keyboard check/reopen, unchanged checked white/green/border and 26px child/button geometry. Existing shared center/swipe/keyboard focus regressions unchanged; build + 12/12 browser green, no skipped/failed tests. No production or private records.
