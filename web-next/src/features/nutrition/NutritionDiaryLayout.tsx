@@ -34,7 +34,7 @@ function EntryList({
 					<p className="muted">
 						{time.format(new Date(e.at))} · {e.manual ? 'Macro a mano' : `${formatAmount(e.quantity)} ${unitLabel(e.unit, e.quantity)}`}
 					</p>
-					<small>{e.app.nutritionNotDeclared === true ? 'Energia e macro non dichiarati' : `${formatAmount(e.calories)} kcal`}</small>
+					<small className="entry-energy">{e.app.nutritionNotDeclared === true ? 'Energia e macro non dichiarati' : `${formatAmount(e.calories)} kcal`}</small>
 				</div>
 				<div className="actions">
 					<Button

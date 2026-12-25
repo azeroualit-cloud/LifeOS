@@ -87,6 +87,7 @@ try {
 	};
 	async function measure(id, width, variant = 'default') {
 		await page.setViewportSize({ width, height: 900 });
+		if (review === 'diary') await page.evaluate(() => document.activeElement?.blur());
 		await page.evaluate(() => scrollTo(0, 0));
 		await settle();
 		const result = await page.evaluate(() => {
@@ -214,7 +215,7 @@ try {
 			await page.screenshot({ path: join(out, id + '-' + variant + '-' + width + '.png') });
 	}
 	for (const [id, title] of Object.entries(routes)) {
-		if (review === 'calories' && id !== 'nutrition') continue;
+		if ((review === 'calories' || review === 'diary') && id !== 'nutrition') continue;
 		await page.evaluate((id) => (location.hash = id), id);
 		await page.getByRole('heading', { name: title, exact: true }).first().waitFor();
 		if (id === 'nutrition') {
@@ -230,6 +231,15 @@ try {
 		if (review === 'calories') await page.addStyleTag({path: fileURLToPath(new URL('./fixtures/nutrition-preview.css', import.meta.url))});
         for (const width of !review && focused.has(id) ? [...new Set([...widths, ...transitions])].sort((a, b) => a - b) : widths)
 			await measure(id, width);
+		if (review === 'diary') {
+			const details = page.getByText('Tutti i 30 micronutrienti', { exact: true });
+			await details.click();
+			if ((await page.locator('[data-nutrient-row]:visible').count()) !== 30) throw Error('Expected 30 micronutrients');
+			await details.click();
+			await page.getByRole('button', { name: 'Aggiungi voce', exact: true }).click();
+			await page.getByRole('button', { name: 'Annulla', exact: true }).first().waitFor();
+			continue;
+		}
 		if (id === 'stats') {
 			await page.getByRole('button', { name: '365 g', exact: true }).click();
 			await page.locator('.nutrition-chart > span').nth(364).waitFor({ state: 'attached' });

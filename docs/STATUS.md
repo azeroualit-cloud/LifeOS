@@ -1,5 +1,8 @@
 # LifeOS — stato corrente
 
+SIDEBAR-1225 · 2026-12-25 · ACTIVE · Nas tramite Dot («approvo», «prossimo») approva la direzione sidebar 0182021.
+codex/design-1225 · Diario con azioni e riepilogo compatti, progressi micro. Build e 14 verifiche mirate passate. Confronto sintetico web/local-preview/nutrition-1225.html. Dot mantiene il dettaglio macro. Solo locale.
+
 25 dicembre 2026 — codex/design-1225, base 10cac68. Proposta desktop locale con navigazione per gruppi, Finanza espandibile e area centrale limitata sui monitor ampi. Build e 8 prove mirate di navigazione superate. Nessun deploy. Confronti e limiti in CODEX-DOT-DESIGN-HANDOFF.md.
 
 25 dicembre 2026 — codex/design-1225. Filtri calendario e data, spazi Bloom, token condivisi e stato Aggiorna. Build e 19 test mirati superati. Nessun deploy. [Evidenza e prove per Dot](CODEX-DOT-DESIGN-HANDOFF.md).

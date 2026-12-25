@@ -12,6 +12,7 @@ function NutrientRow({ n, detail = false }: { n: Nutrient; detail?: boolean }) {
 					{n.partial && n.amount !== null ? ' · parziale' : ''}
 				</small>
 			</div>
+			{n.percent !== null && <progress aria-label={n.name} value={Math.min(n.percent, 100)} max={100} />}
 			<strong className="number">{n.percent === null ? '—' : `${n.percent}%`}</strong>
 		</div>
 	);

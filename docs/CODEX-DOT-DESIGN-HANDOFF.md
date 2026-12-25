@@ -1,4 +1,7 @@
 # Codex design handoff
+
+SIDEBAR-1225 · 2026-12-25 · ACTIVE · Nas tramite Dot («approvo», «prossimo») approva la direzione sidebar 0182021.
+codex/design-1225 · Diario con azioni e riepilogo compatti, progressi micro. Build e 14 verifiche mirate passate. Confronto sintetico web/local-preview/nutrition-1225.html. Dot mantiene il dettaglio macro. Solo locale.
 Base 621eb44, codex/design-1225, C:/Users/anass/lifeos/LifeOS/web/local-preview/design1225.
 Dot owns plan validation and activity deletion focus including their tests. Independent follow-up for Dot after integration: check keyboard traversal of nutrition row actions at 200% in web-next/tests/nutrition-approved-separate-browser.test.mjs. Require edit and delete reachable above floating navigation, no hidden filters. Done by Dot in 6915e93, cherry-picked without changes as 6a1c52d. All 7 tests passed on this candidate at real 200% zoom including 10 focused actions across five records.
 ## Nutrition evidence

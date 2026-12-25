@@ -83,7 +83,7 @@ export default function NutritionPage() {
 		if (await run(command)) setEditor(null);
 	}
 	return (
-		<main className="page">
+		<main className="page nutrition-workspace">
 			<header className="page-header">
 				<div>
 					<p className="eyebrow">Salute</p>
@@ -141,6 +141,29 @@ export default function NutritionPage() {
 			</header>
 			<div className="actions segmented-actions" role="group" aria-label="Vista nutrizione">
 				<Button
+					aria-pressed={!stats && !catalog}
+					variant={!stats && !catalog ? 'primary' : 'secondary'}
+					onClick={() => {
+						setCatalog(false);
+						setStats(false);
+					}}
+				>
+					Diario
+				</Button>
+				<Button
+					aria-pressed={stats}
+					variant={stats ? 'primary' : 'secondary'}
+					disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
+					onClick={() => {
+						setEditor(null);
+						setCatalog(false);
+						setStats(true);
+					}}
+				>
+					Statistiche
+				</Button>
+				<Button
+					aria-pressed={catalog}
 					variant={catalog ? 'primary' : 'secondary'}
 					disabled={blocked || !!editor || goals || !!stack.editing}
 					onClick={() => {
@@ -160,26 +183,6 @@ export default function NutritionPage() {
 					}}
 				>
 					Obiettivi
-				</Button>
-				<Button
-					variant={!stats && !catalog ? 'primary' : 'secondary'}
-					onClick={() => {
-						setCatalog(false);
-						setStats(false);
-					}}
-				>
-					Diario
-				</Button>
-				<Button
-					variant={stats ? 'primary' : 'secondary'}
-					disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
-					onClick={() => {
-						setEditor(null);
-						setCatalog(false);
-						setStats(true);
-					}}
-				>
-					Statistiche
 				</Button>
 			</div>
 			{goalNotice && <p role="status">{goalNotice}</p>}
