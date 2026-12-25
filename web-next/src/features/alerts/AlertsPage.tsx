@@ -1,4 +1,5 @@
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
+import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { AlertRules } from './AlertRules';
 import { useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -45,7 +46,8 @@ export default function AlertsPage() {
 	const money = usePrivateMoney();
 	const hidden = useFinancePrivate();
 	const [month, setMonth] = useState(currentMonth),
-		{ data, loading, error, refresh } = useQuery('/api/v2/alerts?' + new URLSearchParams({ month }), isAlertData);
+		{ data, loading, error, refresh, denied } = useQuery('/api/v2/alerts?' + new URLSearchParams({ month }), isAlertData);
+	const layout = useWebLayout('alerts', !!data && !denied);
 	return (
 		<main className="page">
 			<header className="page-header">
@@ -109,7 +111,7 @@ export default function AlertsPage() {
 							{!data.recurring.candidates.length && <p>Nessun superamento delle soglie ricorrenti nei dati disponibili.</p>}
 						</Panel>
 					)}
-					<div className="catalog-grid">
+					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'panels')}>
 						<AlertRules onChanged={refresh} />
 						<Panel title="Registro avvisi">
 							{data.log.length ? (
@@ -128,6 +130,11 @@ export default function AlertsPage() {
 						</Panel>
 					</div>
 					<RulePreview data={data} />
+					<LayoutSettings
+						model={layout}
+						disabled={loading || !!error || denied}
+						description="Scegli densità e numero massimo di colonne di regole e registro. Tutti gli avvisi, le regole e le azioni restano visibili. Il salvataggio vale per questa pagina su tutti i browser."
+					/>
 				</>
 			)}
 		</main>

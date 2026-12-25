@@ -50,7 +50,7 @@ const routes = {
 		ready: (p) => p.getByText('Benzina', { exact: true }),
 	},
 	alerts: {
-		reads: ['/api/v2/alerts', '/api/v2/alerts/settings', '/api/v2/alerts/drafts'],
+		reads: ['/api/v2/alerts', '/api/v2/alerts/settings', '/api/v2/alerts/drafts', layoutRead('alerts')],
 		ready: (p) => p.getByRole('heading', { name: "Spese da tenere d'occhio", exact: true }),
 	},
 	guide: { reads: [], ready: (p) => p.getByRole('heading', { name: 'Sincronizzazione', exact: true }) },

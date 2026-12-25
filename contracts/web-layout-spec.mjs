@@ -32,6 +32,9 @@ export const layoutSpecs = {
 	catalog: {
 		groups: group('Gruppi categorie', 4, []),
 	},
+	alerts: {
+		panels: group('Regole e registro', 2, []),
+	},
 	budget: {
 		metrics: group('Indicatori del budget', 3, [
 			required('salary', 'Reddito medio effettivo'),
