@@ -1,6 +1,6 @@
 # Architecture — LifeOS rework candidate (24 Dec 2026)
 
-This describes the canonical rework architecture, in production since the 25 December cutover. Latest verified release at 08:41 Italy: runtime `ae4d8c7` on both origins, same D1; development HEAD can be newer and is not automatically deployed. IPA 114 is downloadable and simulator-tested; physical installation and HealthKit verification are distinct. See REWORK-1225-STATE-AUDIT.md for current evidence.
+This describes the canonical rework architecture, in production since the 25 December cutover. Latest verified release at 08:54 Italy: runtime `6de5592` on both origins, same D1; development HEAD can be newer and is not automatically deployed. IPA 114 is downloadable and simulator-tested; physical installation and HealthKit verification are distinct. See REWORK-1225-STATE-AUDIT.md for current evidence.
 
 ```mermaid
 flowchart LR
