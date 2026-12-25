@@ -44,11 +44,23 @@ async function keys(issuer) {
 	}
 }
 export async function verifyAccess(request, env) {
+	const deny = (reason) => {
+		console.warn('lifeos-access-denied', reason);
+		return false;
+	};
+	let phase = 'parse';
 	try {
 		const token = request.headers.get('cf-access-jwt-assertion');
-		if (!accessConfigured(env) || !token || token.length > 16384) return false;
+		if (!accessConfigured(env)) return deny('configuration');
+		if (!token)
+			return deny(
+				request.headers.get('cookie')?.includes('CF_Authorization=')
+					? 'assertion-missing-cookie-present'
+					: 'assertion-missing-cookie-absent',
+			);
+		if (token.length > 16384) return deny('token-size');
 		const [h, p, s, ...extra] = token.split('.');
-		if (extra.length || !h || !p || !s) return false;
+		if (extra.length || !h || !p || !s) return deny('token-format');
 		const header = JSON.parse(decoder.decode(decode(h))),
 			claims = JSON.parse(decoder.decode(decode(p))),
 			now = Math.floor(Date.now() / 1000);
@@ -59,31 +71,28 @@ export async function verifyAccess(request, env) {
 			header.crit !== undefined ||
 			header.b64 !== undefined
 		)
-			return false;
-		if (
-			claims.iss !== env.ACCESS_ISSUER ||
-			!Array.isArray(claims.aud) ||
-			!claims.aud.includes(env.ACCESS_AUDIENCE) ||
-			claims.type !== 'app' ||
-			typeof claims.sub !== 'string' ||
-			!claims.sub ||
-			typeof claims.email !== 'string' ||
-			claims.email.toLowerCase() !== env.ACCESS_EMAIL.toLowerCase() ||
-			!Number.isSafeInteger(claims.exp) ||
-			claims.exp <= now ||
-			!Number.isSafeInteger(claims.nbf) ||
-			claims.nbf > now + 5 ||
-			!Number.isSafeInteger(claims.iat) ||
-			claims.iat > now + 5
-		)
-			return false;
+			return deny('algorithm');
+		if (claims.iss !== env.ACCESS_ISSUER) return deny('issuer');
+		if (!Array.isArray(claims.aud) || !claims.aud.includes(env.ACCESS_AUDIENCE)) return deny('audience');
+		if (claims.type !== 'app') return deny('token-type');
+		if (typeof claims.sub !== 'string' || !claims.sub) return deny('subject');
+		if (typeof claims.email !== 'string' || claims.email.toLowerCase() !== env.ACCESS_EMAIL.toLowerCase()) return deny('owner');
+		if (!Number.isSafeInteger(claims.exp) || claims.exp <= now) return deny('expiry');
+		if (!Number.isSafeInteger(claims.nbf) || claims.nbf > now + 5) return deny('not-before');
+		if (!Number.isSafeInteger(claims.iat) || claims.iat > now + 5) return deny('issued-at');
+		phase = 'key-fetch';
 		const matches = (await keys(env.ACCESS_ISSUER)).filter(
 			(k) => k.kid === header.kid && k.kty === 'RSA' && k.alg === 'RS256' && k.use === 'sig',
 		);
-		if (matches.length !== 1) return false;
+		if (matches.length !== 1) return deny('key-match');
+		phase = 'key-import';
 		const key = await crypto.subtle.importKey('jwk', matches[0], algorithm, false, ['verify']);
-		return key.algorithm.modulusLength >= 2048 && (await crypto.subtle.verify(algorithm, key, decode(s), encoder.encode(h + '.' + p)));
+		phase = 'signature';
+		return (
+			(key.algorithm.modulusLength >= 2048 && (await crypto.subtle.verify(algorithm, key, decode(s), encoder.encode(h + '.' + p)))) ||
+			deny('signature')
+		);
 	} catch {
-		return false;
+		return deny(phase + '-exception');
 	}
 }
