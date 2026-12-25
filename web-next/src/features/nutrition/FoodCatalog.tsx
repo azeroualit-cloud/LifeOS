@@ -1,36 +1,58 @@
 import { ImportPanel } from '../imports/ImportPanel';
-import { useEffect, useState } from 'react';
-import { useQuery } from '../../core/useQuery';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAppAccessLease } from '../../core/appAccessLease';
+import { useFoodCatalogRead, foodCatalogAllowed } from './useFoodCatalogRead';
 import { useCommandMutation } from '../../core/useCommandMutation';
-import { postJSON } from '../../core/transport';
+import { foodCatalogAccess, writeScoped } from '../../core/scopedTransport';
 import { Button, Panel } from '../../ui/primitives';
-import { type Food, type Nutrient, isFoods, unitLabel } from './api';
+import { type Food, type Nutrient, unitLabel } from './api';
 import { FoodCatalogEditor, families, type CatalogCommand } from './FoodCatalogEditor';
-const endpoint = '/api/v2/nutrition/foods';
 const receipt = (v: unknown): v is { status: string } =>
 	!!v && typeof v === 'object' && 'status' in v && ['applied', 'stale', 'conflict'].includes(String(v.status));
-const mutate = (c: CatalogCommand, scope: string) => postJSON(endpoint, c, receipt, scope);
+const mutate = (c: CatalogCommand, scope: string) => writeScoped(foodCatalogAccess, c, receipt, scope);
 type Editor = { type: 'create' } | { type: 'edit' | 'delete'; food: Food };
 export function FoodCatalog({ nutrients }: { nutrients: Nutrient[] }) {
+	const { gate, snapshot } = useAppAccessLease();
+	const denied = gate.resourceStatus(foodCatalogAccess.family) === 'denied';
+	return <FoodCatalogView key={snapshot.epoch + ':' + denied} nutrients={nutrients} />;
+}
+function FoodCatalogView({ nutrients }: { nutrients: Nutrient[] }) {
+	const { gate } = useAppAccessLease();
+	const mounted = useRef(true);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const [query, setQuery] = useState(''),
 		[search, setSearch] = useState(''),
-		[editor, setEditor] = useState<Editor | null>(null),
-		[scope, setScope] = useState<string | null>(null);
+		[editor, setEditor] = useState<Editor | null>(null);
 	useEffect(() => {
 		const t = setTimeout(() => setSearch(query), 180);
 		return () => clearTimeout(t);
 	}, [query]);
-	const q = useQuery(endpoint + '?' + new URLSearchParams({ q: search }), isFoods);
+	const q = useFoodCatalogRead(search);
 	useEffect(() => {
-		if (q.data) setScope(q.data.clientScope);
-	}, [q.data]);
-	const m = useCommandMutation(mutate, q.refresh, scope, 'food-catalog');
-	const blocked = !m.ready || m.saving || !!m.pending || q.loading || !!q.error;
-	async function save(command?: CatalogCommand) {
-		if (await m.run(command)) setEditor(null);
-	}
+		if (q.invalidProof) setEditor(null);
+	}, [q.invalidProof]);
+	const m = useCommandMutation(mutate, q.refreshAfterSave, q.scope, 'food-catalog', foodCatalogAllowed);
+	const blocked = !q.verified || !m.ready || m.saving || !!m.pending || q.loading || !!q.error;
 	const source = editor && editor.type !== 'create' ? editor.food : null;
 	const stale = source && q.data?.foods.find((f) => f.id === source.id && f.token !== source.token);
+	const missing = source && q.data && !q.data.foods.some((f) => f.id === source.id);
+	async function save(command?: CatalogCommand) {
+		if (!q.verified || (command && (stale || missing))) return;
+		const epoch = gate.snapshot().epoch;
+		if (
+			(await m.run(command)) &&
+			mounted.current &&
+			gate.snapshot().epoch === epoch &&
+			gate.snapshot().scope === q.scope &&
+			gate.resourceStatus(foodCatalogAccess.family) !== 'denied'
+		)
+			setEditor(null);
+	}
 	return (
 		<div className="nutrition-stack">
 			<Panel title="Catalogo alimenti">
@@ -38,7 +60,12 @@ export function FoodCatalog({ nutrients }: { nutrients: Nutrient[] }) {
 				<div className="actions">
 					<label>
 						Cerca nel catalogo
-						<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={!!editor || m.saving || !!m.pending} />
+						<input
+							type="search"
+							value={query}
+							onChange={(e) => setQuery(e.target.value)}
+							disabled={q.denied || !!editor || m.saving || !!m.pending}
+						/>
 					</label>
 					<Button variant="primary" disabled={blocked || !!editor} onClick={() => setEditor({ type: 'create' })}>
 						Nuovo alimento
@@ -51,9 +78,10 @@ export function FoodCatalog({ nutrients }: { nutrients: Nutrient[] }) {
 					</>
 				)}
 				{q.loading && <p role="status">Ricerca.</p>}
+				{q.data && !q.verified && !q.loading && !q.error && <Button onClick={q.refresh}>Riprova ricerca</Button>}
 				{m.notice && <p role="status">{m.notice}</p>}
 				{m.pending && (
-					<Button disabled={m.saving} onClick={() => void save()}>
+					<Button disabled={!q.verified || m.saving} onClick={() => void save()}>
 						Riprova salvataggio
 					</Button>
 				)}
@@ -88,30 +116,33 @@ export function FoodCatalog({ nutrients }: { nutrients: Nutrient[] }) {
 				{!editor && q.data?.more && <p className="muted">Mostrati i primi 50 risultati. Affina la ricerca.</p>}
 				{!editor && q.data && !q.data.foods.length && <p>Nessun alimento trovato.</p>}
 			</Panel>
-			{!editor && <ImportPanel kind="foods" scope={scope} disabled={blocked} onImported={q.refresh} />}
-			{stale && (
+			{!editor && <ImportPanel kind="foods" scope={q.verified ? q.scope : null} disabled={blocked} onImported={q.refresh} />}
+			{missing && <p role="status">Alimento non presente nei risultati verificati. Annulla per cercarlo di nuovo.</p>}
+			{!q.invalidProof && stale && (
 				<Panel title="Alimento aggiornato altrove">
 					<p>La bozza è ancora visibile. Rileggi il dato condiviso prima di modificare.</p>
-					<Button onClick={() => setEditor({ type: 'edit', food: stale })}>Rileggi alimento</Button>
+					<Button disabled={!q.verified} onClick={() => setEditor({ type: 'edit', food: stale })}>
+						Rileggi alimento
+					</Button>
 				</Panel>
 			)}
-			{editor && editor.type !== 'delete' && (
+			{!q.invalidProof && editor && editor.type !== 'delete' && (
 				<FoodCatalogEditor
 					key={source?.token ?? 'new'}
 					source={source}
 					nutrients={nutrients}
-					disabled={blocked || !!stale}
+					disabled={blocked || !!stale || !!missing}
 					onCancel={() => setEditor(null)}
 					onSave={(c) => void save(c)}
 				/>
 			)}
-			{editor?.type === 'delete' && (
+			{!q.invalidProof && editor?.type === 'delete' && (
 				<Panel title="Elimina alimento">
 					<p>Eliminare {editor.food.name} dal catalogo? Le voci già registrate rimangono nel diario.</p>
 					<div className="actions">
 						<Button
 							variant="primary"
-							disabled={blocked || !!stale}
+							disabled={blocked || !!stale || !!missing}
 							onClick={() =>
 								void save({ requestId: crypto.randomUUID(), type: 'delete', id: editor.food.id, expectedToken: editor.food.token })
 							}

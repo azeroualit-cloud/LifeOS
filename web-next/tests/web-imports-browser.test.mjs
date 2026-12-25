@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
+import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
 test('mobile file import previews Bloom attachment metadata, food paste accepts fenced JSON, no duplicate', async () => {
-	const s = await startLocal();
+	const s = await startAuthenticatedStage();
 	let browser;
 	try {
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
-		await page.goto(s.url);
+		await s.authorize(page);await page.goto(s.url);
 		await page.getByRole('link', { name: 'Bloom', exact: true }).click();
 		await page.getByRole('button', { name: "Importa dall'app", exact: true }).click();
 		const payload = {

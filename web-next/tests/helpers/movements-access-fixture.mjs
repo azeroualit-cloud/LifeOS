@@ -64,7 +64,7 @@ async function fixtureDataset(issuer) {
 		},
 	};
 }
-export async function startMovementsAccessFixture() {
+export async function startMovementsAccessFixture({ targetPath = path } = {}) {
 	const savedFetch = globalThis.fetch;
 	const datasets = {};
 	const issuer = 'https://catalog-' + randomUUID() + '.cloudflareaccess.com';
@@ -96,7 +96,7 @@ export async function startMovementsAccessFixture() {
 					return;
 				}
 				const requestURL = new URL(req.url ?? '/', origin);
-				const isCatalog = requestURL.pathname === path || requestURL.pathname.startsWith(path + '/');
+				const isCatalog = requestURL.pathname === targetPath || requestURL.pathname.startsWith(targetPath + '/');
 				const key =
 					requestURL.pathname === '/api/v2/finance/expense-routing' && control.quoteDataset
 						? control.quoteDataset

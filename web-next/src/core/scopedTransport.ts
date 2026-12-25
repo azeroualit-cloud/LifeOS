@@ -20,6 +20,8 @@ export const movementQuoteRoute = (p: URLSearchParams) => ({
 	path: '/api/v2/finance/expense-routing?' + p,
 });
 export const movementSuggestionRoute = Object.freeze({ family: 'finance.movements.suggest', path: '/api/v2/finance/suggest' });
+export const foodCatalogAccess = Object.freeze({ family: 'nutrition.food-catalog', path: '/api/v2/nutrition/foods' });
+export const foodCatalogReadRoute = (p: URLSearchParams) => ({ ...foodCatalogAccess, path: foodCatalogAccess.path + '?' + p });
 type AccessRoute = Readonly<{ family: string; path: string }>;
 export async function readScoped<T>(
 	route: AccessRoute,
