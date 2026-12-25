@@ -159,6 +159,15 @@ textarea {
 	resize: vertical;
 	min-block-size: var(--tap);
 }
+/* A readable mobile field type size reduces the need for focus zoom.
+   Leave desktop typography and user-requested zoom available. */
+@media (max-width: 767px), (pointer: coarse) {
+	input:not([type='checkbox']),
+	select,
+	textarea {
+		font-size: max(16px, 1em);
+	}
+}
 /* Enabled editable controls need a visible boundary; keep decorative borders unchanged. */
 input:not([type='checkbox']):not(:disabled):not([readonly]),
 select:not(:disabled),
