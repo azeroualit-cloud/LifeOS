@@ -1,5 +1,4 @@
-import { Fragment } from 'react';
-import { SupplementStacks } from './SupplementStacks';
+import { Fragment, type ReactNode } from 'react';
 import { SwipeGesture } from '../../ui/SwipeGesture';
 import { Button, Panel } from '../../ui/primitives';
 import { formatAmount, unitLabel, type DiaryEntry, type NutritionDay } from './api';
@@ -68,19 +67,15 @@ function usesPriorityFlow(layout: WebLayout) {
 export function NutritionDiaryLayout({
 	data,
 	layout,
-	day,
 	disabled,
-	stacksDisabled,
+	stackPanel,
 	onEdit,
-	onDiaryChanged,
 }: {
 	data: NutritionDay;
 	layout: WebLayout;
-	day: string;
 	disabled: boolean;
-	stacksDisabled: boolean;
+	stackPanel: ReactNode;
 	onEdit: (editor: Editing) => void;
-	onDiaryChanged: () => void;
 }) {
 	const diary = (id: string) =>
 		id === 'foods' || id === 'supplements' ? (
@@ -91,7 +86,7 @@ export function NutritionDiaryLayout({
 				onEdit={onEdit}
 			/>
 		) : id === 'stacks' ? (
-			<SupplementStacks day={day} onDiaryChanged={onDiaryChanged} disabled={stacksDisabled} />
+			stackPanel
 		) : null;
 	if (!usesPriorityFlow(layout))
 		return (

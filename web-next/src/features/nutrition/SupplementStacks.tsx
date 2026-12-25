@@ -7,24 +7,28 @@ import { StackEditor } from './StackEditor';
 const nowRome = () =>
 	new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 type Editing = { stack: Stack; token: string; deleting?: boolean };
-export function SupplementStacks({ day, onDiaryChanged, disabled }: { day: string; onDiaryChanged: () => void; disabled: boolean }) {
+export function useSupplementStacks(day: string, onDiaryChanged: () => void, disabled: boolean, scope: string | null) {
 	const [open, setOpen] = useState(false),
 		[editing, setEditing] = useState<Editing | null>(null),
 		[time, setTime] = useState(nowRome),
 		[notice, setNotice] = useState(''),
 		[resolving, setResolving] = useState(false);
 	const busy = useRef(false);
-	const q = useQuery(endpoint, isStacks);
+	const q = useQuery(endpoint, isStacks, !!scope);
 	const m = useCommandMutation(
 		mutateStack,
 		() => {
 			q.refresh();
 			onDiaryChanged();
 		},
-		q.data?.clientScope ?? null,
+		scope,
 		'supplement-stack',
 	);
-	const block = disabled || !m.ready || m.saving || !!m.pending || resolving || q.loading || !!q.error;
+	// The current validated diary response identifies the journal owner.
+	// Sending or rendering Stack records still requires its own matching read.
+	const verified = !!scope && q.data?.clientScope === scope;
+	const retryDisabled = disabled || !verified || q.loading || m.saving;
+	const block = disabled || !verified || !m.ready || m.saving || !!m.pending || resolving || q.loading || !!q.error;
 	const stale = editing && q.data && editing.token !== q.data.token;
 	async function save(stack?: Stack) {
 		if (!q.data || !editing || stale || block) return;
@@ -32,6 +36,10 @@ export function SupplementStacks({ day, onDiaryChanged, disabled }: { day: strin
 			? q.data.stacks.filter((s) => s.id !== editing.stack.id)
 			: [...q.data.stacks.filter((s) => s.id !== stack?.id), stack!].sort((a, b) => a.name.localeCompare(b.name));
 		if (await m.run({ type: 'config', requestId: crypto.randomUUID(), expectedToken: editing.token, stacks: next })) setEditing(null);
+	}
+	async function retry() {
+		if (retryDisabled) return;
+		if (await m.run()) setEditing(null);
 	}
 	async function record(stack: Stack) {
 		if (block || !q.data || busy.current || !time) return;
@@ -49,35 +57,64 @@ export function SupplementStacks({ day, onDiaryChanged, disabled }: { day: strin
 			setResolving(false);
 		}
 	}
+	return {
+		open,
+		setOpen,
+		editing,
+		setEditing,
+		time,
+		setTime,
+		notice,
+		resolving,
+		q,
+		m,
+		block,
+		stale,
+		save,
+		record,
+		retry,
+		verified,
+		retryDisabled,
+	};
+}
+type StackModel = ReturnType<typeof useSupplementStacks>;
+export function StackRecovery({ model }: { model: StackModel }) {
+	const { m, q, retry, retryDisabled } = model;
+	if (!m.pending) return null;
+	return (
+		<div className="actions">
+			<p role="status">{m.notice || 'Registrazione stack da verificare.'}</p>
+			{q.error && (
+				<>
+					<p role="alert">{q.error}</p>
+					<Button onClick={q.refresh}>Riprova verifica stack</Button>
+				</>
+			)}
+			<Button disabled={retryDisabled} onClick={() => void retry()}>
+				Riprova stack
+			</Button>
+		</div>
+	);
+}
+export function SupplementStacks({ model }: { model: StackModel }) {
+	const { open, setOpen, editing, setEditing, time, setTime, notice, resolving, q, m, block, stale, save, record, verified } = model;
 	return (
 		<Panel title="Stack">
-			<Button onClick={() => setOpen((v) => !v)} aria-expanded={open} disabled={m.saving || resolving}>
+			<Button onClick={() => setOpen((v) => !v)} aria-expanded={open} disabled={m.saving || resolving || !!editing}>
 				Stack integratori
 			</Button>
 			{open && (
 				<div className="nutrition-stack">
 					{q.loading && <p role="status">Aggiornamento stack.</p>}
-					{q.error && (
+					{q.error && !m.pending && (
 						<>
 							<p role="alert">{q.error}</p>
 							<Button onClick={q.refresh}>Riprova</Button>
 						</>
 					)}
-					{m.notice && <p role="status">{m.notice}</p>}
+					{m.notice && !m.pending && <p role="status">{m.notice}</p>}
 					{notice && <p role="alert">{notice}</p>}
-					{m.pending && (
-						<Button
-							disabled={m.saving || q.loading}
-							onClick={() =>
-								void m.run().then((ok) => {
-									if (ok) setEditing(null);
-								})
-							}
-						>
-							Riprova stack
-						</Button>
-					)}
-					{q.data && !editing && (
+					{verified && q.data && !editing && (
 						<>
 							<div className="actions">
 								<label>

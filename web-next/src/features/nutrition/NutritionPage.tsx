@@ -11,6 +11,7 @@ import { DiaryEditor, type PortionEditing } from './DiaryEditor';
 import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
 type Editing = PortionEditing | ManualEditing;
 import { NutritionDiaryLayout } from './NutritionDiaryLayout';
+import { SupplementStacks, StackRecovery, useSupplementStacks } from './SupplementStacks';
 import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './nutrition.css';
 export default function NutritionPage() {
@@ -28,8 +29,11 @@ export default function NutritionPage() {
 		if (data) setScope(data.clientScope);
 	}, [data]);
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
-	const blocked = !ready || loading || saving || !!pending || !!error;
-	periodGuard.current = !!editor || goals || saving || !!pending;
+	const diaryBlocked = !ready || loading || saving || !!pending || !!error;
+	const stack = useSupplementStacks(day, refresh, diaryBlocked || goals || !!editor, data?.clientScope ?? null);
+	const stackDiaryBlocked = stack.resolving || stack.m.saving || stack.m.pending?.type === 'record';
+	const blocked = diaryBlocked || stackDiaryBlocked;
+	periodGuard.current = !!editor || goals || saving || !!pending || stackDiaryBlocked || !!stack.editing;
 	async function save(command?: DiaryCommand) {
 		if (await run(command)) setEditor(null);
 	}
@@ -57,7 +61,7 @@ export default function NutritionPage() {
 									setEditor(null);
 								}
 							}}
-							disabled={saving || !!pending || goals}
+							disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
 						/>
 					</label>
 					<Button onClick={refresh} disabled={loading || saving || goals}>
@@ -65,7 +69,7 @@ export default function NutritionPage() {
 					</Button>
 					<Button
 						variant="primary"
-						disabled={blocked || !data || goals}
+						disabled={blocked || !data || goals || !!stack.editing}
 						onClick={() => {
 							setStats(false);
 							setCatalog(false);
@@ -75,7 +79,7 @@ export default function NutritionPage() {
 						Aggiungi voce
 					</Button>
 					<Button
-						disabled={blocked || !data || goals}
+						disabled={blocked || !data || goals || !!stack.editing}
 						onClick={() => {
 							setStats(false);
 							setCatalog(false);
@@ -89,7 +93,7 @@ export default function NutritionPage() {
 			<div className="actions segmented-actions" role="group" aria-label="Vista nutrizione">
 				<Button
 					variant={catalog ? 'primary' : 'secondary'}
-					disabled={blocked || !!editor || goals}
+					disabled={blocked || !!editor || goals || !!stack.editing}
 					onClick={() => {
 						setStats(false);
 						setCatalog(true);
@@ -98,7 +102,7 @@ export default function NutritionPage() {
 					Catalogo alimenti
 				</Button>
 				<Button
-					disabled={blocked || !data || !!editor || goals}
+					disabled={blocked || !data || !!editor || goals || !!stack.editing}
 					onClick={() => {
 						setStats(false);
 						setCatalog(false);
@@ -119,7 +123,7 @@ export default function NutritionPage() {
 				</Button>
 				<Button
 					variant={stats ? 'primary' : 'secondary'}
-					disabled={saving || !!pending || goals}
+					disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
 					onClick={() => {
 						setEditor(null);
 						setCatalog(false);
@@ -144,6 +148,7 @@ export default function NutritionPage() {
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{notice && <p role="status">{notice}</p>}
+			<StackRecovery model={stack} />
 			{pending && (
 				<Button disabled={saving || loading} onClick={() => void save()}>
 					Riprova
@@ -179,15 +184,18 @@ export default function NutritionPage() {
 					<NutritionDiaryLayout
 						data={data}
 						layout={layout.layout}
-						day={day}
-						disabled={blocked || goals}
-						stacksDisabled={blocked || goals || !!editor}
+						disabled={blocked || goals || !!stack.editing}
+						stackPanel={<SupplementStacks model={stack} />}
 						onEdit={setEditor}
-						onDiaryChanged={refresh}
 					/>
 				)
 			)}
-			{!catalog && !stats && <LayoutSettings model={layout} disabled={!!editor || goals || saving || !!pending} />}
+			{!catalog && !stats && (
+				<LayoutSettings
+					model={layout}
+					disabled={!!editor || goals || saving || !!pending || stack.resolving || stack.m.saving || !!stack.editing}
+				/>
+			)}
 		</main>
 	);
 }
