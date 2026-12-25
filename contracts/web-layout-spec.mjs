@@ -29,6 +29,9 @@ export const layoutSpecs = {
 	movements: {
 		filters: group('Filtri', 4, []),
 	},
+	catalog: {
+		groups: group('Gruppi categorie', 4, []),
+	},
 	budget: {
 		metrics: group('Indicatori del budget', 3, [
 			required('salary', 'Reddito medio effettivo'),

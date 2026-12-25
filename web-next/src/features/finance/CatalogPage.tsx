@@ -1,3 +1,4 @@
+import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { AdminData } from './AdminData';
 import { CategoryUsage } from './CategoryUsage';
 import { AppLayoutSettings } from '../preferences/AppLayoutSettings';
@@ -8,6 +9,7 @@ import type { Command } from './catalog-types';
 import { Button, Panel } from '../../ui/primitives';
 export function CatalogPage() {
 	const { catalog, error, denied, loading, saving, notice, pending, refresh, save, ready } = useCatalog();
+	const layout = useWebLayout('catalog', !!catalog && !denied);
 	const [editor, setEditor] = useState<Editor | null>(null);
 	useEffect(() => {
 		if (denied || !catalog) setEditor(null);
@@ -58,7 +60,7 @@ export function CatalogPage() {
 			{catalog && (
 				<>
 					<p className="muted">Revisione {catalog.revision}</p>
-					<div className="catalog-grid">
+					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'groups')}>
 						{catalog.groups.map((g) => (
 							<Panel key={g.id} title={g.name}>
 								{g.archived ? (
@@ -94,6 +96,13 @@ export function CatalogPage() {
 			<CategoryUsage />
 			<AppLayoutSettings />
 			<AdminData />
+			{catalog && !denied && (
+				<LayoutSettings
+					model={layout}
+					disabled={blocked || !!editor}
+					description="Scegli densità e numero massimo di colonne dei gruppi. Tutte le categorie e i gruppi, anche archiviati, restano visibili. Il salvataggio vale per questa pagina su tutti i browser."
+				/>
+			)}
 		</main>
 	);
 }

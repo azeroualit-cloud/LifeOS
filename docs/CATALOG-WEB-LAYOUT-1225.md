@@ -1,0 +1,13 @@
+# Categorie web layout — isolated 25 Dec
+
+Base 39b021f. Dynamic group grid only: maximum 1–4 columns or original automatic fit, standard/compact density. Group and category IDs, archived data, ordering, transfer types and original labels/counts never become preference fields. Existing default grid remains unmodified; no CSS redesign. Settings follow Catalog and existing usage, native-tab settings and admin panels. Preference read enabled only when current verified catalog present, not during denial; no hidden group or category can be accepted by server. Draft disabled during editor/operation/read/error/recovery; existing access lease continues to control content.
+
+## Evidence
+
+- Actual local authenticated Workerd fixture has five groups, additional long group/category, archived group/archived category, transfer category and two linked movement history rows. No real data.
+- RED exact base 39b021f: HTTP400 for new preference GET and UI missing Personalizza vista after verifying dynamic/archived/transfer content.
+- Separate baseline/candidate builds, fixed date 2026-10-15, dark mode and 900px height: 36 records (header, grid, group cards, category rows, buttons, existing historical/native/admin panels) at each width 320/375/1440/1792, exact x/y/width/height/text/grid-track agreement across all 144. Default cols 1/1/3/5; zero horizontal overflow. Reproduction from web-next after build: `node tests/catalog-layout-geometry-lab.mjs baseline` and `candidate`, compare JSON in TEMP.
+- Chrome: keyboard open/save/reset, actual compact padding reduction/restoration, persistence and responsive chosen 1 and 4 column caps. Every group/card/category/action remains exact same text/state; actual historical labels/counts and transfer stay accessible; category editor keyboard activation still works and layout settings disabled during edit. Persisted corrupt dynamic IDs fall back without rewriting.
+- Production-shaped real adapter fixture: session403 from a read while unsaved layout draft open removes previous grid/settings, emits no new GET/POST while denied, explicit read recovery re-reads saved preference not discarded draft. Existing access lease tests unchanged.
+- D1 CAS: rejects dynamic group/category hide/order, invalid column count, wrong scope403; idempotent retry, stale409, reset, Budget and native iPhone tab settings unchanged; exact unchanged catalog DTO, usage counts, category rows and movement links. Architecture/contract/backend 10/10; Chrome new+existing access suite 10/10; WebKit exact 2/2; TS/Vite build green and generated contract check passed.
+- No production access, deployment or write. No Alerts work in this slice.

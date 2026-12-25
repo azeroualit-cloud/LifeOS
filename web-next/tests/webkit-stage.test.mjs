@@ -29,7 +29,10 @@ const routes = {
 				.or(p.getByText('Nessuna osservazione per Peso nel periodo selezionato.', { exact: true }))
 				.first(),
 	},
-	movements: { reads: ['/api/v2/finance/movements', layoutRead('movements')], ready: (p) => p.getByRole('heading', { name: 'Registro', exact: true }) },
+	movements: {
+		reads: ['/api/v2/finance/movements', layoutRead('movements')],
+		ready: (p) => p.getByRole('heading', { name: 'Registro', exact: true }),
+	},
 	budget: {
 		reads: ['/api/v2/finance/budget', '/api/v2/finance/budget-settings', layoutRead('budget')],
 		ready: (p) => p.locator('[data-budget-value="remaining"]'),
@@ -42,7 +45,10 @@ const routes = {
 		reads: ['/api/v2/finance/period', layoutRead('analysis')],
 		ready: (p) => p.getByRole('heading', { name: 'Riepilogo del periodo', exact: true }),
 	},
-	catalog: { reads: ['/api/v2/finance/catalog', '/api/v2/settings/app-layout'], ready: (p) => p.getByText('Benzina', { exact: true }) },
+	catalog: {
+		reads: ['/api/v2/finance/catalog', '/api/v2/settings/app-layout', layoutRead('catalog')],
+		ready: (p) => p.getByText('Benzina', { exact: true }),
+	},
 	alerts: {
 		reads: ['/api/v2/alerts', '/api/v2/alerts/settings', '/api/v2/alerts/drafts'],
 		ready: (p) => p.getByRole('heading', { name: "Spese da tenere d'occhio", exact: true }),
