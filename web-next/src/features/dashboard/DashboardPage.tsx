@@ -48,7 +48,7 @@ export default function DashboardPage() {
 							: new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'))}
 					</p>
 				</div>
-				<div className="actions">
+				<div className="actions date-header-actions">
 					<label>
 						Giorno
 						<input

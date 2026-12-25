@@ -53,7 +53,7 @@ export default function HealthPage() {
 					<p className="eyebrow">Salute</p>
 					<h1>Salute e statistiche</h1>
 				</div>
-				<div className="actions">
+				<div className="actions date-header-actions">
 					<label>
 						Giorno
 						<input

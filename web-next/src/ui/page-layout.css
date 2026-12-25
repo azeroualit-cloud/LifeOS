@@ -2,12 +2,54 @@
 .view h1[tabindex='-1']:focus {
 	outline: none;
 }
+/* Native date widgets have platform-dependent intrinsic widths. Let the date
+ * establish its content width and wrap the refresh action rather than force both
+ * into equal columns. Keep the date/refresh bottoms aligned. */
+.date-header-actions,
+.page-entry-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: var(--s3);
+	max-inline-size: 100%;
+	min-inline-size: 0;
+}
+.date-header-actions > label {
+	flex: 1 1 max-content;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+.date-header-actions input[type='date'] {
+	max-inline-size: 100%;
+}
+.date-header-actions > .button {
+	flex: 0 0 auto;
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}
+.page-header > .page-primary-actions {
+	align-items: end;
+	max-inline-size: 100%;
+}
 @media (max-width: 767px) {
 	.page-header > .actions {
 		align-items: end;
 		justify-content: flex-start;
 	}
-	.page-header > .page-primary-actions,
+	.page-header > .date-header-actions,
+	.page-header > .page-primary-actions {
+		inline-size: 100%;
+	}
+	.page-header > .page-primary-actions {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s2);
+	}
+	.date-header-actions {
+		justify-content: flex-start;
+		gap: var(--s2);
+	}
+	.page-entry-actions,
 	.segmented-actions {
 		inline-size: 100%;
 		display: grid;
@@ -15,16 +57,14 @@
 		align-items: stretch;
 		gap: var(--s2);
 	}
-	.page-primary-actions > label {
-		min-inline-size: 0;
-	}
-	.page-primary-actions > .button,
+	.date-header-actions > .button,
+	.page-entry-actions > .button,
 	.segmented-actions > .button {
-		inline-size: 100%;
 		padding-inline: var(--s2);
 		overflow-wrap: anywhere;
 	}
-	.page-primary-actions > label + .button {
-		align-self: end;
+	.page-entry-actions > .button,
+	.segmented-actions > .button {
+		inline-size: 100%;
 	}
 }

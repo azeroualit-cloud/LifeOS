@@ -95,44 +95,48 @@ export default function NutritionPage() {
 					</p>
 				</div>
 				<div className="actions page-primary-actions">
-					<label>
-						Giorno
-						<input
-							type="date"
-							value={day}
-							onChange={(e) => {
-								if (e.target.value) {
-									setDay(e.target.value);
-									setEditor(null);
-								}
+					<div className="date-header-actions">
+						<label>
+							Giorno
+							<input
+								type="date"
+								value={day}
+								onChange={(e) => {
+									if (e.target.value) {
+										setDay(e.target.value);
+										setEditor(null);
+									}
+								}}
+								disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
+							/>
+						</label>
+						<Button onClick={refresh} disabled={loading || saving || goals}>
+							Aggiorna
+						</Button>
+					</div>
+					<div className="page-entry-actions">
+						<Button
+							variant="primary"
+							disabled={blocked || !data || goals || !!stack.editing}
+							onClick={() => {
+								setStats(false);
+								setCatalog(false);
+								setEditor({ mode: 'create' });
 							}}
-							disabled={saving || !!pending || goals || stackDiaryBlocked || !!stack.editing}
-						/>
-					</label>
-					<Button onClick={refresh} disabled={loading || saving || goals}>
-						Aggiorna
-					</Button>
-					<Button
-						variant="primary"
-						disabled={blocked || !data || goals || !!stack.editing}
-						onClick={() => {
-							setStats(false);
-							setCatalog(false);
-							setEditor({ mode: 'create' });
-						}}
-					>
-						Aggiungi voce
-					</Button>
-					<Button
-						disabled={blocked || !data || goals || !!stack.editing}
-						onClick={() => {
-							setStats(false);
-							setCatalog(false);
-							setEditor({ mode: 'manual-create' });
-						}}
-					>
-						Macro a mano
-					</Button>
+						>
+							Aggiungi voce
+						</Button>
+						<Button
+							disabled={blocked || !data || goals || !!stack.editing}
+							onClick={() => {
+								setStats(false);
+								setCatalog(false);
+								setEditor({ mode: 'manual-create' });
+							}}
+						>
+							Macro a mano
+						</Button>
+					</div>
 				</div>
 			</header>
 			<div className="actions segmented-actions" role="group" aria-label="Vista nutrizione">
