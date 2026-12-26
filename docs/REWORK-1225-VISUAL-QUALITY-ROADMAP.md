@@ -82,3 +82,9 @@ Macro candidate frozen 611bffd, 51 assets, fresh packaged 6/6 backend tests, man
 ### 26 Dec: isolated historical alert trend preview
 
 Candidate dot/alert-trend-1226 at f82dd4ed8065bd9772fc0636944b346385288296, separate worktree. Verified 7/7 D1 and 5/5 browser, build/types, 375px dark synthetic. Closed month versus 2-3 consecutive observed prior months, signed cents and missing=unknown, shared comparator; preview only, no saves or notifications. Capability restricted to test scope. No merge or deploy. Production web remains the approved visual release; the frozen macro+swipe package remains pending publication choice; flexible habits isolated separately. Active/persisted trend configuration and native compatibility remain future gates.
+
+### Mobile sidebar direction (26 Dec 11:10)
+
+User approved the actual 375px open/closed screenshots. Preview branch dot/mobile-sidebar-1226: shared grouped Sidebar, native dialog restores focus, top Menu row rather than bottom overlay, 44px links and keyboard/escape/backdrop dismissal, dark/light narrow/short/resize. Preserve desktop and alternate legacy mode for safe comparison. Next increment: make this default mobile web navigation and validate impacted workflows before new package/publication. No production authorization in the design approval.
+
+Native follow-up explicitly requested by user: use shared information architecture and account for future sections, not a copied web drawer. Assess SwiftUI native presentation, safe areas, VoiceOver, Dynamic Type, back navigation, selection persistence, offline access and actual device performance; keep all current routes and data contracts, no change to current IPA until authorized and tested.

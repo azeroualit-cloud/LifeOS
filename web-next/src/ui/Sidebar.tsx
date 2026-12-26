@@ -4,14 +4,14 @@ import { NavigationIcon } from './NavigationIcon';
 import { navigationGroups, ungroupedNavigationRoutes, type NavigationRoute } from './navigation-model';
 
 const children = new Set(navigationGroups.finance.ids.filter((id) => id !== 'overview'));
-export function Sidebar({ routes, active }: { routes: NavigationRoute[]; active: string }) {
+export function Sidebar({ routes, active, onNavigate }: { routes: NavigationRoute[]; active: string; onNavigate?: () => void }) {
 	const [collapsed, setCollapsed] = useState(false);
 	const childActive = children.has(active);
 	const otherRoutes = ungroupedNavigationRoutes(routes);
 	const open = childActive || !collapsed;
 	function link({ id, label }: NavigationRoute) {
 		return (
-			<a key={id} href={'#' + id} aria-current={active === id ? 'page' : undefined}>
+			<a key={id} href={'#' + id} aria-current={active === id ? 'page' : undefined} onClick={onNavigate}>
 				<NavigationIcon id={id} />
 				{label}
 			</a>

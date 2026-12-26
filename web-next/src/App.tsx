@@ -27,6 +27,7 @@ const Alerts = lazy(() => import('./features/alerts/AlertsPage'));
 const Guide = lazy(() => import('./features/guide/GuidePage'));
 import { Sidebar } from './ui/Sidebar';
 import { MobileNavigation } from './ui/MobileNavigation';
+import { MobileSidebar } from './ui/MobileSidebar';
 const desktop = matchMedia('(min-width: 768px)');
 const subscribeDesktop = (cb: () => void) => {
 	desktop.addEventListener('change', cb);
@@ -82,14 +83,24 @@ export function App() {
 		subscribeDesktop,
 		() => !desktop.matches && new URLSearchParams(location.search).get('mobileNav') === '1',
 	);
+	const mobileSidebar = useSyncExternalStore(
+		subscribeDesktop,
+		() => !desktop.matches && new URLSearchParams(location.search).get('mobileNav') === 'sidebar',
+	);
 	const [routeReady, setRouteReady] = useState(false);
 	useFloatingGlass(nav, routeReady);
 	useFloatingNavInsets(nav);
 	useNavigationReveal(nav, route.id);
 	return (
-		<div className={useRail ? 'app-shell desktop-workspace' : 'app-shell'}>
-			<nav ref={nav} className={mobilePreview ? 'navigation mobile-nav-preview' : 'navigation'} aria-label="Navigazione">
-				{mobilePreview ? (
+		<div className={useRail ? 'app-shell desktop-workspace' : mobileSidebar ? 'app-shell mobile-sidebar-shell' : 'app-shell'}>
+			<nav
+				ref={nav}
+				className={mobileSidebar ? 'navigation mobile-sidebar-preview' : mobilePreview ? 'navigation mobile-nav-preview' : 'navigation'}
+				aria-label="Navigazione"
+			>
+				{mobileSidebar ? (
+					<MobileSidebar routes={routes} active={route.id} />
+				) : mobilePreview ? (
 					<MobileNavigation routes={routes} active={route.id} />
 				) : (
 					<>
