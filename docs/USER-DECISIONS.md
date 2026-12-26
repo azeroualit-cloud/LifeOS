@@ -807,3 +807,5 @@ Eseguito e verificato: restituita la quota del mese corrente richiesta, fondo an
 - SITE-EFFECTS-1222 ACTIVE, 22 dicembre 2026. Parafrasi utente. Richiesta di pubblicazione puntuale sul solo sito lifeos. Vetro solo sugli elementi flottanti, contrasto, pixel e Tegaki. Nessuna autorizzazione per pubblicare altre modifiche locali, workflow, dati, app o IPA.
 
 - DOT-QUOTA-1226 ACTIVE, 26 dicembre 2026. Chat utente: quota settimanale resettata, Codex solo se il risparmio di tempo giustifica il consumo; preferire Dot direttamente e sottoagenti Dot per task disgiunti. Proseguire in autonomia sui lavori reversibili mentre manca feedback. Supera il divieto temporaneo del 25 dicembre (quota 2%), senza autorizzare push/deploy/IPA o dati reali.
+
+- SEMANTIC-COLORS-1226 ACTIVE, 26 dicembre 2026 08:35. Utente rifiuta l'accento grafite/blu: base neutra, colori solo per significati (entrate/spese, turni, stati, priorità), mai decorazione generica. Non chiedere palette globale; i segnali mantengono testo o glifo comprensibile anche senza colore. Nessun deploy autorizzato.

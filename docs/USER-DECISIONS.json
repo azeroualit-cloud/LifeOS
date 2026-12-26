@@ -3760,5 +3760,15 @@
       "se non ti rispondo continua il lavoro su quello che puoi fare da te, potrai fermarti solo se non c'è più niente da fare",
       "mi si è resettato il limite settimanale, quindi se necessario puoi delegare a codex il lavoro a diversi sottoagenti per velociszare il processo (senza però sfiammarmi l'utilizzo, solo per cose che magari ne vale la pena in termini di tempo)"
     ]
+  },
+  "semanticColors1226": {
+    "id": "SEMANTIC-COLORS-1226",
+    "status": "ACTIVE",
+    "recorded_on": "2026-12-26",
+    "scope": "Design web LifeOS: base neutra senza tinta dominante; colori solo per significati coerenti (spesa, entrata, stati, turni, priorità). Colore riduce il carico cognitivo e richiama attenzione dove serve, sempre affiancato da testo, simbolo o valore. Scartata la proposta grafite con accento blu. Non chiedere all’utente di scegliere il colore generale. Nessuna autorizzazione di deploy.",
+    "provenance": "Chat diretta utente, 26 dicembre 08:35",
+    "original_quotes": [
+      "troppo standard, e rovinerebbe futuri colori e accenti, non mi chiedere che colore mettere perché non lo so, io preferisco che non ci sia un colore generale ma ci siano colori con significato tipo rosso per le spese verde per le entrate ed ecc che tutto abbia un significato e che ci sia un cognitive offload per l'utente grazie al colore, attirando l'attenzione verso ciò che più deve essere confinato ecc"
+    ]
   }
 }
