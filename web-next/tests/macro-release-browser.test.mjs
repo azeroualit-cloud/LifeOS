@@ -5,7 +5,7 @@ import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
 
 const published = 'https://lifeos.a-zeroual-it.workers.dev';
 const previous = 'lifeos-web-quality-20261226';
-const next = 'lifeos-web-macro-swipe-20261226';
+const next = 'lifeos-web-sidebar-macro-swipe-20261226';
 const seen = (id) => 'lifeos-release-seen:' + id;
 // Every production-shaped request is fulfilled by a synthetic loopback fixture.
 test('macro and movement swipe release shows only new features once even after visual release seen', async () => {
@@ -48,6 +48,9 @@ test('macro and movement swipe release shows only new features once even after v
 		await dialog.getByRole('button', { name: 'Avanti', exact: true }).click();
 		await dialog.getByRole('heading', { name: 'Swipe per modificare un movimento' }).waitFor();
 		await dialog.getByText('Swipe a sinistra → editor', { exact: true }).waitFor();
+		await dialog.getByRole('button', { name: 'Avanti', exact: true }).click();
+		await dialog.getByRole('heading', { name: 'Il menu ora apre la sidebar' }).waitFor();
+		await dialog.getByText('Menu laterale espandibile', { exact: true }).waitFor();
 		assert.equal(await dialog.getByRole('button', { name: 'Avanti', exact: true }).count(), 0);
 		const done = dialog.getByRole('button', { name: 'Fatto', exact: true });
 		assert.ok(await done.evaluate((e) => Math.abs(e.getBoundingClientRect().right - e.parentElement.getBoundingClientRect().right) <= 1));

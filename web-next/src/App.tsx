@@ -85,7 +85,7 @@ export function App() {
 	);
 	const mobileSidebar = useSyncExternalStore(
 		subscribeDesktop,
-		() => !desktop.matches && new URLSearchParams(location.search).get('mobileNav') === 'sidebar',
+		() => !desktop.matches && !['1', 'legacy'].includes(new URLSearchParams(location.search).get('mobileNav') ?? ''),
 	);
 	const [routeReady, setRouteReady] = useState(false);
 	useFloatingGlass(nav, routeReady);

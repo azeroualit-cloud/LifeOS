@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -58,7 +59,7 @@ test('Activities distinguishes no categories/tasks, orphan tasks, empty categori
 		await page.getByRole('alert').filter({ hasText: 'Dati non disponibili' }).waitFor();
 		assert.equal(await empty.count(), 0);
 		assert.equal(await page.getByText('Nessuna attività registrata.', { exact: true }).count(), 0);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
 		assert.equal(await empty.count(), 0);
 	} finally {

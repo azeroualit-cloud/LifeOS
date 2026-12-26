@@ -1,5 +1,5 @@
 {
-	"id": "lifeos-web-macro-swipe-20261226",
+	"id": "lifeos-web-sidebar-macro-swipe-20261226",
 	"slides": [
 		{
 			"title": "Da cosa sono formati i macro",
@@ -12,6 +12,12 @@
 			"text": "Sul telefono, scorri a sinistra sul testo di un movimento modificabile per aprire il suo editor. Nessuna modifica o cancellazione parte automaticamente; i pulsanti restano disponibili.",
 			"before": "Cerca il pulsante Modifica",
 			"after": "Swipe a sinistra → editor"
+		},
+		{
+			"title": "Il menu ora apre la sidebar",
+			"text": "Sul telefono tocca Menu per aprire tutte le sezioni, raggruppate come su desktop. Il contenuto resta a larghezza piena senza barra inferiore; tema e privacy sono nel menu.",
+			"before": "Barra inferiore",
+			"after": "Menu laterale espandibile"
 		}
 	]
 }

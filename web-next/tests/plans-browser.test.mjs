@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -34,7 +35,7 @@ test('web fund end editor uses same command and does not recreate a past month',
 		const page = await browser.newPage({ viewport: { width: 375, height: 780 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Piani', exact: true }).click();
+		await navLink(page, 'Piani');
 		await page.getByRole('button', { name: 'Fine del fondo', exact: true }).click();
 		await page.getByLabel('Con una fine', { exact: true }).uncheck();
 		await page.getByRole('button', { name: 'Salva fine fondo', exact: true }).click();

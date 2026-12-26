@@ -66,7 +66,7 @@ async function tabSurvey(page) {
 	return { records, exited };
 }
 async function routeSurvey(page, url, route) {
-	await page.goto(url + '/#' + route);
+	await page.goto(url + '/?mobileNav=legacy#' + route);
 	const labels = { calendar: 'Calendario', activities: 'Attivit\u00e0', stats: 'Salute e statistiche', alerts: 'Avvisi' };
 	await page.getByRole('heading', { name: labels[route], exact: true }).waitFor();
 	await page.waitForLoadState('networkidle');
@@ -196,7 +196,7 @@ test('partial textareas remain editable and their save actions reachable by keyb
 			{ route: 'bloom', open: 'Nota esempio', input: 'Testo', save: 'Salva nota' },
 			{ route: 'calendar', open: 'Nuovo incontro personale', input: 'Nota personale', save: 'Salva incontro personale' },
 		]) {
-			await page.goto(app.url + '/#' + f.route);
+			await page.goto(app.url + '/?mobileNav=legacy#' + f.route);
 			await page.getByRole('button', { name: f.open, exact: true }).click();
 			const field = page.getByLabel(f.input, { exact: true });
 			await field.waitFor();

@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
@@ -182,10 +183,10 @@ test('Authenticated resource refusal on old-scope command cannot write into new 
 		assert.equal(a, 0);
 		assert.equal(b, 0);
 		assert.equal(await retry.count(), 0, 'resource refusal should gate its family until verified revalidation');
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
 		await page.getByRole('button', { name: 'Nuovo incontro', exact: true }).waitFor();
-		await page.getByRole('link', { name: 'Movimenti', exact: true }).click();
+		await navLink(page, 'Movimenti');
 		await page.getByRole('alert').filter({ hasText: 'Movimenti non autorizzati' }).waitFor();
 		f.control.postDataset = null;
 		await page.getByRole('button', { name: 'Aggiorna', exact: true }).click();
@@ -218,9 +219,9 @@ test('A pending receipt held across a newer verified B view never rebinds B jour
 		const bKey = 'lifeos:v2:' + f.datasets.B.scope + ':create';
 		assert.ok(await page.evaluate((k) => localStorage.getItem(k), aKey));
 		f.control.dataset = 'B';
-		await page.getByRole('link', { name: 'Categorie', exact: true }).click();
+		await navLink(page, 'Categorie');
 		await page.getByText('Benzina', { exact: true }).waitFor();
-		await page.getByRole('link', { name: 'Movimenti', exact: true }).click();
+		await navLink(page, 'Movimenti');
 		await page.getByRole('button', { name: 'Nuovo movimento', exact: true }).waitFor();
 		assert.equal(await page.getByRole('button', { name: 'Riprova registrazione', exact: true }).count(), 0);
 		release();

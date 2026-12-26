@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -11,7 +12,7 @@ test('activities and calendar reuse the backend; event creation keeps date and r
 		const page = await browser.newPage({ viewport: { width: 320, height: 780 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Attivit\u00e0', exact: true }).click();
+		await navLink(page, 'Attivit\u00e0');
 		await page.getByRole('heading', { name: 'Attivit\u00e0', exact: true }).waitFor();
 		await page.getByText('Attivita prova', { exact: true }).waitFor();
 		await page.getByRole('button', { name: 'Nuova attivit\u00e0', exact: true }).click();
@@ -23,7 +24,7 @@ test('activities and calendar reuse the backend; event creation keeps date and r
 		await page.getByLabel('Data incontro', { exact: true }).fill('2026-10-13');
 		await page.getByRole('button', { name: 'Salva attivit\u00e0', exact: true }).click();
 		await task.waitFor({ state: 'detached' });
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
 		// Mobile default is day view; this scenario exercises the existing full month agenda.
 		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
@@ -61,7 +62,7 @@ test('task completion and reopening use real persisted status, touch target and 
 		const page = await browser.newPage({ viewport: { width: 320, height: 780 }, reducedMotion: 'reduce' });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Attivit\u00e0', exact: true }).click();
+		await navLink(page, 'Attivit\u00e0');
 		const row = page.locator('.category-row').filter({ hasText: 'Attivita prova' });
 		await row.waitFor();
 		const complete = row.getByRole('button', { name: 'Completa Attivita prova' });
@@ -90,7 +91,7 @@ test('mobile calendar shift and encounter check use shared persisted commands', 
 		const page = await browser.newPage({ viewport: { width: 320, height: 780 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByRole('button', { name: 'Modifica turno', exact: true }).click();
 		await page.getByRole('button', { name: 'Pomeriggio', exact: true }).click();
 		await page.locator('.calendar-day').filter({ hasText: 'Incontro di prova' }).getByText('Pomeriggio', { exact: true }).waitFor();

@@ -12,7 +12,7 @@ test('A busy dashboard keeps every appointment readable and first habit reachabl
     browser = await chromium.launch({channel:'chrome',headless:true});
     const page = await browser.newPage({viewport:{width:375,height:812}, reducedMotion:'reduce'});
     await stage.authorize(page);
-    await page.goto(stage.url+'/#dashboard?day='+day);
+    await page.goto(stage.url+'/?mobileNav=legacy#dashboard?day='+day);
     await page.getByRole('button',{name:'Allenamento',exact:true}).waitFor();
     const rows = page.locator('.dashboard-columns > section:first-child .category-row');
     assert.deepEqual(await rows.locator('strong').allTextContents(), Array.from({length:10},(_,i)=>'Evento sintetico '+(i+1)));

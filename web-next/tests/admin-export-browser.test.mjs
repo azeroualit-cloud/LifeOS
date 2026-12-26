@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -11,8 +12,8 @@ test('admin selected data export downloads exact private JSON from synthetic D1'
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 }, acceptDownloads: true });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Finanza', exact: true }).click();
-		await page.getByRole('link', { name: 'Categorie', exact: true }).first().click();
+		await navLink(page, 'Finanza');
+		await navLink(page, 'Categorie', true);
 		await page.getByRole('button', { name: 'Stato ed esportazione dati', exact: true }).click();
 		await page.getByLabel('Tabella da esportare', { exact: true }).selectOption('os_tasks');
 		const download = page.waitForEvent('download');

@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('mobile direct macro entry derives energy once and edits same row, no catal
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByLabel('Giorno', { exact: true }).fill('2026-10-15');
 		await page.getByRole('button', { name: 'Macro a mano', exact: true }).click();
 		await page.getByLabel('Nome voce', { exact: true }).fill('Custom meal');

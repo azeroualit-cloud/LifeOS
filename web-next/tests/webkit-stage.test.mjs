@@ -139,7 +139,7 @@ test('WebKit mobile emulation reads all routes and records canonical supplement,
 					scroll: document.documentElement.scrollWidth,
 					nav: getComputedStyle(document.querySelector('.navigation')).position,
 				}));
-				if (measure.scroll > measure.width || measure.nav !== 'fixed') results.push({ route, colorScheme, ...measure });
+				if (measure.scroll > measure.width || measure.nav !== 'sticky') results.push({ route, colorScheme, ...measure });
 			}
 		}
 		assert.deepEqual(results, []);

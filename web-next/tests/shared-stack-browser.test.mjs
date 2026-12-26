@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -39,9 +40,9 @@ for (const width of [375, 1440])
 				await app.authorize(page);
 				await page.goto(app.url + '/#' + route);
 				const cold = await stackMetrics(await openStack(page, route));
-				await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+				await navLink(page, 'Nutrizione');
 				await page.getByRole('heading', { name: 'Nutrizione', exact: true }).waitFor();
-				await page.getByRole('link', { name: routeLabels[route], exact: true }).click();
+				await navLink(page, routeLabels[route]);
 				const warm = await stackMetrics(await openStack(page, route));
 				findings.push({ route, cold, warm });
 				await page.close();
@@ -76,9 +77,9 @@ for (const width of [375, 1440])
 			assert.equal(before.display, 'grid');
 			assert.equal(before.gap, '16px');
 			assert.equal(before.minInlineSize, '0px');
-			await page.getByRole('link', { name: 'Salute', exact: true }).click();
+			await navLink(page, 'Salute');
 			await page.getByRole('heading', { name: 'Salute e statistiche', exact: true }).waitFor();
-			await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+			await navLink(page, 'Nutrizione');
 			await stack.waitFor();
 			assert.deepEqual(await stackMetrics(stack), before);
 		} finally {

@@ -1,3 +1,4 @@
+import { navLink, revealNav } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -38,14 +39,14 @@ test('actual production adapter session denial hides catalogue and draft, keeps 
 		await page.getByRole('alert').first().waitFor();
 		assert.equal(await page.getByText('Benzina', { exact: true }).count(), 0, 'old catalog cannot remain visible after session denial');
 		assert.equal(await page.getByRole('textbox', { name: 'Nome', exact: true }).count(), 0, 'old draft cannot remain visible');
-		assert.equal(await page.getByRole('link', { name: 'Calendario', exact: true }).isVisible(), true);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		assert.equal(await (await revealNav(page)).getByRole('link', { name: 'Calendario', exact: true }).isVisible(), true);
+		await navLink(page, 'Calendario');
 		await page.getByRole('alert').filter({ hasText: 'Autenticazione richiesta' }).waitFor();
 		assert.equal(await page.locator('.calendar-grid').count(), 0);
 		f.control.getMode = 'normal';
 		await page.getByRole('button', { name: 'Riprova accesso', exact: true }).click();
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
-		await page.getByRole('link', { name: 'Categorie', exact: true }).click();
+		await navLink(page, 'Categorie');
 		await page.getByText('Benzina', { exact: true }).waitFor();
 		assert.equal(await page.getByRole('textbox', { name: 'Nome', exact: true }).count(), 0);
 		assert.equal(f.calls.filter((c) => c.method === 'POST').length, 0);
@@ -74,13 +75,13 @@ test('actual authenticated resource refusal isolates catalogue, preserves exact 
 		assert.equal(saved.scope, f.datasets.A.scope);
 		assert.equal(saved.request.command.name, 'Never applied');
 		assert.equal(f.calls.filter((c) => c.method === 'POST').length, 1);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
 		// Explicitly open the original monthly view after the approved day-first default.
 		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();
 		await page.getByRole('heading', { name: 'Mese selezionato', exact: true }).waitFor();
 		assert.equal(await page.getByRole('button', { name: 'Nuovo incontro', exact: true }).isEnabled(), true);
-		await page.getByRole('link', { name: 'Categorie', exact: true }).click();
+		await navLink(page, 'Categorie');
 		await page.getByRole('alert').filter({ hasText: 'Catalogo non autorizzato' }).waitFor();
 		assert.equal(f.calls.filter((c) => c.method === 'POST').length, 1);
 		f.control.postDataset = null;
@@ -147,9 +148,9 @@ test('late applied A receipt cannot update a B dataset view; original A journal 
 			const original = JSON.parse(await page.evaluate((k) => sessionStorage.getItem(k), key));
 			assert.equal(f.calls.filter((c) => c.method === 'POST')[0].status, 200);
 			const revision = (await f.datasets.A.stage.DB.prepare('SELECT revision FROM finance_catalog_revision').first()).revision;
-			await page.getByRole('link', { name: 'Guida', exact: true }).click();
+			await navLink(page, 'Guida');
 			f.control.dataset = 'B';
-			await page.getByRole('link', { name: 'Categorie', exact: true }).click();
+			await navLink(page, 'Categorie');
 			await page.getByText('Benzina', { exact: true }).waitFor();
 			const late = page.waitForResponse((r) => r.url().endsWith(catalog) && r.request().method() === 'POST');
 			release();
@@ -288,7 +289,7 @@ test('protected recovery has a main H1, route focus moves to heading and shell r
 			await page.getByRole('button', { name: 'Riprova accesso', exact: true }).evaluate((el) => document.activeElement === el),
 			true,
 		);
-		await page.getByRole('link', { name: 'Guida', exact: true }).click();
+		await navLink(page, 'Guida');
 		await page.getByRole('heading', { name: 'Guida', exact: true }).waitFor();
 	});
 });

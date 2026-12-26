@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('mobile calendar opens existing occurrence, splits future series and preser
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
 		// Mobile default is day view; this scenario exercises the existing full month agenda.
 		await page.getByRole('button', { name: 'Agenda del mese', exact: true }).click();

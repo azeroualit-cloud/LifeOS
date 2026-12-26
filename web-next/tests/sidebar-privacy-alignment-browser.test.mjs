@@ -32,7 +32,7 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]) tes
 		browser=await browserType.launch(engine==='chromium'?{channel:'chrome',headless:true}:{headless:true});
 		for(const colorScheme of ['light','dark']){
 			const p=await browser.newPage({viewport:{width:768,height:900},colorScheme,reducedMotion:'reduce'});
-			await s.authorize(p);await p.goto(s.url+'/#dashboard');await p.locator('main h1').waitFor();
+			await s.authorize(p);await p.goto(s.url+'/?mobileNav=legacy#dashboard');await p.locator('main h1').waitFor();
 			const nav=p.getByRole('navigation'),button=nav.getByRole('button',{name:'Nascondi importi'}),link=nav.getByRole('link',{name:'Dashboard',exact:true});
 			for(const width of [768,1024,1440,1920]){
 				await p.setViewportSize({width,height:900});await settle(p);
@@ -53,7 +53,7 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]) tes
 			assert.equal(hiddenMobile.pressed,'true');assert.equal(hiddenMobile.text,'Mostra \u20ac');assert.equal(hiddenMobile.align,'center');
 			assert.ok(near(hiddenMobile.box[2],77.453125));assert.ok(near(hiddenMobile.box[3],54.59375));assert.ok(near(hiddenMobile.inset,17));
 			await toggle(button,false);
-			await p.goto(s.url+'/?sidebar=0#dashboard');await p.locator('main h1').waitFor();
+			await p.goto(s.url+'/?sidebar=0&mobileNav=legacy#dashboard');await p.locator('main h1').waitFor();
 			for(const width of [768,1024,1440,1920]){
 				await p.setViewportSize({width,height:900});await settle(p);
 				assert.equal(await nav.locator(':scope > .finance-privacy-toggle').count(),1);

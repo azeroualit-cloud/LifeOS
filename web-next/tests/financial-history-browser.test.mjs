@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -15,8 +16,8 @@ test('financial history metric selector distinguishes missing months and measure
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Finanza', exact: true }).click();
-		await page.getByRole('link', { name: 'Analisi', exact: true }).first().click();
+		await navLink(page, 'Finanza');
+		await navLink(page, 'Analisi', true);
 		await page.getByRole('button', { name: 'Esplora storico finanziario', exact: true }).click();
 		await page.getByLabel('Metrica storico', { exact: true }).selectOption('incomeCents');
 		await page.getByRole('img', { name: 'Entrate registrate, 1 mesi osservati', exact: true }).waitFor();

@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -23,7 +24,7 @@ test('custom rule draft persists without sample and evaluates actual selected-da
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Avvisi', exact: true }).click();
+		await navLink(page, 'Avvisi');
 		await page.getByLabel('Nome bozza', { exact: true }).fill('Controllo magnesio');
 		await page.getByLabel('Variabile', { exact: true }).selectOption('magnesium');
 		await page.getByLabel('Confronto', { exact: true }).selectOption('gte');

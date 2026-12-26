@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -18,7 +19,7 @@ test('calendar hides personal details, simple add and update preserve shared doc
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
 		await page.getByText('1 personale', { exact: true }).waitFor();
@@ -52,7 +53,7 @@ test('web custom personal type and field propagate to simple encounter editor, a
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Calendario', exact: true }).click();
+		await navLink(page, 'Calendario');
 		await page.getByRole('heading', { name: 'Calendario', exact: true }).waitFor();
 		await page.getByLabel('Mese', { exact: true }).fill('2026-10');
 		await page.getByRole('button', { name: 'Mostra incontri personali', exact: true }).click();

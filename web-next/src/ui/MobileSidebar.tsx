@@ -7,7 +7,7 @@ import { Button } from './primitives';
 import './mobile-sidebar.css';
 
 // Native modal provides background inertness, focus containment and Escape.
-// This is an opt-in comparison; desktop and the existing bottom bar remain intact.
+// Default mobile navigation; the previous bottom bar is retained as a comparison mode.
 export function MobileSidebar({ routes, active }: { routes: NavigationRoute[]; active: string }) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const opener = useRef<HTMLButtonElement>(null);
@@ -25,7 +25,12 @@ export function MobileSidebar({ routes, active }: { routes: NavigationRoute[]; a
 		element.showModal();
 		setOpen(true);
 		const current = element.querySelector<HTMLElement>('[aria-current="page"]');
-		if (current && current.getBoundingClientRect().bottom > element.getBoundingClientRect().bottom)
+		const header = element.querySelector<HTMLElement>('.mobile-sidebar-heading');
+		if (
+			current &&
+			(current.getBoundingClientRect().bottom > element.getBoundingClientRect().bottom ||
+				current.getBoundingClientRect().top < (header?.getBoundingClientRect().bottom ?? element.getBoundingClientRect().top))
+		)
 			current.scrollIntoView({ block: 'center', behavior: 'instant' });
 	}
 	return (
@@ -33,7 +38,7 @@ export function MobileSidebar({ routes, active }: { routes: NavigationRoute[]; a
 			<Button
 				ref={opener}
 				className="mobile-sidebar-trigger"
-				aria-label="Apri navigazione"
+				aria-label="Menu, apri navigazione"
 				aria-haspopup="dialog"
 				aria-controls="mobile-sidebar-drawer"
 				aria-expanded={open}

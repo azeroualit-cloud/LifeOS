@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -123,7 +124,7 @@ test('Analysis explains absence without claiming normal spending, preserves actu
 		await page.getByRole('button', { name: /Benzina.*rispetto alla media/ }).waitFor();
 		assert.equal(await page.getByText(noSignal, { exact: true }).count(), 0);
 		assert.equal(await page.getByLabel('Categoria', { exact: true }).inputValue(), 'fuel');
-		await page.getByRole('button', { name: 'Nascondi importi', exact: true }).click();
+		await togglePrivacy(page);
 		assert.equal(await page.locator('.trend-bar').count(), 0);
 		assert.ok(!(await page.locator('main').innerText()).includes('200,00'));
 		await month.fill('2024-11');

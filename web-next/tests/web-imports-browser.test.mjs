@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('mobile file import previews Bloom attachment metadata, food paste accepts 
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await s.authorize(page);await page.goto(s.url);
-		await page.getByRole('link', { name: 'Bloom', exact: true }).click();
+		await navLink(page, 'Bloom');
 		await page.getByRole('button', { name: "Importa dall'app", exact: true }).click();
 		const payload = {
 			collections: [],
@@ -33,7 +34,7 @@ test('mobile file import previews Bloom attachment metadata, food paste accepts 
 		await page.getByRole('button', { name: 'Conferma importazione', exact: true }).click();
 		await page.getByText('Importazione verificata: 1 elementi.', { exact: true }).waitFor();
 		assert.doesNotMatch((await s.DB.prepare("SELECT app FROM web_bloom_app WHERE id='mobile-import-fixture'").first()).app, /SECRET/);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByRole('button', { name: 'Catalogo alimenti', exact: true }).click();
 		await page.getByRole('button', { name: 'Importa JSON alimenti', exact: true }).click();
 		const food = {

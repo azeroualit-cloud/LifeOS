@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('mobile nutrition goals editor updates shared native DTO and goals on diary
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByRole('button', { name: 'Obiettivi', exact: true }).click();
 		await page.getByLabel('Metodo calorie').selectOption('fixed');
 		await page.getByRole('spinbutton', { name: 'Calorie fisse', exact: true }).fill('3000');

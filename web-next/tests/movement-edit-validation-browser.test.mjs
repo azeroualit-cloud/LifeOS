@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
@@ -88,12 +89,12 @@ test('future date and invalid amount explain prevented edit; correction saves on
 			await linked(page, amount, amountError);
 		}
 		await amount.fill('0');
-		const toggle = page.getByRole('button', exact('Nascondi importi'));
-		await toggle.click();
+		const toggle = page.locator('.finance-privacy-toggle');
+		await togglePrivacy(page);
 		assert.equal(await amount.isDisabled(), true);
 		assert.equal(await amount.inputValue(), '•••• €');
 		assert.equal(await amount.getAttribute('value'), '•••• €');
-		await toggle.click();
+		await togglePrivacy(page);
 		assert.equal(await amount.inputValue(), '0');
 		assert.equal(await save.isDisabled(), true);
 		await amount.press('Enter');

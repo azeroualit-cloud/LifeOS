@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -266,7 +267,7 @@ for (const f of routes) {
 			geometry.latest = await snapshot(input);
 
 			// Navigate away and back without reloading: lazy CSS and history remain parent-owned.
-			await page.getByRole('link', { name: 'Guida', exact: true }).click();
+			await navLink(page, 'Guida');
 			await page.getByRole('heading', { name: 'Guida', exact: true }).waitFor();
 			const returnGate = h.hold();
 			await page.goBack();

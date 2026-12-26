@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -56,7 +57,7 @@ test('web plan resumes a pending payment and shows its single posted cash moveme
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Piani', exact: true }).click();
+		await navLink(page, 'Piani');
 		await page.getByRole('button', { name: 'Completa registrazione', exact: true }).click();
 		await page.getByText('Pagamento registrato', { exact: true }).waitFor();
 		const cash = await s.DB.prepare("SELECT source_row,amount FROM movements WHERE import_id='APP-resume-ui-payment'").first();

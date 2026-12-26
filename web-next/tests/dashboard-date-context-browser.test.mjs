@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -124,7 +125,7 @@ test('typed deep links validate dates and months, retain plain hashes and legacy
 			await page.goto(stage.url + '/' + hash);
 			await assertPeriod(page, title, value, label);
 		}
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).first().click();
+		await navLink(page, 'Nutrizione', true);
 		await assertPeriod(page, 'Nutrizione', today);
 		await page.goto(stage.url + '/#tasks');
 		await page.getByRole('heading', { name: 'Attività', exact: true }).waitFor();

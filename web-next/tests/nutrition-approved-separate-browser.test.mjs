@@ -46,7 +46,7 @@ async function run(fn) {
 async function load(app, page) {
 	page.setDefaultTimeout(10000);
 	await app.authorize(page);
-	await page.goto(app.url + '/#nutrition');
+	await page.goto(app.url + '/?mobileNav=legacy#nutrition');
 	await page.getByLabel('Giorno', { exact: true }).fill(day);
 	await page.getByText('Piatto sintetico', { exact: true }).waitFor();
 	await page.waitForFunction(() =>

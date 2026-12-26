@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -16,8 +17,8 @@ test('legacy expense status is explicit and updates both source and cycle in mob
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Finanza', exact: true }).click();
-		await page.getByRole('link', { name: 'Piani', exact: true }).first().click();
+		await navLink(page, 'Finanza');
+		await navLink(page, 'Piani', true);
 		await page.getByRole('button', { name: 'Gestisci stati storici', exact: true }).click();
 		await page.getByRole('button', { name: 'Modifica stato', exact: true }).click();
 		await page.getByLabel('Nuovo stato storico', { exact: true }).selectOption('Annullato');

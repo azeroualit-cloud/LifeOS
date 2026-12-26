@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -26,7 +27,7 @@ test('Budget residual uses positive or negative semantic color only for a comple
 		await p.getByRole('button', { name: 'Aggiorna', exact: true }).click();
 		await residual.getByLabel('-485,00 €', { exact: true }).waitFor();
 		assert.equal(await residual.getAttribute('data-value-tone'), 'negative');
-		await p.getByRole('button', { name: 'Nascondi importi', exact: true }).click();
+		await togglePrivacy(p);
 		assert.equal(await residual.getAttribute('data-value-tone'), 'neutral');
 		await p.close();
 	} finally {

@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -26,7 +27,7 @@ test('Bloom displays saved link cache as inert text and never requests external 
 			return r.abort();
 		});
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Bloom', exact: true }).click();
+		await navLink(page, 'Bloom');
 		await page.getByText('Nota esempio', { exact: true }).click();
 		await page.getByText('Dettagli della nota', { exact: true }).click();
 		await page.getByRole('button', { name: 'Anteprima link salvato', exact: true }).click();

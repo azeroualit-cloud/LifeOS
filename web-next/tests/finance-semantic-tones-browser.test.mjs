@@ -1,3 +1,4 @@
+import { togglePrivacy, revealNav, closeNav } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -70,7 +71,8 @@ async function setup() {
 	};
 }
 async function theme(p, name) {
-	await p.getByRole('combobox', exact('Tema')).selectOption(name);
+	await (await revealNav(p)).getByRole('combobox', exact('Tema')).selectOption(name);
+	await closeNav(p);
 	await p.waitForFunction((t) => document.documentElement.dataset.theme === t, name);
 }
 const flowDefs = [
@@ -93,13 +95,13 @@ test(
 				await theme(p, t);
 				for (const [id, tone] of flowDefs) await checkTone(flow(id), tone);
 				assert.match(await flow('net').locator('.odometer').getAttribute('aria-label'), /^-/);
-				const toggle = p.getByRole('button', exact('Nascondi importi'));
-				await toggle.click();
+				const toggle = p.locator('.finance-privacy-toggle');
+				await togglePrivacy(p);
 				for (const [id] of flowDefs) {
 					await checkTone(flow(id), 'neutral');
 					assert.equal(await flow(id).locator('.odometer').getAttribute('aria-label'), masked);
 				}
-				await toggle.click();
+				await togglePrivacy(p);
 			}
 			await p.getByLabel('Giorno', { exact: true }).fill('2026-10-01');
 			await p.waitForFunction(() =>
@@ -136,14 +138,14 @@ test('Movement register uses semantic backend type, not sign-only color, and mas
 				const kind = storage === 'Spesa' && amount > 0 ? 'Rimborso' : storage;
 				assert.ok((await r.innerText()).includes(kind), `${title} retains non-color textual type cue`);
 			}
-			const toggle = p.getByRole('button', exact('Nascondi importi'));
-			await toggle.click();
+			const toggle = p.locator('.finance-privacy-toggle');
+			await togglePrivacy(p);
 			for (const [, title] of rows) {
 				const v = row(title).locator('.number');
 				await checkTone(v, 'neutral');
 				assert.equal((await v.innerText()).replace(/\s/g, ''), masked.replace(/\s/g, ''));
 			}
-			await toggle.click();
+			await togglePrivacy(p);
 		}
 		assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 	} finally {

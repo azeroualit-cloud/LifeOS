@@ -48,7 +48,7 @@ test('theme restores legacy preference, follows OS in System, persists and does 
 			page.on('request', (r) => {
 				if (r.url().includes('/api/') && r.method() !== 'GET') writes.push(r.method());
 			});
-			await page.goto(app.url + '/#nutrition');
+			await page.goto(app.url + '/?mobileNav=legacy#nutrition');
 			await page.getByRole('heading', { name: 'Nutrizione', exact: true }).waitFor();
 			await page.waitForFunction(
 				() =>

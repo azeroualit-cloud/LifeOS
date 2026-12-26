@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -109,7 +110,7 @@ test(
 			await p.getByRole('button', exact('Annulla')).click();
 			assert.equal(await edit.evaluate((e) => document.activeElement === e), true);
 			await absent();
-			await p.getByRole('button', exact('Nascondi importi')).click();
+			await togglePrivacy(p);
 			assert.equal((await good.locator('.number').innerText()).replace(/\s/g, ''), masked.replace(/\s/g, ''));
 			await gesture(area, -100, 0);
 			await heading.waitFor();
@@ -118,7 +119,7 @@ test(
 			await p.getByRole('button', exact('Annulla')).click();
 			assert.equal(await edit.evaluate((e) => document.activeElement === e), true);
 			// The normal explicit button and keyboard path remain available.
-			await p.getByRole('button', exact('Nascondi importi')).click();
+			await togglePrivacy(p);
 			await edit.focus();
 			await p.keyboard.press('Enter');
 			await heading.waitFor();

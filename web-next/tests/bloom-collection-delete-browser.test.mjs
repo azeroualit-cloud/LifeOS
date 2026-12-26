@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('Bloom category deletion removes label only, preserves note and unknown tag
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Bloom', exact: true }).click();
+		await navLink(page, 'Bloom');
 		await page.locator('#bloom-filter').selectOption('personal');
 		await page.getByRole('button', { name: 'Elimina categoria', exact: true }).click();
 		await page.getByRole('button', { name: 'Conferma eliminazione categoria', exact: true }).click();

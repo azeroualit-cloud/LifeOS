@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -140,7 +141,7 @@ test('Financial history keeps year, metric, known zero and privacy across actual
 		const retry = panel.getByRole('button', { name: 'Riprova storico', exact: true });
 		const metric = panel.getByLabel('Metrica storico', { exact: true });
 		const chart = panel.getByRole('img', { name: 'Saldo misurato Trade Republic, 2 mesi osservati', exact: true });
-		const privacy = page.getByRole('button', { name: 'Nascondi importi', exact: true });
+		const privacy = page.locator('.finance-privacy-toggle');
 		const response = await initial.arrived.promise;
 		assert.equal(response.status, 200);
 		assert.equal(new URL(response.url).search, '?year=2025');
@@ -155,7 +156,7 @@ test('Financial history keeps year, metric, known zero and privacy across actual
 		expected[1] = money(0);
 		expected[3] = money(12345);
 		await monthly(panel, expected);
-		await privacy.click();
+		await togglePrivacy(page);
 		assert.equal(await privacy.getAttribute('aria-pressed'), 'true');
 		await panel.getByText('Grafico nascosto per privacy.', { exact: true }).waitFor();
 		assert.equal(await chart.count(), 0);
@@ -217,7 +218,7 @@ test('Financial history keeps year, metric, known zero and privacy across actual
 		assert.equal(await panel.getByText(money(67890), { exact: true }).count(), 0);
 		assert.equal(await panel.getByRole('img', { name: money(67890), exact: true }).count(), 0);
 
-		await privacy.click();
+		await togglePrivacy(page);
 		assert.equal(await privacy.getAttribute('aria-pressed'), 'false');
 		await chart.waitFor();
 		assert.equal(await chart.locator('circle').count(), 2);

@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -24,9 +25,9 @@ test('The same complete budget amount uses the same semantic tone in Dashboard, 
 			const metric = p.locator(selector);
 			await metric.getByLabel('615,00 €', { exact: true }).waitFor();
 			assert.equal(await metric.getAttribute('data-value-tone'), 'positive', hash);
-			await p.getByRole('button', { name: 'Nascondi importi', exact: true }).click();
+			await togglePrivacy(p);
 			assert.equal(await metric.getAttribute('data-value-tone'), 'neutral');
-			await p.getByRole('button', { name: 'Nascondi importi', exact: true }).click();
+			await togglePrivacy(p);
 		}
 		await p.close();
 	} finally {

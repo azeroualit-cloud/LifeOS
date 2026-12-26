@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -13,7 +14,7 @@ test('bulk completed action previews exact completed tasks and requires confirma
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Attività', exact: true }).click();
+		await navLink(page, 'Attività');
 		await page.getByRole('button', { name: 'Elimina completate', exact: true }).click();
 		await page.getByRole('group', { name: 'Conferma eliminazione completate' }).getByText('Done A', { exact: true }).waitFor();
 		assert.equal((await s.DB.prepare("SELECT COUNT(*) n FROM os_tasks WHERE status='done'").first()).n, 2);

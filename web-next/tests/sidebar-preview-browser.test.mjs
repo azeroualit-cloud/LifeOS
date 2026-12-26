@@ -13,7 +13,7 @@ for (const engine of [chromium, webkit])
 			const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
 			p.setDefaultTimeout(5000);
 			await stage.authorize(p);
-			await p.goto(stage.url + '/?sidebar=1#nutrition');
+			await p.goto(stage.url + '/?sidebar=1&mobileNav=legacy#nutrition');
 			const nav = p.getByRole('navigation');
 			const toggle = nav.getByRole('button', { name: 'Sezioni Finanza' });
 			await toggle.waitFor();

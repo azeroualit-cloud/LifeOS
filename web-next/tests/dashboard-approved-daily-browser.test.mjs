@@ -71,7 +71,7 @@ for (const colorScheme of ['dark', 'light'])
 						reducedMotion: 'reduce',
 					});
 					await stage.authorize(page);
-					await page.goto(stage.url + `/#dashboard?day=${day}`);
+					await page.goto(stage.url + `/?mobileNav=legacy#dashboard?day=${day}`);
 					await page.getByRole('button', { name: 'Allenamento', exact: true }).waitFor();
 					await page.locator('[data-dashboard-metric=calories]').getByText('321 kcal', { exact: true }).waitFor();
 					const g = await page.evaluate(() => {

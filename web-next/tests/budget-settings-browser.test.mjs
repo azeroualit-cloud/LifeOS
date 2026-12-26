@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -11,7 +12,7 @@ test('mobile Budget edits recurring estimate from current month and keeps earlie
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Budget', exact: true }).click();
+		await navLink(page, 'Budget');
 		await page.getByRole('button', { name: 'Stime ricorrenti', exact: true }).click();
 		await page.getByLabel('Categoria stima', { exact: true }).selectOption('rent');
 		await page.getByLabel('Importo stima', { exact: true }).fill('600');

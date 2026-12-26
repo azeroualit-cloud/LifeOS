@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -21,7 +22,7 @@ test('mobile diary records bone-in gross weight and serving count without confus
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByLabel('Giorno', { exact: true }).fill('2026-10-15');
 		await page.getByRole('button', { name: 'Aggiungi voce', exact: true }).click();
 		await page.getByLabel('Cerca alimento', { exact: true }).fill('Bone fixture');

@@ -10,7 +10,7 @@ test('approved physical glass only attaches to floating navigation and leaves co
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 393, height: 852 }, colorScheme: 'dark' });
 		page.setDefaultTimeout(5000);
-		await page.goto(app.url);
+		await page.goto(app.url + '/?mobileNav=legacy');
 		const nav = page.getByRole('navigation');
 		await page.locator('.panel').first().waitFor();
 		await nav.locator('[aria-current]').waitFor();
@@ -72,10 +72,13 @@ test('authenticated Workerd serves the physical engine, unsupported browser degr
 		page.on('console', (m) => {
 			if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text());
 		});
-		await page.goto(url);
+		await page.goto(url + '/?mobileNav=legacy');
 		await page.getByLabel('Utente', { exact: true }).fill('nas');
 		await page.getByLabel('Password', { exact: true }).fill(stage.password);
 		await page.getByRole('button', { name: 'Accedi', exact: true }).click();
+		await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
+		// Login intentionally returns to the default shell. Select the historical glass surface explicitly.
+		await page.goto(url + '/?mobileNav=legacy');
 		await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
 		await page.waitForFunction(() => document.querySelector('.navigation')?.hasAttribute('data-lifeos-glass-role'));
 		assert.equal(await page.evaluate(() => window.LiquidGlass.supported), false);
@@ -119,7 +122,7 @@ test('Decorative glass waits for the selected route module; fallback stays avail
 			await held;
 			await r.continue();
 		});
-		await page.goto(app.url + '/#nutrition', { waitUntil: 'domcontentloaded' });
+		await page.goto(app.url + '/?mobileNav=legacy#nutrition', { waitUntil: 'domcontentloaded' });
 		await requested;
 		await page.getByRole('navigation').waitFor({ timeout: 5000 });
 		await page.waitForTimeout(500);

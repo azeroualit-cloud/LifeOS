@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -17,7 +18,7 @@ test('Bloom tools export private KML and confirm only trash, archived notes surv
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 }, acceptDownloads: true });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Bloom', exact: true }).click();
+		await navLink(page, 'Bloom');
 		await page.getByRole('button', { name: 'Strumenti', exact: true }).click();
 		const dl = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Esporta luoghi KML', exact: true }).click();

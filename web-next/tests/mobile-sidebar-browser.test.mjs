@@ -23,7 +23,7 @@ for (const [name, engine] of [
 				});
 				page.setDefaultTimeout(4500);
 				await stage.authorize(page);
-				await page.goto(stage.url + '/?mobileNav=sidebar#nutrition');
+				await page.goto(stage.url + '/#nutrition');
 				await page.getByRole('heading', { name: 'Nutrizione', exact: true }).waitFor();
 				const opener = page.getByRole('button', { name: 'Apri navigazione' });
 				await opener.waitFor();
@@ -119,7 +119,7 @@ for (const [name, engine] of [
 			}
 			const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 			await stage.authorize(desktop);
-			await desktop.goto(stage.url + '/?mobileNav=sidebar#nutrition');
+			await desktop.goto(stage.url + '/#nutrition');
 			await desktop.getByRole('button', { name: 'Sezioni Finanza' }).waitFor();
 			assert.equal(await desktop.getByRole('button', { name: 'Apri navigazione' }).count(), 0);
 			await desktop.close();

@@ -9,7 +9,7 @@ test('floating nav ink remains AA under conservative black/white backdrop extrem
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
 		page.setDefaultTimeout(5000);
-		await page.goto(s.url);
+		await page.goto(s.url + '/?mobileNav=legacy');
 		await page.locator('nav[data-lifeos-glass-role="floating"]').waitFor();
 		const results = [];
 		for (const colorScheme of ['light', 'dark']) {

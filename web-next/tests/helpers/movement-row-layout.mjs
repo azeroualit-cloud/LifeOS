@@ -1,3 +1,4 @@
+import { togglePrivacy } from './navigation.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {startAuthenticatedStage} from './authenticated-stage.mjs';
@@ -14,9 +15,9 @@ export function movementRowGate(name,engine,opts){
  await page.goto(stage.url+'/#movements');await page.getByText(longDescription,{exact:true}).waitFor();
  const row=page.locator('.movement-list li').filter({hasText:longDescription}),short=page.locator('.movement-list li').filter({hasText:'Fixture 551'});
  const labels=['Cambia categoria','Modifica movimento','Cambia destinazione'];
- const mask=page.getByRole('button',{name:'Nascondi importi',exact:true});const issues=[];
+ const issues=[];
  for(const hidden of [false,true]){
- if(hidden)await mask.click();
+ if(hidden)await togglePrivacy(page);
  for(const width of [320,375,393,414,430,768,1024,1440,1920]){
  await page.setViewportSize({width,height:900});
  for(const [which,loc] of [['long',row],['short',short]]){
@@ -40,7 +41,7 @@ export function movementRowGate(name,engine,opts){
  }
  }
  }
- await mask.click();
+ await togglePrivacy(page);
  await page.setViewportSize({width:393,height:900});
  const actions=row.getByRole('button');await actions.first().focus();
  for(let i=0;i<3;i++){assert.equal(await actions.nth(i).evaluate(e=>document.activeElement===e),true);if(i<2)await page.keyboard.press('Tab');}

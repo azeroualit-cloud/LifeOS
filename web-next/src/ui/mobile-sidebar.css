@@ -1,4 +1,4 @@
-/* Mobile-only opt-in. The top control occupies its own row; nothing overlays
+/* Mobile-only drawer. The top control occupies its own row; nothing overlays
    the bottom of the content. The modal is the floating surface. */
 @media (max-width: 767px) {
 	.app-shell.mobile-sidebar-shell {

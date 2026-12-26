@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -61,9 +62,9 @@ for (const width of [375, 1440])
 				await app.authorize(page);
 				await page.goto(app.url + '/#nutrition');
 				const cold = await foodField(page);
-				await page.getByRole('link', { name: 'Attività', exact: true }).click();
+				await navLink(page, 'Attività');
 				const activityWarm = await activityField(page);
-				await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+				await navLink(page, 'Nutrizione');
 				const warm = await foodField(page);
 				await page.close();
 				const activityPage = await fresh();
@@ -77,9 +78,9 @@ for (const width of [375, 1440])
 				await app.authorize(bloomPage);
 				await bloomPage.goto(app.url + '/#bloom');
 				const bloomCold = await bloomFields(bloomPage);
-				await bloomPage.getByRole('link', { name: 'Attività', exact: true }).click();
+				await navLink(bloomPage, 'Attività');
 				await bloomPage.getByRole('heading', { name: 'Attività', exact: true }).waitFor();
-				await bloomPage.getByRole('link', { name: 'Bloom', exact: true }).click();
+				await navLink(bloomPage, 'Bloom');
 				const bloomWarm = await bloomFields(bloomPage);
 				await bloomPage.close();
 				findings.push({ colorScheme, cold, warm, activityCold, activityWarm, bloomCold, bloomWarm });

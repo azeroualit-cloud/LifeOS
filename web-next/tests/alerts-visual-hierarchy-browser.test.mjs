@@ -20,8 +20,8 @@ test('Alerts keep related controls together on narrow cards and preserve the sim
 	const s = await startAuthenticatedStage();
 	let browser;
 	try {
-		const before = await s.DB.prepare("SELECT * FROM web_settings WHERE key IN ('alerts-rule-drafts-v1','alerts') ORDER BY key").all();
-		const logBefore = await s.DB.prepare('SELECT * FROM web_alert_log').all();
+		const before = (await s.DB.prepare("SELECT * FROM web_settings WHERE key IN ('alerts-rule-drafts-v1','alerts') ORDER BY key").all()).results;
+		const logBefore = (await s.DB.prepare('SELECT * FROM web_alert_log').all()).results;
 		browser = await chromium.launch({ channel: 'chrome', headless: true });
 		for (const width of [320, 375, 1440]) {
 			const p = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
@@ -62,10 +62,10 @@ test('Alerts keep related controls together on narrow cards and preserve the sim
 			await p.close();
 		}
 		assert.deepEqual(
-			await s.DB.prepare("SELECT * FROM web_settings WHERE key IN ('alerts-rule-drafts-v1','alerts') ORDER BY key").all(),
+			(await s.DB.prepare("SELECT * FROM web_settings WHERE key IN ('alerts-rule-drafts-v1','alerts') ORDER BY key").all()).results,
 			before,
 		);
-		assert.deepEqual(await s.DB.prepare('SELECT * FROM web_alert_log').all(), logBefore);
+		assert.deepEqual((await s.DB.prepare('SELECT * FROM web_alert_log').all()).results, logBefore);
 	} finally {
 		await browser?.close();
 		await s.close();

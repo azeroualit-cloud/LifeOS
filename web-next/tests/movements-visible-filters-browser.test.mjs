@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -31,7 +32,7 @@ async function fixture(fn) {
 async function load(app, page) {
 	page.setDefaultTimeout(7500);
 	await app.authorize(page);
-	await page.goto(app.url + '/#movements');
+	await page.goto(app.url + '/?mobileNav=legacy#movements');
 	await page.getByText('Synthetic fuel fixture', { exact: true }).waitFor();
 	await page.waitForFunction(() =>
 		[...document.querySelectorAll('main button')].some((e) => e.textContent === 'Nuovo movimento' && !e.disabled),
@@ -135,7 +136,7 @@ test('visible filter structure reflows at all widths and themes including privac
 				assert.equal(m.overflow, false);
 				for (const action of ['Cambia categoria', 'Modifica movimento', 'Cambia destinazione'])
 					assert.ok(await row(page).getByRole('button', exact(action)).isVisible());
-				await page.getByRole('button', exact('Nascondi importi')).click();
+				await togglePrivacy(page);
 				assert.ok(!(await row(page).innerText()).includes('42,37'));
 				await page.getByRole('button', exact('Riclassifica spese')).click();
 				await page
@@ -216,7 +217,7 @@ test('bulk stays one deliberate entry within register and selects only current 5
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(7500);
 		await app.authorize(page);
-		await page.goto(app.url + '/#movements');
+		await page.goto(app.url + '/?mobileNav=legacy#movements');
 		const button = page.getByRole('button', exact('Riclassifica spese'));
 		await button.click();
 		const bulk = page.getByRole('region', exact('Riclassificazione multipla'));

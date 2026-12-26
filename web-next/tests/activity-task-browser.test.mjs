@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -13,7 +14,7 @@ test('task drag previews new ordering and persists only on drop; explicit deleti
 		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Attività', exact: true }).click();
+		await navLink(page, 'Attività');
 		await page.getByRole('button', { name: 'Riordina attività', exact: true }).click();
 		const first = page.locator('.reorder-handle[title="Trascina Attivita prova"]'),
 			last = page.locator('.reorder-row').filter({ hasText: 'Terza prova' });

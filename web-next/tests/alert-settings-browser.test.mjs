@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -30,7 +31,7 @@ test('mobile alert editor uses canonical category, keeps unknown and system fiel
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Avvisi', exact: true }).click();
+		await navLink(page, 'Avvisi');
 		await page.getByRole('button', { name: 'Modifica Benzina', exact: true }).click();
 		await page.getByLabel('Categoria regola', { exact: true }).selectOption('objects');
 		await page.getByLabel('Soglia euro', { exact: true }).fill('180');

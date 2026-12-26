@@ -1,3 +1,4 @@
+import { navLink, revealNav, closeNav } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -26,7 +27,7 @@ test('failed lazy route JavaScript preserves shell, focus, other routes and expl
 		await page.goto(app.url);
 		await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
 		const nav = page.getByRole('navigation', { name: 'Navigazione' });
-		const link = (name) => nav.getByRole('link', { name, exact: true });
+		const link = async (name) => (await revealNav(page)).getByRole('link', { name, exact: true });
 		const scope = (await (await fetch(app.url + '/api/v2/dashboard?day=2026-10-05')).json()).clientScope;
 		const journalKey = `lifeos:v2:${scope}:create`;
 		const journal = JSON.stringify({
@@ -42,16 +43,17 @@ test('failed lazy route JavaScript preserves shell, focus, other routes and expl
 			{ key: journalKey, value: journal },
 		);
 		const failed = page.waitForEvent('requestfailed', { predicate: (r) => chunk.test(r.url()) });
-		await link('Nutrizione').click();
+		await navLink(page, 'Nutrizione');
 		await failed;
 		// Wait for either React's baseline root removal or the candidate fallback, not an arbitrary sleep.
 		await page.waitForFunction(() => !document.querySelector('.app-shell') || !!document.querySelector('.view [role="alert"]'));
 		assert.equal(await nav.count(), 1, 'the navigation shell must survive route chunk rejection');
-		assert.equal(await nav.getByRole('link').count(), 14);
 		const unavailable = page.getByRole('heading', { name: 'Nutrizione non disponibile', exact: true });
 		await unavailable.waitFor();
 		assert.equal(await unavailable.evaluate((e) => document.activeElement === e), true, 'failed route heading receives focus');
-		assert.equal(await link('Nutrizione').getAttribute('aria-current'), 'page');
+		assert.equal(await (await revealNav(page)).getByRole('link').count(), 14);
+		assert.equal(await (await link('Nutrizione')).getAttribute('aria-current'), 'page');
+		await closeNav(page);
 		await page
 			.getByRole('alert')
 			.getByText(/Non siamo riusciti a caricare questa sezione/)
@@ -62,7 +64,7 @@ test('failed lazy route JavaScript preserves shell, focus, other routes and expl
 		assert.equal(chunkRequests, failedChunks);
 		const failedVisitRequests = chunkRequests;
 		// A different, not-yet-loaded successful chunk opens without reloading the shell.
-		await link('Guida').click();
+		await navLink(page, 'Guida');
 		const guide = page.getByRole('heading', { name: 'Guida', exact: true });
 		await guide.waitFor();
 		assert.equal(await guide.evaluate((e) => document.activeElement === e), true);
@@ -70,7 +72,7 @@ test('failed lazy route JavaScript preserves shell, focus, other routes and expl
 		assert.equal(await page.getByRole('alert').count(), 0);
 		await page.unroute(chunk, deny);
 		// React lazy caches the rejected import. Revisiting still offers recovery, but cannot loop or reload automatically.
-		await link('Nutrizione').click();
+		await navLink(page, 'Nutrizione');
 		await unavailable.waitFor();
 		assert.equal(chunkRequests, failedVisitRequests, 'revisit neither retries the cached import nor loops');
 		assert.equal(await page.evaluate(() => window.routeRecoverySentinel), 'original document');
@@ -78,7 +80,8 @@ test('failed lazy route JavaScript preserves shell, focus, other routes and expl
 		await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), reload.click()]);
 		await page.getByRole('heading', { name: 'Nutrizione', exact: true }).waitFor();
 		assert.equal(await nav.count(), 1);
-		assert.equal(await link('Nutrizione').getAttribute('aria-current'), 'page');
+		assert.equal(await (await link('Nutrizione')).getAttribute('aria-current'), 'page');
+		await closeNav(page);
 		assert.equal(await page.evaluate(() => window.routeRecoverySentinel), undefined);
 		assert.ok(chunkRequests > failedVisitRequests, 'explicit reload requests the real route chunk again');
 		assert.equal(await page.evaluate((key) => localStorage.getItem(key), journalKey), journal);
@@ -122,7 +125,7 @@ test('optional release-dialog chunk failure cannot remove the application or con
 		const nav = page.getByRole('navigation', { name: 'Navigazione' });
 		assert.equal(await nav.count(), 1, 'optional chunk rejection must not unmount the application shell');
 		await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
-		await nav.getByRole('link', { name: 'Guida', exact: true }).click();
+		await navLink(page, 'Guida');
 		await page.getByRole('heading', { name: 'Guida', exact: true }).waitFor();
 		assert.equal(await page.getByRole('dialog').count(), 0);
 		assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), null);

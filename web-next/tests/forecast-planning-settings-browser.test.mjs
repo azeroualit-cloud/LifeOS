@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -17,7 +18,7 @@ test('web forecast and planning configuration persists to legacy rows without re
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Finanza', exact: true }).click();
+		await navLink(page, 'Finanza');
 		await page.getByRole('button', { name: 'Obiettivi risparmio', exact: true }).click();
 		await page.getByLabel('Obiettivo annuale', { exact: true }).fill('12000');
 		await page.getByLabel('Risparmio mensile', { exact: true }).fill('450');
@@ -29,7 +30,7 @@ test('web forecast and planning configuration persists to legacy rows without re
 		);
 		assert.equal(row[0], 'keep');
 		assert.equal(row[14], 12000);
-		await page.getByRole('link', { name: 'Analisi', exact: true }).first().click();
+		await navLink(page, 'Analisi', true);
 		await page.getByRole('button', { name: 'Impostazioni previsione', exact: true }).click();
 		await page.getByLabel('Risparmio scenario', { exact: true }).fill('400');
 		await page.getByLabel('Orizzonte previsione', { exact: true }).selectOption('24');
@@ -58,8 +59,8 @@ test('wealth scenario displays verified future balances and refuses unknown enab
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Finanza', exact: true }).click();
-		await page.getByRole('link', { name: 'Analisi', exact: true }).first().click();
+		await navLink(page, 'Finanza');
+		await navLink(page, 'Analisi', true);
 		await page.getByRole('button', { name: 'Impostazioni previsione', exact: true }).click();
 		await page.getByText('Scenario a 6 mesi', { exact: true }).waitFor();
 		assert.match(await page.getByTestId('forecast-total').innerText(), /2[.\s]?200,00/);

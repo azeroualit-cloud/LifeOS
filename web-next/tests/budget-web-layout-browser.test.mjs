@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -93,7 +94,7 @@ test('Budget settings keep required amounts and commitments fixed, optional Pian
 		await p.setViewportSize({ width: 1792, height: 900 });
 		assert.equal(await columns(p, '.budget-detail-grid'), 2);
 		assert.equal(await p.locator('[data-budget-value=remaining]').innerText(), residual);
-		await p.getByRole('link', { name: 'Dashboard', exact: true }).click();
+		await navLink(p, 'Dashboard');
 		await p.locator('[data-dashboard-metric=budget]').waitFor();
 		assert.equal(await p.locator('.dashboard-metrics').getAttribute('data-web-columns'), 'auto');
 	} finally {

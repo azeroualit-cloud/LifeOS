@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('mobile food catalog creates a capsule from per-unit nutrition, edits name 
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await app.authorize(page);await page.goto(app.url);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByRole('button', { name: 'Catalogo alimenti', exact: true }).click();
 		await page.getByRole('button', { name: 'Nuovo alimento', exact: true }).click();
 		await page.getByLabel('Nome alimento', { exact: true }).fill('Integratore prova');

@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -49,7 +50,7 @@ test('dashboard and nutrition render saved layout, keep page settings independen
 		await open(p);
 		assert.equal(await noOverflow(p), true);
 		await p.getByText('Personalizza vista', { exact: true }).click();
-		await p.getByRole('link', { name: 'Nutrizione', exact: true }).first().click();
+		await navLink(p, 'Nutrizione', true);
 		await p.locator('.nutrition-macros').waitFor();
 		assert.deepEqual(await ids(p, '[data-layout-value]', 'data-layout-value'), ['calories', 'protein', 'carbohydrate', 'fat', 'fibre']);
 		const before = await app.DB.prepare('SELECT count(*) n FROM web_food_diary').first();
@@ -73,7 +74,7 @@ test('dashboard and nutrition render saved layout, keep page settings independen
 		await save(p);
 		await p.locator('.nutrition-layout[data-web-columns="auto"]').waitFor();
 		assert.deepEqual(await ids(p, '[data-layout-value]', 'data-layout-value'), ['calories', 'protein', 'carbohydrate', 'fat', 'fibre']);
-		await p.getByRole('link', { name: 'Dashboard', exact: true }).click();
+		await navLink(p, 'Dashboard');
 		await p.locator('.dashboard-metrics[data-web-columns="2"]').waitFor();
 		assert.deepEqual(await ids(p, '[data-dashboard-metric]', 'data-dashboard-metric'), ['calories', 'budget', 'tasks']);
 		await open(p);

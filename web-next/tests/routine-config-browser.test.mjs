@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('mobile routine manager creates weekly routine, changes future title and ar
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Attività', exact: true }).click();
+		await navLink(page, 'Attività');
 		await page.getByRole('button', { name: 'Gestisci abitudini', exact: true }).click();
 		await page.getByRole('button', { name: 'Nuova abitudine', exact: true }).click();
 		await page.getByLabel('Nome abitudine', { exact: true }).fill('Lavaggio prova');

@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
@@ -69,11 +70,11 @@ test('new movement explains invalid date and amount; one corrected command and r
 			await amount.press('Enter');
 		}
 		await amount.fill('0');
-		const toggle = page.getByRole('button', exact('Nascondi importi'));
-		await toggle.click();
+		const toggle = page.locator('.finance-privacy-toggle');
+		await togglePrivacy(page);
 		assert.equal(await amount.isDisabled(), true);
 		assert.notEqual(await amount.inputValue(), '0');
-		await toggle.click();
+		await togglePrivacy(page);
 		assert.equal(await amount.inputValue(), '0');
 		assert.equal(await save.isDisabled(), true);
 		assert.equal(writes.length, 0);

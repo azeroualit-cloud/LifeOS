@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -30,7 +31,7 @@ test('mobile TDEE displays native model on synced fixture and explicit criteria 
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Salute', exact: true }).click();
+		await navLink(page, 'Salute');
 		await page.locator('[data-testid="tdee-value"] [aria-label="2508 kcal"]').waitFor();
 		await page.getByRole('button', { name: 'Criteri TDEE', exact: true }).click();
 		await page.getByLabel('Energia per kg (kcal)', { exact: true }).fill('8000');

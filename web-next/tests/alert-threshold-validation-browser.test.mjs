@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
@@ -62,12 +63,12 @@ test('legacy threshold editor explains blank/negative; preserves selection, disa
 		await amount.fill('-1');
 		assert.equal(await save.isDisabled(), true);
 		await linked(page, amount);
-		const toggle = page.getByRole('button', exact('Nascondi importi'));
-		await toggle.click();
+		const toggle = page.locator('.finance-privacy-toggle');
+		await togglePrivacy(page);
 		assert.equal(await amount.isDisabled(), true);
 		assert.equal(await amount.inputValue(), '•••• €');
 		assert.equal(await amount.getAttribute('value'), '•••• €');
-		await toggle.click();
+		await togglePrivacy(page);
 		assert.equal(await amount.inputValue(), '-1');
 		assert.equal(await save.isDisabled(), true);
 		await amount.press('Enter');

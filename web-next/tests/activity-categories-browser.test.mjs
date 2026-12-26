@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -10,7 +11,7 @@ test('activities category UI adds, reorders, renames and moves existing tasks on
 		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(s.url);
-		await page.getByRole('link', { name: 'Attività', exact: true }).click();
+		await navLink(page, 'Attività');
 		await page.getByRole('button', { name: 'Gestisci categorie', exact: true }).click();
 		await page.getByRole('button', { name: 'Nuova categoria attività', exact: true }).click();
 		await page.getByLabel('Nome categoria attività', { exact: true }).fill('Casa prova');

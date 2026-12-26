@@ -7,7 +7,7 @@ export function activityConfirmationFocusGate(name,engine,opts){
  try{
  await stage.DB.prepare("WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<12) INSERT INTO os_tasks(title,list_kind,status,sort_order) SELECT 'Done synthetic '||n,'action','done',n+1 FROM seq").run();
  browser=await engine.launch({headless:true,...opts});
- const page=await browser.newPage({viewport:{width:320,height:820},reducedMotion:'reduce'});await page.goto(stage.url);
+ const page=await browser.newPage({viewport:{width:320,height:820},reducedMotion:'reduce'});await page.goto(stage.url + '/?mobileNav=legacy');
  await page.getByRole('link',{name:'Attività',exact:true}).click();
  const issues=[];
  for(const width of [320,393,1440]){

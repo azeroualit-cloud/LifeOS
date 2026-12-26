@@ -1,3 +1,4 @@
+import { togglePrivacy } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -25,12 +26,12 @@ test('Actual alert anomalies use attention only for visible amounts, while hypot
 			assert.equal(await actual.getAttribute('data-value-tone'), 'attention');
 			assert.notEqual(await color(actual), await color(actual.locator('xpath=..').locator('div strong').first()));
 		}
-		await p.getByRole('button', { name: 'Nascondi importi', exact: true }).click();
+		await togglePrivacy(p);
 		for (const actual of actuals) {
 			assert.notEqual(await actual.getAttribute('data-value-tone'), 'attention');
 			assert.equal(await color(actual), await color(actual.locator('xpath=..').locator('div strong').first()));
 		}
-		await p.getByRole('button', { name: 'Nascondi importi', exact: true }).click();
+		await togglePrivacy(p);
 		await p.getByLabel('Variabile', { exact: true }).selectOption('magnesium');
 		await p.getByLabel('Soglia', { exact: true }).fill('20');
 		await p.getByLabel('Valore di prova', { exact: true }).fill('99');

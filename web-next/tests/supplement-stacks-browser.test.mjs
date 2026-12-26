@@ -1,3 +1,4 @@
+import { navLink } from './helpers/navigation.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -24,7 +25,7 @@ test('mobile supplement stacks create, record and recover lost response without 
 		const page = await browser.newPage({ viewport: { width: 320, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByRole('button', { name: 'Stack integratori', exact: true }).click();
 		await page.getByRole('button', { name: 'Nuova stack', exact: true }).click();
 		await page.getByLabel('Nome stack', { exact: true }).fill('Mattina');
@@ -88,7 +89,7 @@ test('mobile stack conflict preserves draft, and unresolved supplement is not si
 		const page = await browser.newPage({ viewport: { width: 375, height: 820 } });
 		page.setDefaultTimeout(5000);
 		await page.goto(app.url);
-		await page.getByRole('link', { name: 'Nutrizione', exact: true }).click();
+		await navLink(page, 'Nutrizione');
 		await page.getByRole('button', { name: 'Stack integratori', exact: true }).click();
 		await page.getByRole('button', { name: 'Registra Legacy stack', exact: true }).click();
 		await page.getByText('Integratore non disponibile: Missing supplement', { exact: true }).waitFor();
