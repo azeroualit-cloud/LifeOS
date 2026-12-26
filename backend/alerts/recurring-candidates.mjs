@@ -1,29 +1,21 @@
 import { readPeriodReport } from '../finance-catalog/infrastructure/period-report.mjs';
-import { previousMonth } from '../finance-catalog/domain/trends.mjs';
+import { observedCategoryHistory, categoryTrend } from '../finance-catalog/domain/trends.mjs';
 import { readAlertSettings } from './settings.mjs';
 import { romeDay } from '../common/civil-date.mjs';
 import { isActiveExpenseCategory } from '../finance-catalog/domain/catalog.mjs';
 // Recurring-spend anomalies are not budget overruns. Compare current recorded
 // spending with two or three consecutive closed observations of the same ID.
 export function recurringCandidates(report, fixedIds, rules, month) {
-	const history = new Map(
-		report.months.filter((m) => m.complete && m.observed).map((m) => [m.month, new Map(m.categories.map((c) => [c.id, c]))]),
-	);
+	const history = observedCategoryHistory(report.months);
 	const current = history.get(month);
 	if (!current) return [];
 	const active = new Set(report.catalog.categories.filter((c) => isActiveExpenseCategory(c, report.catalog.groups)).map((c) => c.id));
 	const out = [];
 	for (const c of current.values()) {
 		if (!fixedIds.has(c.id) || !active.has(c.id)) continue;
-		const observations = [];
-		for (let n = 1; n <= 3; n++) {
-			const value = history.get(previousMonth(month, n))?.get(c.id);
-			if (!value) break;
-			observations.push(value.cents);
-		}
-		if (observations.length < 2) continue;
-		const average = observations.reduce((a, b) => a + b, 0) / observations.length,
-			delta = c.cents - average;
+		const trend = categoryTrend(history, month, c.id);
+		if (!trend) continue;
+		const { average, delta, baselineMonths } = trend;
 		if (average <= 0 || delta <= 0) continue;
 		for (const rule of rules) {
 			if (rule.type !== 'recurringOver' || rule.enabled === false) continue;
@@ -45,7 +37,7 @@ export function recurringCandidates(report, fixedIds, rules, month) {
 					actualCents: c.cents,
 					averageCents: Math.round(average),
 					deltaPercent: Math.round((delta * 100) / average),
-					observations: observations.length,
+					observations: baselineMonths.length,
 				});
 		}
 	}
