@@ -57,6 +57,22 @@
 	display: grid;
 	gap: var(--s3);
 }
+.bloom-editor-toolbar {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, max-content));
+	justify-content: space-between;
+	gap: var(--s2);
+}
+.bloom-editor-toolbar > .button {
+	min-inline-size: 0;
+	padding-inline: var(--s2);
+	white-space: normal;
+}
+.bloom-editor-secondary {
+	padding-block-start: var(--s3);
+	border-block-start: 1px solid var(--line);
+	justify-content: flex-start;
+}
 .bloom-form textarea {
 	display: block;
 	width: 100%;

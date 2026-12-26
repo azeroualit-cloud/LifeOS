@@ -53,32 +53,16 @@ export function NoteEditor({
 				}}
 				className="bloom-form"
 			>
-				<div className="actions">
+				<div className="actions bloom-editor-toolbar">
 					<Button type="button" onClick={onBack} disabled={disabled}>
 						Torna alla lista
 					</Button>
-					{item && !trashed && (
-						<Button type="button" onClick={() => toggle(item.archived ? 'unarchive' : 'archive')} disabled={disabled || dirty}>
-							{item.archived ? 'Ripristina da archivio' : 'Archivia'}
-						</Button>
-					)}
-					{item && (
-						<Button type="button" onClick={() => (trashed ? toggle('restore') : setAction('trash'))} disabled={disabled || dirty}>
-							{trashed ? 'Ripristina dal cestino' : 'Sposta nel cestino'}
+					{!trashed && (
+						<Button type="submit" variant="primary" disabled={disabled}>
+							Salva nota
 						</Button>
 					)}
 				</div>
-				{action === 'trash' && (
-					<div className="actions">
-						<p>Spostare questa nota nel cestino?</p>
-						<Button type="button" onClick={() => toggle('trash')} disabled={disabled}>
-							Conferma cestino
-						</Button>
-						<Button type="button" onClick={() => setAction(null)}>
-							Annulla
-						</Button>
-					</div>
-				)}
 				<label>
 					Titolo
 					<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} disabled={disabled || trashed} />
@@ -159,10 +143,28 @@ export function NoteEditor({
 					)}
 					{item?.place && <p>Posizione collegata (conservata).</p>}
 				</details>
-				{!trashed && (
-					<Button type="submit" variant="primary" disabled={disabled}>
-						Salva nota
-					</Button>
+				{item && (
+					<div className="actions bloom-editor-secondary">
+						{!trashed && (
+							<Button type="button" onClick={() => toggle(item.archived ? 'unarchive' : 'archive')} disabled={disabled || dirty}>
+								{item.archived ? 'Ripristina da archivio' : 'Archivia'}
+							</Button>
+						)}
+						<Button type="button" onClick={() => (trashed ? toggle('restore') : setAction('trash'))} disabled={disabled || dirty}>
+							{trashed ? 'Ripristina dal cestino' : 'Sposta nel cestino'}
+						</Button>
+					</div>
+				)}
+				{action === 'trash' && (
+					<div className="actions">
+						<p>Spostare questa nota nel cestino?</p>
+						<Button type="button" onClick={() => toggle('trash')} disabled={disabled}>
+							Conferma cestino
+						</Button>
+						<Button type="button" onClick={() => setAction(null)}>
+							Annulla
+						</Button>
+					</div>
 				)}
 			</form>
 		</Panel>

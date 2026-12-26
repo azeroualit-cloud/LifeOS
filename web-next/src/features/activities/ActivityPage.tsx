@@ -129,6 +129,11 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		void save(c);
 	}
 	periodGuard.current = !!editor || !!eventEditor || shiftOpen || !!personal || saving || !!pending;
+	const createAction = (
+		<Button variant="primary" onClick={() => { setShowHabits(false); setEditor(true); }} disabled={blocked || !data || !!eventEditor}>
+			{calendar ? 'Nuovo incontro' : 'Nuova attività'}
+		</Button>
+	);
 	return (
 		<main className="page" data-web-density={calendar ? undefined : layout.layout.density}>
 			<header className="page-header">
@@ -136,7 +141,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					<p className="eyebrow">Organizzazione</p>
 					<h1>{calendar ? 'Calendario' : 'Attività'}</h1>
 				</div>
-				<div className="actions">
+				<div className={'actions' + (calendar ? ' calendar-toolbar' : '')}>
 					{calendar && (
 						<label>
 							Mese
@@ -185,12 +190,10 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						</>
 					)}
 					{calendar && (
-						<Button onClick={() => setShiftOpen((v) => !v)} disabled={blocked || !data || !!eventEditor}>
-							Modifica turno
-						</Button>
-					)}
-					{calendar && (
-						<>
+						<div className="calendar-operations">
+							<Button onClick={() => setShiftOpen((v) => !v)} disabled={blocked || !data || !!eventEditor}>
+								Modifica turno
+							</Button>
 							<Button
 								onClick={() => setPersonal({ mode: 'list', day: data?.today.slice(0, 7) === month ? data.today : month + '-01' })}
 								disabled={!data || blocked || !!eventEditor}
@@ -203,7 +206,8 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							>
 								Nuovo incontro personale
 							</Button>
-						</>
+							{createAction}
+						</div>
 					)}
 					{!calendar && (
 						<Button
@@ -227,16 +231,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							Gestisci abitudini
 						</Button>
 					)}
-					<Button
-						variant="primary"
-						onClick={() => {
-							setShowHabits(false);
-							setEditor(true);
-						}}
-						disabled={blocked || !data || !!eventEditor}
-					>
-						{calendar ? 'Nuovo incontro' : 'Nuova attività'}
-					</Button>
+					{!calendar && createAction}
 				</div>
 			</header>
 			{calendar && dayView.dayMode && (

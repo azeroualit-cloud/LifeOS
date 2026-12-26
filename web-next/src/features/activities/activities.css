@@ -8,7 +8,33 @@
 	text-align: center;
 	color: var(--ink-2);
 }
+.calendar-operations {
+	display: contents;
+}
+@media (max-width: 680px) {
+	.calendar-toolbar {
+		container: calendar-toolbar / inline-size;
+		inline-size: 100%;
+	}
+}
+/* The four full labels need about 336px for two intrinsic-width pairs.
+   Below that, balanced wrapping is more compact than single orphan rows. */
+@container calendar-toolbar (width < 21rem) {
+	.calendar-operations {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s2);
+		inline-size: 100%;
+	}
+	.calendar-operations > .button {
+		min-inline-size: 0;
+		padding-inline: var(--s2);
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
 .calendar-day {
+	container: calendar-day / inline-size;
 	min-inline-size: 0;
 	min-block-size: 94px;
 	padding: var(--s2);
@@ -112,6 +138,23 @@
 	overflow-wrap: anywhere;
 	font-weight: 650;
 	line-height: 1.35;
+}
+/* A day can be a wide agenda card or a narrow month cell. Only combine
+   actions when its own width fits a touch target, a gap and readable title. */
+@container calendar-day (min-width: 8rem) {
+	.event-chip:has(.event-check) {
+		grid-template-columns: minmax(0, 1fr) max-content;
+		column-gap: var(--s2);
+	}
+	.event-chip > .event-check {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		align-self: center;
+	}
+	.event-chip > small {
+		font-variant-numeric: tabular-nums;
+		grid-column: 1;
+	}
 }
 .habit-weekdays {
 	display: grid;
