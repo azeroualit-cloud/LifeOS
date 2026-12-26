@@ -7,6 +7,7 @@ export function EventSeriesEditor({
 	observed,
 	readReady,
 	disabled,
+	submitDisabled = false,
 	onSave,
 	onCancel,
 }: {
@@ -15,6 +16,7 @@ export function EventSeriesEditor({
 	observed: Event | undefined;
 	readReady: boolean;
 	disabled: boolean;
+	submitDisabled?: boolean;
 	onSave: (c: ActivityCommand) => Promise<boolean>;
 	onCancel: () => void;
 }) {
@@ -36,7 +38,7 @@ export function EventSeriesEditor({
 	}, []);
 	const stale = readReady && (!observed || observed.seriesToken !== event.seriesToken);
 	async function save() {
-		if (disabled || !readReady || stale) return;
+		if (disabled || submitDisabled || !readReady || stale) return;
 		const base = { requestId: crypto.randomUUID(), sourceId: event.id, uid: event.uid, expectedToken: event.seriesToken };
 		const c: ActivityCommand =
 			mode === 'delete'
@@ -190,7 +192,7 @@ export function EventSeriesEditor({
 					)}
 					{stale && <p role="alert">La serie è cambiata altrove: chiudi e riaprila prima di salvare.</p>}
 					<div className="actions">
-						<Button variant="primary" type="submit" disabled={disabled || stale}>
+						<Button variant="primary" type="submit" disabled={disabled || submitDisabled || stale}>
 							{mode === 'delete' ? 'Conferma eliminazione incontro' : mode === 'split' ? 'Salva nuova serie' : 'Salva incontro'}
 						</Button>
 						{mode !== 'delete' && (

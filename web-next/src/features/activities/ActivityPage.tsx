@@ -1,4 +1,5 @@
 import { NearbyDays } from './NearbyDays';
+import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { useCalendarDay } from './useCalendarDay';
 import { useRoutePeriod } from '../../core/routePeriod';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
@@ -30,6 +31,7 @@ type EditorView = Pick<ActivityView, 'month' | 'today' | 'categories'>;
 type EditorSession = { value: true | Task; scope: string; view: EditorView; initialDay: string | undefined };
 type EventSession = { value: Event; month: string; scope: string; categories: Category[] };
 function ActivityPage({ calendar = false }: { calendar?: boolean }) {
+	const offline = useBrowserOffline();
 	const layout = useWebLayout('activities', !calendar);
 	const periodGuard = useRef(false);
 	const [month, setMonth] = useRoutePeriod(calendar ? 'calendar' : null, periodGuard);
@@ -94,6 +96,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
 	async function save(c?: ActivityCommand) {
+		if (c && browserOffline()) return false;
 		const applied = await run(c);
 		if (applied) {
 			setEditor(null);
@@ -245,6 +248,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			)}
 			{eventEditor && transient && !data && <p role="status">Bozza conservata. Aggiorna il calendario prima di salvare la serie.</p>}
 			{notice && <p role="status">{notice}</p>}
+			{offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>
 					Riprova
@@ -273,6 +277,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					observed={observedEvent}
 					readReady={!!data && !loading}
 					disabled={blocked || !data}
+					submitDisabled={offline}
 					onSave={saveSeries}
 					onCancel={() => setEventEditor(null)}
 				/>
@@ -285,6 +290,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					calendar={calendar}
 					initialDay={editorSession?.initialDay}
 					disabled={blocked || !data}
+					submitDisabled={offline}
 					onSave={saveOrdinary}
 					onCancel={() => setEditor(null)}
 				/>

@@ -7,6 +7,7 @@ export function ActivityEditor({
 	initialDay,
 	task,
 	disabled,
+	submitDisabled = false,
 	onSave,
 	onCancel,
 }: {
@@ -15,6 +16,7 @@ export function ActivityEditor({
 	initialDay?: string | undefined;
 	task: Task | null;
 	disabled: boolean;
+	submitDisabled?: boolean;
 	onSave: (data: CreateActivity) => void;
 	onCancel: () => void;
 }) {
@@ -33,7 +35,7 @@ export function ActivityEditor({
 		[error, setError] = useState('');
 	const validCategory = view.categories.some((c) => c.key === category);
 	function submit() {
-		if (disabled || !validCategory) return;
+		if (disabled || submitDisabled || !validCategory) return;
 		if ((end && (!start || end < start)) || (due && day && due < day) || (until && day && until < day)) {
 			setError('Controlla inizio, fine e scadenza.');
 			return;
@@ -134,7 +136,7 @@ export function ActivityEditor({
 				</label>
 				{error && <p role="alert">{error}</p>}
 				<div className="actions">
-					<Button type="submit" variant="primary" disabled={disabled || !validCategory}>
+					<Button type="submit" variant="primary" disabled={disabled || submitDisabled || !validCategory}>
 						Salva attività
 					</Button>
 					<Button type="button" onClick={onCancel} disabled={disabled}>

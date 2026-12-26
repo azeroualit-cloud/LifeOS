@@ -1,4 +1,5 @@
 import './plan-actions.css';
+import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { usePrivateMoney } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { LegacyExtras } from './LegacyExtras';
@@ -19,6 +20,7 @@ type EditorSession = {
 	draftView: PlanEditorView | null;
 };
 export default function PlansPage() {
+	const offline = useBrowserOffline();
 	const money = usePrivateMoney();
 	const layout = useWebLayout('plans');
 	const [month, setMonth] = useState(currentMonth),
@@ -95,6 +97,7 @@ export default function PlansPage() {
 		});
 	}
 	async function save(command?: PlanCommand, fromEditor = false) {
+		if (command && browserOffline()) return;
 		if (!data) return;
 		if (
 			fromEditor &&
@@ -161,10 +164,14 @@ export default function PlansPage() {
 				<p role="alert">Dati modificati altrove. Annulla e riapri il piano prima di salvare.</p>
 			)}
 			{notice && <p role="status">{notice}</p>}
+			{offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{pending && (
-				<Button disabled={loading || saving} onClick={() => void save()}>
-					Riprova
-				</Button>
+				<>
+					{!data && !loading && <p role="status">Aggiorna i piani per verificare la configurazione prima di riprovare il salvataggio.</p>}
+					<Button disabled={loading || saving || !data} onClick={() => void save()}>
+						Riprova
+					</Button>
+				</>
 			)}
 			{editor && editorView && (
 				<PlanEditor
@@ -173,6 +180,7 @@ export default function PlansPage() {
 					view={editorView}
 					disabled={blocked || !data}
 					submitDisabled={planChanged || (catalogChanged && editor.mode !== 'create')}
+					freshSaveDisabled={offline}
 					catalogChanged={catalogChanged && editor.mode === 'create' && !planChanged}
 					onConfirmCatalog={confirmCatalog}
 					onSave={(command) => void save(command, true)}
@@ -184,7 +192,7 @@ export default function PlansPage() {
 					{data.plans.map((p) => {
 						const payments = data.payments.filter((payment) => payment.planId === p.id);
 						const paymentActions = {
-							blocked,
+							blocked: blocked || offline,
 							onResume: (payment: (typeof payments)[number]) => void save({ type: 'resume_payment', planId: p.id, paymentId: payment.id }),
 							onDelete: (payment: (typeof payments)[number]) => setEditor({ mode: 'delete_payment', plan: p, payment }),
 						};

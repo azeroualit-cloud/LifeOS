@@ -37,6 +37,7 @@ export function PlanEditor({
 	view,
 	disabled,
 	submitDisabled = false,
+	freshSaveDisabled = false,
 	catalogChanged = false,
 	onConfirmCatalog,
 	onSave,
@@ -46,6 +47,7 @@ export function PlanEditor({
 	view: PlanEditorView;
 	disabled: boolean;
 	submitDisabled?: boolean;
+	freshSaveDisabled?: boolean;
 	catalogChanged?: boolean;
 	onConfirmCatalog?: (categoryId: string) => void;
 	onSave: (c: PlanCommand) => void;
@@ -101,7 +103,7 @@ export function PlanEditor({
 				: 0,
 		finite = ['goal', 'advance', 'recovery'].includes(kind);
 	function submit() {
-		if (disabled || submitDisabled || catalogChanged) return;
+		if (disabled || submitDisabled || freshSaveDisabled || catalogChanged) return;
 		if (editor.mode === 'create' || editor.mode === 'rename') setNameTouched(true);
 		if (editor.mode === 'create' || editor.mode === 'edit' || editor.mode === 'pay') setAmountTouched(true);
 		switch (editor.mode) {
@@ -411,6 +413,7 @@ export function PlanEditor({
 						disabled={
 							disabled ||
 							submitDisabled ||
+							freshSaveDisabled ||
 							catalogChanged ||
 							!!amountError ||
 							!!nameError ||
