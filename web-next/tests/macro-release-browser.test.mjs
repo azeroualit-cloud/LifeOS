@@ -5,10 +5,10 @@ import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
 
 const published = 'https://lifeos.a-zeroual-it.workers.dev';
 const previous = 'lifeos-web-quality-20261226';
-const next = 'lifeos-web-macro-20261226';
+const next = 'lifeos-web-macro-swipe-20261226';
 const seen = (id) => 'lifeos-release-seen:' + id;
 // Every production-shaped request is fulfilled by a synthetic loopback fixture.
-test('macro release shows only the new feature once even after visual release seen', async () => {
+test('macro and movement swipe release shows only new features once even after visual release seen', async () => {
 	const s = await startLocal();
 	let browser;
 	try {
@@ -45,8 +45,10 @@ test('macro release shows only the new feature once even after visual release se
 		assert.equal(await page.evaluate((k) => localStorage.getItem(k), seen(previous)), '1');
 		assert.equal(await page.evaluate((k) => localStorage.getItem(k), seen(next)), null);
 		await dialog.getByText('30 g + 10 g', { exact: true }).waitFor();
+		await dialog.getByRole('button', { name: 'Avanti', exact: true }).click();
+		await dialog.getByRole('heading', { name: 'Swipe per modificare un movimento' }).waitFor();
+		await dialog.getByText('Swipe a sinistra → editor', { exact: true }).waitFor();
 		assert.equal(await dialog.getByRole('button', { name: 'Avanti', exact: true }).count(), 0);
-		assert.equal(await dialog.getByRole('button', { name: 'Indietro', exact: true }).count(), 0);
 		const done = dialog.getByRole('button', { name: 'Fatto', exact: true });
 		assert.ok(await done.evaluate((e) => Math.abs(e.getBoundingClientRect().right - e.parentElement.getBoundingClientRect().right) <= 1));
 		await done.click();

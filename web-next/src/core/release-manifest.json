@@ -1,11 +1,17 @@
 {
-	"id": "lifeos-web-macro-20261226",
+	"id": "lifeos-web-macro-swipe-20261226",
 	"slides": [
 		{
 			"title": "Da cosa sono formati i macro",
 			"text": "Tocca calorie, proteine, carboidrati, grassi o fibre nel diario del giorno per vedere il contributo di ciascuna voce. Le percentuali si riferiscono al totale registrato; i valori non dichiarati restano distinti.",
 			"before": "40 g di proteine",
 			"after": "30 g + 10 g"
+		},
+		{
+			"title": "Swipe per modificare un movimento",
+			"text": "Sul telefono, scorri a sinistra sul testo di un movimento modificabile per aprire il suo editor. Nessuna modifica o cancellazione parte automaticamente; i pulsanti restano disponibili.",
+			"before": "Cerca il pulsante Modifica",
+			"after": "Swipe a sinistra → editor"
 		}
 	]
 }
