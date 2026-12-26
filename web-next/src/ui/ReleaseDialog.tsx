@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './primitives';
 import { SwipeGesture } from './SwipeGesture';
-import { designRelease } from '../core/published-release';
+import { currentRelease, currentSlides, designRelease } from '../core/published-release';
 import './release-dialog.css';
 const reworkSlides = [
 	{
@@ -68,7 +68,7 @@ const designSlides = [
 	},
 ];
 export default function ReleaseDialog({ release }: { release: string }) {
-	const slides = release === designRelease ? designSlides : reworkSlides;
+	const slides = release === currentRelease ? currentSlides : release === designRelease ? designSlides : reworkSlides;
 	const ref = useRef<HTMLDialogElement>(null),
 		[index, setIndex] = useState(0),
 		[open, setOpen] = useState(true);
@@ -143,22 +143,26 @@ export default function ReleaseDialog({ release }: { release: string }) {
 					</div>
 				</div>
 			</SwipeGesture>
-			<div className="release-indicators" aria-label="Scegli scheda">
-				{slides.map((item, i) => (
-					<Button
-						key={item.title}
-						aria-label={'Scheda ' + (i + 1) + ': ' + item.title}
-						aria-current={i === index ? 'step' : undefined}
-						onClick={() => setIndex(i)}
-					>
-						<span aria-hidden="true" />
-					</Button>
-				))}
-			</div>
+			{last > 0 && (
+				<div className="release-indicators" aria-label="Scegli scheda">
+					{slides.map((item, i) => (
+						<Button
+							key={item.title}
+							aria-label={'Scheda ' + (i + 1) + ': ' + item.title}
+							aria-current={i === index ? 'step' : undefined}
+							onClick={() => setIndex(i)}
+						>
+							<span aria-hidden="true" />
+						</Button>
+					))}
+				</div>
+			)}
 			<footer className="release-footer">
-				<Button disabled={index === 0} onClick={() => step(-1)}>
-					Indietro
-				</Button>
+				{last > 0 && (
+					<Button disabled={index === 0} onClick={() => step(-1)}>
+						Indietro
+					</Button>
+				)}
 				<Button variant="primary" onClick={() => (index === last ? close() : step(1))}>
 					{index === last ? 'Fatto' : 'Avanti'}
 				</Button>

@@ -1,1 +1,11 @@
-{"id":"lifeos-web-quality-20261226"}
+{
+	"id": "lifeos-web-macro-20261226",
+	"slides": [
+		{
+			"title": "Da cosa sono formati i macro",
+			"text": "Tocca calorie, proteine, carboidrati, grassi o fibre nel diario del giorno per vedere il contributo di ciascuna voce. Le percentuali si riferiscono al totale registrato; i valori non dichiarati restano distinti.",
+			"before": "40 g di proteine",
+			"after": "30 g + 10 g"
+		}
+	]
+}

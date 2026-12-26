@@ -88,6 +88,9 @@
 .release-footer {
 	margin-block-start: var(--s3);
 }
+.release-footer > :only-child {
+	margin-inline-start: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
 	.release-dialog[open] {
 		animation: release-enter var(--lifeos-release-time) var(--lifeos-spring-release);
