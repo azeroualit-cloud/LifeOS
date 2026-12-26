@@ -77,6 +77,7 @@ const macroGeometry = (page) =>
 				h: b.height,
 				scroll: c.scrollWidth - c.clientWidth,
 				valueOverflow: Math.max(num.right - r.right, r.right - b.right),
+				valueSize: parseFloat(getComputedStyle(c.querySelector('strong')).fontSize),
 			};
 			let row = rows.find((row) => Math.abs(row.y - m.y) < 1);
 			if (!row) {
@@ -117,7 +118,12 @@ test(
 				const m = await macroGeometry(page),
 					min = width <= 950 ? 95 : 108,
 					fit = Math.min(5, Math.max(1, Math.floor((m.width + m.gap + 0.001) / (min + m.gap))));
-				const expected = fit === 1 ? [1, 1, 1, 1, 1] : fit === 2 ? [1, 2, 2] : fit === 5 ? [5] : [3, 2];
+				// The primary calorie value has its own hierarchy. At a narrow
+				// actual panel it leads a full-width row; a wide panel gives it a
+				// 1.45-share track. Medium panels still use balanced flex rows.
+				const narrow = m.width <= 460,
+					wide = m.width >= 580;
+				const expected = narrow ? [1, 2, 2] : wide || fit === 5 ? [5] : fit === 2 ? [1, 2, 2] : [3, 2];
 				const actual = m.rows.map((r) => r.items.length);
 				const coverage = m.rows.map((r) => Math.max(...r.items.map((i) => i.right)) - Math.min(...r.items.map((i) => i.x)));
 				if (
@@ -131,7 +137,20 @@ test(
 					m.children.map((x) => x.key),
 					defaultOrder,
 				);
-				for (const row of m.rows) assert.ok(row.items.every((x) => Math.abs(x.w - row.items[0].w) <= 1));
+				const [calories, ...secondary] = m.children;
+				assert.ok(
+					secondary.every((x) => calories.valueSize > x.valueSize),
+					'calorie amount remains visually primary',
+				);
+				for (const row of m.rows) {
+					const peers = row.items.filter((x) => !wide || x.key !== 'calories');
+					assert.ok(
+						peers.every((x) => Math.abs(x.w - peers[0].w) <= 1),
+						'peer tracks remain balanced',
+					);
+				}
+				if (narrow) assert.ok(Math.abs(calories.w - m.width) <= 1, 'calories gets the full first row');
+				if (wide) assert.ok(Math.abs(calories.w - secondary[0].w * 1.45) <= 1, 'wide calorie track has 1.45 share');
 				records.push({ width, main: m.mainWidth, macro: m.width, fit, actual, coverage });
 			}
 			console.log('MACRO_DEFAULT', JSON.stringify(records));
@@ -225,7 +244,9 @@ test(
 				const indicator = page.getByLabel('Indicatore', { exact: true });
 				const expected = kind === 'stats' ? 7 : 35;
 				await page.waitForFunction((expected) => document.querySelector('select[id$="-indicator"]')?.options.length === expected, expected);
-				for (const width of [...widths, 421, 422, 423, 427, 428, 429, 485, 486, 487, 499, 500, 501, 502, 503, 504, 508, 509, 510].sort((a, b) => a - b)) {
+				for (const width of [...widths, 421, 422, 423, 427, 428, 429, 485, 486, 487, 499, 500, 501, 502, 503, 504, 508, 509, 510].sort(
+					(a, b) => a - b,
+				)) {
 					await resize(page, width);
 					const m = await group.evaluate((e) => {
 						const b = (x) => {
@@ -238,7 +259,10 @@ test(
 							buttons = [...e.querySelectorAll('button')].map((x) => ({ ...b(x), scroll: x.scrollWidth - x.clientWidth }));
 						return {
 							parent: b(p),
-							available: p.parentElement.clientWidth - parseFloat(getComputedStyle(p.parentElement).paddingLeft) - parseFloat(getComputedStyle(p.parentElement).paddingRight),
+							available:
+								p.parentElement.clientWidth -
+								parseFloat(getComputedStyle(p.parentElement).paddingLeft) -
+								parseFloat(getComputedStyle(p.parentElement).paddingRight),
 							group: b(e),
 							indicator: b(s),
 							indicatorContainer: b(sc),

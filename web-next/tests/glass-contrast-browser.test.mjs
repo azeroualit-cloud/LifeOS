@@ -34,12 +34,20 @@ test('floating nav ink remains AA under conservative black/white backdrop extrem
 						bg.slice(0, 3).map((v) => v * alpha + extreme * (1 - alpha)),
 					),
 				);
-				return { alpha, ink, bg, worst: Math.min(...worst) };
+				const controls = [...nav.querySelectorAll('a,button,select,.theme-control label > span')].map((e) => {
+					const layers = [];
+					for (let node = e; node && node !== nav; node = node.parentElement) layers.unshift(parse(getComputedStyle(node).backgroundColor));
+					const composite = (under, above) => under.map((v, i) => v * (1 - (above[3] ?? 1)) + above[i] * (above[3] ?? 1));
+					const fore = parse(getComputedStyle(e).color);
+					const ratios = [0, 255].map((extreme) => contrast(fore, layers.reduce(composite, composite([extreme, extreme, extreme], bg))));
+					return { label: e.getAttribute('aria-label') || e.textContent.trim(), worst: Math.min(...ratios) };
+				});
+				return { alpha, ink, bg, worst: Math.min(...worst), controls };
 			});
 			results.push({ colorScheme, ...result });
 		}
 		assert.deepEqual(
-			results.filter((x) => x.worst < 4.5),
+			results.filter((x) => x.worst < 4.5 || x.controls.some((c) => c.worst < 4.5)),
 			[],
 		);
 	} finally {

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startAuthenticatedStage } from './helpers/authenticated-stage.mjs';
+const viewportHeight = 900;
+const expectedBloomHeight = Math.min(840, Math.max(320, viewportHeight * .55));
 const fieldMetrics = (locator) =>
 	locator.evaluate((e) => {
 		const s = getComputedStyle(e),
@@ -16,6 +18,8 @@ const fieldMetrics = (locator) =>
 			maxInlineSize: s.maxInlineSize,
 			resize: s.resize,
 			font: s.fontFamily,
+			fontSize: s.fontSize,
+			lineHeight: s.lineHeight,
 			height: r.height,
 			width: r.width,
 		};
@@ -51,7 +55,7 @@ for (const width of [375, 1440])
 			browser = await chromium.launch({ channel: 'chrome', headless: true });
 			const findings = [];
 			for (const colorScheme of ['dark', 'light']) {
-				const fresh = () => browser.newPage({ viewport: { width, height: 900 }, colorScheme });
+				const fresh = () => browser.newPage({ viewport: { width, height: viewportHeight }, colorScheme });
 				const page = await fresh();
 				page.setDefaultTimeout(7500);
 				await app.authorize(page);
@@ -92,8 +96,13 @@ for (const width of [375, 1440])
 				assert.equal(activityCold.padding, '10px');
 				assert.equal(activityCold.radius, '10px');
 				assert.equal(activityCold.minBlockSize, '44px');
-				assert.equal(bloomCold.body.minBlockSize, '432px');
-				assert.equal(bloomCold.body.height, 432);
+				assert.ok(Math.abs(parseFloat(bloomCold.body.minBlockSize) - expectedBloomHeight) < 1);
+				assert.ok(Math.abs(bloomCold.body.height - expectedBloomHeight) < 1);
+				assert.equal(bloomCold.body.padding, '16px');
+				assert.ok(Math.abs(parseFloat(bloomCold.body.lineHeight) / parseFloat(bloomCold.body.fontSize) - 1.65) < .01);
+				assert.equal(bloomCold.notes.padding, '10px');
+				assert.equal(bloomCold.notes.minBlockSize, '44px');
+				assert.ok(bloomCold.notes.height < bloomCold.body.height);
 				assert.equal(bloomCold.body.resize, 'vertical');
 			}
 		} finally {

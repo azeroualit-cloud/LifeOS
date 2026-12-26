@@ -24,7 +24,8 @@ async function box(loc) {
 	return loc.evaluate((e) => {
 		const r = e.getBoundingClientRect(),
 			p = e.parentElement.getBoundingClientRect(),
-			s = getComputedStyle(e);
+			s = getComputedStyle(e),
+			ps = getComputedStyle(e.parentElement);
 		const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT),
 			rs = [];
 		let n;
@@ -48,6 +49,8 @@ async function box(loc) {
 			left: r.left,
 			right: r.right,
 			parentWidth: p.width,
+			parentContentLeft: p.left + parseFloat(ps.paddingLeft) + parseFloat(ps.borderLeftWidth),
+			parentContentRight: p.right - parseFloat(ps.paddingRight) - parseFloat(ps.borderRightWidth),
 			parentLeft: p.left,
 			parentRight: p.right,
 			content: u,
@@ -96,7 +99,14 @@ for (const colorScheme of ['dark', 'light'])
 				assert.ok(g.content.right <= g.right + 0.5);
 				assert.ok(g.content.left >= g.left);
 				assert.equal(short.h, 44);
-				assert.equal(short.w, { 320: 254, 375: 309, 1440: 540, 1792: 716 }[width]);
+				// The row uses the current panel's content width rather than a fixed
+				// viewport-to-width mapping that silently depends on sidebar geometry.
+				for (const row of [g, short]) {
+					assert.ok(Math.abs(row.left - row.parentContentLeft) <= 1);
+					assert.ok(Math.abs(row.right - row.parentContentRight) <= 1);
+					assert.ok(row.parentScroll <= row.parentClient + 1);
+				}
+				assert.ok(Math.abs(short.w - g.w) <= 1);
 				assert.equal(short.padding, '6px 0px');
 				assert.equal(refresh.h, 44);
 				assert.equal(refresh.w, 91.03125);
@@ -151,8 +161,11 @@ for (const colorScheme of ['dark', 'light'])
 				]);
 				const long = p.getByRole('button', { name: food, exact: true });
 				await long.waitFor();
-				assert.equal(await long.evaluate(e => e.classList.contains('button--wrap-label')), true);
-				assert.equal(await p.getByRole('button', { name: 'Aggiorna', exact: true }).evaluate(e => e.classList.contains('button--wrap-label')), false);
+				assert.equal(await long.evaluate((e) => e.classList.contains('button--wrap-label')), true);
+				assert.equal(
+					await p.getByRole('button', { name: 'Aggiorna', exact: true }).evaluate((e) => e.classList.contains('button--wrap-label')),
+					false,
+				);
 				const g = await box(long);
 				console.log(JSON.stringify({ colorScheme, width, kind: 'food', g, short: s }));
 				assert.ok(g.parentScroll <= g.parentClient + 1);

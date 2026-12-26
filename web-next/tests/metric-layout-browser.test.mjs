@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
-test('metric labels and amounts share stacked geometry, mobile nutrition navigation has balanced rows', async () => {
+test('metric labels and amounts share stacked geometry, mobile nutrition navigation uses available width without squeezing labels', async () => {
 	const s = await startLocal();
 	let browser;
 	try {
@@ -41,12 +41,24 @@ test('metric labels and amounts share stacked geometry, mobile nutrition navigat
 			const info = await group.locator('button').evaluateAll((bs) =>
 				bs.map((b) => {
 					const r = b.getBoundingClientRect();
-					return { x: r.x, y: r.y, w: r.width, h: r.height };
+					const text = document.createRange();
+					text.selectNodeContents(b);
+					const t = text.getBoundingClientRect();
+					return {
+						x: r.x,
+						y: r.y,
+						w: r.width,
+						h: r.height,
+						labelFits: t.left >= r.left && t.right <= r.right && t.top >= r.top && t.bottom <= r.bottom,
+					};
 				}),
 			);
 			const rowCounts = [...new Set(info.map((b) => Math.round(b.y)))].map((y) => info.filter((b) => Math.round(b.y) === y).length);
-			assert.deepEqual(rowCounts, [2, 2]);
-			assert.ok(info.every((b) => b.h >= 44 && Math.abs(b.w - info[0].w) < 1));
+			// The quality-bar update deliberately uses one row when all four labels fit.
+			assert.deepEqual(rowCounts, width === 320 ? [2, 2] : [4]);
+			assert.ok(info.every((b) => b.h >= 44 && b.w >= 44 && b.labelFits));
+			if (width === 320) assert.ok(info.every((b) => Math.abs(b.w - info[0].w) < 1));
+			assert.deepEqual(await group.locator('button').allTextContents(), ['Diario', 'Statistiche', 'Catalogo alimenti', 'Obiettivi']);
 			assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 		}
 	} finally {

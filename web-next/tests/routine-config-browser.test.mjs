@@ -23,11 +23,31 @@ test('mobile routine manager creates weekly routine, changes future title and ar
 		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 		await page.getByRole('button', { name: 'Salva abitudine', exact: true }).click();
 		await page.getByRole('button', { name: 'Archivia Lavaggio modificato', exact: true }).click();
-		await page.getByRole('button', { name: 'Conferma archiviazione abitudine', exact: true }).click();
-		await page.getByRole('button', { name: 'Archivia Lavaggio modificato', exact: true }).waitFor({ state: 'detached' });
 		const r = await s.DB.prepare("SELECT id,schedule_json FROM os_routines WHERE title='Lavaggio modificato'").first();
-		assert.deepEqual(JSON.parse(r.schedule_json).weekdays, [1, 4]);
-		assert.ok(await s.DB.prepare('SELECT archive_day FROM os_routine_archive WHERE routine_id=?').bind(r.id).first());
+		assert.ok(r);
+		const readArchive = () => s.DB.prepare('SELECT archive_day FROM os_routine_archive WHERE routine_id=?').bind(r.id).first();
+		assert.equal(await readArchive(), null, 'opening the confirmation does not archive a routine');
+		// The list button is already detached when the confirmation opens. Wait for
+		// the actual matching archive receipt and subsequent authoritative refresh.
+		const archiveResponse = page.waitForResponse((response) => {
+			const request = response.request();
+			if (request.method() !== 'POST' || new URL(response.url()).pathname !== '/api/v2/habits') return false;
+			const command = request.postDataJSON();
+			return command.type === 'routine_archive' && command.id === r.id;
+		});
+		await page.getByRole('button', { name: 'Conferma archiviazione abitudine', exact: true }).click();
+		const response = await archiveResponse;
+		assert.equal(response.status(), 200);
+		const receipt = await response.json();
+		assert.equal(receipt.status, 'applied');
+		assert.equal(receipt.id, r.id);
+		assert.match(receipt.effectiveDay, /^20\d\d-\d\d-\d\d$/);
+		await page.getByText('Archiviate', { exact: true }).waitFor();
+		await page.getByRole('button', { name: 'Archivia Lavaggio modificato', exact: true }).waitFor({ state: 'detached' });
+		const after = await s.DB.prepare("SELECT id,schedule_json FROM os_routines WHERE title='Lavaggio modificato'").first();
+		assert.deepEqual(after, r);
+		assert.deepEqual(JSON.parse(after.schedule_json).weekdays, [1, 4]);
+		assert.deepEqual(await readArchive(), { archive_day: receipt.effectiveDay });
 		assert.equal((await s.DB.prepare('SELECT COUNT(*) AS n FROM os_routine_versions WHERE routine_id=?').bind(r.id).first()).n, 2);
 	} finally {
 		await browser?.close();
