@@ -41,12 +41,12 @@ test('approved physical glass only attaches to floating navigation and leaves co
 			'0s',
 		);
 		const link = page.locator('.dashboard-link');
-		assert.equal(await link.evaluate(x => getComputedStyle(x).transitionDuration), '0s');
+		assert.equal(await link.evaluate((x) => getComputedStyle(x).transitionDuration), '0s');
 		await page.emulateMedia({ contrast: 'more', reducedMotion: 'no-preference' });
 		await page.waitForFunction(() => !document.querySelector('.navigation')?.hasAttribute('data-lifeos-glass-role'));
-		assert.equal(await nav.evaluate(x => getComputedStyle(x).backdropFilter), 'none');
-		assert.equal(await nav.evaluate(x => getComputedStyle(x).backgroundColor), 'rgb(27, 34, 42)');
-		assert.notEqual(await link.evaluate(x => getComputedStyle(x).transitionDuration), '0s');
+		assert.equal(await nav.evaluate((x) => getComputedStyle(x).backdropFilter), 'none');
+		assert.equal(await nav.evaluate((x) => getComputedStyle(x).backgroundColor), 'rgb(27, 34, 42)');
+		assert.notEqual(await link.evaluate((x) => getComputedStyle(x).transitionDuration), '0s');
 		await page.emulateMedia({ contrast: 'no-preference' });
 		await page.waitForFunction(() => document.querySelector('.navigation')?.hasAttribute('data-lifeos-glass-role'));
 		await page.setViewportSize({ width: 1440, height: 900 });
@@ -93,5 +93,45 @@ test('authenticated Workerd serves the physical engine, unsupported browser degr
 	} finally {
 		await browser?.close();
 		await stage.close();
+	}
+});
+
+test('Decorative glass waits for the selected route module; fallback stays available', async () => {
+	const app = await startLocal();
+	let browser;
+	let unblock;
+	const held = new Promise((resolve) => {
+		unblock = resolve;
+	});
+	try {
+		browser = await chromium.launch({ channel: 'chrome', headless: true });
+		const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+		const fetched = [];
+		page.on('request', (r) => {
+			if (/\/assets\/liquid-glass-[^/]+\.js$/.test(new URL(r.url()).pathname)) fetched.push(r.url());
+		});
+		let reached;
+		const requested = new Promise((resolve) => {
+			reached = resolve;
+		});
+		await page.route('**/assets/NutritionPage-*.js', async (r) => {
+			reached();
+			await held;
+			await r.continue();
+		});
+		await page.goto(app.url + '/#nutrition', { waitUntil: 'domcontentloaded' });
+		await requested;
+		await page.getByRole('navigation').waitFor({ timeout: 5000 });
+		await page.waitForTimeout(500);
+		assert.deepEqual(fetched, []);
+		assert.match(await page.getByRole('navigation').evaluate((e) => getComputedStyle(e).backdropFilter), /blur\(/);
+		unblock();
+		await page.locator('.nutrition-macros').waitFor();
+		await page.locator('[data-lifeos-glass-role="floating"]').waitFor();
+		assert.equal(fetched.length, 1);
+	} finally {
+		unblock();
+		await browser?.close();
+		await app.close();
 	}
 });

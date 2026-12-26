@@ -15,10 +15,11 @@ const setting = (name: string, fallback: number) => {
 	const n = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 	return Number.isFinite(n) ? n : fallback;
 };
-export function useFloatingGlass(ref: RefObject<HTMLElement | null>) {
+export function useFloatingGlass(ref: RefObject<HTMLElement | null>, ready: boolean) {
 	useEffect(() => {
 		const el = ref.current;
-		if (!el) return;
+		// CSS fallback stays visible while the primary route loads.
+		if (!el || !ready) return;
 		const mobile = matchMedia('(max-width:767px)'),
 			forced = matchMedia('(forced-colors:active)'),
 			transparency = matchMedia('(prefers-reduced-transparency:reduce), (prefers-contrast:more)');
@@ -90,5 +91,5 @@ export function useFloatingGlass(ref: RefObject<HTMLElement | null>) {
 			for (const mq of [mobile, forced, transparency]) mq.removeEventListener('change', change);
 			cleanup();
 		};
-	}, [ref]);
+	}, [ref, ready]);
 }

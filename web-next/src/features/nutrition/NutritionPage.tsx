@@ -7,8 +7,8 @@ import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button } from '../../ui/primitives';
 import { todayRome, isNutritionDay, mutateDiary, type DiaryCommand } from './api';
-import { DiaryEditor, type PortionEditing } from './DiaryEditor';
-import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
+import type { PortionEditing } from './DiaryEditor';
+import type { ManualEditing } from './ManualDiaryEditor';
 type Editing = PortionEditing | ManualEditing;
 type EditorSession = { value: Editing; day: string; scope: string };
 type CatalogSession = { day: string; scope: string; nutrients: FoodNutrient[] };
@@ -16,6 +16,8 @@ import { NutritionDiaryLayout, NutritionDiarySkeleton } from './NutritionDiaryLa
 import { SupplementStacks, StackRecovery, useSupplementStacks } from './SupplementStacks';
 import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './nutrition.css';
+const DiaryEditor = lazy(() => import('./DiaryEditor').then((m) => ({ default: m.DiaryEditor })));
+const ManualDiaryEditor = lazy(() => import('./ManualDiaryEditor').then((m) => ({ default: m.ManualDiaryEditor })));
 const FoodCatalog = lazy(() => import('./FoodCatalog').then((m) => ({ default: m.FoodCatalog })));
 const NutritionStatistics = lazy(() => import('./NutritionStatistics').then((m) => ({ default: m.NutritionStatistics })));
 const GoalsPanel = lazy(() => import('./GoalsPanel').then((m) => ({ default: m.GoalsPanel })));
@@ -214,28 +216,31 @@ export default function NutritionPage() {
 					Riprova
 				</Button>
 			)}
-			{editor &&
-				(editor.mode === 'manual-create' || editor.mode === 'manual-edit' ? (
-					<ManualDiaryEditor
-						key={editor.mode + (editor.mode === 'manual-edit' ? editor.entry.id : '')}
-						editor={editor}
-						day={day}
-						disabled={blocked || !data}
-						submitDisabled={offline}
-						onSave={(c) => void save(c)}
-						onCancel={() => setEditor(null)}
-					/>
-				) : (
-					<DiaryEditor
-						key={editor.mode + (editor.mode === 'create' ? '' : editor.entry.id)}
-						editor={editor}
-						day={day}
-						disabled={blocked || !data}
-						submitDisabled={offline && editor.mode !== 'delete'}
-						onSave={(c) => void save(c)}
-						onCancel={() => setEditor(null)}
-					/>
-				))}
+			{editor && (
+				<OptionalNutritionMode key={editor.mode} onCancel={() => setEditor(null)}>
+					{editor.mode === 'manual-create' || editor.mode === 'manual-edit' ? (
+						<ManualDiaryEditor
+							key={editor.mode + (editor.mode === 'manual-edit' ? editor.entry.id : '')}
+							editor={editor}
+							day={day}
+							disabled={blocked || !data}
+							submitDisabled={offline}
+							onSave={(c) => void save(c)}
+							onCancel={() => setEditor(null)}
+						/>
+					) : (
+						<DiaryEditor
+							key={editor.mode + (editor.mode === 'create' ? '' : editor.entry.id)}
+							editor={editor}
+							day={day}
+							disabled={blocked || !data}
+							submitDisabled={offline && editor.mode !== 'delete'}
+							onSave={(c) => void save(c)}
+							onCancel={() => setEditor(null)}
+						/>
+					)}
+				</OptionalNutritionMode>
+			)}
 			{!catalog && !stats && !goals && !editor && loading && !data && !error && <NutritionDiarySkeleton layout={layout.layout} />}
 			{catalogContext ? (
 				<OptionalNutritionMode key="catalog" onCancel={() => setCatalog(false)}>

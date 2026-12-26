@@ -8,7 +8,7 @@ import { FinancePrivacyToggle } from './ui/FinancePrivacyToggle';
 import { publishedRelease } from './core/published-release';
 import { useFloatingGlass } from './ui/glass/useFloatingGlass';
 import { ThemeSelect } from './ui/ThemeSelect';
-import { lazy, Suspense, useSyncExternalStore, useEffect, useRef, useLayoutEffect } from 'react';
+import { lazy, Suspense, useSyncExternalStore, useEffect, useRef, useLayoutEffect, useState } from 'react';
 const ReleaseDialog = lazy(() => import('./ui/ReleaseDialog'));
 const initialRelease = publishedRelease();
 const Catalog = lazy(() => import('./features/finance/CatalogPage').then((m) => ({ default: m.CatalogPage })));
@@ -53,7 +53,7 @@ const subscribe = (cb: () => void) => {
 	return () => window.removeEventListener('hashchange', cb);
 };
 const snapshot = () => routeId(window.location.hash);
-function RouteFocus({ id }: { id: string }) {
+function RouteFocus({ id, onReady }: { id: string; onReady: (ready: boolean) => void }) {
 	useLayoutEffect(() => {
 		window.scrollTo({ top: 0, behavior: 'instant' });
 		const heading = document.querySelector<HTMLElement>('.view h1');
@@ -62,6 +62,7 @@ function RouteFocus({ id }: { id: string }) {
 			heading.focus({ preventScroll: true });
 		}
 	}, [id]);
+	useEffect(() => onReady(true), [onReady]);
 	return null;
 }
 export function App() {
@@ -81,7 +82,8 @@ export function App() {
 		subscribeDesktop,
 		() => !desktop.matches && new URLSearchParams(location.search).get('mobileNav') === '1',
 	);
-	useFloatingGlass(nav);
+	const [routeReady, setRouteReady] = useState(false);
+	useFloatingGlass(nav, routeReady);
 	useFloatingNavInsets(nav);
 	useNavigationReveal(nav, route.id);
 	return (
@@ -119,7 +121,7 @@ export function App() {
 				<RenderBoundary key={route.id + ':' + access.epoch} fallback={<RouteUnavailable label={route.label} />}>
 					<Suspense fallback={<p role="status">Caricamento pagina…</p>}>
 						{access.status === 'denied' && route.id !== 'guide' ? <AccessRecovery /> : <Page />}
-						<RouteFocus id={route.id + (access.status === 'denied' ? ':recovery' : ':page')} />
+						<RouteFocus onReady={setRouteReady} id={route.id + (access.status === 'denied' ? ':recovery' : ':page')} />
 					</Suspense>
 				</RenderBoundary>
 			</div>

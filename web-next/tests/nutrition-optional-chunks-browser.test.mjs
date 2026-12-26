@@ -98,3 +98,24 @@ test('Nutrition optional chunk pending and failure leave primary navigation and 
 			release();
 		}
 	}));
+
+test('Nutrition cold route keeps both entry editors out of the diary bundle', async () =>
+	scenario(async (page, app) => {
+		const fetched = [];
+		page.on('request', (req) => {
+			const hit = new URL(req.url()).pathname.match(/\/assets\/(DiaryEditor|ManualDiaryEditor)-[^/]+\.js$/);
+			if (hit) fetched.push(hit[1]);
+		});
+		await page.goto(app.url + '/#nutrition');
+		await page.locator('.nutrition-macros').waitFor();
+		assert.deepEqual(fetched, []);
+		await page.getByRole('button', { name: 'Macro a mano', exact: true }).click();
+		await page.getByRole('heading', { name: 'Macro a mano', exact: true }).waitFor();
+		assert.deepEqual(fetched, ['ManualDiaryEditor']);
+		await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+		await page.getByRole('button', { name: 'Aggiungi voce', exact: true }).click();
+		await page.getByRole('button', { name: 'Annulla', exact: true }).waitFor();
+		assert.deepEqual(fetched, ['ManualDiaryEditor', 'DiaryEditor']);
+		await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+		await page.locator('.nutrition-macros').waitFor();
+	}));
