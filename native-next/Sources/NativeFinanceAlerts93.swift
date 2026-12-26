@@ -202,7 +202,8 @@ enum NativeFinanceAlertRules {
                 guard let canonical else { continue } // Legacy/standalone/unavailable: no estimate-based recurring alert.
                 let ruleId = rule.text("id")
                 log = canonical.migratedLog(log, ruleId: ruleId)
-                let obsolete = canonical.obsoleteLegacyPending(pending, ruleId: ruleId)
+                let obsolete = canonical.obsoleteLegacyPending(pending, ruleId: ruleId) +
+                    canonical.obsoleteStablePending(pending, ruleId: ruleId)
                 if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
                 candidates = canonical.candidates(ruleId: ruleId)
             } else {

@@ -4,6 +4,7 @@ import Foundation
 struct NativeRecurringAlertSnapshot {
     private let catalog: NativeFinanceCategoryDoc
     private let rows: [Record]
+    private let confirmedNoMatches: Set<[String]>
 
     init?(catalog: NativeFinanceCategoryDoc?, response: Record?, month: String, settingsToken: String?) {
         guard let catalog, catalog.catalogVersion == 2, let revision = catalog.catalogRevision, revision >= 0,
@@ -25,6 +26,29 @@ struct NativeRecurringAlertSnapshot {
             rows.append(row)
         }
         self.catalog = catalog; self.rows = rows
+        confirmedNoMatches = Self.readNoMatches(response, catalog: catalog, matching: seen)
+    }
+
+    /// Missing, old, conflicting or malformed evidence never authorizes cancellation.
+    private static func readNoMatches(_ response: Record, catalog: NativeFinanceCategoryDoc, matching: Set<[String]>) -> Set<[String]> {
+        guard case .object(let evidence)? = response["reconciliation"], evidence["version"] == .number(1),
+              case .array(let values)? = evidence["noMatches"] else { return [] }
+        var result = Set<[String]>()
+        for value in values {
+            guard case .object(let row) = value, case .string(let rule)? = row["ruleId"],
+                  case .string(let id)? = row["categoryId"], !rule.isEmpty, !id.isEmpty,
+                  (catalog.categories ?? []).contains(where: { category in
+                      category.id == id && category.kind == "expense" && !category.archived &&
+                      (catalog.catalogGroups ?? []).contains { $0.id == category.groupId && !$0.archived }
+                  }), !matching.contains([rule, id]), result.insert([rule, id]).inserted else { return [] }
+        }
+        return result
+    }
+
+    /// Exact owned stable IDs only; an unevaluated category is not a confirmed no-match.
+    func obsoleteStablePending(_ identifiers: [String], ruleId: String) -> [String] {
+        let obsolete = Set(confirmedNoMatches.filter { $0[0] == ruleId }.map { "financealert-" + ruleId + "-recurring-" + $0[1] })
+        return identifiers.filter { obsolete.contains($0) }
     }
 
     /// Both reads must be confirmed by the server, not recovered from local storage.

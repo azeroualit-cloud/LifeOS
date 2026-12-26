@@ -86,6 +86,29 @@ final class NativeRecurringAlertParityTests: XCTestCase {
         let uncertain = try XCTUnwrap(snapshot(ambiguous, answer()))
         XCTAssertEqual(uncertain.obsoleteLegacyPending(pending, ruleId: "rule"), ["financealert-rule-recurring-Carburante"])
     }
+    func testOnlyConfirmedNoMatchCancelsOwnedStablePendingAndMalformedEvidenceFailsClosed() throws {
+        let stable = "financealert-rule-recurring-fuel"
+        let pending = [stable, "financealert-other-recurring-fuel", "financealert-rule-recurring-Carburante", "unrelated"]
+        let row: Record = ["ruleId": .string("rule"), "categoryId": .string("fuel")]
+        func evidence(_ rows: [Record], version: Int = 1, matches: [Record] = []) -> Record {
+            var response = answer(matches)
+            response["reconciliation"] = .object(["version": .int(version), "noMatches": .array(rows.map(JSONValue.object))])
+            return response
+        }
+        let unknown = try XCTUnwrap(snapshot(catalog, answer()))
+        XCTAssertTrue(unknown.obsoleteStablePending(pending, ruleId: "rule").isEmpty)
+        let confirmed = try XCTUnwrap(snapshot(catalog, evidence([row])))
+        XCTAssertEqual(confirmed.obsoleteStablePending(pending, ruleId: "rule"), [stable])
+        XCTAssertTrue(confirmed.obsoleteStablePending(pending, ruleId: "other").isEmpty)
+        XCTAssertTrue(confirmed.obsoleteStablePending(Array(pending.dropFirst()), ruleId: "rule").isEmpty)
+        let conflicting = try XCTUnwrap(snapshot(catalog, evidence([row], matches: [candidate])))
+        XCTAssertTrue(conflicting.obsoleteStablePending(pending, ruleId: "rule").isEmpty)
+        XCTAssertEqual(conflicting.candidates(ruleId: "rule").map(\.key), ["recurring-fuel"])
+        for bad in [evidence([row, row]), evidence([row], version: 2), evidence([row, ["ruleId": .string("rule"), "categoryId": .string("unknown")]])] {
+            XCTAssertTrue(try XCTUnwrap(snapshot(catalog, bad)).obsoleteStablePending(pending, ruleId: "rule").isEmpty)
+        }
+    }
+
     func testDraftPreviewNeverPretendsToEvaluateUnsavedThresholds() {
         XCTAssertNil(NativeRecurringAlertSnapshot.previewMessage(ruleType: "paceAbove"))
         XCTAssertEqual(NativeRecurringAlertSnapshot.previewMessage(ruleType: "recurringOver"), "Anteprima non disponibile per questa bozza: il server valuta le regole salvate sulla media storica.")

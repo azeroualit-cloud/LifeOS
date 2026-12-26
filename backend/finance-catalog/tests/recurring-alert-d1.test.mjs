@@ -47,12 +47,17 @@ test('native recurring alert adapts to two closed observed months, uses stable i
 		}
 		let r = await post('/api/getFinanceAlertCandidates', []);
 		assert.equal(r.status, 200);
-		assert.deepEqual((await r.json()).candidates, []);
+		const steady = await r.json();
+		assert.deepEqual(steady.candidates, []);
+		assert.deepEqual(steady.reconciliation, { version: 1, noMatches: [{ ruleId: 'recurring-fixture', categoryId: 'fuel' }] });
+		const steadyWeb = await s.mf.dispatchFetch(origin + '/api/v2/alerts?month=' + month, { headers });
+		assert.deepEqual((await steadyWeb.json()).recurring, steady);
 		await s.DB.prepare('UPDATE movements SET amount=-300 WHERE source_row=3').run();
 		r = await post('/api/getFinanceAlertCandidates', []);
 		assert.equal(r.status, 200);
 		let out = await r.json();
 		assert.equal(out.candidates.length, 1);
+		assert.deepEqual(out.reconciliation, { version: 1, noMatches: [] });
 		assert.equal(out.candidates[0].categoryId, 'fuel');
 		assert.equal(out.candidates[0].averageCents, 21750);
 		assert.equal(out.candidates[0].actualCents, 30000);
@@ -60,9 +65,23 @@ test('native recurring alert adapts to two closed observed months, uses stable i
 		assert.equal(web.status, 200);
 		assert.deepEqual((await web.json()).recurring, out);
 		assert.equal((await s.DB.prepare('SELECT count(*) n FROM web_alert_log').first()).n, 0);
+		await s.DB.prepare('UPDATE movements SET amount=-0.004 WHERE source_row=3').run();
+		const snapshot = async () => (await s.DB.batch([
+			s.DB.prepare('SELECT * FROM movements ORDER BY source_row'),
+			s.DB.prepare('SELECT * FROM finance_movement_category_v2 ORDER BY movement_source_row'),
+			s.DB.prepare('SELECT * FROM web_settings ORDER BY key'),
+			s.DB.prepare('SELECT * FROM web_alert_log ORDER BY id'),
+		])).map(r => r.results);
+		const before = await snapshot();
+		const zero = await (await post('/api/getFinanceAlertCandidates', [])).json();
+		assert.deepEqual(zero.candidates, []);
+		assert.deepEqual(zero.reconciliation, steady.reconciliation);
+		assert.deepEqual(await snapshot(), before);
 		await s.DB.prepare('DELETE FROM movements WHERE source_row=2').run();
 		r = await post('/api/getFinanceAlertCandidates', []);
-		assert.deepEqual((await r.json()).candidates, []);
+		const unknown = await r.json();
+		assert.deepEqual(unknown.candidates, []);
+		assert.deepEqual(unknown.reconciliation, { version: 1, noMatches: [] });
 	} finally {
 		await s.close();
 	}
