@@ -8,6 +8,7 @@ import { useQuery } from '../../core/useQuery';
 import { useCommandMutation } from '../../core/useCommandMutation';
 import { isPlanView, mutatePlan, type PlanCommand } from './plans-api';
 import { PlanEditor, type PlanEditing, type PlanEditorView, availablePlanCategories, kinds } from './PlanEditor';
+import { PlanPayments, paymentNeedsAction } from './PlanPayments';
 import { Button, Panel, Metric } from '../../ui/primitives';
 type EditorSession = {
 	value: PlanEditing;
@@ -180,84 +181,64 @@ export default function PlansPage() {
 			)}
 			{data && (
 				<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'cards')}>
-					{data.plans.map((p) => (
-						<Panel key={p.id} title={p.name}>
-							<p className="muted">
-								{kinds[p.kind]} · {p.categoryName} ·{' '}
-								<span className="plan-state" data-state={p.status}>{p.status === 'active'
-									? 'Attivo'
-									: p.status === 'closed'
-										? 'Chiuso'
-										: p.status === 'stopped'
-											? 'Interrotto'
-											: p.status === 'cancelled'
-												? 'Annullato'
-												: p.status}</span>
-							</p>
-							<div className="metric-grid">
-								<Metric label="Quota">{money(p.contributionCents)}</Metric>
-								<Metric label="Disponibile">{money(p.fundCents)}</Metric>
-							</div>
-							<div className="plan-actions">
-								<Button variant="primary"
-									onClick={() => setEditor({ mode: 'pay', plan: p })}
-									disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
-								>
-									Registra pagamento
-								</Button>
-								<Button onClick={() => setEditor({ mode: 'rename', plan: p })} disabled={blocked}>
-									Rinomina piano
-								</Button>
-								<Button
-									onClick={() => setEditor({ mode: 'edit', plan: p })}
-									disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
-								>
-									Modifica quota
-								</Button>
-								{p.kind === 'fund' && (
-									<Button onClick={() => setEditor({ mode: 'fund_end', plan: p })} disabled={blocked || p.status !== 'active'}>
-										Fine del fondo
-									</Button>
-								)}
-								<Button onClick={() => setEditor({ mode: 'stop', plan: p })} disabled={blocked || p.status !== 'active'}>
-									Interrompi
-								</Button>
-							</div>
-							<div className="operational-list operational-list--payments">
-								<div className="operational-list__rows">
-									{data.payments
-										.filter((payment) => payment.planId === p.id)
-										.map((payment) => (
-											<div key={payment.id} className="category-row operational-row">
-												<div>
-													<strong>{payment.status === 'posted' ? 'Pagamento registrato' : 'Pagamento da verificare'}</strong>
-													<p className="muted">
-														{payment.date} · {money(payment.amountCents)}
-													</p>
-												</div>
-												<div className="actions">
-													{['pending', 'deleting'].includes(payment.status) && (
-														<Button
-															variant="primary"
-															disabled={blocked}
-															onClick={() => void save({ type: 'resume_payment', planId: p.id, paymentId: payment.id })}
-														>
-															{payment.status === 'deleting' ? 'Completa eliminazione' : 'Completa registrazione'}
-														</Button>
-													)}
-													<Button
-														disabled={blocked || payment.status !== 'posted'}
-														onClick={() => setEditor({ mode: 'delete_payment', plan: p, payment })}
-													>
-														Elimina pagamento
-													</Button>
-												</div>
-											</div>
-										))}
+					{data.plans.map((p) => {
+						const payments = data.payments.filter((payment) => payment.planId === p.id);
+						const paymentActions = {
+							blocked,
+							onResume: (payment: (typeof payments)[number]) => void save({ type: 'resume_payment', planId: p.id, paymentId: payment.id }),
+							onDelete: (payment: (typeof payments)[number]) => setEditor({ mode: 'delete_payment', plan: p, payment }),
+						};
+						return (
+							<Panel key={p.id} title={p.name}>
+								<p className="muted">
+									{kinds[p.kind]} · {p.categoryName} ·{' '}
+									<span className="plan-state" data-state={p.status}>
+										{p.status === 'active'
+											? 'Attivo'
+											: p.status === 'closed'
+												? 'Chiuso'
+												: p.status === 'stopped'
+													? 'Interrotto'
+													: p.status === 'cancelled'
+														? 'Annullato'
+														: p.status}
+									</span>
+								</p>
+								<div className="metric-grid">
+									<Metric label="Quota">{money(p.contributionCents)}</Metric>
+									<Metric label="Disponibile">{money(p.fundCents)}</Metric>
 								</div>
-							</div>
-						</Panel>
-					))}
+								<PlanPayments payments={payments.filter(paymentNeedsAction)} {...paymentActions} attention />
+								<div className="plan-actions">
+									<Button
+										variant="primary"
+										onClick={() => setEditor({ mode: 'pay', plan: p })}
+										disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
+									>
+										Registra pagamento
+									</Button>
+									<Button onClick={() => setEditor({ mode: 'rename', plan: p })} disabled={blocked}>
+										Rinomina piano
+									</Button>
+									<Button
+										onClick={() => setEditor({ mode: 'edit', plan: p })}
+										disabled={blocked || p.status !== 'active' || ['advance', 'recovery'].includes(p.kind)}
+									>
+										Modifica quota
+									</Button>
+									{p.kind === 'fund' && (
+										<Button onClick={() => setEditor({ mode: 'fund_end', plan: p })} disabled={blocked || p.status !== 'active'}>
+											Fine del fondo
+										</Button>
+									)}
+									<Button onClick={() => setEditor({ mode: 'stop', plan: p })} disabled={blocked || p.status !== 'active'}>
+										Interrompi
+									</Button>
+								</div>
+								<PlanPayments payments={payments.filter((payment) => !paymentNeedsAction(payment))} {...paymentActions} />
+							</Panel>
+						);
+					})}
 				</div>
 			)}
 			{data && !data.plans.length && <p className="muted">Nessun piano registrato.</p>}
