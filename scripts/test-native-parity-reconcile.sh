@@ -76,7 +76,8 @@ expected={'NativeCanonicalNutritionTests': ['testCanonicalDayCountsFutureMealsAn
  'NativeFoodDiarySyncTests': ['testSiteMealFromFoodKeepsEpaDhaAndMicronutrients',
                               'testRomeMixedLegacyCapsulesRoundTrip',
                               'testWorkerPartialAndCurrentCapsulesInRomeDiary',
-                              'testDiaryRejectsConflictingIdentityAndMalformedDose'],
+                              'testDiaryRejectsConflictingIdentityAndMalformedDose',
+                              'testTomorrowPhoneSaveWaitsForCanonicalAcknowledgementThenMatchesWebOrigin'],
  'NativeLedgerProofTests': ['testNativeProofRequiresExactServerTokenAndCatalogRevision',
                             'testCatalogResolvesTypedAliasesAndDoesNotOfferArchivedCategories'],
  'NativeRecurringAlertParityTests': ['testStartupUsesFreshCatalogWithoutConsultingCache',
@@ -95,7 +96,7 @@ counts={'NativeCanonicalNutritionTests': 2,
  'NativeConnectedSalaryAllocationTests': 7,
  'NativeDailyNutritionPresentationTests': 4,
  'NativeFinanceCategoriesTests': 1,
- 'NativeFoodDiarySyncTests': 31,
+ 'NativeFoodDiarySyncTests': 32,
  'NativeLedgerProofTests': 2,
  'NativeRecurringAlertParityTests': 6,
  'NativeWrappedCanonicalNutritionTests': 3}
@@ -112,12 +113,12 @@ for p in Path('../native-next/Tests').rglob('*.swift'):
             assert cls, p
             count+=1
             classes[cls].append(m.group(2))
-assert count==int(sys.argv[1])==511, (count,sys.argv[1])
+assert count==int(sys.argv[1])==512, (count,sys.argv[1])
 for cls, methods in expected.items():
     actual=classes.get(cls,[])
     assert len(actual)==counts[cls] and len(set(actual))==len(actual), (cls,actual)
     assert len(set(methods))==len(methods) and set(methods)<=set(actual), (cls,methods)
-assert sys.argv[2]=='parity-reconcile' and sum(map(len,expected.values()))==int(sys.argv[3])==37
+assert sys.argv[2]=='parity-reconcile' and sum(map(len,expected.values()))==int(sys.argv[3])==38
 selectors=[cls+'/'+method for cls,methods in sorted(expected.items()) for method in methods]
 Path('build/native-test-selectors.txt').write_text('\n'.join(selectors)+'\n')
 print('Canonical total',count,'selected',len(selectors),'methods',selectors,flush=True)

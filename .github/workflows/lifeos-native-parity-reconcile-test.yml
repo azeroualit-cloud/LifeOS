@@ -1,24 +1,24 @@
-name: LifeOS native exact native data/rule parity reconciliation test-only
+name: LifeOS planned future diary and parity reconciliation test-only
 on:
   push:
-    branches: ['dot/native-parity-reconcile-test-1226']
+    branches: ['dot/native-future-diary-1226']
 permissions:
   contents: read
 concurrency:
-  group: lifeos-native-parity-reconcile-test
+  group: lifeos-native-future-diary-test
   cancel-in-progress: false
 jobs:
   parity-reconcile:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-parity-reconcile-test-1226'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/native-future-diary-1226'
     runs-on: macos-15-intel
     timeout-minutes: 85
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       LIFEOS_TEST_SHA: ${{ github.sha }}
-      LIFEOS_NATIVE_TREE: a877bf6abcc1e7a079cbc99d9ec549cbe45bb4b8
-      LIFEOS_EXPECTED_TEST_COUNT: '511'
+      LIFEOS_NATIVE_TREE: 844a30a968d7d9db0550290b14c52758afb42f79
+      LIFEOS_EXPECTED_TEST_COUNT: '512'
       LIFEOS_TEST_SHARD: parity-reconcile
-      LIFEOS_SHARD_COUNT: '37'
+      LIFEOS_SHARD_COUNT: '38'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,14 +30,14 @@ jobs:
       - name: Verify exact candidate and compile synthetic app
         timeout-minutes: 42
         run: bash scripts/test-native-parity-reconcile.sh build
-      - name: Execute exact 37 selected recurring, nutrition, category and salary tests
+      - name: Execute exact 38 selected parity tests including tomorrow diary
         timeout-minutes: 25
         run: bash scripts/test-native-parity-reconcile.sh test
       - name: Preserve synthetic diagnostic logs and results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native-parity-reconcile
+          name: native-future-diary-parity
           path: |
             app/build/parity-reconcile-compile.log
             app/build/parity-reconcile-test.log
