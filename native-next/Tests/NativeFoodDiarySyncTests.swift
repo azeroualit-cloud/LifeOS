@@ -99,6 +99,110 @@ import XCTest
         return e
     }
 
+    /// The installed IPA could accept a GET made between local save and the
+    /// debounced background diary delivery. Model that exact sequence on the
+    /// next Rome civil day and compare it with a site-originated row.
+    func testTomorrowPhoneSaveWaitsForCanonicalAcknowledgementThenMatchesWebOrigin() async throws {
+        let (sync, store, writer, server, read) = setup()
+        try await sync.sync(read) // empty already-transferred installation
+        let now = Date()
+        let today = CivilDate.day(now)
+        let tomorrow = CivilDate.adding(1, to: today)
+        let at = CivilDate.calendar.date(byAdding: .minute, value: 15, to: CivilDate.date(tomorrow))!
+        XCTAssertEqual(CivilDate.day(at), tomorrow)
+        let origin = URL(string: "https://future-test.invalid")!
+        func key(_ day: String, _ lastSync: Date?) -> NativeDailyNutritionKey {
+            .init(origin: origin, day: day, entries: store.entries, lastSync: lastSync,
+                  active: true, syncing: false, signIn: false)
+        }
+        // Literal expected totals are independent of NativeNutritionEntry's
+        // calorie formula. The actual D1 response shape/parity is separately
+        // covered by nutrition-future-origin-parity.test.mjs.
+        func reply(rows: [Record], calories: Double, protein: Double, carbs: Double, fat: Double, fibre: Double?) throws -> NativeCanonicalNutritionDay {
+            let entries = rows.map { raw -> JSONValue in
+                .object(["id": raw["id"]!, "at": raw["at"]!, "day": .string(tomorrow),
+                         "modified": raw["modified"]!, "calories": raw["kcal"]!,
+                         "protein": raw["protein"]!, "carbohydrate": raw["carbs"]!,
+                         "fat": raw["fat"]!, "fibre": raw["fibre"] ?? .null,
+                         "app": raw["app"] ?? .object([:])])
+            }
+            func metric(_ amount: Double?, _ goal: Double) -> JSONValue {
+                .object(["amount": amount.map(JSONValue.number) ?? .null, "goal": .number(goal)])
+            }
+            let body: Record = [
+                "day": .string(tomorrow), "entries": .array(entries),
+                "macros": .object(["calories": metric(calories, 2400), "protein": metric(protein, 100),
+                                   "carbohydrate": metric(carbs, 250), "fat": metric(fat, 80), "fibre": metric(fibre, 30)]),
+                "nutrients": .array([])
+            ]
+            return try JSONDecoder().decode(NativeCanonicalNutritionDay.self, from: JSONEncoder().encode(JSONValue.object(body)))
+        }
+        var daily = NativeDailyNutritionPresentation()
+        let before = key(tomorrow, now)
+        let empty = try reply(rows: [], calories: 0, protein: 0, carbs: 0, fat: 0, fibre: 0)
+        let beforeRequest = daily.begin(before)
+        daily.accept(empty, requested: before, current: before, request: beforeRequest)
+        XCTAssertEqual(daily.current(for: before)?.macros.calories.amount, 0)
+        var planned = meal("Planned from iPhone", grams: 100)
+        planned.date = at
+        planned.protein = 10; planned.carbohydrate = 30; planned.fat = 4
+        planned.labelCalories = 200; planned.fibre = 2
+        let saved = await store.save(planned)
+        XCTAssertTrue(saved)
+        XCTAssertTrue(server.rows.isEmpty, "no remote write happened before the debounce")
+        XCTAssertEqual(sync.pending.count, 1)
+        XCTAssertEqual(key(today, now).entries.count, 0, "tomorrow is never part of today")
+        let unacknowledged = key(tomorrow, now)
+        XCTAssertNil(daily.current(for: unacknowledged), "local save invalidates the previously valid zero")
+        let earlyRequest = daily.begin(unacknowledged)
+        daily.accept(empty, requested: unacknowledged, current: unacknowledged, request: earlyRequest)
+        XCTAssertEqual(daily.status(for: unacknowledged), .waitingForDiary)
+
+        try await sync.sync(read)
+        let phone = try XCTUnwrap(server.rows[planned.id.uuidString])
+        XCTAssertEqual(CivilDate.day(try XCTUnwrap(NativeFoodDiarySync.date(phone.text("at")))), tomorrow)
+        XCTAssertLessThan(phone.amount("modified"), at.timeIntervalSince1970 * 1000)
+        XCTAssertTrue(sync.pending.isEmpty)
+        let afterAck = key(tomorrow, now.addingTimeInterval(1))
+        let canonicalPhone = try reply(rows: [phone], calories: 200, protein: 10, carbs: 30, fat: 4, fibre: 2)
+        // The diary completion changes the refresh key even when local rows
+        // did not change again, and late pre-acknowledgement reads cannot win.
+        XCTAssertNotEqual(unacknowledged, afterAck)
+        XCTAssertEqual(unacknowledged.entries, afterAck.entries)
+        let acknowledgedRequest = daily.begin(afterAck)
+        daily.accept(empty, requested: unacknowledged, current: afterAck, request: earlyRequest)
+        XCTAssertNil(daily.current(for: afterAck))
+        daily.accept(canonicalPhone, requested: afterAck, current: afterAck, request: acknowledgedRequest)
+        XCTAssertEqual(daily.current(for: afterAck)?.macros.calories.amount, 200)
+        XCTAssertEqual(daily.current(for: afterAck)?.macros.protein.amount, 10)
+
+        // Same serving entered by the site: the remote write precedes native
+        // mirroring. Never add the Apple Health copy to the canonical total.
+        let webID = UUID()
+        var web = phone
+        web["id"] = .string(webID.uuidString)
+        web["modified"] = .number(phone.amount("modified") + 100)
+        web["app"] = .object(["nutrientValues": .object([:])])
+        web["revision"] = .int(0)
+        _ = try server.handle("saveFoodDiaryEntry", [.object(web)])
+        try await sync.sync(read)
+        let syncedWeb = try XCTUnwrap(server.rows[webID.uuidString])
+        let combined = try reply(rows: [phone, syncedWeb], calories: 400, protein: 20, carbs: 60, fat: 8, fibre: 4)
+        let afterWeb = key(tomorrow, now.addingTimeInterval(2))
+        XCTAssertEqual(afterWeb.entries.count, 2)
+        XCTAssertEqual(key(today, now).entries.count, 0)
+        let readBoth = daily.begin(afterWeb)
+        daily.accept(combined, requested: afterWeb, current: afterWeb, request: readBoth)
+        XCTAssertEqual(daily.current(for: afterWeb)?.macros.calories.amount, 400)
+        XCTAssertEqual(daily.current(for: afterWeb)?.macros.protein.amount, 20)
+        XCTAssertEqual(daily.current(for: afterWeb)?.macros.carbohydrate.amount, 60)
+        XCTAssertEqual(daily.current(for: afterWeb)?.macros.fat.amount, 8)
+        XCTAssertEqual(daily.current(for: afterWeb)?.macros.fibre.amount, 4)
+        XCTAssertEqual(writer.writes.count, 2)
+        try await sync.sync(read)
+        XCTAssertEqual(server.rows.count, 2)
+        XCTAssertEqual(writer.writes.count, 2, "repeat sync never duplicates HealthKit samples")
+    }
     func testRowCarriesReadableFieldsAndTheCompleteAppEntry() throws {
         var entry = meal(); entry.modifiedAt = Date(timeIntervalSince1970: 1_795_300_100)
         let row = try NativeFoodDiarySync.row(entry)

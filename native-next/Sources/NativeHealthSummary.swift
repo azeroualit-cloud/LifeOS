@@ -175,7 +175,13 @@ struct NativeHealthDetail: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: diaryNotice)
             .task { await NativeNutritionUIFixture.prepareReview() }
             .task(id: nutritionRefresh) { await refreshCanonicalNutrition() }
-            .refreshable { await health.refresh(); await refreshCanonicalNutrition() }
+            .refreshable {
+                // A manual retry must also deliver pending phone-originated
+                // diary edits, not just re-read a server that has not seen them.
+                if canonicalMode { await diarySync.run() }
+                await health.refresh()
+                await refreshCanonicalNutrition()
+            }
             .loBottomActions { nutritionActions }
             .navigationDestination(isPresented: $showingHistory) { NativeNutritionScreen() }
             .navigationDestination(isPresented: $showingStats) { NativeNutritionStatsScreen(health: health) }
