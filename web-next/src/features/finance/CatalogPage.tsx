@@ -9,7 +9,7 @@ import type { Command } from './catalog-types';
 import { Button, Panel } from '../../ui/primitives';
 import './catalog-priority.css';
 export function CatalogPage() {
-	const { catalog, error, denied, loading, saving, notice, pending, refresh, save, ready } = useCatalog();
+	const { catalog, error, denied, loading, saving, notice, noticeTone, pending, refresh, save, ready } = useCatalog();
 	const layout = useWebLayout('catalog', !!catalog && !denied);
 	const [editor, setEditor] = useState<Editor | null>(null);
 	useEffect(() => {
@@ -41,7 +41,9 @@ export function CatalogPage() {
 					</Button>
 				</div>
 			</header>
-			<p className="catalog-status" role="status">{loading ? 'Caricamento…' : notice}</p>
+			<p className="catalog-status" role="status" data-state-tone={loading ? 'neutral' : noticeTone}>
+				{loading ? 'Caricamento…' : notice}
+			</p>
 			{error && <p role="alert">{error}</p>}
 			{pending && (
 				<Button variant="primary" onClick={() => void submit()} disabled={saving || loading || !!error}>

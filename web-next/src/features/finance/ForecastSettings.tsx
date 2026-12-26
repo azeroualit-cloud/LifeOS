@@ -139,7 +139,7 @@ export function ForecastSettings() {
 						</>
 					)}
 					{stale && <p role="alert">Scenario modificato altrove. Scarta la bozza.</p>}
-					{m.notice && <p role="status">{m.notice}</p>}
+					{m.notice && <p role="status" data-state-tone={m.noticeTone}>{m.notice}</p>}
 					{m.uncertain ? (
 						<Button
 							disabled={m.saving}

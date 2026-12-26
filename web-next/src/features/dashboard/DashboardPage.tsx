@@ -75,7 +75,7 @@ export default function DashboardPage() {
 		if (data) setScope(data.clientScope);
 		if (data || error) setLayoutReady(true);
 	}, [data, error]);
-	const { ready, saving, pending, notice, run } = useCommandMutation(writeHabit, refresh, scope, 'habits');
+	const { ready, saving, pending, notice, noticeTone, run } = useCommandMutation(writeHabit, refresh, scope, 'habits');
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	periodGuard.current = saving || !!pending;
 	function check(c: HabitCommand) {
@@ -111,7 +111,11 @@ export default function DashboardPage() {
 			</header>
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
-			{notice && <p role="status">{notice}</p>}
+			{notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
 			{pending && (
 				<Button disabled={loading || saving} onClick={() => void run()}>
 					Riprova

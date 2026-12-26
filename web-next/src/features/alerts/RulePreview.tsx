@@ -277,7 +277,7 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 				</>
 			)}
 			{stale && <p role="alert">La configurazione è cambiata. Annulla e riapri la bozza.</p>}
-			{mutation.notice && <p role="status">{mutation.notice}</p>}
+			{mutation.notice && <p role="status" data-state-tone={mutation.noticeTone}>{mutation.notice}</p>}
 			{mutation.uncertain && (
 				<Button disabled={mutation.saving} onClick={() => void saveDraft()}>
 					Riprova bozza

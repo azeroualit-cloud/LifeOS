@@ -175,7 +175,11 @@ export function BloomTools({
 							)}
 						</>
 					)}
-					{!sessionInvalid && m.notice && <p role="status">{m.notice}</p>}
+					{!sessionInvalid && m.notice && (
+						<p role="status" data-state-tone={m.noticeTone}>
+							{m.notice}
+						</p>
+					)}
 					{!sessionInvalid && m.pending && (
 						<Button
 							disabled={m.saving}

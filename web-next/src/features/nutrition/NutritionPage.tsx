@@ -71,7 +71,7 @@ export default function NutritionPage() {
 			setCatalogSession({ day, scope: data.clientScope, nutrients: data.nutrients.map(({ key, name, unit }) => ({ key, name, unit })) });
 		else if (!catalog || denied || catalogSession?.day !== day || (!loading && !transient)) setCatalogSession(null);
 	}, [catalog, data, day, denied, loading, transient, catalogSession?.day]);
-	const { ready, saving, pending, notice, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
+	const { ready, saving, pending, notice, noticeTone, run } = useCommandMutation(mutateDiary, refresh, scope, 'nutrition');
 	const diaryBlocked = !ready || loading || saving || !!pending || !!error;
 	const stack = useSupplementStacks(day, refresh, diaryBlocked || goals || !!editor, data?.clientScope ?? null);
 	const stackDiaryBlocked = stack.resolving || stack.m.saving || stack.m.pending?.type === 'record';
@@ -203,7 +203,11 @@ export default function NutritionPage() {
 			{error && <p role="alert">{error}</p>}
 			{editor && transient && !data && <p role="status">Bozza conservata. Riprova per verificare il diario prima di salvare.</p>}
 			{editor && editor.mode !== 'delete' && offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
-			{notice && <p role="status">{notice}</p>}
+			{notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
 			<StackRecovery model={stack} />
 			{pending && (
 				<Button disabled={saving || loading} onClick={() => void save()}>

@@ -5,7 +5,7 @@ import { startLocal } from '../../backend/finance-catalog/local/server.mjs';
 
 const published = 'https://lifeos.a-zeroual-it.workers.dev';
 const previous = 'lifeos-rework-v2-20261224';
-const next = 'lifeos-web-design-20261225';
+const next = 'lifeos-web-quality-20261226';
 const seen = (id) => 'lifeos-release-seen:' + id;
 // Every production-shaped request is fulfilled by a synthetic loopback fixture.
 test('approved visual release has its own one-time carousel, even after the previous release was read', async () => {
@@ -34,6 +34,8 @@ test('approved visual release has its own one-time carousel, even after the prev
   for (const title of ['Nutrizione in primo piano','Finanza: prima i flussi','Le azioni che servono subito','Materiali e movimento']) {
    await dialog.getByRole('button', { name: 'Avanti', exact: true }).click();
    await dialog.getByRole('heading', { name: title, exact: true }).waitFor();
+   if(title==='Finanza: prima i flussi') await dialog.getByText(/trasferimenti restano neutri/).waitFor();
+   if(title==='Le azioni che servono subito') await dialog.getByText(/bozze offline/).waitFor();
   }
   await dialog.getByRole('button', { name: 'Fatto', exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });

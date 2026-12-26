@@ -83,7 +83,9 @@ export function StackRecovery({ model }: { model: StackModel }) {
 	if (!m.pending) return null;
 	return (
 		<div className="actions">
-			<p role="status">{m.notice || 'Registrazione stack da verificare.'}</p>
+			<p role="status" data-state-tone={m.notice ? m.noticeTone : 'attention'}>
+				{m.notice || 'Registrazione stack da verificare.'}
+			</p>
 			{q.error && (
 				<>
 					<p role="alert">{q.error}</p>
@@ -112,7 +114,11 @@ export function SupplementStacks({ model }: { model: StackModel }) {
 							<Button onClick={q.refresh}>Riprova</Button>
 						</>
 					)}
-					{m.notice && !m.pending && <p role="status">{m.notice}</p>}
+					{m.notice && !m.pending && (
+						<p role="status" data-state-tone={m.noticeTone}>
+							{m.notice}
+						</p>
+					)}
 					{notice && <p role="alert">{notice}</p>}
 					{verified && q.data && !editing && (
 						<>

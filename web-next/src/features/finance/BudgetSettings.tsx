@@ -130,7 +130,11 @@ export function BudgetSettings({ onChanged }: { onChanged: () => void }) {
 						retryLabel="Riprova"
 						onRetry={q.refresh}
 					/>
-					{mutation.notice && <p role="status">{mutation.notice}</p>}
+					{mutation.notice && (
+						<p role="status" data-state-tone={mutation.noticeTone}>
+							{mutation.notice}
+						</p>
+					)}
 					{mutation.pending && (
 						<Button disabled={mutation.saving || q.loading} onClick={() => void save()}>
 							Riprova stima

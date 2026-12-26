@@ -116,7 +116,7 @@ export function NutritionPinsSettings({ model, nutrients }: { model: ReturnType<
 					</>
 				)}
 				{stale && <p role="alert">Preferenze modificate altrove. Scarta la bozza prima di continuare.</p>}
-				{mutation.notice && <p role="status">{mutation.notice}</p>}
+				{mutation.notice && <p role="status" data-state-tone={mutation.noticeTone}>{mutation.notice}</p>}
 				<div className="actions web-layout-actions">
 					<Button disabled={blocked || value.mode === 'auto'} onClick={() => change([])}>
 						Ripristina automatico

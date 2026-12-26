@@ -94,7 +94,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 		if (!value) setEventSession(null);
 		else if (data?.month === month && !denied) setEventSession({ value, month, scope: data.clientScope, categories: data.categories });
 	}
-	const { ready, saving, pending, notice, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
+	const { ready, saving, pending, notice, noticeTone, run } = useCommandMutation(createActivity, refresh, scope, 'activities');
 	async function save(c?: ActivityCommand) {
 		if (c && browserOffline()) return false;
 		const applied = await run(c);
@@ -246,7 +246,11 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				<p role="status">Bozza conservata. Riprova per verificare le categorie e il mese prima di salvare.</p>
 			)}
 			{eventEditor && transient && !data && <p role="status">Bozza conservata. Aggiorna il calendario prima di salvare la serie.</p>}
-			{notice && <p role="status">{notice}</p>}
+			{notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
 			{offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>

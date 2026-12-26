@@ -117,7 +117,7 @@ export function PlanningSettings() {
 						</>
 					)}
 					{stale && <p role="alert">Obiettivi cambiati altrove. Scarta la bozza prima di salvare.</p>}
-					{m.notice && <p role="status">{m.notice}</p>}
+					{m.notice && <p role="status" data-state-tone={m.noticeTone}>{m.notice}</p>}
 					{m.uncertain ? (
 						<Button
 							onClick={() =>

@@ -3,6 +3,7 @@ import { RejectedMutation } from './transport';
 import { commandJournal } from './commandJournal';
 export const journalKey = (scope: string, kind: string) => `lifeos:v2:${scope}:${kind}`;
 type RequestBase = { requestId: string };
+export type CommandNoticeTone = 'neutral' | 'positive' | 'negative' | 'attention';
 function restore<Request extends RequestBase>(raw: string | null, scope: string): Request | null {
 	if (!raw) return null;
 	const item: unknown = JSON.parse(raw);
@@ -29,9 +30,10 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 ) {
 	const key = scope ? journalKey(scope, kind) : null;
 	const [saving, setSaving] = useState(false),
-		[notice, setNotice] = useState(''),
+		[feedback, setFeedback] = useState<{ notice: string; noticeTone: CommandNoticeTone }>({ notice: '', noticeTone: 'neutral' }),
 		[pending, setPending] = useState<Request | null>(null),
 		[loadedKey, setLoadedKey] = useState<string | null>(null);
+	const setNotice = (notice: string, noticeTone: CommandNoticeTone) => setFeedback({ notice, noticeTone });
 	const inFlight = useRef(false),
 		pendingRef = useRef<Request | null>(null),
 		activeKey = useRef<string | null>(null);
@@ -46,10 +48,10 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 			const saved = restore<Request>(commandJournal(scope, kind, key).read(), scope);
 			pendingRef.current = saved;
 			setPending(saved);
-			if (saved) setNotice('Salvataggio da verificare. Riprova lo stesso comando.');
+			if (saved) setNotice('Salvataggio da verificare. Riprova lo stesso comando.', 'attention');
 			setLoadedKey(key);
 		} catch {
-			setNotice('Registro locale dei salvataggi non disponibile. Nessun nuovo invio.');
+			setNotice('Registro locale dei salvataggi non disponibile. Nessun nuovo invio.', 'negative');
 		}
 		return () => {
 			activeKey.current = null;
@@ -71,7 +73,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 					if (saved && (!displayed || JSON.stringify(saved) !== JSON.stringify(displayed))) {
 						pendingRef.current = saved;
 						setPending(saved);
-						setNotice('Salvataggio aperto in un’altra scheda. Verifica e riprova lo stesso comando.');
+						setNotice('Salvataggio aperto in un’altra scheda. Verifica e riprova lo stesso comando.', 'attention');
 						return false;
 					}
 					const request = saved ?? displayed ?? next;
@@ -79,7 +81,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 					raw = journal.save(request);
 					pendingRef.current = request;
 					setPending(request);
-					setNotice('');
+					setNotice('', 'neutral');
 					function clear() {
 						try {
 							journal.clear(raw);
@@ -96,7 +98,7 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 						if (reply.status === 'applied') {
 							clear();
 							if (activeKey.current === key) {
-								setNotice('Modifica salvata.');
+								setNotice('Modifica salvata.', 'positive');
 								await refresh();
 							}
 							return true;
@@ -104,27 +106,28 @@ export function useCommandMutation<Request extends RequestBase, Reply extends { 
 						clear();
 						if (activeKey.current !== key) return false;
 						if (reply.status === 'stale') {
-							setNotice('Dati aggiornati altrove. Bozza conservata: verifica prima di salvare nuovamente.');
+							setNotice('Dati aggiornati altrove. Bozza conservata: verifica prima di salvare nuovamente.', 'attention');
 							await refresh();
-						} else setNotice('Modifica non accettata. Nessun aggiornamento confermato.');
+						} else setNotice('Modifica non accettata. Nessun aggiornamento confermato.', 'negative');
 					} catch (e) {
 						if (e instanceof RejectedMutation && !(kind === 'create' && (e.status === 401 || e.status === 403))) {
 							clear();
-							if (activeKey.current === key) setNotice('Modifica non valida o non autorizzata. Correggi la bozza.');
-						} else if (activeKey.current === key) setNotice('Risposta non ricevuta. Riprova lo stesso salvataggio senza duplicarlo.');
+							if (activeKey.current === key) setNotice('Modifica non valida o non autorizzata. Correggi la bozza.', 'negative');
+						} else if (activeKey.current === key)
+							setNotice('Risposta non ricevuta. Riprova lo stesso salvataggio senza duplicarlo.', 'attention');
 					}
 				} catch {
-					if (activeKey.current === key) setNotice('Impossibile conservare il salvataggio. Nessun invio eseguito.');
+					if (activeKey.current === key) setNotice('Impossibile conservare il salvataggio. Nessun invio eseguito.', 'negative');
 				}
 				return false;
 			});
 		} catch {
-			if (activeKey.current === key) setNotice('Registro locale non disponibile. Nessun invio eseguito.');
+			if (activeKey.current === key) setNotice('Registro locale non disponibile. Nessun invio eseguito.', 'negative');
 			return false;
 		} finally {
 			inFlight.current = false;
 			if (activeKey.current === key) setSaving(false);
 		}
 	}
-	return { ready, saving, notice, pending: ready ? pending : null, run };
+	return { ready, saving, ...feedback, pending: ready ? pending : null, run };
 }

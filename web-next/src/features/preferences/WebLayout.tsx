@@ -169,7 +169,7 @@ export function LayoutSettings({
 					</>
 				)}
 				{stale && <p role="alert">Configurazione modificata altrove. Scarta la bozza prima di scegliere di nuovo.</p>}
-				{mutation.notice && <p role="status">{mutation.notice}</p>}
+				{mutation.notice && <p role="status" data-state-tone={mutation.noticeTone}>{mutation.notice}</p>}
 				<div className="actions web-layout-actions">
 					<Button disabled={blocked} onClick={() => change(defaults)}>
 						Ripristina predefiniti

@@ -1,5 +1,5 @@
 const weekday = new Intl.DateTimeFormat('it-IT', { weekday: 'short', timeZone: 'UTC' });
-const label = new Intl.DateTimeFormat('it-IT', { dateStyle: 'full', timeZone: 'UTC' });
+const monthYear = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export function NearbyDays({ day, max, select, disabled }: {
 	day: string;
@@ -16,8 +16,8 @@ export function NearbyDays({ day, max, select, disabled }: {
 				const date = new Date(iso + 'T12:00:00Z');
 				return (
 					<button key={iso} type="button" disabled={disabled} aria-pressed={iso === day}
-						aria-label={label.format(date)} onClick={() => select(iso)}>
-						<span>{weekday.format(date)}</span>
+						aria-label={`${weekday.format(date)} ${start + i} ${monthYear.format(date)}`} onClick={() => select(iso)}>
+						<span>{weekday.format(date)}</span>{' '}
 						<strong>{start + i}</strong>
 					</button>
 				);

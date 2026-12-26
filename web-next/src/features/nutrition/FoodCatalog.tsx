@@ -81,7 +81,11 @@ function FoodCatalogView({ nutrients, parentBlocked }: Props) {
 				{q.loading && <p role="status">Ricerca.</p>}
 				{parentBlocked && editor && <p role="status">Bozza conservata. Aggiorna il diario prima di salvare.</p>}
 				{q.data && !q.verified && !q.loading && !q.error && <Button onClick={q.refresh}>Riprova ricerca</Button>}
-				{m.notice && <p role="status">{m.notice}</p>}
+				{m.notice && (
+					<p role="status" data-state-tone={m.noticeTone}>
+						{m.notice}
+					</p>
+				)}
 				{m.pending && (
 					<Button disabled={parentBlocked || !q.verified || m.saving} onClick={() => void save()}>
 						Riprova salvataggio

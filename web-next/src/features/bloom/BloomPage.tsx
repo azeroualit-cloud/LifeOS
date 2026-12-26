@@ -144,7 +144,12 @@ export default function BloomPage() {
 			throw error;
 		}
 	}
-	const { ready, saving, pending, notice, run } = useCommandMutation(scopedMutation, refresh, sessionBlocked ? null : scope, 'bloom');
+	const { ready, saving, pending, notice, noticeTone, run } = useCommandMutation(
+		scopedMutation,
+		refresh,
+		sessionBlocked ? null : scope,
+		'bloom',
+	);
 	const blocked = !ready || saving || !!pending,
 		detail = !!chosen || newNote;
 	async function save(c?: BloomCommand) {
@@ -223,7 +228,11 @@ export default function BloomPage() {
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{revoked && <p role="alert">Sessione cambiata. Aggiorna la libreria.</p>}
-			{!sessionBlocked && notice && <p role="status">{notice}</p>}
+			{!sessionBlocked && notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
 			{!sessionBlocked && detail && offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{!sessionBlocked && pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>

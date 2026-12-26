@@ -41,7 +41,7 @@ export function BloomCollections({
 			throw error;
 		}
 	}
-	const { ready, saving, pending, notice, run } = useCommandMutation(scopedMutation, refresh, scope, 'bloom-collection');
+	const { ready, saving, pending, notice, noticeTone, run } = useCommandMutation(scopedMutation, refresh, scope, 'bloom-collection');
 	const block = disabled || !ready || saving || !!pending;
 	const current = collections.find((c) => c.id === filter);
 	async function save(c?: CollectionCommand) {
@@ -92,7 +92,11 @@ export function BloomCollections({
 					</>
 				)}
 			</div>
-			{notice && <p role="status">{notice}</p>}
+			{notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
 			{pending && (
 				<Button type="button" onClick={() => void save()} disabled={saving}>
 					Riprova categoria

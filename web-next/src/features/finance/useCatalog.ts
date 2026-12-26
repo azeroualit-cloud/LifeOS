@@ -43,7 +43,7 @@ export function useCatalog() {
 	}, [denied]);
 	const catalog = !denied && snapshot.scope === stored?.clientScope ? stored : null;
 	const scope = catalog && gate.resourceStatus(catalogAccess.family) === 'authorized' ? catalog.clientScope : null;
-	const { ready, saving, notice, pending, run } = useCommandMutation(mutate, refreshAfterSave, scope, 'catalog', allowed);
+	const { ready, saving, notice, noticeTone, pending, run } = useCommandMutation(mutate, refreshAfterSave, scope, 'catalog', allowed);
 	async function save(command?: Command): Promise<boolean> {
 		if (!catalog || loading || error || !scope || !allowed(scope)) return false;
 		const epoch = gate.snapshot().epoch;
@@ -57,6 +57,7 @@ export function useCatalog() {
 		loading,
 		saving,
 		notice: denied ? '' : notice,
+		noticeTone: denied ? 'neutral' : noticeTone,
 		pending: denied ? null : pending,
 		refresh,
 		save,

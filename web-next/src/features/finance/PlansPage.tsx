@@ -72,7 +72,7 @@ export default function PlansPage() {
 							: null,
 			});
 	}
-	const { ready, saving, pending, notice, run } = useCommandMutation(mutatePlan, refresh, scope, 'plans');
+	const { ready, saving, pending, notice, noticeTone, run } = useCommandMutation(mutatePlan, refresh, scope, 'plans');
 	const blocked = !ready || loading || saving || !!pending || !!error;
 	const livePayPlan =
 		editor?.mode === 'pay' && data && !loading && !denied && !planChanged && !catalogChanged
@@ -175,7 +175,11 @@ export default function PlansPage() {
 			{editor && (planChanged || (catalogChanged && editor.mode !== 'create')) && (
 				<p role="alert">Dati modificati altrove. Annulla e riapri il piano prima di salvare.</p>
 			)}
-			{notice && <p role="status">{notice}</p>}
+			{notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
 			{offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{pending && (
 				<>

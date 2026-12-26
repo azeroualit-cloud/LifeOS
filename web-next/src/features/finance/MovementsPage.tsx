@@ -67,7 +67,13 @@ function MovementsView() {
 	if (cursor) p.set('cursor', cursor);
 	const { data, summary, scope, loading, error, refresh, refreshAfterSave, verified, denied } = useMovementsRead(p);
 	const layout = useWebLayout('movements', !!summary && !denied);
-	const { ready, pending, saving, notice, run } = useCommandMutation(classify, refreshAfterSave, scope, 'classify', movementAllowed);
+	const { ready, pending, saving, notice, noticeTone, run } = useCommandMutation(
+		classify,
+		refreshAfterSave,
+		scope,
+		'classify',
+		movementAllowed,
+	);
 	const [creating, setCreating] = useState(false);
 	const write = useCommandMutation(createTransaction, refreshAfterSave, scope, 'create', movementAllowed);
 	const changes = useCommandMutation(editLedger, refreshAfterSave, scope, 'edit', movementAllowed);
@@ -254,22 +260,42 @@ function MovementsView() {
 			{loading && <p role="status">Caricamento…</p>}
 			{error && <p role="alert">{error}</p>}
 			{data && !verified && !loading && !error && <p role="status">Aggiorna per verificare i movimenti prima di salvare o riprovare.</p>}
-			{notice && <p role="status">{notice}</p>}
-			{desk.notice && <p role="status">{desk.notice}</p>}
+			{notice && (
+				<p role="status" data-state-tone={noticeTone}>
+					{notice}
+				</p>
+			)}
+			{desk.notice && (
+				<p role="status" data-state-tone={desk.noticeTone}>
+					{desk.notice}
+				</p>
+			)}
 			{desk.pending && (
 				<Button disabled={!verified || desk.saving || loading} onClick={() => void desk.run()}>
 					Riprova riclassificazione
 				</Button>
 			)}
-			{write.notice && <p role="status">{write.notice}</p>}
+			{write.notice && (
+				<p role="status" data-state-tone={write.noticeTone}>
+					{write.notice}
+				</p>
+			)}
 			{creating && offline && !write.pending && !write.saving && <p role="status">{offlineDraftMessage}</p>}
-			{changes.notice && <p role="status">{changes.notice}</p>}
+			{changes.notice && (
+				<p role="status" data-state-tone={changes.noticeTone}>
+					{changes.notice}
+				</p>
+			)}
 			{changes.pending && (
 				<Button disabled={!verified || changes.saving || loading} onClick={() => void change()}>
 					Riprova modifica
 				</Button>
 			)}
-			{routing.notice && <p role="status">{routing.notice}</p>}
+			{routing.notice && (
+				<p role="status" data-state-tone={routing.noticeTone}>
+					{routing.notice}
+				</p>
+			)}
 			{routing.pending && (
 				<Button disabled={!verified || routing.saving || loading} onClick={() => void route()}>
 					Riprova destinazione

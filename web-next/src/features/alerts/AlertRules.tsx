@@ -24,7 +24,7 @@ export function AlertRules({
 	const settings = q.data?.clientScope === scope ? q.data : null;
 	const [editor, setEditor] = useState<{ rule: Rule; token: string } | null>(null),
 		[deleting, setDeleting] = useState<{ rule: Rule; token: string } | null>(null);
-	const { run, saving, uncertain, notice } = useVersionedMutation(mutateAlerts, q.refresh, settings?.clientScope ?? null);
+	const { run, saving, uncertain, notice, noticeTone } = useVersionedMutation(mutateAlerts, q.refresh, settings?.clientScope ?? null);
 	const stale = !!editor && !!settings && editor.token !== settings.token,
 		retryBlocked = reportBlocked || q.loading || !!q.error || saving || !settings,
 		blocked = retryBlocked || uncertain;
@@ -73,7 +73,7 @@ export function AlertRules({
 					<Button onClick={q.refresh}>Riprova regole</Button>
 				</>
 			)}
-			{notice && <p role="status">{notice}</p>}
+			{notice && <p role="status" data-state-tone={noticeTone}>{notice}</p>}
 			{uncertain && (
 				<Button disabled={retryBlocked} onClick={() => void save()}>
 					Riprova salvataggio regola

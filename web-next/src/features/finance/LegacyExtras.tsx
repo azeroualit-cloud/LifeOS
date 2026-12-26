@@ -115,7 +115,11 @@ export function LegacyExtras() {
 							</div>
 						</div>
 					)}
-					{m.notice && <p role="status">{m.notice}</p>}
+					{m.notice && (
+						<p role="status" data-state-tone={m.noticeTone}>
+							{m.notice}
+						</p>
+					)}
 					{m.pending && (
 						<Button
 							disabled={m.saving || q.loading}
