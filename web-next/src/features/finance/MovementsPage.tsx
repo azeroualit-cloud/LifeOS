@@ -1,6 +1,6 @@
 import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import { useFinancePrivate, usePrivateMoney } from '../../core/finance-privacy';
-import type { Movement, Summary } from './report-types';
+import { MovementRow } from './MovementRow';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { DeskPanel } from './DeskPanel';
 import { classifyDesk } from './desk-api';
@@ -20,20 +20,6 @@ import { CategorySelect } from './CategorySelect';
 import { classify } from './classification-api';
 import { Button, Panel } from '../../ui/primitives';
 const movementTypes = ['Spesa', 'Entrata', 'Rimborso', 'Trasferimento', 'Investimento', 'Da verificare'];
-// The register includes ledger types that are not income or expenditure.
-// A type/sign/category disagreement must never be given a confident color.
-function movementValueTone(row: Movement, catalog: Summary, hidden: boolean) {
-	if (hidden || row.status !== 'Eseguito' || row.amountCents === 0 || row.pairedTransfer) return 'neutral';
-	if (
-		row.categoryId &&
-		!catalog.categories.some((category) => category.id === row.categoryId && row.allowedCategoryKinds.includes(category.kind))
-	)
-		return 'neutral';
-	if (row.storageType === 'Spesa' && row.type === 'Spesa' && row.amountCents < 0) return 'expense';
-	if (row.storageType === 'Entrata' && row.type === 'Entrata' && row.amountCents > 0) return 'income';
-	if (['Spesa', 'Rimborso'].includes(row.storageType) && row.type === 'Rimborso' && row.amountCents > 0) return 'positive';
-	return 'neutral';
-}
 export default function MovementsPage() {
 	const { gate, snapshot } = useAppAccessLease();
 	const denied = gate.resourceStatus(movementsAccess.family) === 'denied';
@@ -401,63 +387,37 @@ function MovementsView() {
 					) : (
 						<ul className="movement-list">
 							{data.rows.map((r) => (
-								<li key={r.row} className="actionable-value-row">
-									<div>
-										<strong>{r.description || r.merchant || r.categoryName || 'Movimento'}</strong>
-										<p className="muted">
-											{r.date} · {r.account}
-											{!hidden && <> · {r.type}</>}
-										</p>
-										<p>
-											{r.categoryId ? r.categoryName : 'Non classificato'}
-											{r.historicalCategory && r.categoryName !== r.historicalCategory && <small> · Storico: {r.historicalCategory}</small>}
-										</p>
-									</div>
-									<span className="number" data-value-tone={movementValueTone(r, data.catalog, hidden)}>
-										{money(r.amountCents)}
-									</span>
-									<div className="actions actionable-value-row__actions">
-										<Button
-											disabled={blocked || !r.editable || r.storageType === 'Trasferimento' || !r.allowedCategoryKinds.length}
-											onClick={(e) => {
-												returnFocus.current = e.currentTarget;
-												setCreating(false);
-												setRoutingId(null);
-												setEditId(null);
-												setEditing(r.row);
-												setNewCategory(r.categoryId ?? '');
-											}}
-										>
-											Cambia categoria
-										</Button>
-										<Button
-											disabled={blocked || !r.editable}
-											onClick={(e) => {
-												returnFocus.current = e.currentTarget;
-												setEditing(null);
-												setCreating(false);
-												setRoutingId(null);
-												setEditId(r.row);
-											}}
-										>
-											Modifica movimento
-										</Button>
-										{r.routing.eligible && (
-											<Button
-												disabled={blocked}
-												onClick={(e) => {
-													returnFocus.current = e.currentTarget;
-													setCreating(false);
-													setEditing(null);
-													setEditId(null);
-													setRoutingId(r.row);
-												}}
-											>
-												Cambia destinazione
-											</Button>
-										)}
-									</div>
-								</li>
+								<MovementRow
+									key={r.row}
+									row={r}
+									catalog={data.catalog}
+									hidden={hidden}
+									amountText={money(r.amountCents)}
+									blocked={blocked}
+									gestureDisabled={editorOpen}
+									onCategory={(trigger) => {
+										returnFocus.current = trigger;
+										setCreating(false);
+										setRoutingId(null);
+										setEditId(null);
+										setEditing(r.row);
+										setNewCategory(r.categoryId ?? '');
+									}}
+									onEdit={(trigger) => {
+										returnFocus.current = trigger;
+										setEditing(null);
+										setCreating(false);
+										setRoutingId(null);
+										setEditId(r.row);
+									}}
+									onRoute={(trigger) => {
+										returnFocus.current = trigger;
+										setCreating(false);
+										setEditing(null);
+										setEditId(null);
+										setRoutingId(r.row);
+									}}
+								/>
 							))}
 						</ul>
 					)}
