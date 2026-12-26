@@ -8,8 +8,38 @@ import { Button, Panel } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 import { formatAmount, todayRome } from '../../core/format';
 import { isDashboard, writeHabit, type HabitCommand } from './api';
-import { LayoutGrid, LayoutSettings, useWebLayout } from '../preferences/WebLayout';
+import { LayoutGrid, LayoutSettings, useWebLayout, type WebLayout } from '../preferences/WebLayout';
 import './dashboard.css';
+function DashboardSkeleton({ layout }: { layout: WebLayout }) {
+	return (
+		<div className="dashboard-skeleton" data-dashboard-skeleton aria-hidden="true">
+			<LayoutGrid
+				layout={layout}
+				group="panels"
+				className="dashboard-skeleton-panels"
+				profile="panel"
+				render={() => (
+					<div className="panel dashboard-skeleton-panel">
+						<span className="dashboard-skeleton-label" />
+						<span className="dashboard-skeleton-body" />
+					</div>
+				)}
+			/>
+			<LayoutGrid
+				layout={layout}
+				group="metrics"
+				className="dashboard-skeleton-metrics"
+				profile="metric"
+				render={() => (
+					<div className="dashboard-skeleton-metric">
+						<span className="dashboard-skeleton-label" />
+						<span className="dashboard-skeleton-value" />
+					</div>
+				)}
+			/>
+		</div>
+	);
+}
 function MetricLink({ title, value, href, kind }: { title: string; value: string | null; href: string; kind: string }) {
 	return (
 		<a className="dashboard-metric" href={href} data-dashboard-metric={kind}>
@@ -72,6 +102,7 @@ export default function DashboardPage() {
 					Riprova
 				</Button>
 			)}
+			{loading && !data && !error && <DashboardSkeleton layout={layout.layout} />}
 			{data && (
 				<>
 					<LayoutGrid
