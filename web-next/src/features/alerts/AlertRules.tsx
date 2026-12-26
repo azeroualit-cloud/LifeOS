@@ -81,7 +81,7 @@ export function AlertRules({
 			)}
 			{settings && !editor && !deleting && (
 				<>
-					<div className="actions">
+					<div className="alert-rule-actions">
 						<Button variant="primary" disabled={blocked} onClick={() => edit()}>
 							Nuova regola
 						</Button>

@@ -7,6 +7,7 @@ import { useCatalog } from './useCatalog';
 import { CatalogEditor, type Editor } from './CatalogEditor';
 import type { Command } from './catalog-types';
 import { Button, Panel } from '../../ui/primitives';
+import './catalog-priority.css';
 export function CatalogPage() {
 	const { catalog, error, denied, loading, saving, notice, pending, refresh, save, ready } = useCatalog();
 	const layout = useWebLayout('catalog', !!catalog && !denied);
@@ -40,7 +41,7 @@ export function CatalogPage() {
 					</Button>
 				</div>
 			</header>
-			<p role="status">{loading ? 'Caricamento…' : notice}</p>
+			<p className="catalog-status" role="status">{loading ? 'Caricamento…' : notice}</p>
 			{error && <p role="alert">{error}</p>}
 			{pending && (
 				<Button variant="primary" onClick={() => void submit()} disabled={saving || loading || !!error}>
@@ -59,7 +60,6 @@ export function CatalogPage() {
 			)}
 			{catalog && (
 				<>
-					<p className="muted">Revisione {catalog.revision}</p>
 					<div className="catalog-grid" {...layoutGridAttrs(layout.layout, 'groups')}>
 						{catalog.groups.map((g) => (
 							<Panel key={g.id} title={g.name}>
@@ -91,6 +91,7 @@ export function CatalogPage() {
 							</Panel>
 						))}
 					</div>
+					<p className="muted">Revisione {catalog.revision}</p>
 				</>
 			)}
 			<CategoryUsage />

@@ -23,3 +23,33 @@
 	white-space: normal;
 	overflow-wrap: normal;
 }
+.panel:has(> .movement-list > .actionable-value-row) {
+	container: movement-register / inline-size;
+}
+/* A wide register can fit the text, three native action labels and the
+   signed amount on one row; narrow or embedded registers keep two rows. */
+@container movement-register (min-width: 60rem) {
+	.movement-list .actionable-value-row {
+		grid-template-columns: minmax(0, 1fr) max-content max-content;
+	}
+	.actionable-value-row > .number {
+		grid-column: 3;
+		grid-row: 1;
+	}
+	.actionable-value-row > .actionable-value-row__actions {
+		grid-column: 2;
+		grid-row: 1;
+		justify-content: flex-end;
+	}
+	/* Shared guides stop the action rail shifting as amounts change length.
+	   Individual rows retain the equivalent responsive fallback above. */
+	@supports (grid-template-columns: subgrid) {
+		.movement-list:has(> .actionable-value-row) {
+			grid-template-columns: minmax(0, 1fr) max-content max-content;
+		}
+		.movement-list .actionable-value-row {
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+		}
+	}
+}

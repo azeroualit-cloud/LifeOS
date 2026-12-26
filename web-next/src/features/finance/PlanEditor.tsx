@@ -53,7 +53,8 @@ export function PlanEditor({
 }) {
 	const money = usePrivateMoney();
 	const amountErrorId = useId(),
-		nameErrorId = useId();
+		nameErrorId = useId(),
+		savingsErrorId = useId();
 	const plan = editor.mode === 'create' ? null : editor.plan,
 		[kind, setKind] = useState<Kind>('fund'),
 		[name, setName] = useState(plan?.name ?? ''),
@@ -84,6 +85,10 @@ export function PlanEditor({
 					: 'Inserisci un importo da 0,01 a 1.000.000 € con al massimo due decimali.'
 				: null,
 		nameError = nameTouched && !name.trim() ? 'Inserisci il nome del piano.' : null,
+		// Empty savings means no contribution; only explicit, valid decimal zero
+		// may also mean zero. Never silently turn malformed money into zero.
+		savingsCents = !savings.trim() || /^0+(?:[.,]0{1,2})?$/.test(savings.trim()) ? 0 : parseMoney(savings),
+		savingsError = bill && savingsCents === null ? 'Inserisci 0 o un importo valido con al massimo due decimali.' : null,
 		available =
 			editor.mode === 'pay' && plan
 				? Math.max(
@@ -133,7 +138,7 @@ export function PlanEditor({
 					});
 				break;
 			case 'pay':
-				if (plan && cents && date.slice(0, 7) === view.month)
+				if (plan && cents && date.slice(0, 7) === view.month && (!bill || savingsCents !== null))
 					onSave({
 						type: 'pay',
 						planId: plan.id,
@@ -146,7 +151,7 @@ export function PlanEditor({
 							? {
 									competenceStartMonth: billStart,
 									competenceEndMonth: billEnd,
-									utilitySavingsCents: parseMoney(savings) ?? 0,
+									utilitySavingsCents: savingsCents ?? 0,
 									billBudgetMonths: budgetMonths
 										.split(',')
 										.map((s) => s.trim())
@@ -353,7 +358,16 @@ export function PlanEditor({
 								</div>
 								<label>
 									Parte dai risparmi
-									<PrivateMoneyInput inputMode="decimal" value={savings} onChange={(e) => setSavings(e.target.value)} disabled={disabled} />
+									<PrivateMoneyInput
+										aria-label="Parte dai risparmi"
+										aria-invalid={savingsError ? true : undefined}
+										aria-describedby={savingsError ? savingsErrorId : undefined}
+										inputMode="decimal"
+										value={savings}
+										onChange={(e) => setSavings(e.target.value)}
+										disabled={disabled}
+									/>
+									{savingsError && <small id={savingsErrorId}>{savingsError}</small>}
 								</label>
 								<label>
 									Mesi dal budget, separati da virgola
@@ -400,6 +414,7 @@ export function PlanEditor({
 							catalogChanged ||
 							!!amountError ||
 							!!nameError ||
+							!!savingsError ||
 							(editor.mode === 'create' && !chosen) ||
 							(editor.mode === 'pay' && date.slice(0, 7) !== view.month)
 						}

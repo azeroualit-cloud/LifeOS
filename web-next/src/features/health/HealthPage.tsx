@@ -69,7 +69,6 @@ export default function HealthPage() {
 					</Button>
 				</div>
 			</header>
-			<LayoutSettings model={view} />
 			<Panel title="Apple Salute · osservazioni sincronizzate">
 				<p className="muted">Campioni ricevuti dal telefono, non necessariamente completi in tempo reale. Valori assenti non sono zero.</p>
 				<div className="period-filter">
@@ -124,23 +123,32 @@ export default function HealthPage() {
 											Nessuna osservazione per {metrics[key][0]} nel periodo selezionato.
 										</p>
 									) : (
-										<div
-											className="nutrition-chart"
-											role="img"
-											aria-label={`Andamento ${metrics[key][0]}`}
-											style={{ '--chart-count': points.length } as CSSProperties}
-										>
-											{points.map((p) => (
-												<span
-													className="nutrition-chart-column"
-													data-chart-point={p.v === null ? 'unknown' : 'known'}
-													key={p.day}
-													title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
-												>
-													<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
-												</span>
-											))}
-										</div>
+										<>
+											{known.length === 1 && (
+												<p className="muted" id="health-sparse-chart">
+													Una sola osservazione: andamento non valutabile.
+												</p>
+											)}
+											<div
+												className="nutrition-chart"
+												role="img"
+												aria-label={`Andamento ${metrics[key][0]}`}
+												aria-describedby={known.length === 1 ? 'health-sparse-chart' : undefined}
+												data-chart-density={known.length === 1 ? 'sparse' : undefined}
+												style={{ '--chart-count': points.length } as CSSProperties}
+											>
+												{points.map((p) => (
+													<span
+														className="nutrition-chart-column"
+														data-chart-point={p.v === null ? 'unknown' : 'known'}
+														key={p.day}
+														title={`${p.day}: ${formatAmount(p.v)} ${unit}`}
+													>
+														<i style={{ height: p.v === null ? '0%' : `${Math.max(1, (p.v / max) * 100)}%` }} />
+													</span>
+												))}
+											</div>
+										</>
 									)
 								) : (
 									<details>
@@ -161,6 +169,7 @@ export default function HealthPage() {
 				)}
 			</Panel>
 			<TdeePanel day={day} />
+			<LayoutSettings model={view} />
 		</main>
 	);
 }

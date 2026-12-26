@@ -1,0 +1,6 @@
+/* Card destinations belong to the same baseline within each grid row,
+   regardless of description length. The shared panel-link tap size remains. */
+.guide-grid > .panel {
+	grid-template-rows: auto 1fr auto;
+	align-content: stretch;
+}

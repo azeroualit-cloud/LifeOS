@@ -149,27 +149,29 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 				Prova IF con AND / OR. La verifica manuale non salva regole. Le bozze salvate possono leggere dati registrati; nessuna notifica
 				viene inviata.
 			</p>
-			<label>
-				Nome bozza
-				<input value={name} onChange={(e) => setName(e.target.value)} maxLength={160} disabled={mutation.saving || mutation.uncertain} />
-			</label>
-			<div>
-				<label htmlFor="rule-operator">Combinazione</label>
-				<select
-					id="rule-operator"
-					disabled={locked}
-					value={operator}
-					onChange={(e) => {
-						setOperator(e.target.value);
-						setResult('');
-					}}
-				>
-					<option value="all">Tutte (AND)</option>
-					<option value="any">Almeno una (OR)</option>
-				</select>
+			<div className="alert-draft-header">
+				<label>
+					Nome bozza
+					<input value={name} onChange={(e) => setName(e.target.value)} maxLength={160} disabled={mutation.saving || mutation.uncertain} />
+				</label>
+				<div>
+					<label htmlFor="rule-operator">Combinazione</label>
+					<select
+						id="rule-operator"
+						disabled={locked}
+						value={operator}
+						onChange={(e) => {
+							setOperator(e.target.value);
+							setResult('');
+						}}
+					>
+						<option value="all">Tutte (AND)</option>
+						<option value="any">Almeno una (OR)</option>
+					</select>
+				</div>
 			</div>
 			{conditions.map((c, i) => (
-				<fieldset key={i}>
+				<fieldset className="alert-condition" key={i}>
 					<legend>Condizione {i + 1}</legend>
 					<div className="filter-grid">
 						<div>
@@ -227,26 +229,28 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 								<option value="lte">Minore o uguale</option>
 							</select>
 						</div>
-						<label>
-							Soglia
-							<PrivateMoneyInput
-								sensitive={c.variable === 'expense' || c.variable === 'budget'}
-								disabled={locked}
-								inputMode="decimal"
-								value={c.threshold}
-								onChange={(e) => set(i, { threshold: e.target.value })}
-							/>
-						</label>
-						<label>
-							Valore di prova
-							<PrivateMoneyInput
-								sensitive={c.variable === 'expense' || c.variable === 'budget'}
-								disabled={locked}
-								inputMode="decimal"
-								value={c.sample}
-								onChange={(e) => set(i, { sample: e.target.value })}
-							/>
-						</label>
+						<div className="alert-condition-values">
+							<label>
+								Soglia
+								<PrivateMoneyInput
+									sensitive={c.variable === 'expense' || c.variable === 'budget'}
+									disabled={locked}
+									inputMode="decimal"
+									value={c.threshold}
+									onChange={(e) => set(i, { threshold: e.target.value })}
+								/>
+							</label>
+							<label>
+								Valore di prova
+								<PrivateMoneyInput
+									sensitive={c.variable === 'expense' || c.variable === 'budget'}
+									disabled={locked}
+									inputMode="decimal"
+									value={c.sample}
+									onChange={(e) => set(i, { sample: e.target.value })}
+								/>
+							</label>
+						</div>
 					</div>
 					{conditions.length > 1 && (
 						<Button disabled={locked} onClick={() => setConditions((old) => old.filter((_, j) => j !== i))}>
@@ -265,6 +269,7 @@ export function RulePreview({ data }: { data: Pick<AlertData, 'clientScope' | 'c
 				</Button>
 			</div>
 			{result && <p role="status">{result}</p>}
+			{q.loading && <p role="status">Caricamento bozze.</p>}
 			{q.error && (
 				<>
 					<p role="alert">{q.error}</p>

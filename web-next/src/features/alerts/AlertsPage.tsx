@@ -7,6 +7,7 @@ import { useQuery } from '../../core/useQuery';
 import { RulePreview } from './RulePreview';
 import { Button, Panel } from '../../ui/primitives';
 import { currentMonth } from '../../core/format';
+import './alerts.css';
 export interface AlertData {
 	month: string;
 	clientScope: string;

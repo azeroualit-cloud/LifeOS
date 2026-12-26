@@ -1,0 +1,47 @@
+/* Two related rule actions remain adjacent at narrow card widths. The second
+   label is longer, so it gets the larger share; neither target becomes tiny. */
+.alert-rule-actions {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	inline-size: min(100%, 22rem);
+	gap: var(--s2);
+}
+.alert-rule-actions > .button {
+	min-inline-size: 0;
+	padding-inline: var(--s2);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.alert-draft-header {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	gap: var(--s3);
+	align-items: end;
+}
+.alert-condition {
+	container: alert-condition / inline-size;
+	min-inline-size: 0;
+	margin: 0;
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	padding: var(--s3);
+}
+.alert-condition-values {
+	grid-column: 1 / -1;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: end;
+}
+.alert-condition-values > label {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.alert-condition > .button {
+	margin-block-start: var(--s3);
+}
+/* A pair occupies the same two tracks used by ungrouped fields once both
+   content columns fit; on a phone it uses the one available filter track. */
+@container alert-condition (min-width: 22rem) {
+	.alert-condition-values {
+		grid-column: span 2;
+	}
+}

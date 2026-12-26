@@ -1,4 +1,5 @@
 import { Panel } from '../../ui/primitives';
+import './guide.css';
 const guides = [
 	['Dashboard', 'Riepilogo dei dati registrati, agenda e abitudini. Il dato assente non viene mostrato come zero.', '#dashboard'],
 	[
@@ -27,7 +28,7 @@ export default function GuidePage() {
 					<h1>Guida</h1>
 				</div>
 			</header>
-			<div className="catalog-grid">
+			<div className="catalog-grid guide-grid">
 				{guides.map(([title, text, href]) => (
 					<Panel key={title} title={title!}>
 						<p>{text}</p>
