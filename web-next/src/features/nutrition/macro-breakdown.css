@@ -1,0 +1,102 @@
+.nutrition-metric > span:first-child {
+	text-decoration: underline dotted;
+	text-underline-offset: 0.2em;
+}
+.macro-detail-trigger {
+	appearance: none;
+	text-align: start;
+	align-items: stretch;
+	border: 0;
+	border-radius: var(--r-md);
+	background: transparent;
+	padding: 0;
+	cursor: pointer;
+	min-block-size: 44px;
+	min-inline-size: 44px;
+}
+.macro-detail-trigger:hover {
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+.macro-detail-trigger:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+}
+.macro-breakdown-dialog {
+	color: var(--ink);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--r-lg);
+	inline-size: min(36rem, calc(100% - 2rem));
+	max-block-size: min(80dvh, 40rem);
+	padding: var(--s4);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.macro-breakdown-dialog::backdrop {
+	background: rgb(0 0 0 / 55%);
+}
+.macro-breakdown-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--s3);
+}
+.macro-breakdown-heading h2 {
+	margin: 0;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.macro-breakdown-total {
+	display: grid;
+	gap: var(--s2);
+	margin-block: var(--s4);
+}
+.macro-breakdown-total > strong {
+	font-size: clamp(24px, 5vw, 32px);
+	font-variant-numeric: tabular-nums;
+}
+.macro-breakdown-list,
+.macro-breakdown-unknown ul {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.macro-breakdown-list li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: var(--s2);
+	align-items: start;
+	padding-block: var(--s3);
+	border-block-start: 1px solid var(--line);
+}
+.macro-breakdown-name,
+.macro-breakdown-number {
+	display: grid;
+	gap: 4px;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.macro-breakdown-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+.macro-breakdown-bar {
+	grid-column: 1 / -1;
+	height: 4px;
+	border-radius: var(--r-md);
+	background: var(--line);
+	overflow: hidden;
+}
+.macro-breakdown-bar > span {
+	display: block;
+	height: 100%;
+	background: var(--ink-2);
+}
+.macro-breakdown-unknown {
+	border-block-start: 1px solid var(--line);
+	padding-block-start: var(--s3);
+	overflow-wrap: anywhere;
+}
+.macro-breakdown-unknown li {
+	padding-block: 4px;
+}
