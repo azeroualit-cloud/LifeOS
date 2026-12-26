@@ -93,15 +93,17 @@ export default function DashboardPage() {
 												</p>
 											)}
 											{data.activities.events.length ? (
-												data.activities.events.map((e) => (
-													<div className="category-row" key={e.uid}>
-														<strong>{e.title}</strong>
-														<small>
-															{e.startTime ?? 'Tutto il giorno'}
-															{e.endTime ? ' – ' + e.endTime : ''}
-														</small>
-													</div>
-												))
+												<ul className="dashboard-agenda-list">
+													{data.activities.events.map((e) => (
+														<li className="category-row" key={e.uid}>
+															<strong>{e.title}</strong>
+															<small>
+																{e.startTime ?? 'Tutto il giorno'}
+																{e.endTime ? ' - ' + e.endTime : ''}
+															</small>
+														</li>
+													))}
+												</ul>
 											) : (
 												<p className="muted">Nessun incontro.</p>
 											)}

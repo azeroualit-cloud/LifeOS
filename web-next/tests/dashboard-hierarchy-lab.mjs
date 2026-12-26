@@ -12,7 +12,7 @@ try { await stage.DB.batch([
   for(const width of [320,375,1440,1792]){
    const page=await browser.newPage({viewport:{width,height:width<500?812:950},colorScheme:'dark'});await stage.authorize(page);await page.goto(stage.url+'/#dashboard?day='+day);await page.getByRole('button',{name:'Allenamento',exact:true}).waitFor();await page.evaluate(()=>scrollTo(0,0));
    const geometry=await page.evaluate(()=>{const box=e=>{const r=e.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]};const sel=s=>{const e=document.querySelector(s);return e?box(e):null};return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,metric:sel('.dashboard-metrics'),agenda:sel('.dashboard-columns > section:first-child'),habits:sel('.dashboard-columns > section:nth-child(2)'),firstHabit:sel('.habit-row'),agendaLink:sel('.dashboard-link'),settings:sel('.web-layout-settings'),nav:sel('.navigation')};});
-   result.push({events,...geometry}); if(events===2&&[375,1440].includes(width))await page.screenshot({path:join(out,`${label}-${width}.png`)});await page.close();
+   result.push({events,...geometry}); if([2,10].includes(events)&&[375,1440].includes(width))await page.screenshot({path:join(out,`${label}${events===10?'-busy':''}-${width}.png`)});await page.close();
   }
  }
  await writeFile(join(out,`${label}.json`),JSON.stringify(result,null,2));console.log(JSON.stringify(result));

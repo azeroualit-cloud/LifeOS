@@ -28,6 +28,27 @@
 	gap: var(--s4);
 	align-items: start;
 }
+.dashboard-agenda-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	min-inline-size: 0;
+}
+.dashboard-agenda-list > .category-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: var(--s2);
+	padding-block: calc(var(--s2) / 2);
+}
+.dashboard-agenda-list strong {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.dashboard-agenda-list small {
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
 .dashboard-link {
 	min-height: var(--tap);
 	display: flex;
