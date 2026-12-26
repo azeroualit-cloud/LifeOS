@@ -93,7 +93,7 @@ export default function AlertsPage() {
 										Media {money(c.averageCents)} · {c.observations} mesi
 									</p>
 								</div>
-								<strong>{money(c.actualCents)}</strong>
+								<strong data-value-tone={hidden ? 'neutral' : 'attention'}>{money(c.actualCents)}</strong>
 							</div>
 						))}
 						{data.attention.reference && !data.attention.focused.length && <p>Nessun andamento da segnalare nei dati disponibili.</p>}
@@ -109,7 +109,7 @@ export default function AlertsPage() {
 											Media {money(c.averageCents)} · {c.observations} mesi · +{c.deltaPercent}%
 										</p>
 									</div>
-									<strong>{money(c.actualCents)}</strong>
+									<strong data-value-tone={hidden ? 'neutral' : 'attention'}>{money(c.actualCents)}</strong>
 								</div>
 							))}
 							{!data.recurring.candidates.length && <p>Nessun superamento delle soglie ricorrenti nei dati disponibili.</p>}

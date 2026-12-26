@@ -1,5 +1,6 @@
 import { periodHref, useRoutePeriod } from '../../core/routePeriod';
-import { usePrivateMoney } from '../../core/finance-privacy';
+import { useFinancePrivate, usePrivateMoney } from '../../core/finance-privacy';
+import { signedValueTone, type ValueTone } from '../../ui/value-tone';
 import { Checkmark } from '../../ui/Checkmark';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '../../core/useQuery';
@@ -7,6 +8,7 @@ import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
 import { Odometer } from '../../ui/Odometer';
 import { formatAmount, todayRome } from '../../core/format';
+import { shiftLabels } from '../../core/shift-labels';
 import { isDashboard, writeHabit, type HabitCommand } from './api';
 import { LayoutGrid, LayoutSettings, useWebLayout, type WebLayout } from '../preferences/WebLayout';
 import './dashboard.css';
@@ -40,17 +42,30 @@ function DashboardSkeleton({ layout }: { layout: WebLayout }) {
 		</div>
 	);
 }
-function MetricLink({ title, value, href, kind }: { title: string; value: string | null; href: string; kind: string }) {
+function MetricLink({
+	title,
+	value,
+	href,
+	kind,
+	tone,
+}: {
+	title: string;
+	value: string | null;
+	href: string;
+	kind: string;
+	tone?: ValueTone;
+}) {
 	return (
 		<a className="dashboard-metric" href={href} data-dashboard-metric={kind}>
 			<small>{title}</small>
-			<strong>{value === null ? '—' : <Odometer text={value} />}</strong>
+			<strong data-value-tone={tone}>{value === null ? '-' : <Odometer text={value} />}</strong>
 		</a>
 	);
 }
 export default function DashboardPage() {
 	const layout = useWebLayout('dashboard');
 	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
 	const periodGuard = useRef(false);
 	const [day, setDay] = useRoutePeriod('dashboard', periodGuard);
 	const [scope, setScope] = useState<string | null>(null);
@@ -118,9 +133,9 @@ export default function DashboardPage() {
 											{data.activities.shift && (
 												<p className="muted">
 													Turno:{' '}
-													{({ morning: 'Mattina', afternoon: 'Pomeriggio', night: 'Notte', rest: 'Riposo' } as Record<string, string>)[
-														data.activities.shift
-													] ?? data.activities.shift}
+													<span className="dashboard-shift" data-shift-kind={data.activities.shift}>
+														{shiftLabels[data.activities.shift] ?? data.activities.shift}
+													</span>
 												</p>
 											)}
 											{data.activities.events.length ? (
@@ -155,7 +170,12 @@ export default function DashboardPage() {
 												{data.habits.day !== day ? ' · giorno abitudini ' + data.habits.day : ''}
 											</p>
 											{data.habits.total > 0 && (
-												<progress className="habit-progress" aria-label="Abitudini completate" value={data.habits.done} max={data.habits.total} />
+												<progress
+													className="habit-progress"
+													aria-label="Abitudini completate"
+													value={data.habits.done}
+													max={data.habits.total}
+												/>
 											)}
 											{data.habits.routines.map((h) => (
 												<button
@@ -199,6 +219,7 @@ export default function DashboardPage() {
 									<MetricLink
 										title="Budget residuo (mese)"
 										kind="budget"
+										tone={signedValueTone(data.budget?.remainingCents ?? null, data.budget?.complete === true, hidden)}
 										href={periodHref('budget', data.day.slice(0, 7))}
 										value={data.budget?.remainingCents == null ? null : money(data.budget.remainingCents)}
 									/>

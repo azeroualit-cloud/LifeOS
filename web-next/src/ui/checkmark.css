@@ -18,8 +18,8 @@ button:not(:disabled) > .habit-check:not(.habit-check--drawn) {
 	transform-origin: left center;
 }
 .habit-check--drawn {
-	background: #386b4f;
-	color: white;
+	background: var(--tone-positive-fill, #386b4f);
+	color: var(--tone-on-positive-fill, white);
 }
 .habit-check--drawn svg {
 	opacity: 1;

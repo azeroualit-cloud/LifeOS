@@ -26,7 +26,7 @@
 	font-size: clamp(1.15rem, 3cqi, 1.65rem);
 	font-variant-numeric: tabular-nums;
 	letter-spacing: -0.025em;
-	color: var(--ink);
+	color: var(--value-tone, var(--ink));
 }
 .finance-summary .overview-primary[data-missing='true'] {
 	font-size: inherit;

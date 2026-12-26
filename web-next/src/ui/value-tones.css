@@ -1,0 +1,80 @@
+/* Neutral surfaces and controls remain neutral. These tokens communicate an
+   explicit financial direction or an application state, never decoration. */
+:root {
+	--tone-income: #76cfa0;
+	--tone-expense: #f39792;
+	--tone-positive: var(--tone-income);
+	--tone-negative: var(--tone-expense);
+	--tone-attention: #e3ba76;
+	--tone-positive-fill: #386b4f;
+	--tone-on-positive-fill: #fff;
+	--tone-shift-morning: #65a8f4;
+	--tone-shift-afternoon: #5bd09c;
+	--tone-shift-night: #ab9ae9;
+	--tone-shift-holiday: #dec34e;
+	--tone-event: #bca9f0;
+}
+:root[data-theme='light'] {
+	--tone-income: #176f47;
+	--tone-expense: #a22936;
+	--tone-attention: #875600;
+	--tone-shift-morning: #28599b;
+	--tone-shift-afternoon: #1d714e;
+	--tone-shift-night: #6650a5;
+	--tone-shift-holiday: #846200;
+	--tone-event: #7256a6;
+}
+[data-value-tone='income'] {
+	--value-tone: var(--tone-income);
+}
+[data-value-tone='expense'] {
+	--value-tone: var(--tone-expense);
+}
+[data-value-tone='positive'],
+[data-state-tone='positive'] {
+	--value-tone: var(--tone-positive);
+}
+[data-value-tone='negative'],
+[data-state-tone='negative'] {
+	--value-tone: var(--tone-negative);
+}
+[data-value-tone='attention'],
+[data-state-tone='attention'] {
+	--value-tone: var(--tone-attention);
+}
+[data-value-tone='neutral'],
+[data-state-tone='neutral'] {
+	--value-tone: var(--ink);
+}
+:is([data-value-tone], [data-state-tone]) {
+	color: var(--value-tone, var(--ink));
+}
+[data-shift-kind='morning'] {
+	--shift-tone: var(--tone-shift-morning);
+}
+[data-shift-kind='afternoon'] {
+	--shift-tone: var(--tone-shift-afternoon);
+}
+[data-shift-kind='night'] {
+	--shift-tone: var(--tone-shift-night);
+}
+[data-shift-kind='holiday'] {
+	--shift-tone: var(--tone-shift-holiday);
+}
+[data-shift-kind='rest'] {
+	--shift-tone: var(--ink-2);
+}
+[data-shift-kind='erase'] {
+	--shift-tone: var(--tone-negative);
+}
+.dashboard-shift {
+	color: var(--shift-tone, var(--ink));
+}
+@media (forced-colors: active) {
+	:is([data-value-tone], [data-state-tone]) {
+		--value-tone: CanvasText;
+	}
+	[data-shift-kind] {
+		--shift-tone: CanvasText;
+	}
+}

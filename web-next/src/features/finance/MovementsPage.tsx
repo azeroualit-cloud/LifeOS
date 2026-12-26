@@ -1,5 +1,6 @@
 import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
-import { usePrivateMoney } from '../../core/finance-privacy';
+import { useFinancePrivate, usePrivateMoney } from '../../core/finance-privacy';
+import type { Movement, Summary } from './report-types';
 import { useWebLayout, LayoutSettings, layoutGridAttrs } from '../preferences/WebLayout';
 import { DeskPanel } from './DeskPanel';
 import { classifyDesk } from './desk-api';
@@ -19,6 +20,20 @@ import { CategorySelect } from './CategorySelect';
 import { classify } from './classification-api';
 import { Button, Panel } from '../../ui/primitives';
 const movementTypes = ['Spesa', 'Entrata', 'Rimborso', 'Trasferimento', 'Investimento', 'Da verificare'];
+// The register includes ledger types that are not income or expenditure.
+// A type/sign/category disagreement must never be given a confident color.
+function movementValueTone(row: Movement, catalog: Summary, hidden: boolean) {
+	if (hidden || row.status !== 'Eseguito' || row.amountCents === 0 || row.pairedTransfer) return 'neutral';
+	if (
+		row.categoryId &&
+		!catalog.categories.some((category) => category.id === row.categoryId && row.allowedCategoryKinds.includes(category.kind))
+	)
+		return 'neutral';
+	if (row.storageType === 'Spesa' && row.type === 'Spesa' && row.amountCents < 0) return 'expense';
+	if (row.storageType === 'Entrata' && row.type === 'Entrata' && row.amountCents > 0) return 'income';
+	if (['Spesa', 'Rimborso'].includes(row.storageType) && row.type === 'Rimborso' && row.amountCents > 0) return 'positive';
+	return 'neutral';
+}
 export default function MovementsPage() {
 	const { gate, snapshot } = useAppAccessLease();
 	const denied = gate.resourceStatus(movementsAccess.family) === 'denied';
@@ -35,6 +50,7 @@ function MovementsView() {
 		};
 	}, []);
 	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
 	const [month, setMonth] = useState(currentMonth),
 		[category, setCategory] = useState(''),
 		[searchDraft, setSearchDraft] = useState(''),
@@ -364,13 +380,16 @@ function MovementsView() {
 										<strong>{r.description || r.merchant || r.categoryName || 'Movimento'}</strong>
 										<p className="muted">
 											{r.date} · {r.account}
+											{!hidden && <> · {r.type}</>}
 										</p>
 										<p>
 											{r.categoryId ? r.categoryName : 'Non classificato'}
 											{r.historicalCategory && r.categoryName !== r.historicalCategory && <small> · Storico: {r.historicalCategory}</small>}
 										</p>
 									</div>
-									<span className="number">{money(r.amountCents)}</span>
+									<span className="number" data-value-tone={movementValueTone(r, data.catalog, hidden)}>
+										{money(r.amountCents)}
+									</span>
 									<div className="actions actionable-value-row__actions">
 										<Button
 											disabled={blocked || !r.editable || r.storageType === 'Trasferimento' || !r.allowedCategoryKinds.length}

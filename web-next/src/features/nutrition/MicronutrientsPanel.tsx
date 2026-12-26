@@ -9,7 +9,7 @@ function NutrientRow({ n, detail = false }: { n: Nutrient; detail?: boolean }) {
 				<small>
 					{n.amount === null ? 'Non registrato' : `${formatAmount(n.amount)} / ${formatAmount(n.goal)} ${n.unit}`}
 					{n.estimated ? ' · stima' : ''}
-					{n.partial && n.amount !== null ? ' · parziale' : ''}
+					{n.partial && n.amount !== null && <span data-state-tone="attention"> · parziale</span>}
 				</small>
 			</div>
 			{n.percent !== null && <progress aria-label={n.name} value={Math.min(n.percent, 100)} max={100} />}

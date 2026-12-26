@@ -1,14 +1,7 @@
 import { useState } from 'react';
 import { Button, Panel } from '../../ui/primitives';
 import type { ActivityView, ActivityCommand } from './api';
-export const shiftLabels: Record<string, string> = {
-	morning: 'Mattina',
-	afternoon: 'Pomeriggio',
-	night: 'Notte',
-	rest: 'Riposo',
-	holiday: 'Ferie',
-	erase: 'Cancella turno',
-};
+import { shiftLabels } from '../../core/shift-labels';
 export function ShiftEditor({
 	view,
 	disabled,
@@ -43,6 +36,7 @@ export function ShiftEditor({
 					<Button
 						key={kind}
 						className={'shift-action shift--' + kind}
+						data-shift-kind={kind}
 						aria-pressed={kind === current}
 						disabled={disabled || submitDisabled || !token}
 						onClick={() => onSave({ type: 'paint_shift', requestId: crypto.randomUUID(), day, kind, expectedToken: token! })}

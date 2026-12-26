@@ -27,7 +27,7 @@ export function NutritionMacroValues({ data, layout }: { data: NutritionDay; lay
 							<small> {k === 'calories' ? 'kcal' : 'g'}</small>
 						</strong>
 						<small>
-							{m.goal === null ? 'Obiettivo non impostato' : `su ${formatAmount(m.goal)}`} {m.partial ? ' · parziale' : ''}
+							{m.goal === null ? 'Obiettivo non impostato' : `su ${formatAmount(m.goal)}`} {m.partial && <span data-state-tone="attention">· parziale</span>}
 						</small>
 						{m.amount !== null && m.goal !== null && m.goal > 0 && (
 							<progress value={Math.min(m.amount, m.goal)} max={m.goal} aria-label={`${macroLabels[k]} registrate`} />

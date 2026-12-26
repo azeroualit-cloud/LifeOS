@@ -1,6 +1,6 @@
 import './finance-summary.css';
 import { useWebLayout, LayoutSettings, LayoutGrid } from '../preferences/WebLayout';
-import { usePrivateMoney } from '../../core/finance-privacy';
+import { useFinancePrivate, usePrivateMoney } from '../../core/finance-privacy';
 import { PlanningSettings } from './PlanningSettings';
 import { useEffect, useState } from 'react';
 import { civilDay, record, cents, nullableCents, nonnegativeInt } from '../../core/dto';
@@ -9,6 +9,7 @@ import { useQuery } from '../../core/useQuery';
 import { Button, Panel, Metric } from '../../ui/primitives';
 import { ColdLoadingSkeleton, SkeletonMetric, SkeletonPanel, SkeletonRows } from '../../ui/ColdLoadingSkeleton';
 import { Odometer } from '../../ui/Odometer';
+import { signedValueTone } from '../../ui/value-tone';
 import { todayRome } from '../../core/format';
 interface Overview {
 	day: string;
@@ -66,6 +67,7 @@ function Amount({ value }: { value: number | null }) {
 export default function OverviewPage() {
 	const view = useWebLayout('overview');
 	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
 	const [day, setDay] = useState(todayRome),
 		{ data, loading, error, refresh } = useQuery('/api/v2/finance/overview?' + new URLSearchParams({ day }), isOverview);
 	const [planningReady, setPlanningReady] = useState(false);
@@ -133,16 +135,19 @@ export default function OverviewPage() {
 								profile="metric"
 								render={(id) => {
 									const flow = data.cashflow!;
-									const entries: Record<string, [string, number]> = {
-										income: ['Entrate', flow.incomeCents],
-										expenses: ['Spese', flow.expenseCents],
-										refunds: ['Rimborsi', flow.refundCents],
-										net: ['Saldo netto', flow.netCents],
+									const entries: Record<string, [string, number, string]> = {
+										income: ['Entrate', flow.incomeCents, 'income'],
+										expenses: ['Spese', flow.expenseCents, 'expense'],
+										refunds: ['Rimborsi', flow.refundCents, 'positive'],
+										net: ['Saldo netto', flow.netCents, flow.netCents < 0 ? 'negative' : 'positive'],
 									};
 									const entry = entries[id];
 									return (
 										entry && (
-											<Metric label={entry[0]} valueProps={{ 'data-finance-flow': id }}>
+											<Metric
+												label={entry[0]}
+												valueProps={{ 'data-finance-flow': id, 'data-value-tone': hidden || entry[1] === 0 ? 'neutral' : entry[2] }}
+											>
 												<Odometer text={money(entry[1])} />
 											</Metric>
 										)
@@ -181,13 +186,19 @@ export default function OverviewPage() {
 								</Panel>
 							) : (
 								<Panel title="Budget residuo">
-									<div data-missing={data.budget?.remainingCents == null} className="overview-primary">
+									<div
+										data-missing={data.budget?.remainingCents == null}
+										className="overview-primary"
+										data-value-tone={signedValueTone(data.budget?.remainingCents ?? null, data.budget?.complete === true, hidden)}
+									>
 										<Amount value={data.budget?.remainingCents ?? null} />
 									</div>
 									{data.budget?.remainingCents == null ? (
 										<p role="status">Budget non disponibile</p>
 									) : !data.budget.complete ? (
-										<p role="status">Budget non completo</p>
+										<p role="status" data-state-tone="attention">
+											Budget non completo
+										</p>
 									) : null}
 									<p className="muted">Dopo spese e impegni del mese.</p>
 									<a href="#budget">Apri Budget</a>

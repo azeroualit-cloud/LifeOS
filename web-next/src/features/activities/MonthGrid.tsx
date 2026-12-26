@@ -1,5 +1,5 @@
 import { Checkmark } from '../../ui/Checkmark';
-import { shiftLabels } from './ShiftEditor';
+import { shiftLabels } from '../../core/shift-labels';
 import type { ActivityView, ActivityCommand, Event } from './api';
 import { Panel, Button } from '../../ui/primitives';
 const weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -76,7 +76,11 @@ export function MonthGrid({
 								{i + 1}
 								<small className="calendar-mobile-weekday"> {weekdays[(offset + i) % 7]}</small>
 							</strong>
-							{shift && <span className={'shift shift--' + shift.kind}>{shiftLabels[shift.kind] ?? shift.kind}</span>}
+							{shift && (
+								<span className={'shift shift--' + shift.kind} data-shift-kind={shift.kind}>
+									{shiftLabels[shift.kind] ?? shift.kind}
+								</span>
+							)}
 							{personalCount !== null && personalCount > 0 && (
 								<span className="personal-badge">
 									{personalCount} {personalCount === 1 ? 'personale' : 'personali'}

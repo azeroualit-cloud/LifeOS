@@ -1,6 +1,6 @@
 import { MonthFilter } from '../../ui/MonthFilter';
 import { useRoutePeriod } from '../../core/routePeriod';
-import { usePrivateMoney } from '../../core/finance-privacy';
+import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { useWebLayout, LayoutSettings, LayoutSequence, LayoutGrid, layoutGridAttrs } from '../preferences/WebLayout';
 import { BudgetSettings } from './BudgetSettings';
 import { useQuery } from '../../core/useQuery';
@@ -8,8 +8,10 @@ import { isBudget, type BudgetRow } from './budget-types';
 import { Button, Panel, Metric } from '../../ui/primitives';
 import { ColdLoadingSkeleton, SkeletonMetric, SkeletonPanel, SkeletonRows } from '../../ui/ColdLoadingSkeleton';
 import { Odometer } from '../../ui/Odometer';
+import { signedValueTone } from '../../ui/value-tone';
 export default function BudgetPage() {
 	const money = usePrivateMoney();
+	const hidden = useFinancePrivate();
 	const view = useWebLayout('budget');
 	const [month, setMonth] = useRoutePeriod('budget'),
 		{ data, loading, error, refresh, denied } = useQuery('/api/v2/finance/budget?' + new URLSearchParams({ month }), isBudget);
@@ -68,13 +70,19 @@ export default function BudgetPage() {
 					<section className="budget-hero" aria-labelledby="budget-residual">
 						<div className="panel">
 							<h2 id="budget-residual">Budget residuo</h2>
-							<strong className="budget-number" data-budget-value="remaining">
+							<strong
+								className="budget-number"
+								data-budget-value="remaining"
+								data-value-tone={signedValueTone(data.remainingCents, data.complete, hidden)}
+							>
 								{data.remainingCents === null ? '—' : <Odometer text={money(data.remainingCents)} />}
 							</strong>
 							{data.salaryCents === null ? (
 								<p role="status">Reddito non disponibile</p>
 							) : !data.complete ? (
-								<p role="status">Budget incompleto: controlla le fonti e le categorie.</p>
+								<p role="status" data-state-tone="attention">
+									Budget incompleto: controlla le fonti e le categorie.
+								</p>
 							) : (
 								<p className="muted">Dopo impegni e spese del mese.</p>
 							)}
@@ -93,7 +101,14 @@ export default function BudgetPage() {
 											{data.committedCents === null ? '-' : <Odometer text={money(data.committedCents)} />}
 										</Metric>
 									) : (
-										<Metric label="Speso" valueProps={{ 'data-budget-value': 'spent' }}>
+										<Metric
+											label="Speso"
+											valueProps={{
+												'data-budget-value': 'spent',
+												'data-value-tone':
+													!hidden && data.complete && data.spentCents !== null && data.spentCents > 0 ? 'expense' : 'neutral',
+											}}
+										>
 											{data.spentCents === null ? '-' : <Odometer text={money(data.spentCents)} />}
 										</Metric>
 									)
@@ -113,6 +128,11 @@ export default function BudgetPage() {
 						render={(id) =>
 							id === 'commitments' ? (
 								<Panel title="Impegni del mese">
+									{data.unknownCount > 0 && (
+										<p role="status" data-state-tone="attention">
+											{data.unknownCount} movimenti da classificare.
+										</p>
+									)}
 									<ul className="movement-list">
 										{data.breakdown
 											.filter((r) => r.cents !== 0)
@@ -123,7 +143,6 @@ export default function BudgetPage() {
 												</li>
 											))}
 									</ul>
-									{data.unknownCount > 0 && <p role="status">{data.unknownCount} movimenti da classificare.</p>}
 								</Panel>
 							) : (
 								<Panel title="Piani">
