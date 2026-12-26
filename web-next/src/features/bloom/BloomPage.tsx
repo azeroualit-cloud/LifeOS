@@ -9,12 +9,14 @@ import { useCommandMutation } from '../../core/useCommandMutation';
 import { Button, Panel } from '../../ui/primitives';
 import { isBloomList, isBloomDetail, mutateBloom, type BloomCommand, type Collection } from './api';
 import { NoteEditor } from './NoteEditor';
+import { browserOffline, offlineDraftMessage, useBrowserOffline } from '../../core/browserOffline';
 import './bloom.css';
 function NoteDetail({
 	scope,
 	id,
 	collections,
 	blocked,
+	offline,
 	onSave,
 	onBack,
 	onDirty,
@@ -24,6 +26,7 @@ function NoteDetail({
 	id: string;
 	collections: Collection[];
 	blocked: boolean;
+	offline: boolean;
 	onSave: (c: BloomCommand) => void;
 	onBack: () => void;
 	onDirty: (value: boolean) => void;
@@ -49,6 +52,7 @@ function NoteDetail({
 					item={data.item}
 					collections={collections}
 					disabled={blocked || loading}
+					offline={offline}
 					onSave={onSave}
 					onBack={onBack}
 					onDirty={onDirty}
@@ -58,6 +62,7 @@ function NoteDetail({
 	);
 }
 export default function BloomPage() {
+	const offline = useBrowserOffline();
 	const layout = useWebLayout('bloom');
 	const preview = !layout.layout.groups.previews?.hidden.includes('preview');
 	const [view, setView] = useState('active'),
@@ -143,6 +148,7 @@ export default function BloomPage() {
 	const blocked = !ready || saving || !!pending,
 		detail = !!chosen || newNote;
 	async function save(c?: BloomCommand) {
+		if (sessionBlocked || (c && browserOffline())) return;
 		const command = c ?? pending;
 		const generation = sessionGeneration.current;
 		if ((await run(c)) && generation === sessionGeneration.current) {
@@ -218,6 +224,7 @@ export default function BloomPage() {
 			{error && <p role="alert">{error}</p>}
 			{revoked && <p role="alert">Sessione cambiata. Aggiorna la libreria.</p>}
 			{!sessionBlocked && notice && <p role="status">{notice}</p>}
+			{!sessionBlocked && detail && offline && !pending && !saving && <p role="status">{offlineDraftMessage}</p>}
 			{!sessionBlocked && pending && (
 				<Button onClick={() => void save()} disabled={saving || loading}>
 					Riprova salvataggio
@@ -359,6 +366,7 @@ export default function BloomPage() {
 								item={null}
 								collections={collections}
 								disabled={blocked}
+								offline={offline}
 								onSave={(c) => void save(c)}
 								onBack={back}
 								onDirty={setDirty}
@@ -370,6 +378,7 @@ export default function BloomPage() {
 								scope={scope}
 								collections={collections}
 								blocked={blocked}
+								offline={offline}
 								onInvalidSession={invalidateSession}
 								onSave={(c) => void save(c)}
 								onBack={back}

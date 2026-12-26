@@ -8,6 +8,7 @@ export function MonthGrid({
 	view,
 	selectedDay,
 	disabled,
+	mutationDisabled = false,
 	onSave,
 	onOpen,
 	personalDays,
@@ -17,6 +18,7 @@ export function MonthGrid({
 	view: ActivityView;
 	selectedDay?: string | undefined;
 	disabled: boolean;
+	mutationDisabled?: boolean;
 	onSave: (c: ActivityCommand) => void;
 	onOpen: (e: Event) => void;
 	personalDays: { day: string; count: number }[] | null;
@@ -91,7 +93,7 @@ export function MonthGrid({
 											className="event-check"
 											aria-label={(e.status === 'done' ? 'Riapri incontro ' : 'Completa incontro ') + e.title}
 											aria-pressed={e.status === 'done'}
-											disabled={disabled}
+											disabled={disabled || mutationDisabled}
 											onClick={() =>
 												onSave({
 													type: 'event_status',

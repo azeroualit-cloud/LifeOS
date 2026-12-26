@@ -7,6 +7,7 @@ export function NoteEditor({
 	item,
 	collections,
 	disabled,
+	offline,
 	onSave,
 	onBack,
 	onDirty,
@@ -14,6 +15,7 @@ export function NoteEditor({
 	item: BloomItem | null;
 	collections: Collection[];
 	disabled: boolean;
+	offline: boolean;
 	onSave: (cmd: BloomCommand) => void;
 	onBack: () => void;
 	onDirty: (value: boolean) => void;
@@ -38,11 +40,12 @@ export function NoteEditor({
 		JSON.stringify(tags) !== JSON.stringify(item?.tags ?? []);
 	useEffect(() => onDirty(dirty), [dirty, onDirty]);
 	function save() {
+		if (disabled || offline) return;
 		const fields = { requestId: crypto.randomUUID(), title, body: body.current, notes: notes.current, url, tags };
 		onSave(item ? { ...fields, type: 'edit', id: item.id, expectedToken: item.token } : { ...fields, type: 'create' });
 	}
 	function toggle(type: 'trash' | 'restore' | 'archive' | 'unarchive') {
-		if (item) onSave({ requestId: crypto.randomUUID(), type, id: item.id, expectedToken: item.token });
+		if (!disabled && !offline && item) onSave({ requestId: crypto.randomUUID(), type, id: item.id, expectedToken: item.token });
 	}
 	return (
 		<Panel title={item ? 'Nota' : 'Nuova nota'}>
@@ -58,7 +61,7 @@ export function NoteEditor({
 						Torna alla lista
 					</Button>
 					{!trashed && (
-						<Button type="submit" variant="primary" disabled={disabled}>
+						<Button type="submit" variant="primary" disabled={disabled || offline}>
 							Salva nota
 						</Button>
 					)}
@@ -146,11 +149,15 @@ export function NoteEditor({
 				{item && (
 					<div className="actions bloom-editor-secondary">
 						{!trashed && (
-							<Button type="button" onClick={() => toggle(item.archived ? 'unarchive' : 'archive')} disabled={disabled || dirty}>
+							<Button type="button" onClick={() => toggle(item.archived ? 'unarchive' : 'archive')} disabled={disabled || dirty || offline}>
 								{item.archived ? 'Ripristina da archivio' : 'Archivia'}
 							</Button>
 						)}
-						<Button type="button" onClick={() => (trashed ? toggle('restore') : setAction('trash'))} disabled={disabled || dirty}>
+						<Button
+							type="button"
+							onClick={() => (trashed ? toggle('restore') : setAction('trash'))}
+							disabled={disabled || dirty || offline}
+						>
 							{trashed ? 'Ripristina dal cestino' : 'Sposta nel cestino'}
 						</Button>
 					</div>
@@ -158,7 +165,7 @@ export function NoteEditor({
 				{action === 'trash' && (
 					<div className="actions">
 						<p>Spostare questa nota nel cestino?</p>
-						<Button type="button" onClick={() => toggle('trash')} disabled={disabled}>
+						<Button type="button" onClick={() => toggle('trash')} disabled={disabled || offline}>
 							Conferma cestino
 						</Button>
 						<Button type="button" onClick={() => setAction(null)}>

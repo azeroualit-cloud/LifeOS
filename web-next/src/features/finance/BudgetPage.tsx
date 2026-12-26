@@ -6,6 +6,7 @@ import { BudgetSettings } from './BudgetSettings';
 import { useQuery } from '../../core/useQuery';
 import { isBudget, type BudgetRow } from './budget-types';
 import { Button, Panel, Metric } from '../../ui/primitives';
+import { ColdLoadingSkeleton, SkeletonMetric, SkeletonPanel, SkeletonRows } from '../../ui/ColdLoadingSkeleton';
 import { Odometer } from '../../ui/Odometer';
 export default function BudgetPage() {
 	const money = usePrivateMoney();
@@ -33,6 +34,35 @@ export default function BudgetPage() {
 			</header>
 			{loading && <p role="status">Aggiornamento…</p>}
 			{error && <p role="alert">{error}</p>}
+			{loading && !data && !error && (
+				<ColdLoadingSkeleton route="budget">
+					<div className="cold-skeleton-grid" data-layout-profile="budget-detail">
+						<SkeletonPanel>
+							<SkeletonMetric />
+						</SkeletonPanel>
+						<SkeletonPanel>
+							<LayoutGrid
+								layout={view.layout}
+								group="metrics"
+								profile="budget-metric"
+								className="cold-skeleton-grid"
+								render={() => <SkeletonMetric />}
+							/>
+						</SkeletonPanel>
+					</div>
+					<LayoutGrid
+						layout={view.layout}
+						group="details"
+						profile="budget-detail"
+						className="cold-skeleton-grid"
+						render={() => (
+							<SkeletonPanel>
+								<SkeletonRows />
+							</SkeletonPanel>
+						)}
+					/>
+				</ColdLoadingSkeleton>
+			)}
 			{data && (
 				<>
 					<section className="budget-hero" aria-labelledby="budget-residual">

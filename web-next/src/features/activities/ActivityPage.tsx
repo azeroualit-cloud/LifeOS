@@ -240,7 +240,6 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 			{calendar && dayView.dayMode && (
 				<NearbyDays day={dayView.day} max={dayView.max} select={dayView.select} disabled={blocked || periodGuard.current} />
 			)}
-			{!calendar && <LayoutSettings model={layout} disabled={!!editor || !!showCategories || !!showHabits || saving || !!pending} />}
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
 			{editor && transient && !data && (
@@ -264,7 +263,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 				/>
 			)}
 			{shiftOpen && calendar && data && (
-				<ShiftEditor key={data.month} view={data} disabled={blocked} onSave={(c) => void save(c)} onCancel={() => setShiftOpen(false)} />
+				<ShiftEditor key={data.month} view={data} disabled={blocked} submitDisabled={offline} onSave={(c) => void save(c)} onCancel={() => setShiftOpen(false)} />
 			)}
 			{showCategories && !calendar && data && (
 				<ActivityCategories view={data} disabled={blocked} onSave={save} onClose={() => setShowCategories(false)} />
@@ -304,6 +303,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 						view={data}
 						selectedDay={dayView.dayMode ? dayView.day : undefined}
 						disabled={blocked || !!eventEditor}
+						mutationDisabled={offline}
 						onOpen={(e) => {
 							setEditor(null);
 							setPersonal(null);
@@ -332,7 +332,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 							</div>
 						)}
 						{data.categories.map((c) => (
-							<TaskGroup key={c.key} view={data} category={c} disabled={blocked || showCategories} onSave={save} onEdit={setEditor} />
+							<TaskGroup key={c.key} view={data} category={c} disabled={blocked || showCategories} mutationDisabled={offline} onSave={save} onEdit={setEditor} />
 						))}
 						{data.tasks
 							.filter((t) => !data.categories.some((c) => c.key === t.category))
@@ -345,6 +345,7 @@ function ActivityPage({ calendar = false }: { calendar?: boolean }) {
 					</div>
 				))
 			)}
+			{!calendar && <LayoutSettings model={layout} disabled={!!editor || !!showCategories || !!showHabits || saving || !!pending} />}
 		</main>
 	);
 }

@@ -12,7 +12,7 @@ import { ManualDiaryEditor, type ManualEditing } from './ManualDiaryEditor';
 type Editing = PortionEditing | ManualEditing;
 type EditorSession = { value: Editing; day: string; scope: string };
 type CatalogSession = { day: string; scope: string; nutrients: FoodNutrient[] };
-import { NutritionDiaryLayout } from './NutritionDiaryLayout';
+import { NutritionDiaryLayout, NutritionDiarySkeleton } from './NutritionDiaryLayout';
 import { SupplementStacks, StackRecovery, useSupplementStacks } from './SupplementStacks';
 import { LayoutSettings, useWebLayout } from '../preferences/WebLayout';
 import './nutrition.css';
@@ -232,6 +232,7 @@ export default function NutritionPage() {
 						onCancel={() => setEditor(null)}
 					/>
 				))}
+			{!catalog && !stats && !goals && !editor && loading && !data && !error && <NutritionDiarySkeleton layout={layout.layout} />}
 			{catalogContext ? (
 				<OptionalNutritionMode key="catalog" onCancel={() => setCatalog(false)}>
 					<FoodCatalog

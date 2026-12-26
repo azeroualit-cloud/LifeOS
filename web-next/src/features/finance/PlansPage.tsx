@@ -33,8 +33,8 @@ export default function PlansPage() {
 	useEffect(() => {
 		if (data) setScope(data.clientScope);
 	}, [data]);
-	// Retain the mounted creation and quota-edit drafts on ordinary reads.
-	// Quota editing needs no stale catalog/payment data or fund availability.
+	// Retain mounted input-bearing drafts on ordinary same-month reads.
+	// A payment quote is separate from the retained form and always requires fresh data.
 	const transient = failure && ['network', 'timeout', 'server', 'rate-limited'].includes(failure.kind);
 	const editor =
 		editorSession &&
@@ -42,7 +42,7 @@ export default function PlansPage() {
 		editorSession.month === month &&
 		(data
 			? data.month === month && data.clientScope === editorSession.scope
-			: (loading || transient) && ['create', 'edit'].includes(editorSession.value.mode))
+			: (loading || transient) && ['create', 'edit', 'rename', 'fund_end', 'pay'].includes(editorSession.value.mode))
 			? editorSession.value
 			: null;
 	const editorView = editorSession && editor ? (data ?? editorSession.draftView) : null;
@@ -51,10 +51,7 @@ export default function PlansPage() {
 	useEffect(() => {
 		if (
 			editorSession &&
-			(denied ||
-				editorSession.month !== month ||
-				(data && editorSession.scope !== data.clientScope) ||
-				(editorSession.value.mode === 'edit' && !data && !loading && !transient))
+			(denied || editorSession.month !== month || (data && editorSession.scope !== data.clientScope) || (!data && !loading && !transient))
 		)
 			setEditorSession(null);
 	}, [editorSession, denied, month, data, loading, transient]);
@@ -69,14 +66,28 @@ export default function PlansPage() {
 				catalogRevision: data.catalogRevision,
 				draftView:
 					value.mode === 'create'
-						? { month, catalog: data.catalog, payments: [] }
-						: value.mode === 'edit'
-							? { month, catalog: { groups: [], categories: [] }, payments: [] }
+						? { month, catalog: data.catalog }
+						: ['edit', 'rename', 'fund_end', 'pay'].includes(value.mode)
+							? { month, catalog: { groups: [], categories: [] } }
 							: null,
 			});
 	}
 	const { ready, saving, pending, notice, run } = useCommandMutation(mutatePlan, refresh, scope, 'plans');
 	const blocked = !ready || loading || saving || !!pending || !!error;
+	const livePayPlan =
+		editor?.mode === 'pay' && data && !loading && !denied && !planChanged && !catalogChanged
+			? data.plans.find((p) => p.id === editor.plan.id && p.status === 'active' && !['advance', 'recovery'].includes(p.kind))
+			: undefined;
+	const availableCents =
+		livePayPlan && data
+			? Math.max(
+					0,
+					livePayPlan.fundCents -
+						data.payments
+							.filter((p) => p.planId === livePayPlan.id && p.status === 'pending' && p.date.slice(0, 7) <= month)
+							.reduce((n, p) => n + p.amountCents, 0),
+				)
+			: null;
 	function confirmCatalog(categoryId: string) {
 		if (
 			blocked ||
@@ -93,7 +104,7 @@ export default function PlansPage() {
 		setEditorSession({
 			...editorSession,
 			catalogRevision: data.catalogRevision,
-			draftView: { month, catalog: data.catalog, payments: [] },
+			draftView: { month, catalog: data.catalog },
 		});
 	}
 	async function save(command?: PlanCommand, fromEditor = false) {
@@ -108,7 +119,8 @@ export default function PlansPage() {
 				catalogChanged ||
 				data.month !== month ||
 				data.clientScope !== editorSession.scope ||
-				(command?.type === 'create' && !availablePlanCategories(data).some((c) => c.id === command.categoryId)))
+				(command?.type === 'create' && !availablePlanCategories(data).some((c) => c.id === command.categoryId)) ||
+				(command?.type === 'pay' && (availableCents === null || command.expectedAvailableCents !== availableCents)))
 		)
 			return;
 		if (
@@ -157,7 +169,7 @@ export default function PlansPage() {
 			</header>
 			{loading && <p role="status">Aggiornamento…</p>}
 			{error && <p role="alert">{error}</p>}
-			{(editor?.mode === 'create' || editor?.mode === 'edit') && transient && !data && (
+			{editor && transient && !data && (
 				<p role="status">Bozza conservata. Riprova per verificare i piani e le categorie prima di salvare.</p>
 			)}
 			{editor && (planChanged || (catalogChanged && editor.mode !== 'create')) && (
@@ -178,6 +190,7 @@ export default function PlansPage() {
 					key={`${editor.mode}:${editor.mode === 'create' ? 'new' : editor.plan.id}`}
 					editor={editor}
 					view={editorView}
+					availableCents={availableCents}
 					disabled={blocked || !data}
 					submitDisabled={planChanged || (catalogChanged && editor.mode !== 'create')}
 					freshSaveDisabled={offline}

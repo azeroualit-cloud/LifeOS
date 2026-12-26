@@ -1,10 +1,11 @@
 import { Fragment, type ReactNode } from 'react';
+import { ColdLoadingSkeleton, SkeletonLine, SkeletonMetric, SkeletonPanel, SkeletonRows } from '../../ui/ColdLoadingSkeleton';
 import { SwipeGesture } from '../../ui/SwipeGesture';
 import { Button, Panel } from '../../ui/primitives';
 import { formatAmount, unitLabel, type DiaryEntry, type NutritionDay } from './api';
 import { type PortionEditing } from './DiaryEditor';
 import { type ManualEditing } from './ManualDiaryEditor';
-import { NutritionMetrics, NutritionSummaryCard } from './NutritionMetrics';
+import { NutritionSummaryCard } from './NutritionMetrics';
 import { LayoutGrid, layoutGridAttrs, type WebLayout } from '../preferences/WebLayout';
 import { defaultWebLayout, visibleLayoutItems } from '../preferences/web-layout-spec.mjs';
 type Editing = PortionEditing | ManualEditing;
@@ -34,7 +35,9 @@ function EntryList({
 					<p className="muted">
 						{time.format(new Date(e.at))} · {e.manual ? 'Macro a mano' : `${formatAmount(e.quantity)} ${unitLabel(e.unit, e.quantity)}`}
 					</p>
-					<small className="entry-energy">{e.app.nutritionNotDeclared === true ? 'Energia e macro non dichiarati' : `${formatAmount(e.calories)} kcal`}</small>
+					<small className="entry-energy">
+						{e.app.nutritionNotDeclared === true ? 'Energia e macro non dichiarati' : `${formatAmount(e.calories)} kcal`}
+					</small>
 				</div>
 				<div className="actions">
 					<Button
@@ -64,6 +67,103 @@ function usesPriorityFlow(layout: WebLayout) {
 		['rails', 'summary', 'diary'].every((key) => layout.groups[key]?.order.join('|') === defaults.groups[key]?.order.join('|'))
 	);
 }
+function NutritionLayoutFrame({
+	layout,
+	summaryCard,
+	diary,
+	skeleton = false,
+}: {
+	layout: WebLayout;
+	summaryCard: (id: string) => ReactNode;
+	diary: (id: string) => ReactNode;
+	skeleton?: boolean;
+}) {
+	const grid = skeleton ? 'cold-skeleton-grid' : 'nutrition-layout';
+	const stack = skeleton ? 'cold-skeleton-stack' : 'nutrition-stack';
+	if (!usesPriorityFlow(layout))
+		return (
+			<LayoutGrid
+				layout={layout}
+				group="rails"
+				className={grid}
+				profile="rail"
+				render={(id) =>
+					id === 'summary' ? (
+						<LayoutGrid layout={layout} group="summary" className={stack} profile="stack" render={summaryCard} />
+					) : id === 'diary' ? (
+						<LayoutGrid layout={layout} group="diary" className={stack} profile="stack" render={diary} />
+					) : null
+				}
+			/>
+		);
+	const rails = visibleLayoutItems(layout, 'rails');
+	const summary = rails.includes('summary') ? visibleLayoutItems(layout, 'summary') : [];
+	const entries = rails.includes('diary') ? visibleLayoutItems(layout, 'diary') : [];
+	const macros = summary.includes('macros');
+	const operationalEntries = entries.filter((id) => id !== 'stacks');
+	const secondary = summary.filter((id) => id !== 'macros');
+	const stacks = entries.includes('stacks');
+	const operational = operationalEntries.length ? (
+		<div className={stack} {...layoutGridAttrs(layout, 'diary', 'stack')}>
+			{operationalEntries.map((id) => (
+				<Fragment key={id}>{diary(id)}</Fragment>
+			))}
+		</div>
+	) : null;
+	const primary = macros ? (
+		<div className={stack}>
+			{summaryCard('macros')}
+			{operational}
+		</div>
+	) : (
+		operational
+	);
+	const reference =
+		secondary.length || stacks ? (
+			<div className={stack} {...layoutGridAttrs(layout, 'summary', 'stack')}>
+				{secondary.map((id) => (
+					<Fragment key={id}>{summaryCard(id)}</Fragment>
+				))}
+				{stacks && diary('stacks')}
+			</div>
+		) : null;
+	if (!primary && !reference) return null;
+	return (
+		<div className={grid} {...layoutGridAttrs(layout, 'rails', 'rail')}>
+			{primary}
+			{reference}
+		</div>
+	);
+}
+
+export function NutritionDiarySkeleton({ layout }: { layout: WebLayout }) {
+	const summaryCard = (id: string) => (
+		<SkeletonPanel>
+			{id === 'macros' ? (
+				<LayoutGrid layout={layout} group="macros" className="cold-skeleton-grid" profile="macro" render={() => <SkeletonMetric track />} />
+			) : id === 'micros' ? (
+				<SkeletonRows count={4} />
+			) : (
+				<SkeletonLine />
+			)}
+		</SkeletonPanel>
+	);
+	return (
+		<ColdLoadingSkeleton route="nutrition">
+			<NutritionLayoutFrame
+				layout={layout}
+				skeleton
+				summaryCard={summaryCard}
+				diary={() => (
+					<SkeletonPanel>
+						<SkeletonRows />
+					</SkeletonPanel>
+				)}
+			/>
+		</ColdLoadingSkeleton>
+	);
+}
+
 export function NutritionDiaryLayout({
 	data,
 	layout,
@@ -88,58 +188,11 @@ export function NutritionDiaryLayout({
 		) : id === 'stacks' ? (
 			stackPanel
 		) : null;
-	if (!usesPriorityFlow(layout))
-		return (
-			<LayoutGrid
-				layout={layout}
-				group="rails"
-				className="nutrition-layout"
-				profile="rail"
-				render={(id) =>
-					id === 'summary' ? (
-						<NutritionMetrics data={data} layout={layout} />
-					) : id === 'diary' ? (
-						<LayoutGrid layout={layout} group="diary" className="nutrition-stack" profile="stack" render={diary} />
-					) : null
-				}
-			/>
-		);
-	const rails = visibleLayoutItems(layout, 'rails');
-	const summary = rails.includes('summary') ? visibleLayoutItems(layout, 'summary') : [];
-	const entries = rails.includes('diary') ? visibleLayoutItems(layout, 'diary') : [];
-	const macros = summary.includes('macros');
-	const operationalEntries = entries.filter((id) => id !== 'stacks');
-	const secondary = summary.filter((id) => id !== 'macros');
-	const stacks = entries.includes('stacks');
-	const operational = operationalEntries.length ? (
-		<div className="nutrition-stack" {...layoutGridAttrs(layout, 'diary', 'stack')}>
-			{operationalEntries.map((id) => (
-				<Fragment key={id}>{diary(id)}</Fragment>
-			))}
-		</div>
-	) : null;
-	const primary = macros ? (
-		<div className="nutrition-stack">
-			<NutritionSummaryCard id="macros" data={data} layout={layout} />
-			{operational}
-		</div>
-	) : (
-		operational
-	);
-	const reference =
-		secondary.length || stacks ? (
-			<div className="nutrition-stack" {...layoutGridAttrs(layout, 'summary', 'stack')}>
-				{secondary.map((id) => (
-					<NutritionSummaryCard id={id} key={id} data={data} layout={layout} />
-				))}
-				{stacks && diary('stacks')}
-			</div>
-		) : null;
-	if (!primary && !reference) return null;
 	return (
-		<div className="nutrition-layout" {...layoutGridAttrs(layout, 'rails', 'rail')}>
-			{primary}
-			{reference}
-		</div>
+		<NutritionLayoutFrame
+			layout={layout}
+			diary={diary}
+			summaryCard={(id) => <NutritionSummaryCard id={id} data={data} layout={layout} />}
+		/>
 	);
 }

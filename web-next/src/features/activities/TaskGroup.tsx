@@ -10,12 +10,14 @@ export function TaskGroup({
 	view,
 	category,
 	disabled,
+	mutationDisabled = false,
 	onSave,
 	onEdit,
 }: {
 	view: ActivityView;
 	category: Category;
 	disabled: boolean;
+	mutationDisabled?: boolean;
 	onSave: (c: ActivityCommand) => Promise<boolean>;
 	onEdit: (t: Task) => void;
 }) {
@@ -49,7 +51,7 @@ export function TaskGroup({
 		<Panel title={category.label}>
 			{(open.length > 1 || reorder) && (
 				<div className="actions">
-					<Button disabled={disabled || !!deleting || !!bulk} onClick={() => setReorder((v) => !v)}>
+					<Button disabled={disabled || !!deleting || !!bulk || (!reorder && mutationDisabled)} onClick={() => setReorder((v) => !v)}>
 						{reorder ? 'Fine riordino' : 'Riordina attività'}
 					</Button>
 				</div>
@@ -57,7 +59,7 @@ export function TaskGroup({
 			{reorder && token ? (
 				<ReorderList
 					items={open.map((t) => ({ id: String(t.id), label: t.title }))}
-					disabled={disabled}
+					disabled={disabled || mutationDisabled}
 					onReorder={order}
 					render={(id) => <strong>{open.find((t) => String(t.id) === id)?.title}</strong>}
 				/>
@@ -69,7 +71,7 @@ export function TaskGroup({
 								className="category-row task-row"
 								key={t.uid}
 								disabled={disabled || !!deleting || !!bulk}
-								onRight={() => toggleStatus(t)}
+								{...(!mutationDisabled ? { onRight: () => toggleStatus(t) } : {})}
 								onLeft={() => onEdit(t)}
 							>
 								<div className="task-copy">
@@ -85,7 +87,7 @@ export function TaskGroup({
 										aria-label={(t.status === 'done' ? 'Riapri ' : 'Completa ') + t.title}
 										title={t.status === 'done' ? 'Riapri' : 'Completa'}
 										aria-pressed={t.status === 'done'}
-										disabled={disabled || !!deleting || !!bulk}
+										disabled={disabled || mutationDisabled || !!deleting || !!bulk}
 										onClick={() => toggleStatus(t)}
 									>
 										<Checkmark checked={t.status === 'done'} />
@@ -127,7 +129,7 @@ export function TaskGroup({
 						<Button
 							variant="primary"
 							aria-describedby={descriptionId}
-							disabled={disabled}
+							disabled={disabled || mutationDisabled}
 							onClick={async () => {
 								if (
 									await onSave({

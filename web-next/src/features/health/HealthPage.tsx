@@ -3,6 +3,7 @@ import { TdeePanel } from './TdeePanel';
 import { useState, type CSSProperties } from 'react';
 import { useQuery } from '../../core/useQuery';
 import { Button, Panel, Metric } from '../../ui/primitives';
+import { Odometer } from '../../ui/Odometer';
 import { todayRome, formatAmount } from '../../core/format';
 const metrics = {
 	weight: ['Peso', 'kg'],
@@ -46,6 +47,12 @@ export default function HealthPage() {
 		avg = values.length ? values.reduce((n, x) => n + x, 0) / values.length : null,
 		unit = metrics[key][1],
 		max = Math.max(1, ...values);
+	const observedValue = (value: number | null) =>
+		value === null ? (
+			<>{formatAmount(null)} {unit}</>
+		) : (
+			<Odometer key={key} text={`${formatAmount(value)}${unit ? ' ' + unit : ''}`} />
+		);
 	return (
 		<main className="page" data-web-density={view.layout.density}>
 			<header className="page-header">
@@ -102,11 +109,11 @@ export default function HealthPage() {
 							render={(id) =>
 								id === 'last' ? (
 									<Metric label="Ultimo osservato">
-										{formatAmount(known.at(-1)?.v ?? null)} {unit}
+										{observedValue(known.at(-1)?.v ?? null)}
 									</Metric>
 								) : id === 'average' ? (
 									<Metric label="Media osservata">
-										{formatAmount(avg)} {unit}
+										{observedValue(avg)}
 									</Metric>
 								) : (
 									<small>{known.length} giorni con dati</small>

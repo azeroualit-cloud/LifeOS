@@ -12,11 +12,13 @@ export const shiftLabels: Record<string, string> = {
 export function ShiftEditor({
 	view,
 	disabled,
+	submitDisabled = false,
 	onSave,
 	onCancel,
 }: {
 	view: ActivityView;
 	disabled: boolean;
+	submitDisabled?: boolean;
 	onSave: (c: ActivityCommand) => void;
 	onCancel: () => void;
 }) {
@@ -42,7 +44,7 @@ export function ShiftEditor({
 						key={kind}
 						className={'shift-action shift--' + kind}
 						aria-pressed={kind === current}
-						disabled={disabled || !token}
+						disabled={disabled || submitDisabled || !token}
 						onClick={() => onSave({ type: 'paint_shift', requestId: crypto.randomUUID(), day, kind, expectedToken: token! })}
 					>
 						{label}

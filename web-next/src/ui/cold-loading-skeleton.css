@@ -1,0 +1,72 @@
+/* Static geometry, not a mock result. No animated shimmer, text, controls or data. */
+.cold-skeleton,
+.cold-skeleton-grid,
+.cold-skeleton-stack,
+.cold-skeleton-panel,
+.cold-skeleton-metric,
+.cold-skeleton-rows {
+	display: grid;
+	min-inline-size: 0;
+	gap: var(--s3);
+	align-content: start;
+}
+.cold-skeleton,
+.cold-skeleton-grid,
+.cold-skeleton-stack {
+	gap: var(--s4);
+}
+.cold-skeleton-grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-min, 300px)), 1fr));
+	align-items: start;
+}
+.cold-skeleton-panel {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--r-lg);
+	padding: var(--panel-inset);
+}
+.cold-skeleton[data-web-density='compact'] .cold-skeleton-panel,
+[data-web-density='compact'] .cold-skeleton-panel {
+	padding: var(--s3);
+	gap: var(--s2);
+}
+.cold-skeleton-line {
+	display: block;
+	background: var(--surface-2);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	inline-size: min(60%, 7rem);
+	block-size: 0.9rem;
+}
+.cold-skeleton-line--title {
+	inline-size: min(70%, 11rem);
+	block-size: 1.15rem;
+}
+.cold-skeleton-line--value {
+	inline-size: min(85%, 8rem);
+	block-size: 1.5rem;
+}
+.cold-skeleton-line--track {
+	inline-size: 100%;
+	block-size: 4px;
+}
+.cold-skeleton-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
+	align-items: center;
+	gap: var(--s3);
+	min-block-size: var(--tap);
+	border-top: 1px solid var(--line);
+}
+.cold-skeleton-row > :last-child {
+	justify-self: end;
+	inline-size: 85%;
+}
+.cold-skeleton-grid[data-layout-profile='rail'][data-web-columns='auto'] {
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+@media (max-width: 950px) {
+	.cold-skeleton-grid[data-layout-profile='rail'][data-web-columns='auto'] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

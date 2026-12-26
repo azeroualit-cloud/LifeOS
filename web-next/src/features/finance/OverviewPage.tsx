@@ -7,6 +7,7 @@ import { civilDay, record, cents, nullableCents, nonnegativeInt } from '../../co
 import { useQuery } from '../../core/useQuery';
 
 import { Button, Panel, Metric } from '../../ui/primitives';
+import { ColdLoadingSkeleton, SkeletonMetric, SkeletonPanel, SkeletonRows } from '../../ui/ColdLoadingSkeleton';
 import { Odometer } from '../../ui/Odometer';
 import { todayRome } from '../../core/format';
 interface Overview {
@@ -97,6 +98,30 @@ export default function OverviewPage() {
 			</header>
 			{loading && <p role="status">Aggiornamento.</p>}
 			{error && <p role="alert">{error}</p>}
+			{loading && !data && !error && (
+				<ColdLoadingSkeleton route="overview">
+					<SkeletonPanel>
+						<LayoutGrid
+							layout={view.layout}
+							group="cashflow"
+							className="cold-skeleton-grid"
+							profile="metric"
+							render={() => <SkeletonMetric />}
+						/>
+					</SkeletonPanel>
+					<LayoutGrid
+						layout={view.layout}
+						group="balances"
+						className="cold-skeleton-grid"
+						render={(id) => (
+							<SkeletonPanel>
+								<SkeletonMetric />
+								{id === 'wealth' && <SkeletonRows />}
+							</SkeletonPanel>
+						)}
+					/>
+				</ColdLoadingSkeleton>
+			)}
 			{data && (
 				<>
 					<Panel title="Flussi di cassa del mese">

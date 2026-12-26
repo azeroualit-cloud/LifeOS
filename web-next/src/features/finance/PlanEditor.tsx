@@ -26,7 +26,7 @@ function dayNow() {
 	);
 	return ['year', 'month', 'day'].map((k) => p.find((x) => x.type === k)?.value).join('-');
 }
-export type PlanEditorView = Pick<PlanView, 'month' | 'catalog' | 'payments'>;
+export type PlanEditorView = Pick<PlanView, 'month' | 'catalog'>;
 export function availablePlanCategories(view: Pick<PlanView, 'catalog'>) {
 	return view.catalog.categories.filter(
 		(c) => c.kind === 'expense' && !c.archived && view.catalog.groups.some((g) => g.id === c.groupId && !g.archived),
@@ -35,6 +35,7 @@ export function availablePlanCategories(view: Pick<PlanView, 'catalog'>) {
 export function PlanEditor({
 	editor,
 	view,
+	availableCents,
 	disabled,
 	submitDisabled = false,
 	freshSaveDisabled = false,
@@ -45,6 +46,7 @@ export function PlanEditor({
 }: {
 	editor: PlanEditing;
 	view: PlanEditorView;
+	availableCents: number | null;
 	disabled: boolean;
 	submitDisabled?: boolean;
 	freshSaveDisabled?: boolean;
@@ -91,16 +93,6 @@ export function PlanEditor({
 		// may also mean zero. Never silently turn malformed money into zero.
 		savingsCents = !savings.trim() || /^0+(?:[.,]0{1,2})?$/.test(savings.trim()) ? 0 : parseMoney(savings),
 		savingsError = bill && savingsCents === null ? 'Inserisci 0 o un importo valido con al massimo due decimali.' : null,
-		available =
-			editor.mode === 'pay' && plan
-				? Math.max(
-						0,
-						plan.fundCents -
-							view.payments
-								.filter((p) => p.planId === plan.id && p.status === 'pending' && p.date.slice(0, 7) <= view.month)
-								.reduce((n, p) => n + p.amountCents, 0),
-					)
-				: 0,
 		finite = ['goal', 'advance', 'recovery'].includes(kind);
 	function submit() {
 		if (disabled || submitDisabled || freshSaveDisabled || catalogChanged) return;
@@ -140,7 +132,7 @@ export function PlanEditor({
 					});
 				break;
 			case 'pay':
-				if (plan && cents && date.slice(0, 7) === view.month && (!bill || savingsCents !== null))
+				if (plan && cents && availableCents !== null && date.slice(0, 7) === view.month && (!bill || savingsCents !== null))
 					onSave({
 						type: 'pay',
 						planId: plan.id,
@@ -148,7 +140,7 @@ export function PlanEditor({
 						date,
 						cycleMonth: date.slice(0, 7),
 						competenceMonths: months,
-						expectedAvailableCents: available,
+						expectedAvailableCents: availableCents,
 						...(bill
 							? {
 									competenceStartMonth: billStart,
@@ -322,7 +314,7 @@ export function PlanEditor({
 				)}
 				{editor.mode === 'pay' && (
 					<>
-						{submitDisabled ? <p>Disponibilit� da verificare. Riapri il piano.</p> : <p>Disponibile nel fondo: {money(available)}</p>}
+						{availableCents === null ? <p>Disponibilità da verificare.</p> : <p>Disponibile nel fondo: {money(availableCents)}</p>}
 						<div className="filter-grid">
 							<label>
 								Data pagamento
@@ -419,7 +411,7 @@ export function PlanEditor({
 							!!nameError ||
 							!!savingsError ||
 							(editor.mode === 'create' && !chosen) ||
-							(editor.mode === 'pay' && date.slice(0, 7) !== view.month)
+							(editor.mode === 'pay' && (availableCents === null || date.slice(0, 7) !== view.month))
 						}
 					>
 						{action}
