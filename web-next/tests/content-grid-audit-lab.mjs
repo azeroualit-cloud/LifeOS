@@ -23,6 +23,8 @@ const routes = {
 	guide: 'Guida',
 };
 const review = process.env.LIFEOS_DESIGN_REVIEW;
+const selectedRoutes = new Set((process.env.LIFEOS_DESIGN_ROUTES ?? '').split(',').map(id=>id.trim()).filter(Boolean));
+for(const id of selectedRoutes) if(!(id in routes)) throw new Error('Unknown review route '+id);
 const widths = review ? [320,375,768,1440,2560] : [320, 360, 375, 393, 414, 430, 768, 1024, 1440, 1920];
 const transitions = [370, 371, 372, 475, 476, 477, 767, 769, 949, 950, 951, 485, 486, 487, 499, 500, 501];
 const focused = new Set(['dashboard', 'nutrition', 'calendar', 'stats', 'overview', 'movements', 'budget', 'plans', 'analysis', 'catalog']);
@@ -215,6 +217,7 @@ try {
 			await page.screenshot({ path: join(out, id + '-' + variant + '-' + width + '.png') });
 	}
 	for (const [id, title] of Object.entries(routes)) {
+		if (selectedRoutes.size && !selectedRoutes.has(id)) continue;
 		if ((review === 'calories' || review === 'diary') && id !== 'nutrition') continue;
 		await page.evaluate((id) => (location.hash = id), id);
 		await page.getByRole('heading', { name: title, exact: true }).first().waitFor();

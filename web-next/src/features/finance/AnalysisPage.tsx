@@ -1,6 +1,7 @@
 import './finance-summary.css';
 import { MonthFilter } from '../../ui/MonthFilter';
 import { useWebLayout, LayoutSettings, LayoutSequence } from '../preferences/WebLayout';
+import { defaultWebLayout } from '../preferences/web-layout-spec.mjs';
 import { usePrivateMoney, useFinancePrivate } from '../../core/finance-privacy';
 import { FinancialHistory } from './FinancialHistory';
 import { ForecastSettings } from './ForecastSettings';
@@ -10,8 +11,11 @@ import { currentMonth, monthLabel } from '../../core/format';
 import { isPeriodReport } from './report-types';
 import { CategorySelect } from './CategorySelect';
 import { Button, Panel } from '../../ui/primitives';
+const defaultSectionOrder = defaultWebLayout('analysis').groups.sections?.order.join('|');
 export default function AnalysisPage() {
 	const view = useWebLayout('analysis');
+	const sections = view.layout.groups.sections;
+	const defaultFlow = sections?.columns === 'auto' && sections.order.join('|') === defaultSectionOrder;
 	const money = usePrivateMoney();
 	const hidden = useFinancePrivate();
 	const [month, setMonth] = useState(currentMonth),
@@ -73,87 +77,93 @@ export default function AnalysisPage() {
 							<p>Alcune spese non sono classificate. I totali per categoria non sono completi.</p>
 						</Panel>
 					)}
-					<LayoutSequence
-						layout={view.layout}
-						group="sections"
-						render={(section) =>
-							section === 'focus' ? (
-								data.attention.focused.length > 0 ? (
-									<Panel title="Da tenere d'occhio">
-										<div className="catalog-grid">
-											{data.attention.focused.map((f) => (
-												<Button key={f.id} onClick={() => setSelected(f.id)}>
-													{f.name} · {money(f.deltaCents)} rispetto alla media
-												</Button>
-											))}
-										</div>
-									</Panel>
-								) : (
-									<p className="muted" role="status">
-										{data.attention.reference === null
-											? 'Confronto non disponibile: mancano dati osservati e completi per il mese di riferimento.'
-											: 'Nessun segnale disponibile: potrebbero mancare osservazioni consecutive o variazioni rilevanti.'}
-									</p>
-								)
-							) : section === 'trend' ? (
-								category && (
-									<Panel title={category.name}>
-										<p className="muted">
-											{data.attention.focused[0]?.id === id ? 'Trend da osservare' : 'Andamento delle spese registrate'}
-										</p>
-										{data.summary && (
-											<p className="muted">
-												{average ? (
-													<>
-														Media <strong className="finance-average">{money(average.averageCents)}</strong> su{' '}
-														{average.observations === 1 ? '1 mese chiuso osservato' : `${average.observations} mesi chiusi osservati`}.
-													</>
-												) : (
-													'Media non disponibile nei mesi chiusi osservati.'
-												)}
-											</p>
-										)}
-										{values.every((v) => v.value === null) && (
+					<div className="analysis-sections" data-default-order={defaultFlow}>
+						<LayoutSequence
+							layout={view.layout}
+							group="sections"
+							render={(section) => (
+								<div data-analysis-section={section}>
+									{section === 'focus' ? (
+										data.attention.focused.length > 0 ? (
+											<Panel title="Da tenere d'occhio">
+												<div className="catalog-grid">
+													{data.attention.focused.map((f) => (
+														<Button key={f.id} onClick={() => setSelected(f.id)}>
+															{f.name} · {money(f.deltaCents)} rispetto alla media
+														</Button>
+													))}
+												</div>
+											</Panel>
+										) : (
 											<p className="muted" role="status">
-												Nessun importo osservato per questa categoria nei mesi completi del periodo.
+												{data.attention.reference === null
+													? 'Confronto non disponibile: mancano dati osservati e completi per il mese di riferimento.'
+													: 'Nessun segnale disponibile: potrebbero mancare osservazioni consecutive o variazioni rilevanti.'}
 											</p>
-										)}
-										<ul className="trend-list">
-											{values.map((v) => (
-												<li key={v.month} data-unobserved={v.value === null}>
-													<span>{monthLabel(v.month)}</span>
-													<div className="trend-track">
-														{!hidden && <div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />}
-													</div>
-													<span className="number">
-														{v.complete ? (v.value === null ? 'Non osservato' : money(v.value)) : 'Non completo'}
-													</span>
-												</li>
-											))}
-										</ul>
-										<p className="muted">L'assenza di movimenti non equivale a zero. Il mese corrente non genera segnalazioni.</p>
-									</Panel>
-								)
-							) : (
-								<Panel title="Riepilogo del periodo">
-									<ul className="trend-list">
-										{data.months.map((m) => (
-											<li key={m.month}>
-												<span>{monthLabel(m.month)}</span>
-												<span className="number">{m.observed ? money(m.totalCents) : '—'}</span>
-												{!m.complete && <small>Non classificato: {money(m.unresolvedCents)}</small>}
-											</li>
-										))}
-									</ul>
-								</Panel>
-							)
-						}
-					/>
+										)
+									) : section === 'trend' ? (
+										category && (
+											<Panel title={category.name}>
+												<p className="muted">
+													{data.attention.focused[0]?.id === id ? 'Trend da osservare' : 'Andamento delle spese registrate'}
+												</p>
+												{data.summary && (
+													<p className="muted">
+														{average ? (
+															<>
+																Media <strong className="finance-average">{money(average.averageCents)}</strong> su{' '}
+																{average.observations === 1 ? '1 mese chiuso osservato' : `${average.observations} mesi chiusi osservati`}.
+															</>
+														) : (
+															'Media non disponibile nei mesi chiusi osservati.'
+														)}
+													</p>
+												)}
+												{values.every((v) => v.value === null) && (
+													<p className="muted" role="status">
+														Nessun importo osservato per questa categoria nei mesi completi del periodo.
+													</p>
+												)}
+												<ul className="trend-list">
+													{values.map((v) => (
+														<li key={v.month} data-unobserved={v.value === null}>
+															<span>{monthLabel(v.month)}</span>
+															<div className="trend-track">
+																{!hidden && (
+																	<div className="trend-bar" style={{ width: `${v.value === null ? 0 : (v.value / max) * 100}%` }} />
+																)}
+															</div>
+															<span className="number">
+																{v.complete ? (v.value === null ? 'Non osservato' : money(v.value)) : 'Non completo'}
+															</span>
+														</li>
+													))}
+												</ul>
+												<p className="muted">L'assenza di movimenti non equivale a zero. Il mese corrente non genera segnalazioni.</p>
+											</Panel>
+										)
+									) : (
+										<Panel title="Riepilogo del periodo">
+											<ul className="trend-list">
+												{data.months.map((m) => (
+													<li key={m.month}>
+														<span>{monthLabel(m.month)}</span>
+														<span className="number">{m.observed ? money(m.totalCents) : '—'}</span>
+														{!m.complete && <small>Non classificato: {money(m.unresolvedCents)}</small>}
+													</li>
+												))}
+											</ul>
+										</Panel>
+									)}
+								</div>
+							)}
+						/>
+					</div>
 				</>
 			)}
 			<ForecastSettings />
 			<FinancialHistory year={Math.min(Number(month.slice(0, 4)), Number(currentMonth().slice(0, 4)))} />
-		<LayoutSettings model={view} />
+			<LayoutSettings model={view} />
 		</main>
 	);
 }

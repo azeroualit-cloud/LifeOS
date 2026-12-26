@@ -117,7 +117,7 @@ export default function OverviewPage() {
 									const entry = entries[id];
 									return (
 										entry && (
-											<Metric label={entry[0]}>
+											<Metric label={entry[0]} valueProps={{ 'data-finance-flow': id }}>
 												<Odometer text={money(entry[1])} />
 											</Metric>
 										)
@@ -159,6 +159,11 @@ export default function OverviewPage() {
 									<div data-missing={data.budget?.remainingCents == null} className="overview-primary">
 										<Amount value={data.budget?.remainingCents ?? null} />
 									</div>
+									{data.budget?.remainingCents == null ? (
+										<p role="status">Budget non disponibile</p>
+									) : !data.budget.complete ? (
+										<p role="status">Budget non completo</p>
+									) : null}
 									<p className="muted">Dopo spese e impegni del mese.</p>
 									<a href="#budget">Apri Budget</a>
 								</Panel>
@@ -194,7 +199,7 @@ export default function OverviewPage() {
 				</>
 			)}
 			{(planningReady || data || error) && <PlanningSettings />}
-		<LayoutSettings model={view} />
+			<LayoutSettings model={view} />
 		</main>
 	);
 }

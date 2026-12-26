@@ -49,3 +49,50 @@
 		grid-column: 1 / -1;
 	}
 }
+
+/* Distinguish the net result from its inputs without inventing financial data. */
+.finance-summary .finance-flows strong[data-finance-flow='net'] {
+	font-size: clamp(1.4rem, 3.8cqi, 2rem);
+}
+@container finance (min-width: 46rem) {
+	.finance-summary .finance-links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+	}
+	.finance-summary .finance-links a {
+		min-inline-size: 7rem;
+		padding-inline: var(--s4);
+	}
+}
+.analysis-sections {
+	display: grid;
+	gap: var(--s4);
+	min-inline-size: 0;
+	align-items: start;
+}
+.analysis-sections > div {
+	min-inline-size: 0;
+}
+.analysis-sections > div:empty {
+	display: none;
+}
+/* The period-wide total is relevant context next to a selected-category trend.
+   Explicit reordering or a one-column saved setting retains its reading order. */
+@container finance (min-width: 52rem) {
+	.analysis-sections[data-default-order='true']:has([data-analysis-section='trend']:not(:empty)):has([data-analysis-section='summary']) {
+		grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+	}
+	.analysis-sections[data-default-order='true'] > [data-analysis-section='focus'] {
+		grid-column: 1 / -1;
+	}
+}
+.analysis-sections [data-analysis-section='summary'] .trend-list li {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+.analysis-sections [data-analysis-section='summary'] .trend-list li > small {
+	grid-column: 1 / -1;
+}
+.analysis-sections [data-analysis-section='summary'] .trend-list .number {
+	text-align: end;
+}
