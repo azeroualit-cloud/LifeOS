@@ -1,0 +1,40 @@
+name: Native contract simulator only
+on:
+  push:
+    branches: [codex/native-contract-rebuild-1228]
+    paths: [.github/workflows/native-contract-1228.yml]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 scripts/select-compatible-xcode76.py
+      - name: Prepare verified base
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://raw.githubusercontent.com/azeroualit-cloud/LifeOS/02c2c089841833a67fc9a223b367710edf7e37b9/lifeos-native.zip -o "$RUNNER_TEMP/base.zip"
+          command -v xcodegen || brew install xcodegen
+      - name: Build and test simulator
+        run: |
+          set -euo pipefail
+          export TMPDIR="$RUNNER_TEMP"
+          python3 -u scripts/native-contract-macos.py --baseline "$RUNNER_TEMP/base.zip" 2>&1 | tee "$RUNNER_TEMP/contract.log"
+      - name: Collect test evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          grep -E 'error:|failed|Executed |Test Case |Source |Selected methods' "$RUNNER_TEMP/contract.log" > evidence/diagnostics.txt || true
+          for dir in "$RUNNER_TEMP"/lifeos-results-*; do
+            if [ -d "$dir" ]; then cp -R "$dir" evidence/; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-contract-1228
+          path: evidence/
+          retention-days: 3
