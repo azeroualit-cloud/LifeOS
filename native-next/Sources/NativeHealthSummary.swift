@@ -3,7 +3,7 @@ import HealthKit
 
 enum NativeHealthWeek {
     static var calendar: Calendar {
-        var calendar = Calendar.current
+        var calendar = CivilDate.calendar
         calendar.firstWeekday = 2
         return calendar
     }
@@ -52,9 +52,54 @@ struct NativeHealthDetail: View {
     @ObservedObject var health: NativeHealthStore
     @EnvironmentObject private var store: NativeStore
     @Environment(\.nativeReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var selectedDate = Calendar.current.startOfDay(for: .now)
+    @State private var pendingCopy: DiaryCopy?
+    @State private var diaryWarning = false
+    @State private var selectedDate = CivilDate.calendar.startOfDay(for: .now)
+    @State private var dailyPresentation = NativeDailyNutritionPresentation()
+    @State private var canonicalWeek: NativeCanonicalNutritionPeriod?
+    @State private var canonicalOrigin: URL?
+    @ObservedObject private var diarySync = NativeOnlineSync.shared
+    private var canonicalMode: Bool { !demo && !store.isDemo && store.server != nil }
+    private var selectedNutrition: NativeCanonicalNutritionDay? {
+        canonicalMode ? dailyPresentation.current(for: nutritionRefresh) : nil
+    }
+    private var recordedCalories: Double? { canonicalMode ? selectedNutrition?.macros.calories.amount : health.calories(on: selectedDate) }
+    private var recordedGoal: Double? { canonicalMode ? selectedNutrition?.macros.calories.goal : health.goalTargets?.calories }
+    private var nutritionRefresh: NativeDailyNutritionKey {
+        NativeDailyNutritionKey(origin: store.server, day: CivilDate.day(selectedDate), entries: nutrition.entries,
+                                lastSync: diarySync.lastSync, active: scenePhase == .active, syncing: store.syncing, signIn: store.needsSignIn,
+                                enabled: canonicalMode, diaryLoaded: nutrition.loaded)
+    }
+    private var canonicalStatusMessage: String? {
+        guard canonicalMode else { return nil }
+        switch dailyPresentation.status(for: nutritionRefresh) {
+        case .current: return nil
+        case .pending: return "Totali in aggiornamento."
+        case .waitingForDiary: return "Totali in attesa di sincronizzazione del diario."
+        case .unavailable: return "Totali non disponibili: verifica la connessione e riprova."
+        }
+    }
+    private func refreshCanonicalNutrition() async {
+        let captured = nutritionRefresh
+        guard canonicalMode, captured.canRead, let origin = captured.origin else { return }
+        let week = NativeHealthWeek.days(containing: selectedDate).map { CivilDate.day($0) }
+        guard let from = week.first, let to = week.last else { return }
+        if canonicalOrigin != origin { canonicalWeek = nil; canonicalOrigin = origin }
+        let request = dailyPresentation.begin(captured)
+        async let dayRead = store.readCanonicalNutritionDay(day: captured.day)
+        async let weekRead = store.readCanonicalNutritionPeriod(from: from, to: to)
+        do {
+            let newDay = try await dayRead
+            guard !Task.isCancelled, canonicalMode else { return }
+            dailyPresentation.accept(newDay, requested: captured, current: nutritionRefresh, request: request)
+        } catch {
+            if !Task.isCancelled, canonicalMode {
+                dailyPresentation.fail(requested: captured, current: nutritionRefresh, request: request)
+            }
+        }
+        if let newWeek = try? await weekRead, !Task.isCancelled, canonicalMode, nutritionRefresh == captured { canonicalWeek = newWeek }
+    }
+
     let demo: Bool
     @State private var addingWeight = false
     @State private var showingHistory = false
@@ -83,6 +128,7 @@ struct NativeHealthDetail: View {
                     weekPicker
                     if demo { Text("Dati illustrativi").font(.footnote).foregroundStyle(NativeDesign.secondary) }
                     caloriesCard
+                    if let message = canonicalStatusMessage { Text(message).font(.footnote).foregroundStyle(NativeDesign.secondary).accessibilityIdentifier("health-canonical-nutrition-status") }
                     pinnedNutrients
                 }
                 diary
@@ -104,8 +150,16 @@ struct NativeHealthDetail: View {
             .overlay(alignment: .top) {
                 if let diaryNotice {
                     HStack {
-                        if writingDiary { ProgressView() }
+                        if writingDiary {
+                            ProgressView()
+                        } else {
+                            Image(systemName: diaryWarning ? "exclamationmark.triangle" : "checkmark.circle.fill")
+                                .accessibilityHidden(true)
+                                .transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
+                        }
                         Text(diaryNotice).font(.subheadline.weight(.medium))
+                            .monospacedDigit()
+                            .contentTransition(reduceMotion ? .identity : .numericText())
                     }
                     .padding().modifier(NativeGlass(interactive: false))
                     .padding(.horizontal).allowsHitTesting(false)
@@ -120,7 +174,8 @@ struct NativeHealthDetail: View {
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: diaryNotice)
             .task { await NativeNutritionUIFixture.prepareReview() }
-            .refreshable { await health.refresh() }
+            .task(id: nutritionRefresh) { await refreshCanonicalNutrition() }
+            .refreshable { await health.refresh(); await refreshCanonicalNutrition() }
             .loBottomActions { nutritionActions }
             .navigationDestination(isPresented: $showingHistory) { NativeNutritionScreen() }
             .navigationDestination(isPresented: $showingStats) { NativeNutritionStatsScreen(health: health) }
@@ -159,24 +214,25 @@ struct NativeHealthDetail: View {
         }
     }
     private var caloriesSpoken: String {
-        let targets = health.goalTargets
-        let calories = health.calories(on: selectedDate)
+        let calories = recordedCalories
         let kcal: String = calories.map(whole) ?? "—"
         var text: String = "Calorie " + kcal
-        if let targets {
-            text += " di " + whole(targets.calories)
+        if let goal = recordedGoal {
+            text += " di " + whole(goal)
             if let calories {
-                let remaining: Double = targets.calories - calories
+                let remaining: Double = goal - calories
                 text += remaining >= 0 ? ", restano " + whole(remaining) : ", oltre di " + whole(-remaining)
             }
+        } else if let status = canonicalStatusMessage {
+            text += ", " + status
         } else {
             text += ", imposta un obiettivo"
         }
         return text + ". Apri le calorie della settimana"
     }
     private var caloriesHeader: some View {
-        let goal: Double? = health.goalTargets?.calories
-        let calories: Double? = health.calories(on: selectedDate)
+        let goal: Double? = recordedGoal
+        let calories: Double? = recordedCalories
         let kcal: String = calories.map(whole) ?? "—"
         return Button { statsDetail = .calories } label: {
             VStack(spacing: NativeDesign.Space.none) {
@@ -194,13 +250,6 @@ struct NativeHealthDetail: View {
                 NativeCalorieGauge(calories: calories, goal: goal)
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-            .background {
-                if scheme == .dark && !reduceTransparency, let calories, calories > 0, let goal, goal > 0 {
-                    let tint = NativeCalorieBand.of(calories, goal: goal).color
-                    EllipticalGradient(colors: [tint.opacity(0.12), .clear], center: .center, endRadiusFraction: 0.5)
-                        .accessibilityHidden(true)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(NativePressStyle())
@@ -212,16 +261,17 @@ struct NativeHealthDetail: View {
     private var caloriesMacros: some View {
         let targets = health.goalTargets
         let values = health.nutrients(on: selectedDate)
+        let canonical = selectedNutrition?.macros
         let centered: Bool = !typeSize.isAccessibilitySize
         let layout: AnyLayout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: NativeDesign.Space.small))
             : AnyLayout(HStackLayout(alignment: .top, spacing: NativeDesign.Space.medium))
         return layout {
-            macro("Proteine", values[.dietaryProtein], targets?.protein, NativeDesign.macroProtein, .dietaryProtein, centered)
-            macro("Carboidrati", values[.dietaryCarbohydrates], targets?.carbohydrate, NativeDesign.macroCarbohydrate, .dietaryCarbohydrates, centered)
-            macro("Grassi", values[.dietaryFatTotal], targets?.fat, NativeDesign.macroFat, .dietaryFatTotal, centered)
+            macro("Proteine", canonicalMode ? canonical?.protein.amount : values[.dietaryProtein], canonicalMode ? canonical?.protein.goal : targets?.protein, NativeDesign.macroProtein, .dietaryProtein, centered)
+            macro("Carboidrati", canonicalMode ? canonical?.carbohydrate.amount : values[.dietaryCarbohydrates], canonicalMode ? canonical?.carbohydrate.goal : targets?.carbohydrate, NativeDesign.macroCarbohydrate, .dietaryCarbohydrates, centered)
+            macro("Grassi", canonicalMode ? canonical?.fat.amount : values[.dietaryFatTotal], canonicalMode ? canonical?.fat.goal : targets?.fat, NativeDesign.macroFat, .dietaryFatTotal, centered)
             // NUTRITION-STATS-103 (Nas 7/12): fibre joins the macros as a fourth column.
-            macro("Fibre", values[.dietaryFiber], NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre, NativeDesign.macroFibre, .dietaryFiber, centered)
+            macro("Fibre", canonicalMode ? canonical?.fibre.amount : values[.dietaryFiber], canonicalMode ? canonical?.fibre.goal : (NativeHub95.shared.fibreGoal ?? NativeHub95.defaultFibre), NativeDesign.macroFibre, .dietaryFiber, centered)
         }
     }
     private func macro(_ title: String, _ value: Double?, _ goal: Double?, _ fallback: Color,
@@ -244,7 +294,7 @@ struct NativeHealthDetail: View {
         let days = NativeHealthWeek.days(containing: selectedDate)
         let goal = health.goalTargets?.calories
         let isToday = selectedDate == today
-        let title = isToday ? "Oggi" : selectedDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)).capitalized(with: Locale(identifier: "it_IT"))
+        let title = isToday ? "Oggi" : CivilDate.diaryHeading(selectedDate).capitalized(with: Locale(identifier: "it_IT"))
         return VStack(spacing: NativeDesign.Space.xs) {
             HStack(spacing: NativeDesign.Space.xs) {
                 Button { selectedDate = today } label: {
@@ -276,14 +326,16 @@ struct NativeHealthDetail: View {
             HStack(spacing: NativeDesign.Space.xxs) {
                 ForEach(days, id: \.self) { day in
                     let selection = day == selectedDate
-                    let band = NativeCalorieBand.of(health.calories(on: day), goal: goal)
+                    let serverDay = canonicalOrigin == store.server && !store.needsSignIn ? canonicalWeek?.days.first { $0.day == CivilDate.day(day) } : nil
+                    let serverMacros = selection ? selectedNutrition?.macros : serverDay?.macros
+                    let band = NativeCalorieBand.of(canonicalMode ? serverMacros?.calories.amount : health.calories(on: day), goal: canonicalMode ? serverMacros?.calories.goal : goal)
                     Button { selectedDate = day } label: {
                         VStack(spacing: NativeDesign.Space.xxs) {
-                            Text(day.formatted(.dateTime.weekday(.narrow))).font(.footnote.weight(.semibold))
+                            Text(CivilDate.diaryWeekday(day)).font(.footnote.weight(.semibold))
                                 .foregroundStyle(selection ? Color(uiColor: .systemBackground) : NativeDesign.secondary)
                                 .frame(width: NativeDesign.Layout.calendarDayNumber, height: NativeDesign.Layout.calendarDayNumber)
                                 .background { if selection { Circle().fill(Color.primary) } }
-                            Text(day.formatted(.dateTime.day())).font(.subheadline.weight(.semibold)).monospacedDigit()
+                            Text(String(calendar.component(.day, from: day))).font(.subheadline.weight(.semibold)).monospacedDigit()
                                 .foregroundStyle(day == today ? NativeDesign.nutritionTitle : Color.primary)
                                 .lineLimit(1).minimumScaleFactor(0.55)
                             Circle().fill(day > today ? Color.clear : band.color)
@@ -293,7 +345,7 @@ struct NativeHealthDetail: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(NativePressStyle())
-                    .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+                    .accessibilityLabel(CivilDate.diaryHeading(day))
                     .accessibilityIdentifier("health-date-" + CivilDate.day(day))
                     .accessibilityAddTraits(selection ? .isSelected : [])
                 }
@@ -320,7 +372,7 @@ struct NativeHealthDetail: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: NativeDesign.Space.small) {
                 ForEach(pinned) { nutrient in
-                    NativePinnedNutrientPill(nutrient: nutrient, period: NativeNutrientPeriod(nutrient, days: days)) {
+                    NativePinnedNutrientPill(nutrient: nutrient, period: NativeNutrientPeriod(nutrient, days: days), serverMetric: selectedNutrition?.nutrient(nutrient.rawValue), canonicalMode: canonicalMode) {
                         statsDetail = NativeStatsMetric(id: nutrient.rawValue)
                     }
                 }
@@ -350,12 +402,12 @@ struct NativeHealthDetail: View {
                         Text(supplements.isEmpty ? "Nessun alimento registrato per questo giorno" : "Nessun cibo registrato per questo giorno").font(.subheadline).foregroundStyle(NativeDesign.secondary)
                     }
                 }
-                // FOOD-QUICK-ADD-2026-11-23: copy yesterday's foods to this day in one tap.
-                let yesterday = NativeNutritionHistory.foods(on: Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate, entries: nutrition.entries).filter { $0.deletionPending != true }
+                // Freeze the displayed rows and destination until the user decides.
+                let yesterday = NativeNutritionHistory.foods(on: CivilDate.calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate, entries: nutrition.entries).filter { $0.deletionPending != true }
                 if !yesterday.isEmpty {
-                    Button { repeatFoods(yesterday) } label: {
+                    Button { pendingCopy = DiaryCopy(entries: yesterday, target: selectedDate) } label: {
                         LOListRow(isLast: rows.isEmpty) {
-                            Label("Copia da ieri · " + String(yesterday.count) + (yesterday.count == 1 ? " alimento" : " alimenti"), systemImage: "arrow.uturn.forward")
+                            Label("Copia da ieri · " + DiaryCopy.summary(yesterday), systemImage: "arrow.uturn.forward")
                                 .font(.subheadline).foregroundStyle(NativeDesign.nutritionTitle)
                             Spacer(minLength: 0)
                         }.contentShape(Rectangle())
@@ -363,6 +415,12 @@ struct NativeHealthDetail: View {
                     .buttonStyle(NativePressStyle())
                     .disabled(diaryBusy)
                     .accessibilityIdentifier("health-diary-copy-yesterday")
+                    .alert(item: $pendingCopy) { copy in
+                        Alert(title: Text("Confermi la copia?"),
+                              message: Text(copy.message),
+                              primaryButton: .default(Text("Copia")) { repeatFoods(copy.entries, on: copy.target) },
+                              secondaryButton: .cancel(Text("Annulla")))
+                    }
                 }
                 ForEach(rows) { row in diaryRow(row, isLast: row.id == rows.last?.id) }
             }
@@ -374,8 +432,30 @@ struct NativeHealthDetail: View {
                 LOListCard {
                     ForEach(supplements) { row in diaryRow(row, isLast: row.id == supplements.last?.id) }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("health-diary-supplements")
             }
             if let error = nutrition.error { Text(error).font(.footnote).foregroundStyle(NativeDesign.danger) }
+        }
+    }
+
+    private struct DiaryCopy: Identifiable {
+        let id = UUID()
+        let entries: [NativeNutritionEntry]
+        let target: Date
+
+        static func summary(_ entries: [NativeNutritionEntry]) -> String {
+            let supplements = entries.filter(\.isDiarySupplement).count
+            let foods = entries.count - supplements
+            var parts: [String] = []
+            if foods > 0 { parts.append(foods == 1 ? "1 alimento" : "\(foods) alimenti") }
+            if supplements > 0 { parts.append(supplements == 1 ? "1 integratore" : "\(supplements) integratori") }
+            return parts.joined(separator: " e ")
+        }
+
+        var message: String {
+            let day = CivilDate.label(CivilDate.day(target))
+            return "Aggiungere \(Self.summary(entries)) al diario del \(day)? Le voci già presenti resteranno invariate."
         }
     }
 
@@ -395,8 +475,9 @@ struct NativeHealthDetail: View {
                 saved += 1
             }
             writingDiary = false
+            diaryWarning = saved != entries.count
             if saved == entries.count {
-                diaryNotice = (saved == 1 ? "Alimento copiato per " : "\(saved) alimenti copiati per ") + destination
+                diaryNotice = (saved == 1 ? "Voce copiata per " : "\(saved) voci copiate per ") + destination
             } else {
                 diaryNotice = "Confermati \(saved) di \(entries.count) per \(destination). Controlla il diario prima di riprovare."
             }
@@ -481,7 +562,7 @@ struct NativeHealthDetail: View {
         return (imported + local.map {
             DiaryRow(id: $0.id, name: $0.foodName ?? "Energia alimentare", date: $0.date,
                 source: "LifeOS", calories: $0.nutritionNotDeclared == true ? nil : NSDecimalNumber(decimal: $0.calories).doubleValue, grams: $0.boneInWeightGrams ?? $0.portionGrams,
-                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, local: $0, deletionPending: $0.deletionPending == true, isSupplement: $0.supplementQuantity != nil)
+                weighedWithBone: $0.boneInWeightGrams != nil, quantity: $0.boneInWeightGrams == nil ? $0.quantityDescription : nil, local: $0, deletionPending: $0.deletionPending == true, isSupplement: $0.isDiarySupplement)
         }).sorted { $0.date > $1.date }
     }
 
@@ -492,6 +573,7 @@ struct NativeHealthDetail: View {
         Task {
             let removed = await nutrition.delete(id)
             writingDiary = false
+            diaryWarning = !removed
             diaryNotice = removed ? "Registrazione eliminata da LifeOS e Apple Salute." : nutrition.error ?? "Eliminazione non completata."
             if removed { await health.refresh() }
         }
@@ -562,14 +644,15 @@ private struct NativeHealthSummaryRow: View {
 struct NativePinnedNutrientPill: View {
     let nutrient: NativeTrackedNutrient
     let period: NativeNutrientPeriod
+    var serverMetric: NativeCanonicalMicronutrient? = nil
+    var canonicalMode = false
     let action: () -> Void
 
-    private var fraction: Double { period.progress(toward: nutrient.dailyReference) }
-    private var percent: Int? {
-        guard let amount = period.amount, nutrient.dailyReference > 0 else { return nil }
-        let share: Double = NSDecimalNumber(decimal: amount / nutrient.dailyReference).doubleValue
-        return Int((share * 100).rounded())
+    private var fraction: Double {
+        if canonicalMode { return serverMetric.flatMap { m in m.amount.map { min($0 / m.goal, 1) } } ?? 0 }
+        return period.progress(toward: nutrient.dailyReference)
     }
+    private var percent: Int? { canonicalMode ? serverMetric?.percent : period.percentage(of: nutrient.dailyReference) }
 
     var body: some View {
         let label: String = percent.map { String($0) + "%" } ?? "—"

@@ -60,8 +60,9 @@ enum NativeFinanceAlertRules {
                 if delta * 100 > (norm * 100).rounded() * (settings.rulePercent ?? Double(settings.recurringPercent)),
                    delta >= ((settings.ruleEuro ?? Double(settings.recurringEuro)) * 100).rounded() {
                     let percent = Int((over / norm * 100).rounded())
+                    guard !result.contains(where: { $0.key == "recurring-" + name }) else { continue }
                     result.append(.init(key: "recurring-" + name, title: name,
-                                        body: actual.euro + ", il " + String(percent) + "% sopra la norma (" + norm.euro + ")."))
+                                        body: actual.euro + ", il " + String(percent) + "% sopra la stima mensile (" + norm.euro + ")."))
                 }
             }
         }
@@ -167,21 +168,51 @@ enum NativeFinanceAlertRules {
     /// Re-evaluates after every finance refresh. Demo data never notifies.
     /// ALERTS-UNIFIED-2026-12-14: the rules come from the shared alerts document (types «paceAbove» and «recurringOver»),
     /// each with its own threshold, frequency and delivery; the Monday summary is no longer a notification (weekly window).
-    func update(finance: Record, transactions: [Record], month: String, enabled: Bool) async {
+    func update(finance: Record, transactions: [Record], month: String, enabled: Bool, store: NativeStore) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["financealert-weekly"])
         let status = await center.notificationSettings().authorizationStatus
         guard enabled, status == .authorized || status == .provisional, month == CivilDate.month() else { return }
         let doc = NativeAlertsStore.shared.doc, now = Date()
         guard NativeAlertsDoc.isV2(doc) else { return }
+        let origin = store.server, token = NativeAlertsStore.shared.revisionForEdit
+        var canonical: NativeRecurringAlertSnapshot?
+        // Never derive a recurring financial notification from an absent or stale category cache.
+        if origin != nil, let token, doc.records("rules").contains(where: { $0.text("type") == "recurringOver" && $0["enabled"]?.bool != false }) {
+            canonical = await NativeRecurringAlertSnapshot.fetch(month: month, settingsToken: token) { method, args in
+                try await store.readDetailed(method, args: args, useCache: false)
+            }
+        }
+        guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+              NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
+        let pending: [String]
+        if canonical != nil { pending = await center.pendingNotificationRequests().map(\.identifier) } else { pending = [] }
+        guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+              NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
         let quiet = doc.record("quiet")
         var log = self.log
         for rule in doc.records("rules") where rule["enabled"]?.bool != false && ["paceAbove", "recurringOver"].contains(rule.text("type")) {
+            guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+                  NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
+            log = self.log.merging(log) { max($0, $1) }
             let settings = NativeFinanceAlertRules.settings(rule)
             let prefix = rule.text("id") + "|"
-            let ruleLog = log.filter { $0.key.hasPrefix(prefix) }
-            for candidate in NativeFinanceAlertRules.candidates(finance: finance, transactions: transactions, settings: settings, month: month)
+            let candidates: [NativeFinanceAlertCandidate]
+            if rule.text("type") == "recurringOver" {
+                guard let canonical else { continue } // Legacy/standalone/unavailable: no estimate-based recurring alert.
+                let ruleId = rule.text("id")
+                log = canonical.migratedLog(log, ruleId: ruleId)
+                let obsolete = canonical.obsoleteLegacyPending(pending, ruleId: ruleId)
+                if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
+                candidates = canonical.candidates(ruleId: ruleId)
+            } else {
+                candidates = NativeFinanceAlertRules.candidates(finance: finance, transactions: transactions, settings: settings, month: month)
+            }
+            var ruleLog = log.filter { $0.key.hasPrefix(prefix) }
+            for candidate in candidates
             where NativeFinanceAlertRules.allowed(prefix + candidate.key, now: now, log: ruleLog, frequency: settings.frequency) {
+                guard !Task.isCancelled, store.server == origin, NativeAlertsStore.shared.revisionForEdit == token,
+                      NativeAlertsStore.shared.doc == doc, month == CivilDate.month() else { return }
                 let content = UNMutableNotificationContent()
                 content.title = rule.text("type") == "paceAbove" ? rule.text("name", fallback: candidate.title) : candidate.title
                 content.body = candidate.body
@@ -196,11 +227,14 @@ enum NativeFinanceAlertRules {
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(5, at.timeIntervalSince(now)), repeats: false)
                 do {
                     try await center.add(UNNotificationRequest(identifier: "financealert-" + rule.text("id") + "-" + candidate.key, content: content, trigger: trigger))
+                    // A second candidate in this refresh must respect the same weekly/monthly cap.
+                    ruleLog[prefix + candidate.key] = now
                     log[prefix + candidate.key] = now
+                    self.log = self.log.merging(log) { max($0, $1) }
                     recent.insert(candidate, at: 0); recent = Array(recent.prefix(3))
                 } catch {}
             }
         }
-        self.log = log
+        self.log = self.log.merging(log) { max($0, $1) }
     }
 }

@@ -277,15 +277,16 @@ struct NativeCategoryBars93: View {
     let hidden: Bool
     @State private var selected: String?
     var body: some View {
-        let sorted = rows.filter { $0.amount("amount") > 0 }.sorted { $0.amount("amount") > $1.amount("amount") }
+        let divisor = Double(max(months,1))
+        let mean:(Record)->Double = {row in row["averageAmount"] != nil ? row.amount("averageAmount") : row.amount("amount")/divisor}
+        let sorted=rows.filter{mean($0)>0}.sorted{mean($0)>mean($1)}
         // CATEGORY-MONTHLY-100: the bars show the monthly average over the chosen months; the total goes to the detail line.
-        let divisor = Double(max(months, 1))
-        let top = max((sorted.first?.amount("amount") ?? 1) / divisor, 0.01)
-        let current = sorted.first { $0.text("name") == selected } ?? sorted.first
+        let top=max(sorted.first.map(mean) ?? 1,0.01)
+        let current=sorted.first{$0.text("id",fallback:$0.text("name"))==selected} ?? sorted.first
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             ForEach(Array(sorted.prefix(8).enumerated()), id: \.offset) { index, row in
-                let name = row.text("name"), value = row.amount("amount") / divisor, on = current?.text("name") == name
-                Button { selected = name } label: {
+                let name=row.text("name"),id=row.text("id",fallback:name),value=mean(row),on=current?.text("id",fallback:current?.text("name") ?? "")==id
+                Button { selected = id } label: {
                     HStack(spacing: NativeDesign.Space.small) {
                         HStack(spacing: NativeDesign.Space.xs) {
                             Circle().fill(NativeDesign.financeBudget[min(index, 3)]).frame(width: NativeDesign.Space.small, height: NativeDesign.Space.small)
@@ -304,8 +305,9 @@ struct NativeCategoryBars93: View {
                 .accessibilityIdentifier("finance-category-" + name)
             }
             if let current, months > 0 {
+                let observed=current.integer("observations") > 0 ? current.integer("observations") : months
                 HStack {
-                    Text(current.text("name") + " · totale " + (months == 1 ? "del mese" : "su " + String(months) + " mesi")).font(.subheadline).foregroundStyle(NativeDesign.secondary)
+                    Text(current.text("name") + " · totale " + (observed == 1 ? "del mese osservato" : "su " + String(observed) + " mesi osservati")).font(.subheadline).foregroundStyle(NativeDesign.secondary)
                     Spacer()
                     Text(hidden ? "••••" : current.amount("amount").euro).font(.subheadline.weight(.semibold)).monospacedDigit()
                 }
@@ -331,33 +333,35 @@ struct NativeDailySpendCard: View {
         let typicalMonth = typical.values.reduce(0, +)
         LOAnalysisCard(title: "Giorno per giorno", trailing: monthCount > 0 ? (monthCount == 1 ? "1 mese" : String(monthCount) + " mesi") : "", identifier: "finance-daily") {
             if loading && typical.isEmpty {
-                ProgressView().frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-            }
-            LazyVGrid(columns: columns, spacing: NativeDesign.Space.xs) {
-                ForEach(1...31, id: \.self) { number in
-                    let value = typical[number] ?? 0
-                    Button { selected = number } label: {
-                        Text(String(number)).font(.footnote.weight(number == day ? .bold : .regular)).monospacedDigit()
-                            .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
-                            .background(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
-                                .fill(value > 0 ? NativeDesign.financeBudget[0].opacity(0.18 + 0.62 * value / top) : NativeDesign.barTrack.opacity(0.5)))
-                            .overlay(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
-                                .strokeBorder(number == day ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+                NativeLoadingGrid(label: "Caricamento spese giornaliere", columns: 7, count: 31)
+            } else {
+                LazyVGrid(columns: columns, spacing: NativeDesign.Space.xs) {
+                    ForEach(1...31, id: \.self) { number in
+                        let value = typical[number] ?? 0
+                        Button { selected = number } label: {
+                            Text(String(number)).font(.footnote.weight(number == day ? .bold : .regular)).monospacedDigit()
+                                .frame(maxWidth: .infinity, minHeight: NativeDesign.Layout.touchTarget)
+                                .background(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
+                                    .fill(value > 0 ? NativeDesign.financeBudget[0].opacity(0.18 + 0.62 * value / top) : NativeDesign.barTrack.opacity(0.5)))
+                                .overlay(RoundedRectangle(cornerRadius: NativeDesign.Space.small, style: .continuous)
+                                    .strokeBorder(number == day ? Color.primary : .clear, lineWidth: NativeDesign.Layout.selectionLine))
+                        }
+                        .buttonStyle(NativePressStyle())
+                        .accessibilityLabel("Giorno " + String(number) + (hidden ? "" : ", di solito " + value.euro))
+                        .accessibilityAddTraits(number == day ? .isSelected : [])
                     }
-                    .buttonStyle(NativePressStyle())
-                    .accessibilityLabel("Giorno " + String(number) + (hidden ? "" : ", di solito " + value.euro))
-                    .accessibilityAddTraits(number == day ? .isSelected : [])
                 }
-            }
-            HStack {
-                Text("Il " + String(day) + " del mese").font(.subheadline)
-                Spacer()
-                Text(hidden ? "••••" : (typical[day] ?? 0).euro).font(.subheadline.weight(.semibold)).monospacedDigit()
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("finance-daily-selected")
-            if !hidden, monthCount > 0 {
-                Text("di solito, sulla media dei mesi scelti · in un mese tipo " + typicalMonth.euro).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                HStack {
+                    Text("Il " + String(day) + " del mese").font(.subheadline)
+                    Spacer()
+                    Text(hidden ? "••••" : (typical[day] ?? 0).euro).font(.subheadline.weight(.semibold))
+                        .modifier(NativeNumericFeedback(value: hidden ? 0 : (typical[day] ?? 0), enabled: !hidden))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("finance-daily-selected")
+                if !hidden, monthCount > 0 {
+                    Text("di solito, sulla media dei mesi scelti · in un mese tipo " + typicalMonth.euro).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
             }
         }
     }

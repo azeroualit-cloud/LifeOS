@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "now": 1797895000010,
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "day": "2026-12-21",
+      "at": "2026-12-20T23:15:00.000Z",
+      "name": "Mg + K",
+      "grams": null,
+      "ml": null,
+      "kcal": null,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fibre": null,
+      "revision": 1,
+      "modified": 1797895000002,
+      "deleted": false,
+      "app": {
+        "foodID": "personal-mg-k",
+        "supplementQuantity": 2,
+        "supplementUnit": "capsule",
+        "nutrientValues": {
+          "magnesium": 70,
+          "potassium": {
+            "amount": 210,
+            "estimateSource": "label"
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "day": "2026-07-14",
+      "at": "2026-07-13T22:15:00.000Z",
+      "name": "Mg + K",
+      "grams": null,
+      "ml": null,
+      "kcal": null,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fibre": null,
+      "revision": 1,
+      "modified": 1797895000003,
+      "deleted": false,
+      "app": {
+        "foodID": "personal-mg-k",
+        "supplementQuantity": 3,
+        "supplementUnit": "capsule",
+        "nutrientValues": {
+          "magnesium": {
+            "amount": 105
+          },
+          "potassium": {
+            "amount": 315,
+            "estimateSource": "label"
+          }
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "foodName": "Mg + K",
+        "date": 805673700,
+        "protein": 0,
+        "carbohydrate": 0,
+        "fat": 0,
+        "revision": 1,
+        "confirmed": false
+      }
+    }
+  ]
+}

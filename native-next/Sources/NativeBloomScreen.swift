@@ -38,6 +38,7 @@ struct NativeBloomScreen: View {
     @State private var exportingPlaces = false
     @State private var placesData = Data()
     @ObservedObject private var sync = NativeOnlineSync.shared
+    @State private var resolvingSyncConflict = false
     @AppStorage("lifeos.bloom.rediscovery.round") private var rediscoveryRound = 0
     @AppStorage("lifeos.bloom.filter.category") private var savedCategory = ""
     @ObservedObject private var searchIndex = NativeBloomSearchIndex.shared
@@ -61,7 +62,12 @@ struct NativeBloomScreen: View {
             if preparingImport { ProgressView("Preparazione backup…") }
             if let notice, section == "Libreria" { Text(notice).font(.footnote).foregroundStyle(.secondary) }
             if let error = store.error { Text(error).foregroundStyle(.red) }
-            if let line = syncLine { Text(line).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("bloom-sync-line") }
+            if let line = syncLine {
+                HStack {
+                    Text(line).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("bloom-sync-line")
+                    if !sync.bloomConflictIDs.isEmpty || !sync.bloomCollectionConflictIDs.isEmpty { Button("Risolvi") { resolvingSyncConflict = true }.font(.footnote) }
+                }
+            }
             ZStack {
                 NativeBloomLibraryContent(store: store, notes: current, category: $category, showTrash: showTrash, rediscovery: false, newRound: { rediscoveryRound += 1 }, goToLibrary: { section = "Libreria" }, onAdd: { captureRecord = [:]; composing = true })
                     .opacity(section == "Libreria" ? 1 : 0).allowsHitTesting(section == "Libreria").accessibilityHidden(section != "Libreria")
@@ -76,6 +82,17 @@ struct NativeBloomScreen: View {
             .searchable(text: $search, prompt: "Cerca nella Libreria")
             .task { prepareImportFixture() }
             .task { await sync.refreshBloom() } // every time Bloom opens, the server copy is read now
+            .confirmationDialog("Quale versione mantenere?", isPresented: $resolvingSyncConflict, titleVisibility: .visible) {
+                Button("Mantieni la modifica locale", role: .destructive) {
+                    if let id=sync.bloomConflictIDs.first {sync.resolveBloomConflict(id:id,keepLocal:true)}
+                    else if let id=sync.bloomCollectionConflictIDs.first {sync.resolveBloomCollectionConflict(id:id,keepLocal:true)}
+                }
+                Button("Usa la versione del sito", role: .destructive) {
+                    if let id=sync.bloomConflictIDs.first {sync.resolveBloomConflict(id:id,keepLocal:false)}
+                    else if let id=sync.bloomCollectionConflictIDs.first {sync.resolveBloomCollectionConflict(id:id,keepLocal:false)}
+                }
+                Button("Annulla", role: .cancel) {}
+            } message: { Text("La bozza locale non viene eliminata finche non scegli. Una nota o categoria eliminata dal sito viene salvata come copia nuova se mantieni la bozza.") }
             .refreshable { await sync.refreshBloom() }
             .task { await NativeBloomShareImport.run() } // BLOOM-SHARE-98: items saved from the share sheet
             .onAppear { category = store.archive.collections.contains(where: { $0.text("id") == savedCategory }) ? savedCategory : "" }
@@ -372,6 +389,7 @@ private struct NativeBloomComposer: View {
     @State private var saveStatus = ""
     @FocusState private var linkFocused: Bool
     @State private var lastSaved = ""
+    @State private var lastPersistedRecord: Record?
     // NOTE-LAG-2026-12-06: autosave. The note is saved ~600 ms after the last edit and when the sheet closes.
     private var nothingToSave: Bool { readFailed || loadingPhoto || (title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && link.isEmpty && attachments.isEmpty && initial.text("lifeosFileSHA256").isEmpty) }
     private var signature: String { [title, text, link, tags.sorted().joined(separator: ","), pinned.sorted().joined(separator: ","), String(attachments.count)].joined(separator: "\u{1}") }
@@ -399,7 +417,13 @@ private struct NativeBloomComposer: View {
                     item["collectionID"] = tags.sorted().first.map(JSONValue.string) ?? .null
                     item["noteFiles"] = .array(attachments.map(JSONValue.object))
                     item["title"] = .string(title); item[item.text("kind") == "text" ? "text" : "notes"] = .string(text); item["modifiedAt"] = .number(Date().timeIntervalSinceReferenceDate)
-                    do { try store.save(item); lastSaved = signature; saveStatus = "Salvato"; return true } catch { store.error = NativeFailure.message(error); saveStatus = "Non salvato"; return false }
+                    if let previous = lastPersistedRecord,
+                       let current = store.archive.items.first(where: { $0.text("id") == item.text("id") }) {
+                        var old = NativeOnlineSync.payload(previous), latest = NativeOnlineSync.payload(current)
+                        old.removeValue(forKey:"modifiedAt");latest.removeValue(forKey:"modifiedAt")
+                        if old == latest, !current.text("lifeosServerToken").isEmpty { item["lifeosServerToken"] = current["lifeosServerToken"] }
+                    }
+                    do { try store.save(item); lastPersistedRecord = item; lastSaved = signature; saveStatus = "Salvato"; return true } catch { store.error = NativeFailure.message(error); saveStatus = "Non salvato"; return false }
     }
     var body: some View {
         LOForm {

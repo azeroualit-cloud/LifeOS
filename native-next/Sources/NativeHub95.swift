@@ -4,17 +4,17 @@ import UserNotifications
 
 /// SITE-ADMIN-HUB-2026-11-23: the site is where goals, alert rules and prayer notifications are
 /// managed; the iPhone stays light. On launch and when the app becomes active it reads the shared
-/// settings, keeps the nutrition goals in step (newest copy wins), tells the site its computed
+/// settings, keeps the nutrition goals in step (revisioned edits), tells the site its computed
 /// targets, schedules the local notifications and reports the ones already shown.
 @MainActor final class NativeHub95 {
     static let shared = NativeHub95()
     private let defaults = UserDefaults.standard
     nonisolated private static let goalsModifiedKey = "native-nutrition-goals-modified-95"
     private static let fibreGoalKey = "native-fibre-goal-95"
-    private static let targetsSentKey = "native-nutrition-targets-sent-95"
     private static let loggedKey = "native-alert-log-sent-95"
     static let prefix = "hub95-"
     private var running = false
+    let goalJournal = NativeGoalSettingJournal()
 
     /// Fibre target (FIBRE-GOAL-2026-11-24): set on the site or in Obiettivi; 30 g until one is chosen.
     static let defaultFibre = 30.0
@@ -22,10 +22,25 @@ import UserNotifications
         let value = defaults.double(forKey: Self.fibreGoalKey)
         return value > 0 ? value : nil
     }
-    /// Saved from the Obiettivi sheet; the next sync sends it to the site.
-    func setFibreGoal(_ grams: Double) {
-        defaults.set(grams, forKey: Self.fibreGoalKey)
-        Self.goalsChangedOnPhone()
+    /// The editor freezes its source revision when opened and writes only the
+    /// fields it actually changed. Journal intent precedes local UI persistence.
+    func saveGoalDraft(_ goals: NativeNutritionGoals, initial: NativeNutritionGoals, fibre: Double, initialFibre: Double, basedOn token: String?) {
+        let before = Self.record(initial), after = Self.record(goals)
+        var patch = after.filter { before[$0.key] != $0.value }
+        if fibre != initialFibre { patch["fibre"] = .number(fibre) }
+        guard !patch.isEmpty else { return }
+        goalJournal.edit(patch, basedOn: token)
+        if let pending = goalJournal.pendingPatch { applyGoalDocument(pending) }
+    }
+    func resolveGoalConflict(keepLocal: Bool) {
+        goalJournal.resolve(keepLocal: keepLocal)
+        if let replace = goalJournal.takeReplacement() { applyGoalDocument(replace, canonical: true) }
+    }
+    private func applyGoalDocument(_ doc: Record, canonical: Bool = false) {
+        let preferences = NativeHealthPreferences.shared
+        if let goals = Self.goals(from: doc, base: preferences.goals), goals != preferences.goals { preferences.goals = goals }
+        if case .number(let fibre)? = doc["fibre"], fibre.isFinite, fibre > 0 { defaults.set(fibre, forKey: Self.fibreGoalKey) }
+        else if canonical { defaults.removeObject(forKey: Self.fibreGoalKey) }
     }
 
     func refresh(store: NativeStore, health: NativeHealthStore) async {
@@ -33,72 +48,34 @@ import UserNotifications
         running = true; defer { running = false }
         await NativeIslamicDays.scheduleReminders() // CALENDAR-RAMADAN-EID-2026-11-24
         let read: (String, [JSONValue]) async throws -> JSONValue = { method, args in try await store.read(method, args: args) }
-        guard let probe = try? await read("getSettings", [.string("alerts")]) else { return } // Worker not updated yet
-        // ALERTS-UNIFIED-2026-12-14: document version 2 (one list of rules). An old document first takes this phone's Finance
-        // alert settings (newest copy wins, as before), then is migrated and written back once.
-        var doc = probe.object.record("doc"), modified = probe.object.amount("modified")
-        if !NativeAlertsDoc.isV2(doc) {
-            doc = NativeAlertsDoc.migrate(await syncFinanceAlerts(probe.object, read))
-            let stamp = max(modified + 1, Date().timeIntervalSince1970 * 1000)
-            if let saved = try? await read("saveSettings", [.string("alerts"), .object(doc), .number(stamp)]).object {
-                doc = NativeAlertsDoc.migrate(saved.record("doc")); modified = saved.amount("modified")
-            }
-        }
-        NativeAlertsStore.shared.apply(doc, modified: modified)
         await syncGoals(read)
         await NativeSupplementStackStore.shared.sync(read)
+        await publishTargets(read, health: health)
+        let confirmedAlerts = await NativeAlertsStore.shared.sync(read)
         // CATEGORY-ADMIN-2026-11-24: categories edited in Admin on the site.
         if let categories = try? await read("getSettings", [.string("finance-categories")]).object { NativeFinanceCategories.store(categories.record("doc")) }
         // NAV-E-SLOT-2026-11-25: fifth tab chosen in Admin on the site.
         if let layout = try? await read("getSettings", [.string("app-layout")]).object { NativeAppLayout.shared.apply(layout.record("doc")) }
-        await publishTargets(read, health: health)
         await reportDelivered(read)
-        schedule(doc, store: store, health: health)
+        if let confirmedAlerts { schedule(confirmedAlerts, store: store, health: health) }
         NativeServerAlerts.scheduleNext() // SERVER-ALERTS-100
-    }
-
-    // MARK: Finance alerts (set in the app, shown and edited on the site too)
-
-    /// The alerts doc carries a copy of the app's Finance alerts under «finance» with «financeModified»:
-    /// the newest copy wins; when the phone's is newer it is written back into the doc.
-    private func syncFinanceAlerts(_ remote: Record, _ read: (String, [JSONValue]) async throws -> JSONValue) async -> Record {
-        var doc = remote.record("doc")
-        let alerts = NativeFinanceAlerts.shared
-        let remoteModified = doc.amount("financeModified")
-        if remoteModified > alerts.modified, let data = try? JSONEncoder().encode(doc.record("finance")),
-           let value = try? JSONDecoder().decode(NativeFinanceAlertSettings.self, from: data) {
-            alerts.applyRemote(value, modified: remoteModified)
-            return doc
-        }
-        guard alerts.modified > remoteModified || doc["finance"] == nil,
-              let data = try? JSONEncoder().encode(alerts.settings), let value = try? JSONDecoder().decode(JSONValue.self, from: data) else { return doc }
-        let stamp = max(alerts.modified, 1)
-        doc["finance"] = value; doc["financeModified"] = .number(stamp)
-        _ = try? await read("saveSettings", [.string("alerts"), .object(doc), .number(max(remote.amount("modified"), Date().timeIntervalSince1970 * 1000))])
-        return doc
     }
 
     // MARK: Goals
 
     private func syncGoals(_ read: (String, [JSONValue]) async throws -> JSONValue) async {
-        guard let remote = try? await read("getSettings", [.string("nutrition-goals")]).object else { return }
-        let remoteModified = remote.amount("modified")
-        let localModified = defaults.double(forKey: Self.goalsModifiedKey)
-        let doc = remote.record("doc")
-        if doc["fibre"]?.number != nil { defaults.set(doc.amount("fibre"), forKey: Self.fibreGoalKey) }
-        let preferences = NativeHealthPreferences.shared
-        if remoteModified > localModified, let goals = Self.goals(from: doc, base: preferences.goals) {
-            preferences.goals = goals
-            defaults.set(remoteModified, forKey: Self.goalsModifiedKey)
-        } else if localModified > remoteModified {
-            var merged = doc
-            for (key, value) in Self.record(preferences.goals) { merged[key] = value }
-            if let fibre = fibreGoal { merged["fibre"] = .number(fibre) }
-            _ = try? await read("saveSettings", [.string("nutrition-goals"), .object(merged), .number(localModified)])
+        if let pending = goalJournal.pendingPatch { applyGoalDocument(pending) }
+        var local = Self.record(NativeHealthPreferences.shared.goals)
+        if let fibre = fibreGoal { local["fibre"] = .number(fibre) }
+        if let document = await goalJournal.sync(local: local, legacyStamp: defaults.double(forKey: Self.goalsModifiedKey), read: read) {
+            applyGoalDocument(document, canonical: true)
+            defaults.set(0, forKey: Self.goalsModifiedKey)
+        }
+        // The current micronutrient goals belong to the server even while a macro edit is in conflict.
+        if let observed = goalJournal.lastObservedDocument {
+            NativeTrackedNutrient.cacheGoalDocument(["doc": .object(observed)], in: defaults)
         }
     }
-    /// Called when the goals change on this iPhone, so the next sync sends them to the site.
-    nonisolated static func goalsChangedOnPhone() { UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: goalsModifiedKey) }
 
     static func goals(from doc: Record, base: NativeNutritionGoals) -> NativeNutritionGoals? {
         guard !doc.isEmpty else { return nil }
@@ -118,15 +95,16 @@ import UserNotifications
     }
 
     private func publishTargets(_ read: (String, [JSONValue]) async throws -> JSONValue, health: NativeHealthStore) async {
-        guard let targets = health.goalTargets else { return }
+        guard goalJournal.state == .synced, let ruleToken = goalJournal.confirmedToken, let targets = health.goalTargets else { return }
         var doc: Record = ["calories": .number(targets.calories), "protein": .number(targets.protein), "carbohydrate": .number(targets.carbohydrate), "fat": .number(targets.fat)]
         if let tdee = health.estimate?.tdee { doc["tdee"] = .number(tdee.rounded()) }
         if let weight = health.goalWeight { doc["weight"] = .number((weight * 10).rounded() / 10) }
-        let signature = [targets.calories, targets.protein, targets.carbohydrate, targets.fat].map { String(Int($0)) }.joined(separator: "|")
-        guard defaults.string(forKey: Self.targetsSentKey) != signature else { return }
-        if (try? await read("saveSettings", [.string("nutrition-targets"), .object(doc), .number(Date().timeIntervalSince1970 * 1000)])) != nil {
-            defaults.set(signature, forKey: Self.targetsSentKey)
-        }
+        guard let remote = try? await read("getSettings", [.string("nutrition-targets")]).object,
+              remote.text("ruleToken") == ruleToken, !remote.text("token").isEmpty,
+              goalJournal.confirmedToken == ruleToken, remote.record("doc") != doc else { return }
+        // Both the observation and the rule it was computed from are checked by the server.
+        _ = try? await read("saveSettings", [.string("nutrition-targets"), .object(doc), .number(Date().timeIntervalSince1970 * 1000),
+                                             .string(remote.text("token")), .string(ruleToken)])
     }
 
     // MARK: Log of shown alerts
@@ -154,11 +132,17 @@ import UserNotifications
         let served = NativeHubInbox.messages(doc: doc, now: now).map {
             NativeHubPlan.Item(id: Self.prefix + $0.id, rule: $0.rule, date: $0.date, title: $0.title, body: $0.body, delivery: $0.delivery)
         }
-        let plan = Array((NativeHubPlan.make(doc: doc, now: now, context: NativeHubContext(store: store, health: health)) + served).sorted { $0.date < $1.date }.prefix(60))
+        let logKey = "lifeos.categoryOver.scheduled"
+        let previous = defaults.dictionary(forKey: logKey) as? [String: Date] ?? [:]
+        let categoryRules = Set(doc.records("rules").filter { $0.text("type") == "categoryOver" }.map { $0.text("id") })
+        let plan = Array((NativeHubPlan.make(doc: doc, now: now, context: NativeHubContext(store: store, health: health), scheduled: previous) + served).sorted { $0.date < $1.date }.prefix(60))
         Task {
             let center = UNUserNotificationCenter.current()
             let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
             center.removePendingNotificationRequests(withIdentifiers: pending)
+            // Future requests were just cancelled. Keep only elapsed slots for this month.
+            var log = previous.filter { $0.value <= now && CivilDate.calendar.isDate($0.value, equalTo: now, toGranularity: .month) }
+            defaults.set(log, forKey: logKey)
             guard !plan.isEmpty else { return }
             let settings = await center.notificationSettings()
             if settings.authorizationStatus == .notDetermined {
@@ -176,7 +160,13 @@ import UserNotifications
                 content.threadIdentifier = item.rule
                 let parts = CivilDate.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
                 let request = UNNotificationRequest(identifier: item.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
-                try? await center.add(request)
+                do {
+                    try await center.add(request)
+                    if categoryRules.contains(item.rule) {
+                        log[item.rule] = item.date
+                        defaults.set(log, forKey: logKey)
+                    }
+                } catch { continue }
             }
         }
     }
@@ -241,7 +231,42 @@ enum NativeHubPlan {
     static let prayerKeys = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
     static let prayerNames = ["fajr": "Fajr", "sunrise": "Sorgere del sole", "dhuhr": "Dhuhr", "asr": "Asr", "maghrib": "Maghrib", "isha": "Isha"]
 
-    static func make(doc: Record, now: Date, context: NativeHubContext, days: Int = 2) -> [Item] {
+    // Match the web editor's duplicateThreshold without rewriting legacy rules or their log IDs.
+    private struct Threshold: Hashable {
+        let category: String
+        let amount: Double
+        let time: String
+        let delivery: String
+        let weekdays: Set<Int>
+
+        init(_ rule: Record) {
+            let params = rule.record("params")
+            category = params.text("category")
+            amount = params.amount("amount")
+            time = rule.text("time", fallback: "09:00")
+            delivery = rule.text("delivery", fallback: "sound")
+            let days = rule["days"]?.array ?? []
+            weekdays = days.isEmpty ? Set(1...7) : Set(days.map { Int($0.number) })
+        }
+    }
+
+    static func duplicateThreshold(_ rule: Record, in rules: [Record]) -> Bool {
+        guard rule.text("type") == "categoryOver", rule["enabled"]?.bool != false else { return false }
+        let target = Threshold(rule)
+        return rules.contains {
+            $0.text("id") != rule.text("id") && $0.text("type") == "categoryOver"
+                && $0["enabled"]?.bool != false && Threshold($0) == target
+        }
+    }
+
+    static func make(doc: Record, now: Date, context: NativeHubContext, days: Int = 2, scheduled: [String: Date] = [:]) -> [Item] {
+        var queued = Set(scheduled.compactMap { id, date in
+            date <= now && CivilDate.calendar.isDate(date, equalTo: now, toGranularity: .month) ? id : nil
+        })
+        let rules = doc.records("rules")
+        var thresholds = Set(rules.filter {
+            $0.text("type") == "categoryOver" && queued.contains($0.text("id"))
+        }.map(Threshold.init))
         var items: [Item] = []
         let today = CivilDate.day(now)
         let quiet = doc.record("quiet")
@@ -249,11 +274,16 @@ enum NativeHubPlan {
         for offset in 0..<days {
             let day = CivilDate.adding(offset, to: today)
             var count = 0
-            for rule in doc.records("rules") where rule["enabled"]?.bool != false {
+            for rule in rules where rule["enabled"]?.bool != false {
                 let time = rule.text("time", fallback: "09:00")
                 guard let date = moment(day, time), date > now, weekdayAllowed(rule, day: day),
                       !inQuiet(time, from: quiet.text("from"), to: quiet.text("to")), count < maxPerDay,
                       let text = content(rule, day: day, context: context) else { continue }
+                if rule.text("type") == "categoryOver" {
+                    guard day.prefix(7) == today.prefix(7), !queued.contains(rule.text("id")),
+                          thresholds.insert(Threshold(rule)).inserted else { continue }
+                    queued.insert(rule.text("id"))
+                }
                 count += 1
                 items.append(Item(id: NativeHub95.prefix + rule.text("id") + "-" + day, rule: rule.text("id"), date: date, title: text.title, body: text.body,
                                   delivery: rule.text("delivery", fallback: "sound")))

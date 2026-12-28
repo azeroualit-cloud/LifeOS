@@ -3,11 +3,19 @@ import Foundation
 // WRAPPED-109 (Nas 14/12): «Il tuo anno» e «La tua settimana» a storie, come sul sito (web/wrapped109).
 // Qui solo i numeri: giorni, somme, storie. Sola lettura dei dati che l'app ha già (server, diario, Salute).
 
+struct NativeWrappedRecordedNutrition: Equatable {
+    let calories: Double
+    let protein: Double?
+    let carbohydrate: Double?
+    let fat: Double?
+}
+
 struct NativeWrappedDay: Equatable {
     var spend = 0.0, kcal = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0
-    var meals = 0, workouts = 0
+    var meals = 0, workouts = 0 // meals is legacy-only; connected meal count is not defined by the DTO.
     var steps = 0.0, workoutMinutes = 0.0, weight = 0.0
     var shift = ""
+    var recordedNutrition: NativeWrappedRecordedNutrition? = nil
 }
 
 struct NativeWrappedPlace: Equatable { let lat: Double, lon: Double, kind: String }
@@ -18,6 +26,7 @@ struct NativeWrappedInput {
     var categories: [String: Double] = [:]
     var movements = 0
     var places: [NativeWrappedPlace] = []
+    var canonicalNutrition = false
 
     static let healthKinds = [
         "HKQuantityTypeIdentifierStepCount": "steps", "HKWorkoutTypeIdentifier": "workout", "HKQuantityTypeIdentifierBodyMass": "weight",
@@ -25,7 +34,30 @@ struct NativeWrappedInput {
         "HKQuantityTypeIdentifierDietaryCarbohydrates": "carbs", "HKQuantityTypeIdentifierDietaryFatTotal": "fat",
     ]
 
-    /// Same rules as the site: the diary wins on its days, Salute fills the others; only expenses count towards spending.
+    /// Connected report projection: exact recorded range, never device diary/HealthKit estimates.
+    /// Total entry count does not identify meals or distinguish supplements; food frequency is not in this DTO.
+    func applyingCanonicalNutrition(_ snapshot: NativeNutritionPeriodSnapshot?, from: String, to: String) throws -> NativeWrappedInput {
+        let requested = Set(NativeWrapped.days(from, to))
+        guard let snapshot, !requested.isEmpty, requested.count <= 366,
+              Set(snapshot.rows.keys) == requested, Set(days.keys) == requested else { throw URLError(.cannotParseResponse) }
+        var result = self
+        result.canonicalNutrition = true
+        result.foods = [:]
+        for day in requested {
+            guard var row = result.days[day], let recorded = snapshot.rows[day] else { throw URLError(.cannotParseResponse) }
+            row.kcal = 0; row.protein = 0; row.carbs = 0; row.fat = 0; row.meals = 0; row.recordedNutrition = nil
+            if recorded.entries > 0, let calories = recorded.macros.calories.amount {
+                let intake = NativeWrappedRecordedNutrition(calories: calories, protein: recorded.macros.protein.amount,
+                                                           carbohydrate: recorded.macros.carbohydrate.amount, fat: recorded.macros.fat.amount)
+                row.recordedNutrition = intake
+                row.kcal = intake.calories; row.protein = intake.protein ?? 0; row.carbs = intake.carbohydrate ?? 0; row.fat = intake.fat ?? 0
+            }
+            result.days[day] = row
+        }
+        return result
+    }
+
+    /// Legacy/demo projection only: the diary wins on its days, Salute fills the others.
     static func build(from: String, to: String, health: [Record], diary: [NativeNutritionEntry], transactions: [Record], shifts: [Record],
                       bloom: [Record], categoryName: (String) -> String = { $0 }) -> NativeWrappedInput {
         var out = NativeWrappedInput()
@@ -143,6 +175,11 @@ enum NativeWrapped {
     }
     static func hash(_ text: String) -> UInt64 { text.utf8.reduce(1469598103934665603) { ($0 ^ UInt64($1)) &* 1099511628211 } }
 
+    private static func observedCalories(_ day: NativeWrappedDay, canonical: Bool) -> Double? {
+        if canonical { return day.recordedNutrition?.calories }
+        return day.kcal > 300 ? day.kcal : nil
+    }
+
     // MARK: L'anno
 
     static func year(_ year: Int, _ input: NativeWrappedInput) -> [NativeWrappedSlide] {
@@ -161,17 +198,20 @@ enum NativeWrapped {
                                              visual: .rows(top.map { (label: $0.key, value: $0.value / (top.first?.value ?? 1), text: "€ " + number($0.value, 2), color: Int?.none) })))
             tiles.append((label: "Speso", value: "€ " + number(spent, 2), color: 0, art: nil))
         }
-        let fed = rows.filter { $0.value.kcal > 300 }
+        let fed = rows.compactMap { entry -> (String, Double)? in
+            observedCalories(entry.value, canonical: input.canonicalNutrition).map { (entry.key, $0) }
+        }
         if fed.count >= 7 {
-            let average = fed.reduce(0) { $0 + $1.value.kcal } / Double(fed.count)
+            let average = fed.reduce(0) { $0 + $1.1 } / Double(fed.count)
             var byMonth = Array(repeating: [Double](), count: 12)
-            for (day, row) in fed { byMonth[month(day)].append(row.kcal) }
+            for (day, amount) in fed { byMonth[month(day)].append(amount) }
             let means = byMonth.map { $0.isEmpty ? 0 : $0.reduce(0, +) / Double($0.count) }
             let low = (means.filter { $0 > 0 }.min() ?? 0) * 0.8, high = means.max() ?? 1
             let food = input.foods.max { $0.value < $1.value }
+            let foodNote = input.canonicalNutrition ? "Cibo più frequente: dato non disponibile." : (food.map { $0.value >= 5 ? "Il cibo che torna più spesso: \($0.key), \($0.value) volte." : "" } ?? "")
             slides.append(NativeWrappedSlide(id: "food", background: 1, title: "Hai mangiato in media", value: average.rounded(), unit: "kcal",
                                              caption: "su \(fed.count) giorni tracciati",
-                                             footnote: food.map { $0.value >= 5 ? "Il cibo che torna più spesso: \($0.key), \($0.value) volte." : "" } ?? "",
+                                             footnote: foodNote,
                                              visual: .columns(means.map { $0 > 0 ? max(0.04, ($0 - low) / max(1, high - low)) : 0 })))
             tiles.append((label: "Media giornaliera", value: number(average) + " kcal", color: 1, art: nil))
         }
@@ -285,9 +325,9 @@ enum NativeWrapped {
                                              visual: .art("spend")))
             tiles.append((label: "Spese", value: "€ " + number(spent, 2), color: week.backgrounds[1], art: "spend"))
         }
-        let fed = rows.filter { $0.kcal > 300 }
+        let fed = rows.compactMap { observedCalories($0, canonical: input.canonicalNutrition) }
         if !fed.isEmpty {
-            let average = fed.reduce(0) { $0 + $1.kcal } / Double(fed.count)
+            let average = fed.reduce(0, +) / Double(fed.count)
             slides.append(NativeWrappedSlide(id: "food", background: week.backgrounds[2], title: "Hai mangiato in media", value: average.rounded(), unit: "kcal",
                                              caption: "\(fed.count) giorni su 7 · anelli rispetto al massimo settimanale: proteine, carboidrati, grassi", visual: .art("food")))
             tiles.append((label: "Calorie medie", value: number(average), color: week.backgrounds[2], art: "food"))

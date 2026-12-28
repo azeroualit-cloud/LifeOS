@@ -53,6 +53,7 @@ struct NativePressFeedback: ViewModifier {
             .scaleEffect(pressed && !reduceMotion ? NativeDesign.Motion.pressedScale : 1)
             .opacity(pressed ? NativeDesign.Motion.pressedOpacity : 1)
             .animation(reduceMotion ? nil : NativeDesign.Motion.press, value: pressed)
+            .sensoryFeedback(.selection, trigger: pressed) { _, down in down }
     }
 }
 
@@ -132,14 +133,25 @@ struct NativeGlass: ViewModifier {
         } else { content.background(.regularMaterial, in: Capsule()) }
     }
 }
+private struct NativeControlInsets: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.dynamicTypeSize) private var type
+    let regular: CGFloat
+    let compact: CGFloat
+
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, width == .compact || type.isAccessibilitySize ? compact : regular)
+    }
+}
+
 struct NativeGlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Color.primary)
-            .padding(.horizontal, NativeDesign.Space.medium)
+            .modifier(NativeControlInsets(regular: NativeDesign.Space.medium, compact: NativeDesign.Space.small))
             .frame(minHeight: NativeDesign.Layout.compactControl)
             .modifier(NativeGlass())
-            .frame(minHeight: NativeDesign.Layout.touchTarget)
+            .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
             .contentShape(Rectangle())
             .modifier(NativePressFeedback(pressed: configuration.isPressed))
     }
@@ -226,9 +238,9 @@ struct NativeCompactPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(!enabled && readableDisabled ? NativeDesign.secondary : Color.primary)
-            .padding(.horizontal, NativeDesign.Space.large)
-            .frame(minHeight: NativeDesign.Layout.touchTarget)
-            .contentShape(Capsule())
+            .modifier(NativeControlInsets(regular: NativeDesign.Space.large, compact: NativeDesign.Space.medium))
+            .frame(minWidth: NativeDesign.Layout.touchTarget, minHeight: NativeDesign.Layout.touchTarget)
+            .contentShape(Rectangle())
             .modifier(NativeGlass())
             .opacity(enabled || readableDisabled ? 1 : 0.45)
             .modifier(NativePressFeedback(pressed: configuration.isPressed))
@@ -285,20 +297,19 @@ struct NativeStatusBadge: View {
             if loading { ProgressView().controlSize(.mini) }
             else if let symbol { Image(systemName: symbol) }
             else if showsIndicator { Circle().fill(tone.color).frame(width: NativeDesign.Layout.statusDot, height: NativeDesign.Layout.statusDot) }
-            Text(title)
+            Text(title).fixedSize(horizontal: false, vertical: true)
         }.font(NativeDesign.metadata).foregroundStyle(tone.color)
-            .padding(.horizontal, NativeDesign.Space.small).padding(.vertical, NativeDesign.Space.xs)
+            .modifier(NativeControlInsets(regular: NativeDesign.Space.small, compact: NativeDesign.Space.xs)).padding(.vertical, NativeDesign.Space.xs)
             .background(tone.color.opacity(0.12), in: RoundedRectangle(cornerRadius: NativeDesign.badgeRadius, style: .continuous))
             .accessibilityElement(children: .combine)
     }
 }
 struct NativeCategoryChip: View {
-    @State private var touchFeedback = 0
     let title: String
     let selected: Bool
     let action: () -> Void
     var body: some View {
-        Button { if !selected { touchFeedback &+= 1 }; action() } label: {
+        Button(action: action) {
             Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
                 .padding(.horizontal, NativeDesign.Space.medium)
                 .frame(minWidth: NativeDesign.Layout.categoryWidth, minHeight: NativeDesign.Layout.touchTarget)
@@ -307,7 +318,6 @@ struct NativeCategoryChip: View {
                     Capsule().strokeBorder(selected ? NativeDesign.secondary : .clear, lineWidth: NativeDesign.Space.hairline)
                 }
         }.buttonStyle(NativePressStyle()).accessibilityAddTraits(selected ? .isSelected : [])
-            .sensoryFeedback(.selection, trigger: touchFeedback)
     }
 }
 
@@ -404,7 +414,9 @@ struct NativeNumericFeedback: ViewModifier {
     let value: Double
     var enabled = true
     func body(content: Content) -> some View {
-        content.contentTransition(reduceMotion || !enabled ? .identity : .numericText())
+        // SwiftUI rolls the changed digits in the direction of the value delta.
+        content.monospacedDigit()
+            .contentTransition(reduceMotion || !enabled ? .identity : .numericText(value: value))
             .animation(reduceMotion || !enabled ? nil : .easeOut(duration: NativeDesign.Motion.selectionDuration), value: value)
             .transaction { transaction in
                 if reduceMotion || !enabled { transaction.animation = nil; transaction.disablesAnimations = true }
@@ -425,9 +437,14 @@ struct NativeSheetCancel: View {
 struct NativeSheetConfirm: View {
     var title = "Salva"
     var retry = false
+    var saving = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { Image(systemName: retry ? "arrow.clockwise" : "checkmark").fontWeight(.semibold) }
-            .accessibilityLabel(retry ? "Riprova" : title)
+        Button(action: action) {
+            if saving { ProgressView().controlSize(.small) }
+            else { Image(systemName: retry ? "arrow.clockwise" : "checkmark").fontWeight(.semibold) }
+        }
+        .disabled(saving)
+        .accessibilityLabel(saving ? "Salvataggio in corso" : (retry ? "Riprova" : title))
     }
 }

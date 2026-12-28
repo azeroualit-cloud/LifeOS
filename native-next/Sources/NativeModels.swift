@@ -68,6 +68,7 @@ struct NativeArchive: Codable {
     var plan: Record = [:]
     var changes110: [Record] = []
     var pending: [PendingWrite] = []
+    var planPaymentIntent: NativePlanPaymentIntent? = nil
     var demo = true
     var imported = false
     var refreshedAt: Date?
@@ -86,6 +87,7 @@ extension NativeArchive {
         plan = try c.decode(Record.self, forKey: .plan)
         changes110 = try c.decodeIfPresent([Record].self, forKey: .changes110) ?? []
         pending = try c.decode([PendingWrite].self, forKey: .pending)
+        planPaymentIntent = try c.decodeIfPresent(NativePlanPaymentIntent.self, forKey: .planPaymentIntent)
         demo = try c.decode(Bool.self, forKey: .demo)
         imported = try c.decode(Bool.self, forKey: .imported)
         refreshedAt = try c.decodeIfPresent(Date.self, forKey: .refreshedAt)
@@ -110,6 +112,12 @@ enum CivilDate {
     private static let monthFormatter = formatter("MMMM yyyy", locale: "it_IT")
     private static let agendaTitleFormatter = formatter("EEEE d MMMM", locale: "it_IT")
     private static let labelFormatter = formatter("EEE d MMM", locale: "it_IT")
+    private static let diaryFormatter = formatter("d MMM yyyy", locale: "it_IT")
+    private static let diaryHeadingFormatter = formatter("EEEE d MMM", locale: "it_IT")
+    private static let diaryWeekdayFormatter = formatter("EEEEE", locale: "it_IT")
+    static func diaryDate(_ date: Date) -> String { diaryFormatter.string(from: date) }
+    static func diaryHeading(_ date: Date) -> String { diaryHeadingFormatter.string(from: date) }
+    static func diaryWeekday(_ date: Date) -> String { diaryWeekdayFormatter.string(from: date) }
     private static let shortMonthFormatter = formatter("LLL", locale: "it_IT")
     static func day(_ date: Date = Date()) -> String { civilFormatter.string(from: date) }
     static func date(_ day: String) -> Date { civilFormatter.date(from: String(day.prefix(10))) ?? Date() }

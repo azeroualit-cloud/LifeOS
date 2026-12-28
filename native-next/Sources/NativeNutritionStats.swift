@@ -84,9 +84,9 @@ struct NativeStatsMetric: Hashable, Identifiable {
 
     /// Colour of one day's (or one week's) value against the goal: same rules as Oggi.
     func color(_ value: Double?, goal: Double?) -> Color {
-        guard let value, value > 0 else { return NativeDesign.nutritionTrack }
+        guard let value else { return NativeDesign.nutritionTrack }
         if isWeight { return tint }
-        if isCalories { return NativeCalorieBand.of(value, goal: goal).color }
+        if isCalories { return value == 0 ? NativeDesign.nutritionUnder : NativeCalorieBand.of(value, goal: goal).color }
         if nutrient != nil {
             guard let goal, goal > 0 else { return NativeDesign.nutritionFill }
             return value >= goal * 0.8 ? NativeDesign.nutritionFill : NativeDesign.nutritionUnder
@@ -158,7 +158,7 @@ enum NativeStatsPeriod: String, CaseIterable, Identifiable {
     }
 
     /// How many periods back the one containing `day` is (0 = current), so a detail opened on a past day shows it.
-    func offset(containing day: Date, now: Date = .now) -> Int {
+    func offset(containing day: Date, now: Date = .now, allowFuture: Bool = false) -> Int {
         let calendar = NativeHealthWeek.calendar
         let current = interval(offset: 0, now: now).start
         let target = interval(offset: 0, now: day).start
@@ -169,22 +169,25 @@ enum NativeStatsPeriod: String, CaseIterable, Identifiable {
         case .half: count = (calendar.dateComponents([.month], from: current, to: target).month ?? 0) / 6
         case .year: count = calendar.dateComponents([.year], from: current, to: target).year ?? 0
         }
-        return min(count, 0)
+        return allowFuture ? count : min(count, 0)
     }
 
     /// Daily points for S and M, weekly averages for 6M and A.
     var weekly: Bool { self == .half || self == .year }
 }
 
-/// Values per day for every metric, read once from Salute and from the LifeOS food log.
+/// Production intake comes from the same recorded diary period as the web; weight stays HealthKit-only.
 @MainActor struct NativeStatsData {
     let health: NativeHealthStore
     let entries: [NativeNutritionEntry]
     private let byDay: [Date: [NativeNutritionEntry]]
+    private let canonical: NativeNutritionPeriodSnapshot?
+    let useCanonical: Bool
 
-    init(health: NativeHealthStore, entries: [NativeNutritionEntry]) {
+    init(health: NativeHealthStore, entries: [NativeNutritionEntry], canonical: NativeNutritionPeriodSnapshot? = nil, useCanonical: Bool = false) {
         self.health = health
         self.entries = entries
+        self.canonical = canonical; self.useCanonical = useCanonical
         let calendar = NativeHealthWeek.calendar
         byDay = Dictionary(grouping: entries.filter { $0.confirmed && $0.deletionPending != true }) { calendar.startOfDay(for: $0.date) }
     }
@@ -193,12 +196,17 @@ enum NativeStatsPeriod: String, CaseIterable, Identifiable {
 
     func value(_ metric: NativeStatsMetric, on day: Date) -> Double? {
         if metric.isWeight { return health.days.first { NativeHealthWeek.calendar.isDate($0.date, inSameDayAs: day) }?.weight }
+        if useCanonical { return canonical?.value(metric, day: day) }
         if metric.isCalories { return health.calories(on: day).flatMap { $0 > 0 ? $0 : nil } }
         if let type = metric.quantityType { return health.nutrients(on: day)[type].flatMap { $0 > 0 ? $0 : nil } }
         guard let nutrient = metric.nutrient else { return nil }
         let values = foods(on: day).compactMap { nutrient.value(in: $0)?.amount }
         guard !values.isEmpty else { return nil }
         return NSDecimalNumber(decimal: values.reduce(Decimal.zero, +)).doubleValue
+    }
+
+    func goal(_ metric: NativeStatsMetric) -> Double? {
+        useCanonical ? canonical?.goal(metric) : metric.goal(health.goalTargets)
     }
 
     /// The share of one food in a day's value (nil when the food does not carry it).
@@ -217,14 +225,14 @@ enum NativeStatsPeriod: String, CaseIterable, Identifiable {
 
     struct Point: Identifiable { let id: Date; let value: Double? }
 
-    /// Days of the period (days after today stay empty), or week averages for 6M and A.
+    /// Days of the period (future diary entries included), or week averages for 6M and A.
     func points(_ metric: NativeStatsMetric, _ period: NativeStatsPeriod, start: Date, end: Date) -> [Point] {
         let calendar = NativeHealthWeek.calendar
         let today = calendar.startOfDay(for: .now)
         var days: [Date] = []
         var day = start
         while day <= end { days.append(day); day = calendar.date(byAdding: .day, value: 1, to: day) ?? end.addingTimeInterval(86_400) }
-        let daily = days.map { Point(id: $0, value: $0 > today ? nil : value(metric, on: $0)) }
+        let daily = days.map { Point(id: $0, value: metric.isWeight && $0 > today ? nil : value(metric, on: $0)) }
         guard period.weekly else { return daily }
         let weeks = Dictionary(grouping: daily) { NativeHealthWeek.days(containing: $0.id).first ?? $0.id }
         return weeks.keys.sorted().map { monday in
@@ -249,6 +257,8 @@ enum NativeStatsPeriod: String, CaseIterable, Identifiable {
 
 /// Statistiche: one row per pinned value, the number on the left, its small chart on the right.
 struct NativeNutritionStatsScreen: View {
+    @EnvironmentObject private var store: NativeStore
+    @StateObject private var canonical = NativeNutritionPeriodReader()
     @ObservedObject var health: NativeHealthStore
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
     @AppStorage(NativeStatsPins.storageKey) private var stored = ""
@@ -258,17 +268,21 @@ struct NativeNutritionStatsScreen: View {
     @State private var choosing = false
 
     var body: some View {
-        let data = NativeStatsData(health: health, entries: nutrition.entries)
         let range = period.interval(offset: 0)
+        let request = NativeNutritionPeriodReader.Request(store: store, start: range.start, end: range.end, entries: nutrition.entries)
+        let data = NativeStatsData(health: health, entries: nutrition.entries, canonical: canonical.snapshot(for: request), useCanonical: request.enabled)
         let metrics = NativeStatsPins.metrics(stored, favorites: favorites)
         ScrollView {
             VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
                 LOSegmented(options: NativeStatsPeriod.allCases.map { (title: $0.rawValue, id: $0.id) },
                             selection: Binding(get: { period.rawValue }, set: { period = NativeStatsPeriod(rawValue: $0) ?? .week }),
                             identifierPrefix: "stats-period-")
+                if canonical.unavailable(request) {
+                    Text("Dati del diario non disponibili. Scorri verso il basso per aggiornare.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                }
                 ForEach(metrics) { metric in
                     NativeStatsRow(metric: metric, data: data, period: period, start: range.start, end: range.end,
-                                   goal: metric.goal(health.goalTargets)) { opened = metric }
+                                   goal: data.goal(metric)) { opened = metric }
                 }
                 Button { choosing = true } label: {
                     Label("Aggiungi un valore", systemImage: "plus")
@@ -285,6 +299,8 @@ struct NativeNutritionStatsScreen: View {
         .background(NativeDesign.healthCanvas)
         // Same identifier as the Salute page: a pushed screen replaces it, so UI tests keep one scroll.
         .accessibilityIdentifier("health-detail-scroll")
+        .task(id: request) { await canonical.load(request, store: store) }
+        .refreshable { await canonical.load(request, store: store) }
         .navigationTitle("Statistiche")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -540,6 +556,8 @@ struct NativeStatsMetricPicker: View {
 /// Detail of one value, Apple Health style: S / M / 6M / A, average, min and max, swipe to the previous period;
 /// M is a calendar coloured by the goal; tapping a day lists its foods sorted by that value.
 struct NativeStatsDetailScreen: View {
+    @EnvironmentObject private var store: NativeStore
+    @StateObject private var canonical = NativeNutritionPeriodReader()
     @ObservedObject var health: NativeHealthStore
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
     @Environment(\.nativeReduceMotion) private var reduceMotion
@@ -556,14 +574,15 @@ struct NativeStatsDetailScreen: View {
         _health = ObservedObject(wrappedValue: health)
         self.metric = metric
         _period = State(initialValue: initialPeriod)
-        _offset = State(initialValue: day.map { initialPeriod.offset(containing: $0) } ?? 0)
+        _offset = State(initialValue: day.map { initialPeriod.offset(containing: $0, allowFuture: !metric.isWeight) } ?? 0)
         _selectedDay = State(initialValue: day)
     }
 
     var body: some View {
-        let data = NativeStatsData(health: health, entries: nutrition.entries)
         let range = period.interval(offset: offset)
-        let goal = metric.goal(health.goalTargets)
+        let request = NativeNutritionPeriodReader.Request(store: store, start: range.start, end: range.end, entries: nutrition.entries, enabled: !metric.isWeight)
+        let data = NativeStatsData(health: health, entries: nutrition.entries, canonical: canonical.snapshot(for: request), useCanonical: request.enabled)
+        let goal = data.goal(metric)
         let points = data.points(metric, period, start: range.start, end: range.end)
         let summary = data.summary(metric, start: range.start, end: range.end)
         let day = selectedDay ?? defaultDay(points)
@@ -573,6 +592,9 @@ struct NativeStatsDetailScreen: View {
                     LOSegmented(options: NativeStatsPeriod.allCases.map { (title: $0.rawValue, id: $0.id) },
                                 selection: Binding(get: { period.rawValue }, set: { period = NativeStatsPeriod(rawValue: $0) ?? .week; offset = 0; selectedDay = nil }),
                                 identifierPrefix: "stats-detail-period-")
+                    if canonical.unavailable(request) {
+                        Text("Dati del diario non disponibili. Scorri verso il basso per aggiornare.").font(.footnote).foregroundStyle(NativeDesign.secondary)
+                    }
                     header(summary, range: range, goal: goal)
                     chart(points, goal: goal, day: day)
                         .frame(height: period == .month && !metric.isWeight ? nil : NativeDesign.Layout.statsChartHeight)
@@ -597,6 +619,8 @@ struct NativeStatsDetailScreen: View {
         }
         .background(NativeDesign.healthCanvas)
         .accessibilityIdentifier("health-detail-scroll")
+        .task(id: request) { await canonical.load(request, store: store) }
+        .refreshable { await canonical.load(request, store: store) }
         .navigationTitle(metric.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -606,7 +630,7 @@ struct NativeStatsDetailScreen: View {
 
     private func move(_ step: Int) {
         let next = offset + step
-        guard next <= 0 else { return }
+        guard !metric.isWeight || next <= 0 else { return }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: NativeDesign.Motion.selectionDuration)) {
             offset = next
             selectedDay = nil
@@ -694,6 +718,9 @@ struct NativeStatsDetailScreen: View {
         VStack(alignment: .leading, spacing: NativeDesign.Space.small) {
             LOSectionLabel(title: dayTitle)
                 .accessibilityIdentifier("stats-detail-day")
+            if data.useCanonical {
+                Text("Dettaglio alimenti sincronizzati sul dispositivo").font(.footnote).foregroundStyle(NativeDesign.secondary)
+            }
             LOListCard {
                 if rows.isEmpty {
                     LOListRow(isLast: true) {
@@ -773,7 +800,7 @@ struct NativeStatsMonth: View {
                     }
                 }
                 .buttonStyle(NativePressStyle())
-                .disabled(point.id > today)
+                .disabled(metric.isWeight && point.id > today)
                 .accessibilityLabel(spoken)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }

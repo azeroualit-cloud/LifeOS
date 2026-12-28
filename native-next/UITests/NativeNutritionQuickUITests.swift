@@ -188,6 +188,43 @@ final class NativeNutritionQuickUITests: XCTestCase {
         checkFullWidthDatePicker(large: true)
     }
 
+    func testFutureWeekCarriesRomeDayIntoManualEntry() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--visual-test", "--health-week-review", "--nutrition-ui-fixture",
+                               "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        XCTAssertTrue(app.mainTabBar.buttons["Salute"].waitForExistence(timeout: 20))
+        app.mainTabBar.buttons["Salute"].tap()
+        let next = app.buttons["health-week-next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        next.tap()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        calendar.timeZone = TimeZone(identifier: "Europe/Rome")!
+        let monday = calendar.dateInterval(of: .weekOfYear, for: Date())!.end
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "it_IT")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        let selected = app.buttons["health-date-" + formatter.string(from: monday)]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertTrue(selected.isSelected)
+        let addFood = app.buttons["health-add-nutrition"]
+        XCTAssertTrue(addFood.waitForExistence(timeout: 5))
+        addFood.tap()
+        let manual = app.buttons["food-quick-manual"].firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 10))
+        manual.tap()
+        let scroll = app.scrollViews["quick-nutrition-scroll"]
+        XCTAssertTrue(scroll.waitForExistence(timeout: 10))
+        let date = app.buttons["quick-nutrition-date"]
+        for _ in 0..<8 where !visible(date, in: app) { drag(scroll, app: app, up: true) }
+        formatter.dateFormat = "d MMM yyyy"
+        XCTAssertEqual(date.value as? String, formatter.string(from: monday))
+    }
+
     private func checkFullWidthDatePicker(large: Bool) {
         let app = open(large: large)
         fill(app)

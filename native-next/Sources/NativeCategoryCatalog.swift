@@ -5,8 +5,10 @@ import Foundation
 enum NativeCategoryCatalog {
     static var incomeChoices: [String] { NativeFinanceCategories.incomeChoices }
     static func choices(type: String, current: String) -> [String] {
-        var result = type == "Entrata" ? incomeChoices : NativeFinanceCategories.expenseChoices
-        if !result.contains(current) { result.append(current) }
+        var result: [String]
+        if let doc=NativeFinanceCategories.current,doc.catalogVersion==2 {result=doc.choices(type:type)}
+        else {result=type == "Entrata" ? incomeChoices : NativeFinanceCategories.expenseChoices}
+        if !current.isEmpty && !result.contains(current) { result.append(current) }
         return result
     }
     static func symbol(for category: String) -> String {

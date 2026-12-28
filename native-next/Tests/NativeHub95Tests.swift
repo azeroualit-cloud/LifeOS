@@ -10,6 +10,22 @@ import XCTest
     }
     private func now() -> Date { NativeHubPlan.moment("2026-11-23", "07:00")! }
 
+    func testCategoryOverSchedulesOncePerRuleInCurrentMonth() {
+        let doc: Record = ["rules": .array([
+            .object(["id": .string("fuel"), "type": .string("categoryOver"), "time": .string("10:00"),
+                     "params": .object(["category": .string("Benzina"), "amount": .number(150)])])
+        ])]
+        var data = context()
+        data.categorySpend = ["Benzina": 160]
+        let plan = NativeHubPlan.make(doc: doc, now: now(), context: data, days: 10)
+        XCTAssertEqual(plan.map(\.rule), ["fuel"])
+        let slot = NativeHubPlan.moment("2026-11-23", "10:00")!
+        XCTAssertEqual(NativeHubPlan.make(doc: doc, now: now(), context: data, scheduled: ["fuel": slot]), plan)
+        XCTAssertTrue(NativeHubPlan.make(doc: doc, now: slot, context: data, scheduled: ["fuel": slot]).isEmpty)
+        XCTAssertTrue(NativeHubPlan.make(doc: doc, now: NativeHubPlan.moment("2026-11-30", "11:00")!, context: data).isEmpty)
+        XCTAssertEqual(NativeHubPlan.make(doc: doc, now: NativeHubPlan.moment("2026-12-01", "07:00")!, context: data, scheduled: ["fuel": slot]).count, 1)
+    }
+
     func testRulesFireOnlyWhenTheirCriteriaHold() {
         let doc: Record = ["rules": .array([
             .object(["id": .string("b"), "type": .string("budgetBelow"), "name": .string("Budget"), "time": .string("09:00"), "params": .object(["amount": .number(50)])]),

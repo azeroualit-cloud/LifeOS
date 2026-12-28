@@ -69,6 +69,7 @@ struct NativeEventTypesDoc: Equatable {
     var types: [NativeEventType]
     var labels: [String]
     var people: [NativeEventPerson]
+    var revision: String = ""
     init(_ doc: Record) {
         let list = doc.records("types").map(NativeEventType.init).filter { !$0.id.isEmpty }
         types = list.isEmpty ? [.incontro] : list
@@ -106,7 +107,7 @@ struct NativeEventTypesError: LocalizedError { let errorDescription: String? }
     static func read(_ store: NativeStore) async throws -> (doc: NativeEventTypesDoc, modified: Double) {
         if store.isDemo { return (NativeEventTypesDoc(demoDoc), 0) }
         let r = try await store.read("getSettings", args: [.string("event-types")]).object
-        return (NativeEventTypesDoc(r.record("doc")), r.amount("modified"))
+        var doc=NativeEventTypesDoc(r.record("doc"));doc.revision=r.text("token");return (doc,r.amount("modified"))
     }
     static func save(_ store: NativeStore, _ doc: NativeEventTypesDoc, after modified: Double) async throws -> (doc: NativeEventTypesDoc, modified: Double) {
         if store.isDemo { return (NativeEventTypesDoc(doc.record), modified) }

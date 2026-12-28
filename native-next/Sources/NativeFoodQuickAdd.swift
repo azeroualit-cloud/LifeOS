@@ -50,7 +50,7 @@ struct NativeFoodQuickAddSheet: View {
             detail = food // no quantity: the detail asks for it
             return
         }
-        let now = Date(), day = Calendar.current.isDate(initialDate, inSameDayAs: now) ? now : initialDate
+        let now = Date(), day = CivilDate.calendar.isDate(initialDate, inSameDayAs: now) ? now : initialDate
         guard let entry = food.portion(id: UUID(), date: day, grams: amount) else { return }
         Task {
             if await nutrition.save(entry) {
@@ -65,7 +65,7 @@ struct NativeFoodQuickAddSheet: View {
 
 /// FOOD-QUICK-ADD-2026-11-23 «Ripeti da ieri»: the same food again on another day, as a new entry.
 extension NativeNutritionEntry {
-    func repeated(on day: Date, now: Date = .now, calendar: Calendar = .current) -> NativeNutritionEntry {
+    func repeated(on day: Date, now: Date = .now, calendar: Calendar = CivilDate.calendar) -> NativeNutritionEntry {
         var copy = self
         copy.id = UUID(); copy.revision = 0; copy.confirmed = false; copy.deletionPending = nil; copy.modifiedAt = nil
         if calendar.isDate(day, inSameDayAs: now) { copy.date = now }

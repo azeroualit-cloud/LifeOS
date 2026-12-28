@@ -11,7 +11,7 @@ enum NativeHistoryRange: Int, CaseIterable {
 enum NativeHistoryDays {
     static let italian = Locale(identifier: "it_IT")
 
-    /// First and last day (both included) of the interval, never after today.
+    /// First and last day (both included) of the interval, custom dates include planned meals.
     static func span(_ range: NativeHistoryRange, from: Date, to: Date, now: Date = .now, calendar: Calendar = NativeHealthWeek.calendar) -> (start: Date, end: Date) {
         let today = calendar.startOfDay(for: now)
         switch range {
@@ -19,7 +19,7 @@ enum NativeHistoryDays {
         case .month: return (calendar.date(byAdding: .day, value: -29, to: today)!, today)
         case .quarter: return (calendar.date(byAdding: .month, value: -3, to: today).map { calendar.date(byAdding: .day, value: 1, to: $0)! }!, today)
         case .custom:
-            let a = calendar.startOfDay(for: min(from, to)), b = min(calendar.startOfDay(for: max(from, to)), today)
+            let a = calendar.startOfDay(for: min(from, to)), b = calendar.startOfDay(for: max(from, to))
             return (min(a, b), b)
         }
     }
@@ -32,12 +32,13 @@ enum NativeHistoryDays {
 
     /// Mean of the logged days inside [start, end].
     static func average(_ macros: [Date: NativeMacroDay], start: Date, end: Date, name: String, label: String = "") -> NativeNutritionBar {
-        let logged = macros.filter { $0.key >= start && $0.key <= end && $0.value.calories > 0 }.map(\.value)
+        let logged = macros.filter { $0.key >= start && $0.key <= end && $0.value.hasRecordedValue }.map(\.value)
         let count = Double(max(logged.count, 1))
         return NativeNutritionBar(start: start, label: label, name: name,
             protein: logged.map(\.protein).reduce(0, +) / count,
             carbohydrate: logged.map(\.carbohydrate).reduce(0, +) / count,
-            fat: logged.map(\.fat).reduce(0, +) / count, days: logged.count)
+            fat: logged.map(\.fat).reduce(0, +) / count, days: logged.count,
+            recordedCalories: logged.contains { $0.recordedCalories != nil } ? logged.map(\.calories).reduce(0, +) / count : nil)
     }
 
     /// One bar per week (Monday start) that touches the interval, clipped to it.
@@ -109,7 +110,7 @@ struct NativeNutritionCalendar: View {
     private func cell(_ day: Date) -> some View {
         let inside = day >= start && day <= end
         let kcal = macros[day]?.calories
-        let band = NativeCalorieBand.of(kcal, goal: goal)
+        let band: NativeCalorieBand = macros[day]?.recordedCalories == 0 ? .under : NativeCalorieBand.of(kcal, goal: goal)
         let isSelected = calendar.isDate(day, inSameDayAs: selected)
         let side = NativeDesign.Layout.touchTarget * 0.8
         return Button { selected = day } label: {

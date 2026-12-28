@@ -296,6 +296,10 @@ struct NativeFoodPicker: View {
     @ObservedObject private var nutrition = NativeNutritionUIFixture.current
     @State private var creating = false
     @State private var editingFood: NativeGenericFood?
+    @State private var editingFoodToken: String?
+    @State private var deletingFoodToken: String?
+    @State private var resolvingFoodConflict = false
+    @ObservedObject private var catalogSync = NativeOnlineSync.shared
     @State private var deletingFood: NativeGenericFood?
     @State private var copyingFood = false
     @State private var storageError = false
@@ -418,6 +422,12 @@ struct NativeFoodPicker: View {
                 .padding(.horizontal, NativeDesign.Layout.screenInset)
                 .padding(.bottom, NativeDesign.Space.small)
             }
+            if let problem = catalogSync.foodProblem {
+                HStack {
+                    Text(problem).font(.footnote).foregroundStyle(NativeDesign.secondary)
+                    if !catalogSync.foodConflictIDs.isEmpty { Button("Risolvi") { resolvingFoodConflict = true }.font(.footnote) }
+                }.padding(.horizontal, NativeDesign.Layout.screenInset)
+            }
             if let accessory { accessory }
             if quickAdd == nil, let onManual {
                 // Secondary but always visible: the macros typed one by one.
@@ -499,8 +509,8 @@ struct NativeFoodPicker: View {
                             .listRowBackground(NativeDesign.nutritionInput)
                             .swipeActions(allowsFullSwipe: false) {
                                 if personalIDs.contains(food.id) {
-                                    Button("Modifica") { copyingFood = false; editingFood = food }.tint(.blue)
-                                    Button("Elimina") { deletingFood = food }.tint(NativeDesign.swipeDelete)
+                                    Button("Modifica") { copyingFood = false; editingFoodToken = catalogSync.foodRevision(food.id); editingFood = food }.tint(.blue)
+                                    Button("Elimina") { deletingFoodToken = catalogSync.foodRevision(food.id); deletingFood = food }.tint(NativeDesign.swipeDelete)
                                 } else {
                                     Button("Personalizza") { copyingFood = true; editingFood = food }.tint(.blue)
                                 }
@@ -521,7 +531,7 @@ struct NativeFoodPicker: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { DoneButton() }
         .loConfirmDeletion($deletingFood, title: "Eliminare dagli alimenti personali?", detail: { $0.name }) { food in
-            if let foods = personalFoods { persist(foods.filter { $0.id != food.id }) }
+            if let foods = personalFoods { persist(foods.filter { $0.id != food.id }, basedOn: [food.id: deletingFoodToken]) }
         }
         // Build 93 "Aggiungi alimento": the search is ready to type as soon as the sheet opens.
         .task {
@@ -558,23 +568,34 @@ struct NativeFoodPicker: View {
                         guard let index = foods.firstIndex(where: { $0.id == original.id }) else { storageError = true; return }
                         updated[index] = food
                     }
-                    if persist(updated) { editingFood = nil; scope = .personal; query = "" }
+                    if persist(updated, basedOn: copyingFood ? [:] : [original.id: editingFoodToken]) { editingFood = nil; scope = .personal; query = "" }
                 }
             }
+        }
+        .confirmationDialog("Quale versione dell'alimento mantenere?", isPresented: $resolvingFoodConflict, titleVisibility: .visible) {
+            Button("Mantieni la modifica locale", role: .destructive) {
+                if let id = catalogSync.foodConflictIDs.first { catalogSync.resolveFoodConflict(id, keepLocal: true) }
+            }
+            Button("Usa la versione del sito", role: .destructive) {
+                if let id = catalogSync.foodConflictIDs.first { catalogSync.resolveFoodConflict(id, keepLocal: false) }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Se l'alimento e stato eliminato dal sito, mantenere la modifica locale crea una nuova copia.")
         }
         .alert("Archivio alimenti personali non disponibile", isPresented: $storageError) {
             Button("OK", role: .cancel) {}
         }
     }
 
-    @discardableResult private func persist(_ foods: [NativeGenericFood]) -> Bool {
+    @discardableResult private func persist(_ foods: [NativeGenericFood], basedOn: [String: String?] = [:]) -> Bool {
         guard let data = try? JSONEncoder().encode(foods) else {
             storageError = true
             return false
         }
         let previous = personalFoods ?? []
+        NativeOnlineSync.shared.foodsChanged(old: previous, new: foods, basedOn: basedOn)
         personalData = data
-        NativeOnlineSync.shared.foodsChanged(old: previous, new: foods)
         return true
     }
 }

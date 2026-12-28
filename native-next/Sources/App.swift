@@ -132,6 +132,13 @@ enum NativeSheet: Identifiable {
         tab = .dashboard; dashboardPath = [destination == .finance ? .finance : .bloom]
     }
 }
+private struct NativeFinanceAlertRefreshKey: Equatable {
+    let finance: Record
+    let month: String
+    let settingsToken: String?
+    let activation: Date
+}
+
 struct NativeRoot: View {
     @ObservedObject private var alertCenter = NativeAlertsStore.shared
     @EnvironmentObject var store: NativeStore
@@ -150,6 +157,11 @@ struct NativeRoot: View {
     @ObservedObject private var layout = NativeAppLayout.shared
     var body: some View {
         nativeTabs
+        .overlay(alignment: .bottom) {
+            NativeOperationFeedback()
+                .padding(.bottom, NativeDesign.Layout.scrollClearance)
+                .allowsHitTesting(false)
+        }
         .symbolVariant(.none).symbolRenderingMode(.monochrome)
         .font(NativeDesign.body)
         .environment(\.defaultMinListRowHeight, NativeDesign.Layout.touchTarget)
@@ -199,8 +211,8 @@ struct NativeRoot: View {
         }
         .onChange(of: store.life, initial: true) { _, _ in updateReminders() }
         // FINANCE-ALERTS-2026-11-21: re-evaluated after every finance refresh (never in demo).
-        .task(id: store.finance) {
-            await NativeFinanceAlerts.shared.update(finance: store.finance, transactions: store.transactions, month: store.financeMonth, enabled: !store.isDemo)
+        .task(id: NativeFinanceAlertRefreshKey(finance: store.finance, month: store.financeMonth, settingsToken: alertCenter.revisionForEdit, activation: router.activationDate)) {
+            await NativeFinanceAlerts.shared.update(finance: store.finance, transactions: store.transactions, month: store.financeMonth, enabled: !store.isDemo, store: store)
         }
         .fullScreenCover(isPresented: $alertCenter.showWeekly) { NativeWeeklyRecapHost().environmentObject(store) }
         .task(id: NativeUrgentAlarmSource(life: store.life, editing: router.sheet != nil)) {

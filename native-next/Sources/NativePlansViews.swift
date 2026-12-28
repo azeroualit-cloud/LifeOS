@@ -43,6 +43,7 @@ struct NativePlansScreen: View {
     private func money(_ cents: Int) -> String { hidden ? "•••• €" : (Double(cents) / 100).euro }
     var body: some View {
         List {
+            NativePlanPaymentRecoverySection()
             if store.plansBusy || store.plansError != nil {
                 Section {
                     if store.plansBusy { ProgressView("Aggiorno i piani…") }
@@ -58,23 +59,32 @@ struct NativePlansScreen: View {
                 NativeBudgetMapCard(flow: flow, month: store.financeMonth, plans: plans, categories: store.finance.records("categories"), hidden: hidden)
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }.listRowBackground(NativeDesign.surface)
-            // Build 93 Budget: salary, plans and commitments, budget of the month; then the plans.
-            Section {
-                LabeledContent("Stipendio", value: money(flow.salaryCents)).monospacedDigit().accessibilityIdentifier("budget-salary-reference")
-                LabeledContent("Piani e impegni", value: money(-flow.rows.reduce(0) { $0 + $1.amountCents })).monospacedDigit()
-                LabeledContent("Budget del mese") {
-                    Text(money(flow.salaryCents - flow.rows.reduce(0) { $0 + $1.amountCents })).foregroundStyle(.primary)
-                }.font(.headline).monospacedDigit()
-                    .accessibilityIdentifier("budget-month-total")
-            } footer: {
-                if store.isDemo { Text("Piani demo · nessuna modifica al server") }
-            }.listRowBackground(NativeDesign.surface)
+            if store.server != nil && !store.isDemo {
+                if hidden { Label("Importi nascosti", systemImage: "eye.slash") }
+                else if store.needsSignIn { Text("Accedi dalle Impostazioni.") }
+                else if !store.plansBusy && !store.syncing {
+                    NativeBudgetSection(month: store.financeMonth)
+                        .id([store.financeMonth, store.server?.absoluteString ?? ""])
+                }
+            } else {
+                // Build 93 Budget: salary, plans and commitments, budget of the month; then the plans.
+                Section {
+                    LabeledContent("Stipendio", value: money(flow.salaryCents)).monospacedDigit().accessibilityIdentifier("budget-salary-reference")
+                    LabeledContent("Piani e impegni", value: money(-flow.rows.reduce(0) { $0 + $1.amountCents })).monospacedDigit()
+                    LabeledContent("Budget del mese") {
+                        Text(money(flow.salaryCents - flow.rows.reduce(0) { $0 + $1.amountCents })).foregroundStyle(.primary)
+                    }.font(.headline).monospacedDigit()
+                        .accessibilityIdentifier("budget-month-total")
+                } footer: {
+                    if store.isDemo { Text("Piani demo · nessuna modifica al server") }
+                }.listRowBackground(NativeDesign.surface)
+            }
             // FINANCE-ENTRY-SIMPLIFY-2026-11-24: instalments are expenses split over months, not plans. Same rows
             // and amounts as before (the server computes them); only shown apart, as «Spese a rate».
             let instalments = flow.rows.filter { NativeInstalments.isInstalment($0, plans: plans) }
             let planRows = flow.rows.filter { !NativeInstalments.isInstalment($0, plans: plans) }
             if !instalments.isEmpty {
-                Section("Spese a rate") {
+                Section("Ripartizioni") {
                     ForEach(instalments) { row in
                         if let id = row.planID {
                             NavigationLink { NativePlanDetail(planID: id) } label: { instalmentRow(row) }.accessibilityIdentifier("instalment-" + id)
@@ -82,15 +92,17 @@ struct NativePlansScreen: View {
                     }
                 }.listRowBackground(NativeDesign.surface)
             }
-            Section("Piani del mese") {
+            Section("Impegni del mese") {
                 if planRows.isEmpty { Text("Nessun piano per questo mese").foregroundStyle(NativeDesign.secondary) }
                 ForEach(planRows) { row in
                     if let id = row.planID {
                         NavigationLink { NativePlanDetail(planID: id) } label: { budgetRow(row) }.accessibilityIdentifier("plan-" + id)
                     } else { budgetRow(row) }
                 }
-                LabeledContent("Spese non già coperte dai piani", value: money(-flow.spentCents))
-                LabeledContent("Budget finale", value: money(flow.remainingCents)).font(.headline).accessibilityIdentifier("budget-final-remaining")
+                if store.isDemo || store.server == nil {
+                    LabeledContent("Spese non già coperte dai piani", value: money(-flow.spentCents))
+                    LabeledContent("Budget finale", value: money(flow.remainingCents)).font(.headline).accessibilityIdentifier("budget-final-remaining")
+                }
             }.listRowBackground(NativeDesign.surface)
             Section {
                 DisclosureGroup("Altri piani · futuri e conclusi") {
@@ -167,6 +179,36 @@ struct NativePlanEditor: View {
     @EnvironmentObject var store: NativeStore
     @Environment(\.dismiss) private var dismiss
     @State private var draft = NativePlanDraft()
+    @State private var liveCatalog: NativePlanCatalog?
+    @State private var categoryID = ""
+    @State private var submittedPlan: Record?
+    private var connectedKind: NativeFundingKind? {
+        guard !store.isDemo, store.server != nil else { return nil }
+        return NativeFundingKind(rawValue: draft.kind.rawValue)
+    }
+    private func livePlan(_ kind: NativeFundingKind) throws -> Record {
+        guard let liveCatalog else { throw Message(text: "Ricarica il catalogo.") }
+        var input = NativeFundingDraft(kind: kind)
+        input.name = draft.name
+        input.category = categoryID
+        input.amount = draft.amount
+        input.start = draft.startMonth
+        input.end = draft.endMonth
+        input.limited = fundHasEnd
+        input.beneficiary = draft.beneficiaryMonth
+        return try input.payload(liveCatalog, requestID: requestID)
+    }
+    @MainActor private func refreshCatalog() async {
+        guard !store.isDemo, store.server != nil, !submitted else { return }
+        liveCatalog = nil
+        categoryID = ""
+        do {
+            liveCatalog = try await store.financeReport(NativePlanCatalog.self, query: [
+                URLQueryItem(name: "month", value: CivilDate.month())
+            ])
+            error = nil
+        } catch { self.error = "Catalogo non disponibile. Riprova online." }
+    }
     @State private var requestID = UUID().uuidString
     @State private var saving = false
     @State private var submitted = false
@@ -188,7 +230,11 @@ struct NativePlanEditor: View {
     private var preview: [Record] { (try? budgetDraft.preview()) ?? [] }
     private var validationIssue: String? {
         guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !draft.amount.isEmpty else { return nil }
-        do { _ = try budgetDraft.payload(requestID: requestID); return nil } catch { return error.localizedDescription }
+        do {
+            if let connectedKind { _ = try livePlan(connectedKind) }
+            else { _ = try budgetDraft.payload(requestID: requestID) }
+            return nil
+        } catch { return error.localizedDescription }
     }
     /// PLAN-PURPOSE-100: kinds that pay someone are Impegni, the others are kept (Messo da parte).
     private var isPaying: Bool { ![NativePlanKind.fund, .goal].contains(draft.kind) }
@@ -254,7 +300,16 @@ struct NativePlanEditor: View {
                 LabeledContent("Nome") {
                     TextField("es. Bolletta luce", text: $draft.name).multilineTextAlignment(.trailing).focused($editing).accessibilityIdentifier("plan-name")
                 }
-                if draft.kind != .advance {
+                if let connectedKind {
+                    if let liveCatalog {
+                        Picker("Categoria della spesa", selection: $categoryID) {
+                            Text("Seleziona").tag("")
+                            ForEach(liveCatalog.categories(for: connectedKind)) { item in
+                                Text(liveCatalog.label(item)).tag(item.id)
+                            }
+                        }
+                    } else { Button("Ricarica catalogo") { Task { await refreshCatalog() } } }
+                } else if draft.kind != .advance {
                     Picker("Categoria della spesa", selection: $draft.category) { ForEach(Input.categories, id: \.self) { Text($0) } }
                 }
                 LabeledContent(draft.kind == .estimated ? "Accantonamento al mese" : draft.kind == .fund ? "Quota al mese" : draft.kind == .fixed ? "Importo per scadenza" : "Importo totale") {
@@ -267,7 +322,7 @@ struct NativePlanEditor: View {
                 if draft.kind == .fund {
                     Toggle("Con una fine", isOn: $fundHasEnd).accessibilityIdentifier("plan-fund-has-end")
                     if fundHasEnd { NativeMonthPicker(title: "Ultimo mese", selection: $draft.endMonth) }
-                    Text(fundHasEnd ? "Puoi spostare o togliere la fine dai dettagli del piano: cambiano solo il mese corrente e i successivi." : "Senza scadenza · continua finché interrompi il piano. Una fine si può aggiungere dopo.")
+                    Text(fundHasEnd ? "Puoi spostare o togliere la fine dai dettagli del piano: cambiano solo il mese corrente e i successivi." : "Per una spesa ricorrente fissa, lascia il fondo senza scadenza. Una fine si può aggiungere dopo.")
                         .font(.footnote).foregroundStyle(NativeDesign.secondary)
                 }
                 else if draft.kind.finite { NativeMonthPicker(title: "Ultimo mese", selection: $draft.endMonth) }
@@ -305,9 +360,9 @@ struct NativePlanEditor: View {
                 }
                 Text(draft.kind == .recovery ? "Il saldo diminuisce una sola volta, dell’importo pagato. Le quote future modificano solo il budget." : "Queste quote modificano il budget, senza creare un’uscita dal conto.")
                     .font(.footnote).foregroundStyle(NativeDesign.secondary)
-                if preview.isEmpty { Text(validationIssue ?? "Completa nome, importo e mesi per visualizzare l’anteprima.").foregroundStyle(NativeDesign.secondary) }
+                if preview.isEmpty || validationIssue != nil { Text(validationIssue ?? "Completa nome, importo e mesi per visualizzare l’anteprima.").foregroundStyle(NativeDesign.secondary) }
             }.listRowBackground(NativeDesign.surface)
-            if !store.isDemo && store.finance.record("plansV2").integer("version") != 2 {
+            if connectedKind == nil && !store.isDemo && store.finance.record("plansV2").integer("version") != 2 {
                 Section { Text("Per salvare serve l’aggiornamento del server al sistema Piani. I dati e i piani precedenti rimangono conservati.").foregroundStyle(NativeDesign.secondary) }.listRowBackground(NativeDesign.surface)
             }
             if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
@@ -315,10 +370,11 @@ struct NativePlanEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) {
-                    NativeSheetConfirm(retry: submitted) { Task { await save() } }.disabled(saving || preview.isEmpty || (draft.kind == .recovery && usesExisting && movement == nil) || store.busy || (!store.isDemo && store.finance.record("plansV2").integer("version") != 2)).accessibilityIdentifier("plan-save")
+                    NativeSheetConfirm(retry: submitted, saving: saving) { Task { await save() } }.disabled(saving || (connectedKind == nil ? preview.isEmpty : (validationIssue != nil || draft.name.isEmpty || draft.amount.isEmpty)) || (draft.kind == .recovery && usesExisting && movement == nil) || store.busy || (connectedKind == nil && !store.isDemo && store.finance.record("plansV2").integer("version") != 2)).accessibilityIdentifier("plan-save")
                 }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
             }
+            .task(id: store.server) { await refreshCatalog() }
             .onChange(of: draft.startMonth) { _, value in
                 if draft.endMonth < value { draft.endMonth = value }
             }
@@ -335,6 +391,25 @@ struct NativePlanEditor: View {
     private func save() async {
         saving = true; editing = false; defer { saving = false }
         do {
+            if let connectedKind, let liveCatalog {
+                let body: Record
+                if let submittedPlan { body = submittedPlan } else { body = try livePlan(connectedKind) }
+                submittedPlan = body
+                submitted = true
+                do {
+                    try await store.createFunding(body, kind: connectedKind, scope: liveCatalog.clientScope)
+                } catch let refusal as NativeRequestRejected where [400, 403, 409].contains(refusal.status) {
+                    submitted = false
+                    submittedPlan = nil
+                    requestID = UUID().uuidString
+                    await refreshCatalog()
+                    throw Message(text: "Operazione rifiutata. Verifica categoria e mesi prima di riprovare.")
+                }
+                await store.sync(writeTriggered: true, scope: .finance)
+                await store.loadFinancePlans()
+                dismiss()
+                return
+            }
             var payload = try budgetDraft.payload(requestID: requestID)
             if draft.kind == .recovery, usesExisting {
                 guard let movement else { throw Message(text: "Scegli il movimento già registrato.") }
@@ -364,6 +439,10 @@ struct NativePlanDetail: View {
     private var payments: [Record] { store.finance.record("plansV2").records("payments").filter { $0.text("planId") == planID }.sorted { $0.text("date") > $1.text("date") } }
     var body: some View {
         List {
+            NativePlanPaymentRecoverySection()
+            if !store.isDemo, store.server != nil, NativeUtilityPeriodDraft.isCostFund(plan) {
+                NavigationLink("Mesi di competenza") { NativeFinanceReports(planID: planID) }
+            }
             Section {
                 // RENAME-EVERYWHERE-2026-11-26: the name is changed where it is shown.
                 NativePlanNameHeader(name: plan.text("name")) { renaming = true }
@@ -385,7 +464,7 @@ struct NativePlanDetail: View {
                     if NativePlanRules.isPaid(plan, payments: payments, month: store.financeMonth) { Text("Pagamento registrato").font(.subheadline).foregroundStyle(NativeDesign.secondary) }
                     else {
                     if plan.text("kind") == "goal" {
-                        Button("Paga dai risparmi e chiudi il piano") { paying = true }.accessibilityIdentifier("plan-record-payment")
+                        Button("Paga dai risparmi e chiudi il piano") { paying = true }.disabled(store.state.planPaymentIntent != nil).accessibilityIdentifier("plan-record-payment")
                     } else {
                         // FINANCE-ENTRY-SIMPLIFY-2026-11-24: one way for money going out, Nuova spesa with this plan chosen.
                         Button("Paga con Nuova spesa") {
@@ -442,109 +521,6 @@ struct NativePlanDetail: View {
     }
 }
 
-struct NativePlanPaymentEditor: View {
-    @EnvironmentObject var store: NativeStore
-    @Environment(\.dismiss) private var dismiss
-    let plan: Record
-    /// FINANCE-ENTRY-SIMPLIFY-2026-11-24: opened from Nuova spesa › Piano › «Già registrato».
-    var startsWithExisting = false
-    var onSaved: () -> Void = {}
-    @State private var amount = ""
-    @State private var date = Date()
-    @State private var cycleMonth = CivilDate.month()
-    @State private var competenceMonths = 1
-    @State private var bill = NativeUtilityPeriodDraft()
-    @State private var difference = NativeExpenseSplit()
-    @State private var requestID = UUID().uuidString
-    @State private var submitted = false
-    @State private var saving = false
-    @State private var error: String?
-    @State private var usesExisting = false
-    @State private var movement: Record?
-    @FocusState private var editing: Bool
-    private var amountCents: Int? { Input.cents(amount) }
-    private var expectedCents: Int { plan.text("kind") == "goal" && plan["outstandingCents"] != nil ? plan.integer("outstandingCents") : NativePlanRules.rate(plan, month: CivilDate.month()) }
-    private var extra: Int { max(0, (amountCents ?? 0) - expectedCents) }
-    var body: some View {
-        LOForm {
-            Section("Importo effettivo") {
-                Text(plan.text("name")).font(.headline)
-                TextField("Pagato €", text: $amount).keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("plan-payment-amount").disabled(usesExisting)
-                Picker("Movimento bancario", selection: $usesExisting) { Text("Da registrare").tag(false); Text("Già registrato").tag(true) }.pickerStyle(.segmented)
-                if usesExisting { NativePlanMovementPicker(selection: $movement) }
-                else { DatePicker("Giorno del pagamento", selection: $date, in: ...Date(), displayedComponents: .date) }
-                if plan.text("kind") == "fixed" && !NativeUtilityPeriodDraft.isCostFund(plan) { NativeMonthPicker(title: "Scadenza pagata", selection: $cycleMonth) }
-                if NativeUtilityPeriodDraft.isCostFund(plan) { NativeUtilityPeriodFields(period: $bill, amountCents: amountCents ?? 0) }
-                Text(usesExisting ? "Collega una spesa esistente senza un secondo addebito. Le quote del piano restano distinte dal saldo." : "Un unico movimento dai risparmi. L’intero pagamento non verrà sottratto una seconda volta dal budget.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.listRowBackground(NativeDesign.surface).disabled(submitted)
-            if extra > 0 && !usesExisting {
-                // REFERENCE-GAPS-95 «Registra pagamento»: the difference between savings and open budget months.
-                Section("Differenza rispetto al previsto") {
-                    LabeledContent("In più", value: (Double(extra) / 100).euro)
-                    NativeExpenseSplitRows(split: $difference, amount: extra, day: CivilDate.day(Date()), allowsAll: true,
-                                           showsMonths: !bill.enabled, budgetTitle: bill.enabled ? "Sui mesi di competenza" : "Budget")
-                    Text("Quello che resta sui risparmi non pesa sul budget; la parte sul budget si divide sui mesi scelti.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-                }.listRowBackground(NativeDesign.surface).disabled(submitted)
-            }
-            Section {
-                Text(plan.text("kind") == "goal" ? "Il piano si chiude e le quote future si annullano. Il denaro non utilizzato rimane nei risparmi." : "Il piano rimane attivo dopo il pagamento. Il fondo residuo e le quote future continuano.").font(.footnote).foregroundStyle(NativeDesign.secondary)
-            }.listRowBackground(NativeDesign.surface)
-            if let error { Section { NativeInlineMessage(text: error) }.listRowBackground(NativeDesign.surface) }
-        }.modifier(NativeListAppearance()).navigationTitle(startsWithExisting ? "Spesa già registrata" : "Registra pagamento").navigationBarTitleDisplayMode(.inline)
-            .onAppear { if startsWithExisting { usesExisting = true } }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(title: "Conferma", retry: submitted) { Task { await save() } }.disabled(saving || amountCents == nil || (usesExisting && movement == nil) || (NativeUtilityPeriodDraft.isCostFund(plan) && bill.months == nil)).accessibilityIdentifier("plan-payment-confirm") }
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
-            }
-            .task { amount = String(format: "%.2f", Double(expectedCents) / 100); competenceMonths = max(1, plan.integer("intervalMonths")); bill.prepare(day: CivilDate.day(date), required: NativeUtilityPeriodDraft.isCostFund(plan)) }
-            .onChange(of: movement) { _, value in
-                if let value { amount = String(format: "%.2f", Double(value.integer("amountCents")) / 100); date = CivilDate.date(value.text("date")) }
-            }
-            .interactiveDismissDisabled(saving)
-            // The difference starts all on savings; the user moves part of it to budget months.
-            .onChange(of: extra, initial: true) { _, value in difference = NativeExpenseSplit(savings: value) }
-    }
-    private func save() async {
-        guard let cents = amountCents else { return }
-        saving = true; editing = false; defer { saving = false }
-        do {
-            var payload: Record = ["requestId": .string(requestID), "planId": .string(plan.text("id")), "amountCents": .int(cents), "date": .string(CivilDate.day(date)), "cycleMonth": .string(cycleMonth), "competenceMonths": .int(competenceMonths)]
-            if bill.enabled {
-                guard bill.months != nil else { throw Message(text: "Verifica il periodo della bolletta.") }
-                payload.merge(bill.payload) { _, value in value }
-                payload["cycleMonth"] = .string(CivilDate.month(date))
-            }
-
-            if usesExisting {
-                guard let movement else { throw Message(text: "Scegli il movimento già registrato.") }
-                payload["movementId"] = movement["row"]
-            }
-            submitted = true
-            try await store.perform(bill.enabled ? "recordUtilityPlanPayment" : "recordFinancePlanPayment", payload)
-            await store.loadFinancePlans()
-            defer { onSaved() }
-            var part = difference; part.savings = min(part.savings, extra)
-            if !usesExisting, bill.enabled, extra > 0 {
-                // A bill: the savings part of the difference; the rest stays on its competence months.
-                let paid = store.finance.record("plansV2").records("payments").first { $0.text("requestId") == requestID || $0.text("id") == requestID }
-                guard let movementID = paid?.integer("movementId"), movementID > 0 else { throw Message(text: "Pagamento registrato. Riapri il piano per indicare la parte dai risparmi.") }
-                if part.savings > 0 {
-                    try await store.perform("changeExpenseDestination", ["requestId": .string(requestID + "-savings"), "movementId": .int(movementID),
-                                                                         "expenseDestination": .string("billSavings"), "utilitySavingsCents": .int(part.savings)])
-                }
-            } else if !usesExisting, let split = part.planPayload(uncovered: extra, day: CivilDate.day(Date())) {
-                let paid = store.finance.record("plansV2").records("payments").first { $0.text("requestId") == requestID || $0.text("id") == requestID }
-                guard let movementID = paid?.integer("movementId"), movementID > 0 else { throw Message(text: "Pagamento registrato. Riapri il piano per dividere la differenza sul budget.") }
-                var change: Record = ["requestId": .string(requestID + "-split"), "movementId": .int(movementID), "expenseDestination": .string("budgetSplit")]
-                change.merge(split) { _, value in value }
-                try await store.perform("changeExpenseDestination", change)
-            }
-            dismiss()
-        } catch { self.error = NativeFailure.message(error, writing: true) }
-    }
-}
-
 struct NativePlansInfo: View {
     var body: some View {
         List {
@@ -584,7 +560,7 @@ struct NativePlansInfo: View {
     }
 }
 
-private struct NativePlanMovementPicker: View {
+struct NativePlanMovementPicker: View {
     @EnvironmentObject var store: NativeStore
     @Binding var selection: Record?
     @State private var month = CivilDate.month()
@@ -652,7 +628,7 @@ private struct NativePlanQuotaEditor: View {
         }.modifier(NativeListAppearance()).navigationTitle("Modifica piano").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { NativeSheetCancel { dismiss() }.disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(retry: submitted) { Task { await save() } }.disabled(saving || Input.cents(amount) == nil).accessibilityIdentifier("plan-edit-save") }
+                ToolbarItem(placement: .confirmationAction) { NativeSheetConfirm(retry: submitted, saving: saving) { Task { await save() } }.disabled(saving || Input.cents(amount) == nil).accessibilityIdentifier("plan-edit-save") }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Fine") { editing = false } }
             }
             .task { first = max(first, plan.text("startMonth")); amount = String(format: "%.2f", Double(NativePlanRules.rate(plan, month: first)) / 100); last = max(first, plan.text("endMonth")) }
@@ -678,10 +654,11 @@ enum NativePlanKindText {
     static func title(_ kind: String) -> String {
         switch kind {
         case "advance": return "Anticipa budget"
-        case "fund", "goal": return "Fondo"
-        case "estimated": return "Utenza stimata"
+        case "fund": return "Impegno flessibile"
+        case "goal": return "Impegno a termine"
+        case "estimated": return "Impegno ricorrente stimato"
         case "recovery": return "Rateizza"
-        case "fixed": return "Spesa fissa"
+        case "fixed": return "Spesa ricorrente fissa"
         default: return "Piano"
         }
     }

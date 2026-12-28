@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 @MainActor final class NativeStore: ObservableObject {
+    private static let loginAccount = "nas"
     @Published private(set) var state = NativeArchive() {
         didSet { derivedShifts = nil; derivedTasks = nil; derivedCategories = nil; derivedEvents = nil; derivedTransactions = nil }
     }
@@ -17,6 +18,7 @@ import SwiftUI
     private let automaticallySyncsWrites: Bool
     @Published var error: String?
     @Published var notice: String?
+    @Published private(set) var operationReceipt: NativeOperationReceipt?
     @Published var financeMonth = CivilDate.month()
     @Published var calendarMonth = CivilDate.month()
     @Published var weather = ""
@@ -284,7 +286,7 @@ import SwiftUI
         let known = Set(state.pending.map(\.id))
         let acknowledged = Set(state.pending.filter { $0.accepted }.map(\.id))
         let uncertain = Set(state.pending.filter { $0.awaitingVerification == true }.map(\.id))
-        if state.changes110 != next.changes110 || uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
+        if state.planPaymentIntent != next.planPaymentIntent || state.changes110 != next.changes110 || uncertain != Set(next.pending.filter { $0.awaitingVerification == true }.map(\.id)) || next.pending.contains(where: { !known.contains($0.id) || ($0.accepted && !acknowledged.contains($0.id)) }) || next.pending.count < state.pending.count {
             NativeArchiveWriter.shared.flush()
             try NativeArchiveWriter.store(next, to: file)
         } else {
@@ -325,6 +327,9 @@ import SwiftUI
             throw Message(text: "Inserisci l’indirizzo HTTPS del server Life OS.")
         }
         let clean = "https://" + host + (u.port.map { ":\($0)" } ?? "")
+        guard state.planPaymentIntent == nil || clean == state.endpoint else {
+            throw Message(text: "Conferma prima l’esito del pagamento in sospeso sul server originale.")
+        }
         let firstConnection = state.endpoint == nil && !state.pending.contains(where: { $0.accepted })
         guard state.pending.isEmpty || clean == state.endpoint || firstConnection else {
             throw Message(text: "Ci sono movimenti da conservare: non possono essere inviati automaticamente a un altro server.")
@@ -344,6 +349,7 @@ import SwiftUI
     func useDemo() throws {
         guard archiveWritable else { throw Message(text: "L’archivio precedente non è leggibile e non verrà sovrascritto.") }
         guard !busy, !syncing else { throw Message(text: "Attendi la fine dell’operazione.") }
+        guard state.planPaymentIntent == nil else { throw Message(text: "Conferma prima l’esito del pagamento in sospeso.") }
         guard !state.demo else { notice = "La demo è già aperta. Le modifiche locali sono conservate."; return }
         if !state.demo {
             try JSONEncoder().encode(state).write(to: connectionFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -404,10 +410,14 @@ import SwiftUI
         request.setValue(server.absoluteString, forHTTPHeaderField: "Origin")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("2", forHTTPHeaderField: "X-LifeOS-Plans-Version")
-        request.httpBody = try JSONEncoder().encode(["user": "nas", "password": password])
-        let (_, response) = try await session.data(for: request)
+        request.httpBody = try JSONEncoder().encode(["user": Self.loginAccount, "password": password])
+        let generation = revision
+        let (_, response) = try await session.data(for: request, delegate: NativePlanNoRedirect())
+        guard self.server == server, generation == revision else { throw CancellationError() }
         guard let http = response as? HTTPURLResponse, http.url?.host == server.host,
               http.url?.scheme == server.scheme, http.url?.port == server.port else { throw Message(text: "Risposta di accesso non valida.") }
+        if http.statusCode == 503 { throw Message(text: "Servizio iPhone non disponibile. Riprova più tardi.") }
+        if http.statusCode == 429 { throw Message(text: "Troppi tentativi. Attendi prima di riprovare.") }
         guard http.statusCode == 200 else { throw Message(text: http.statusCode == 401 ? "Password non valida." : "Accesso non riuscito. Riprova tra poco.") }
         let headers = http.allHeaderFields.reduce(into: [String: String]()) { $0[String(describing: $1.key)] = String(describing: $1.value) }
         let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: server)
@@ -456,6 +466,7 @@ import SwiftUI
         var root = value.object, doc = root.record("doc")
         doc["entries"] = .array(NativePrivateLog.applyLocally(ops, to: doc.records("entries")).map(JSONValue.object))
         root["doc"] = .object(doc)
+        root["token"]=nil // optimistic document is not a confirmed revision
         return .object(root)
     }
     /// OFFLINE-109: the last copy of a read, without asking the server (screens show it while the fresh one arrives).
@@ -540,6 +551,211 @@ import SwiftUI
         }
         throw URLError(.unknown)
     }
+    /// Read exactly the same recorded-intake contract as the web; never add Apple Health copies.
+    func readCanonicalNutritionDay(day: String) async throws -> NativeCanonicalNutritionDay {
+        let result: NativeCanonicalNutritionDay = try await canonicalRead("nutrition/day", query: [URLQueryItem(name: "day", value: day)])
+        guard result.day == day, Set(result.nutrients.map(\.key)).count == result.nutrients.count else { throw URLError(.cannotParseResponse) }
+        return result
+    }
+    func readCanonicalNutritionPeriod(from: String, to: String) async throws -> NativeCanonicalNutritionPeriod {
+        let result: NativeCanonicalNutritionPeriod = try await canonicalRead("nutrition/period", query: [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to)])
+        guard result.from == from, result.to == to, !result.days.isEmpty,
+              result.days.first?.day == from, result.days.last?.day == to,
+              result.days.enumerated().allSatisfy({ $0.element.day == CivilDate.adding($0.offset, to: from) && $0.element.entries >= 0 }),
+              result.daysWithEntries == result.days.filter({ $0.entries > 0 }).count else { throw URLError(.cannotParseResponse) }
+        return result
+    }
+    func financeReport<T: NativeFinanceReport>(_ type: T.Type, query: [URLQueryItem]) async throws -> T {
+        try await canonicalRead("finance/" + T.route, query: query)
+    }
+    private func canonicalRead<T: Decodable>(_ path: String, query: [URLQueryItem]) async throws -> T {
+        guard !isDemo, let origin = server, !needsSignIn,
+              var components = URLComponents(url: origin.appendingPathComponent("api/v2/" + path), resolvingAgainstBaseURL: false) else { throw URLError(.userAuthenticationRequired) }
+        components.queryItems = query.isEmpty ? nil : query
+        guard let url = components.url else { throw URLError(.badURL) }
+        let connectionRevision = revision
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
+        request.httpMethod = "GET"
+        let (data, response) = try await session.data(for: request, delegate: NativePlanNoRedirect())
+        try Task.checkCancellation()
+        guard origin == server, connectionRevision == revision, let http = response as? HTTPURLResponse,
+              http.url?.scheme == origin.scheme, http.url?.host == origin.host, http.url?.port == origin.port else { throw CancellationError() }
+        if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
+        guard http.statusCode == 200, http.mimeType == "application/json", http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" else { throw NativeServerUnavailable(status: http.statusCode) }
+        let result = try JSONDecoder().decode(T.self, from: data)
+        if let report = result as? any NativeScopedResponse {
+            guard !report.clientScope.isEmpty,
+                  report.clientScope == http.value(forHTTPHeaderField: "X-LifeOS-Verified-Scope") else {
+                throw URLError(.cannotParseResponse)
+            }
+        }
+        return result
+    }
+
+    /// Connected direct-plan payment only. The legacy attachment flow remains separate.
+    func readPlanPaymentQuote(_ draft: NativePlanPaymentDraft) async throws -> NativePlanPaymentProof {
+        guard !isDemo, let origin = server, !needsSignIn else { throw URLError(.userAuthenticationRequired) }
+        let generation = revision
+        let request = try NativePlanPaymentTransport.quoteRequest(draft, origin: origin)
+        let (data, http) = try await planPaymentResponse(request, origin: origin, generation: generation)
+        guard http.statusCode == 200 else { throw Message(text: "Anteprima pagamento non disponibile. Riprova.") }
+        let quote = try JSONDecoder().decode(NativePlanPaymentQuote.self, from: data)
+        try quote.validate(draft)
+        return NativePlanPaymentProof(draft: draft, quote: quote, origin: origin.absoluteString, connectionRevision: generation)
+    }
+
+    /// Persist the exact request before its first send; no automatic retry or offline enqueue.
+    func sendPlanPayment(_ proof: NativePlanPaymentProof, savingsCents: Int, budgetMonths: [String], requestID: String, reviewed: NativePlanPaymentIntent? = nil) async throws -> NativeCanonicalPlanResult {
+        guard let origin = server, !isDemo, !needsSignIn, !busy, !syncing,
+              state.pending.isEmpty, state.planPaymentIntent == nil,
+              proof.origin == origin.absoluteString, proof.connectionRevision == revision else {
+            throw Message(text: "Aggiorna l’anteprima o verifica il pagamento in sospeso prima di registrare.")
+        }
+        let exact = reviewed?.request.command.recoveryAllocations ?? reviewed?.request.command.billBudgetAllocations
+        let intent = try NativePlanPaymentIntent(proof: proof, savingsCents: savingsCents, budgetMonths: budgetMonths, requestID: requestID, exact: exact)
+        guard reviewed == nil || reviewed == intent else { throw Message(text: "Aggiorna la ripartizione.") }
+        var next = state; next.planPaymentIntent = intent
+        try save(next)
+        return try await transmitPlanPayment(intent, verifyScope: false)
+    }
+
+    /// After an uncertain response or relaunch, repeat *only* the stored bytes/identity, explicitly.
+    /// A paid fixed cycle may no longer be quotable; check scope independently, without recomputing allocation.
+    func retryPlanPayment() async throws -> NativeCanonicalPlanResult {
+        guard let intent = state.planPaymentIntent else { throw Message(text: "Nessun pagamento in sospeso.") }
+        return try await transmitPlanPayment(intent, verifyScope: true)
+    }
+
+    /// The demo keeps its local calculations and publishes one local archive, never a server receipt.
+    func recordDemoDirectPlanPayment(_ payload: Record, difference: NativeExpenseSplit, uncovered: Int) throws {
+        guard isDemo else { throw Message(text: "Operazione riservata alla demo.") }
+        var next = state
+        try NativePlanDemo.recordDirect(payload, difference: difference, uncovered: uncovered, state: &next)
+        next.refreshedAt = Date(); try save(next)
+        operationReceipt = NativeOperationReceipt(.local)
+    }
+
+    /// Exact receipt is already confirmed; refresh views only (no sync/replay queue).
+    func refreshAfterPlanPayment(_ receipt: NativeCanonicalPlanReceipt) async {
+        guard !busy, !syncing, !isDemo, server != nil else { return }
+        let generation = revision, month = financeMonth
+        var financeConfirmed = false
+        busy = true
+        do { try await refresh(.finance); financeConfirmed = true } catch { }
+        busy = false
+        await loadFinancePlans()
+        let paymentConfirmed = state.finance.record("plansV2").records("payments").contains {
+            $0.text("id") == receipt.paymentId && $0.text("planId") == receipt.planId && $0.text("status") == "posted"
+        }
+        if financeConfirmed, paymentConfirmed, !Task.isCancelled, generation == revision, month == financeMonth, state.financeMonth == month,
+           state.finance.record("plansV2").text("month") == month, plansError == nil {
+            operationReceipt = NativeOperationReceipt(.updated)
+            notice = "Pagamento registrato."
+        } else {
+            operationReceipt = NativeOperationReceipt(.refreshRequired)
+            notice = "Pagamento confermato. Aggiorna i dati prima di altre operazioni."
+        }
+    }
+
+    private func transmitPlanPayment(_ intent: NativePlanPaymentIntent, verifyScope: Bool) async throws -> NativeCanonicalPlanResult {
+        guard let origin = server, !isDemo, !needsSignIn, !busy, !syncing, state.pending.isEmpty,
+              state.planPaymentIntent == intent, intent.origin == origin.absoluteString else {
+            throw Message(text: "Verifica il pagamento sul server originale prima di continuare.")
+        }
+        busy = true; defer { busy = false }
+        operationReceipt = nil
+        let generation = revision
+        if verifyScope {
+            let scopeRequest = try NativePlanPaymentTransport.scopeRequest(intent, origin: origin)
+            let (data, http) = try await planPaymentResponse(scopeRequest, origin: origin, generation: generation)
+            try NativePlanPaymentTransport.verifyScope(data, status: http.statusCode, expected: intent.scope)
+        }
+        try Task.checkCancellation()
+        let request = try NativePlanPaymentTransport.paymentRequest(intent, origin: origin)
+        let (data, http) = try await planPaymentResponse(request, origin: origin, generation: generation)
+        let result = try NativePlanPaymentTransport.result(data, status: http.statusCode, intent: intent)
+        var next = state; next.planPaymentIntent = nil
+        try save(next)
+        if case .applied = result {
+            operationReceipt = NativeOperationReceipt(.refreshRequired)
+            notice = "Pagamento registrato. Aggiorna i piani prima di ripetere altre operazioni."
+        }
+        return result
+    }
+
+    func flexibleDay() async throws -> NativeFlexibleDay {
+        let response: NativeFlexibleDay = try await canonicalRead("habits/flexible", query: [])
+        guard response.isValid else { throw URLError(.cannotParseResponse) }
+        return response
+    }
+
+    func applyFlexibleHabit(_ command: Record, scope: String) async throws {
+        let result = try await scopedCommand("habits/flexible", body: command, scope: scope)
+        guard result.text("status") == "applied", result["id"] == command["id"] else {
+            throw URLError(.cannotParseResponse)
+        }
+    }
+
+    private func scopedCommand(_ path: String, body: Record, scope: String) async throws -> Record {
+        guard let origin = server, !isDemo, !needsSignIn, !scope.isEmpty else { throw URLError(.userAuthenticationRequired) }
+        var request = URLRequest(url: origin.appendingPathComponent("api/v2/" + path),
+                                 cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        request.httpMethod = "POST"
+        request.setValue(origin.absoluteString, forHTTPHeaderField: "Origin")
+        request.setValue(scope, forHTTPHeaderField: "X-LifeOS-Scope")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        let (data, http) = try await planPaymentResponse(request, origin: origin, generation: revision)
+        guard http.statusCode == 200 else {
+            throw NativeRequestRejected(status: http.statusCode, message: "Aggiorna i dati e verifica la modifica.")
+        }
+        guard http.value(forHTTPHeaderField: "X-LifeOS-Verified-Scope") == scope else { throw URLError(.cannotParseResponse) }
+        return try JSONDecoder().decode(Record.self, from: data)
+    }
+
+    func createFunding(_ body: Record, kind: NativeFundingKind, scope: String) async throws {
+        let path = kind.isPlan ? "finance/plans" : "finance/movements/create"
+        let receipt = try await scopedCommand(path, body: body, scope: scope)
+        guard receipt.text("status") == "applied" else { throw URLError(.cannotParseResponse) }
+        if kind.isPlan {
+            guard receipt["planId"] == body["requestId"], receipt.integer("revision") > body.integer("expectedRevision")
+            else { throw URLError(.cannotParseResponse) }
+        } else {
+            let ids = receipt["rowIds"]?.array.map { $0.number } ?? []
+            guard ids.count == (kind == .transfer ? 2 : 1), Set(ids).count == ids.count,
+                  ids.allSatisfy({ $0 > 0 && Int(exactly: $0) != nil }) else { throw URLError(.cannotParseResponse) }
+        }
+        etags.removeAll()
+    }
+
+    func sendCorrection(_ draft: Record, scope: String, previewToken: String?) async throws -> Record {
+        let family = draft["expectedPaymentId"] != nil ? "fund/" : (draft["expectedBillId"] != nil ? "utility/" : "")
+        let action = family + (previewToken == nil ? "preview" : "apply")
+        var body = draft
+        if let previewToken { body["previewToken"] = .string(previewToken) }
+        let result = try await scopedCommand("finance/movements/correction/" + action, body: body, scope: scope)
+        if previewToken == nil {
+            guard result.text("clientScope") == scope, result.integer("version") == 1,
+                  result.text("token").count == 64, result.text("token").allSatisfy({ $0.isHexDigit }),
+                  result["nextAmountCents"] == draft["amountCents"] else { throw URLError(.cannotParseResponse) }
+        } else {
+            guard result.text("status") == "applied", result["row"] == draft["row"] else { throw URLError(.cannotParseResponse) }
+            etags.removeAll()
+        }
+        return result
+    }
+
+    private func planPaymentResponse(_ request: URLRequest, origin: URL, generation: Int) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await session.data(for: request, delegate: NativePlanNoRedirect())
+        try Task.checkCancellation()
+        guard server == origin, revision == generation, let http = response as? HTTPURLResponse,
+              http.url?.scheme == origin.scheme, http.url?.host == origin.host, http.url?.port == origin.port,
+              http.url?.path == request.url?.path else { throw CancellationError() }
+        if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
+        guard http.mimeType == "application/json", http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" else { throw URLError(.cannotParseResponse) }
+        return (data, http)
+    }
+
     private func requestOnce(_ method: String, args: [JSONValue], conditional: Bool) async throws -> (JSONValue, Data) {
         guard let server else { throw Message(text: "Collega prima Life OS nelle Impostazioni.") }
         var request = URLRequest(url: server.appendingPathComponent("api/" + method))
@@ -552,14 +768,15 @@ import SwiftUI
         if let etagKey, let tag = etags[etagKey], state.pending.isEmpty, !state.imported {
             request.setValue(tag, forHTTPHeaderField: "If-None-Match"); request.cachePolicy = .reloadIgnoringLocalCacheData
         }
-        let (data, response) = try await session.data(for: request)
+        let generation = revision
+        let (data, response) = try await session.data(for: request, delegate: NativePlanNoRedirect())
+        guard self.server == server, generation == revision else { throw CancellationError() }
         guard let http = response as? HTTPURLResponse, http.url?.host == server.host, http.url?.scheme == server.scheme,
               http.url?.port == server.port else {
             throw Message(text: "Accedi a Life OS nelle Impostazioni.")
         }
         if http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" { sharedDatabase = true }
         if http.statusCode == 304, etagKey != nil { throw NativeNotModified() }
-        if let etagKey { etags[etagKey] = http.value(forHTTPHeaderField: "ETag") }
         guard (200..<300).contains(http.statusCode) else {
             if [429, 500, 502, 503, 504].contains(http.statusCode) { throw NativeServerUnavailable(status: http.statusCode) }
             if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
@@ -572,7 +789,10 @@ import SwiftUI
         guard http.mimeType == "application/json" else { throw Message(text: "Il server non ha restituito JSON. Verifica l’accesso a Life OS.") }
         // APP-LAG-2026-11-26: large answers (finance, Bloom) are decoded away from the main thread.
         // PERF-109: with JSONSerialization (see NativeFastJSON), not the throwing Codable path.
-        return (try await Task.detached(priority: .userInitiated) { try NativeFastJSON.parse(data) }.value, data)
+        let parsed = try await Task.detached(priority: .userInitiated) { try NativeFastJSON.parse(data) }.value
+        guard self.server == server, generation == revision else { throw CancellationError() }
+        if let etagKey { etags[etagKey] = http.value(forHTTPHeaderField: "ETag") }
+        return (parsed, data)
     }
     private func fetchPart(_ method: String, args: [JSONValue], needed: Bool, otherMonth: Bool) async -> Result<(value: JSONValue, cached: Bool), Error>? {
         guard needed else { return nil }
@@ -761,17 +981,21 @@ import SwiftUI
                     continue
                 }
                 do {
-                    if write.method == "deleteMovement", let expected = write.payload["expected110"]?.object {
-                        let current = try await readDetailed("getMovement", args: args, useCache: false).value.object
-                        guard current == expected, !expected.isEmpty else {
-                            throw Message(text: "Movimento cambiato durante la disconnessione. Eliminazione sospesa.")
+                    if NativeLifeProof.supported(life),NativeLifeProof.protected.contains(write.method),!NativeLifeProof.valid(write.method,payload:write.payload,args:write.args) {
+                        throw Message(text:"Modifica precedente senza revisione. Rivedila nelle modifiche in attesa.")
+                    }
+                    if write.method == "deleteMovement" {
+                        guard args.count == 2,NativeLedgerProof.valid(args[1].object) else {
+                            throw Message(text: "Eliminazione precedente senza revisione. Rivedi il movimento prima di riprovare.")
                         }
+                        // Exact receipt permits retry after a lost response: no fresh
+                        // read may substitute for or reject an already applied command.
                     }
                     if needsReceipt { try markForVerification(write.id, true) }
                     let result = try await read(write.method, args: args)
                     // OFFLINE-109: calls queued without network keep the confirmation rule they had when sent directly.
                     let accepted = write.method == "saveExtra" ? result.object.integer("row") > 0
-                        : NativeOfflinePolicy.deferrable.contains(write.method) ? result != .bool(false) : result == .bool(true)
+                        : (NativeOfflinePolicy.deferrable.contains(write.method) || NativePersonalProof.versioned(write.method,args:write.args)) ? result != .bool(false) : result == .bool(true)
                     guard accepted else { throw Message(text: "Il server non ha confermato la modifica. La coda è conservata.") }
                     var next = state
                     if let index = next.pending.firstIndex(where: { $0.id == write.id }) { next.pending[index].accepted = true; next.pending[index].awaitingVerification = nil }
@@ -792,8 +1016,13 @@ import SwiftUI
             // Bloom and personal foods: server first, device cache (BUILD93-REQUEST-2026-11-21).
             // Only the real app store (no injected test session) talks to the shared service.
             if publishesWidgets {
+            let destination = state.endpoint
             NativeOnlineSync.shared.connect { [weak self] method, args in
-                guard let self else { throw CancellationError() }
+                guard let self, let destination, self.state.endpoint == destination else { throw CancellationError() }
+                if method.hasSuffix("FoodDiary") || method.hasSuffix("FoodDiaryEntry") {
+                    try NativeFoodDiarySync.shared.bindDiary(endpoint: destination, account: Self.loginAccount)
+                    return try await self.readDetailed(method, args: args, useCache: false).value
+                }
                 return try await self.read(method, args: args)
             }
             await NativeOnlineSync.shared.run()
@@ -832,10 +1061,12 @@ import SwiftUI
             p["source"] = .string("task"); p["sourceId"] = .int(max(0, payload.integer("id")))
             p["day"] = p["scheduled_date"]; p["start_time"] = p["scheduled_time"]
             p["completed"] = .bool(old.text("status") == "done"); p["statusIntent"] = .bool(false)
+            if let proof=old["activity_revision"] {p["expectedToken"]=proof}
             try await perform("saveActivity", p); return
         }
         if method == "saveActivity" { try NativeActivityDraft.validate(payload) }
         if ["setTaskStatus", "setEventOccurrence"].contains(method), payload.integer("id") < 0 {
+            if NativeLifeProof.supported(life) {throw Message(text:"Attendi la conferma della nuova attività prima di modificarla.")}
             let row = (tasks + events).first { $0.integer("id") == payload.integer("id") }
             guard var p = row else { throw Message(text: "Attività locale non trovata.") }
             p["uid"] = p["activity_uid"]; p["source"] = .string(method == "setTaskStatus" ? "task" : "event"); p["sourceId"] = .int(0)
@@ -859,14 +1090,18 @@ import SwiftUI
                 try NativeExpenseDemo.apply(method, payload: payload, state: &next)
             } else { try DemoActions.apply(method, payload, args: args, state: &next) }
             if ["editMovement", "deleteMovement"].contains(method) { NativeUtilityDemo.project(month: next.financeMonth, state: &next) }
-            next.refreshedAt = Date(); try save(next); return
+            next.refreshedAt = Date(); try save(next)
+            operationReceipt = NativeOperationReceipt(.local)
+            return
         }
+        payload = try NativeLifeProof.prepare(method,payload:payload,args:args,life:life)
         try NativeServerFeaturePolicy.validate(method, payload: payload, life: life)
         if method == "saveActivity" {
             guard server != nil else { throw Message(text: "Collega il server per sincronizzare le attività.") }
             guard life.record("capabilities").integer("unifiedActivities") >= 1 else { throw Message(text: "Il server deve essere aggiornato per conservare attività ed eventi unificati. I dati restano nell’editor.") }
             var next = state, p = payload
-            let request = UUID().uuidString
+            let request = p.text("requestId",fallback:UUID().uuidString)
+            if NativeLifeProof.supported(life),next.pending.contains(where:{$0.method=="saveActivity" && $0.payload.text("uid")==p.text("uid")}) {throw Message(text:"Attendi la conferma della modifica precedente a questa attività.")}
             p["requestId"] = .string(request)
             let lowest = (next.life.records("tasks") + next.life.records("events")).map { $0.integer("id") }.min() ?? 0
             p["localID"] = .int(min(-1, lowest - 1))
@@ -874,15 +1109,19 @@ import SwiftUI
             next.pending.append(PendingWrite(id: request, method: method, payload: p))
             try save(next)
             notice = "Salvato sul dispositivo · conferma del server in attesa"
+            operationReceipt = NativeOperationReceipt(.queued)
             scheduleSync(); return
         }
         if LocalLifeMutation.supports(method) {
             guard server != nil else { throw Message(text: "Collega il server per sincronizzare le modifiche.") }
             var next = state
+            let intent=PendingWrite(id:payload.text("requestId",fallback:UUID().uuidString),method:method,payload:payload)
+            if NativeLifeProof.supported(life),NativeLifeProof.protected.contains(method),next.pending.contains(where:{LocalLifeMutation.key($0)==LocalLifeMutation.key(intent)}) {throw Message(text:"Attendi la conferma della modifica precedente.")}
             try LocalLifeMutation.apply(method, payload, to: &next.life)
-            next.pending.append(PendingWrite(id: UUID().uuidString, method: method, payload: payload))
+            next.pending.append(intent)
             try save(next)
             notice = "Salvato sul dispositivo · sincronizzazione in attesa"
+            operationReceipt = NativeOperationReceipt(.queued)
             scheduleSync()
             return
         }
@@ -895,6 +1134,7 @@ import SwiftUI
             if !next.pending.contains(where: { $0.id == id }) { next.pending.append(PendingWrite(id: id, method: method, payload: p)) }
             try save(next)
             notice = "Salvato sul dispositivo."
+            operationReceipt = NativeOperationReceipt(.queued)
             scheduleSync(); return
         }
         guard server != nil else { throw Message(text: "Questo snapshot è consultabile. Per modificare attività e calendario usa la demo o collega Life OS.") }
@@ -903,26 +1143,61 @@ import SwiftUI
         while syncing { try await Task.sleep(nanoseconds: 50_000_000) }
         guard !busy else { throw Message(text: "Attendi la fine del salvataggio.") }
         busy = true; defer { busy = false }
-        // No automatic retry: these API methods do not all support request IDs.
+        // Versioned life commands have exact receipts: retain intent before sending,
+        // even online, so a lost response or process exit cannot lose the write.
+        let versioned=(NativeLifeProof.supported(life)&&NativeLifeProof.protected.contains(method))||NativePersonalProof.versioned(method,args:args)
+        let requestID=NativeLifeProof.positional.contains(method) ? (args?.last?.string ?? "") : payload.text("requestId")
+        if versioned {
+            var next=state
+            let intent=PendingWrite(id:requestID,method:method,payload:payload,args:args)
+            if let prior=next.pending.first(where:{$0.id==requestID}) {
+                guard prior.method==method,prior.payload==payload,prior.args==args else{throw Message(text:"La modifica in attesa ha un contenuto diverso.")}
+            } else {next.pending.append(intent);try save(next)}
+        }
         let result: JSONValue
         do { result = try await read(method, args: args ?? [.object(payload)]) }
-        catch let error where NativeOfflinePolicy.notSent(error) && NativeOfflinePolicy.deferrable.contains(method) {
-            try queueOffline(method, payload, args: args); return
+        catch let issue where NativeOfflinePolicy.notSent(issue) && NativeOfflinePolicy.deferrable.contains(method) {
+            if versioned {
+                var next=state
+                if let intent=next.pending.first(where:{$0.id==requestID}) {NativeOfflinePolicy.applyLocally(intent,life:&next.life,finance:&next.finance);try save(next)}
+                notice="Salvato sul dispositivo, in attesa di rete";operationReceipt=NativeOperationReceipt(.offline)
+            } else {try queueOffline(method, payload, args: args)}
+            return
+        } catch {
+            if versioned && NativeSyncPolicy.isTransient(error){scheduleSync()}
+            throw error
         }
         guard result != .bool(false) else { throw Message(text: "Il server non ha confermato la modifica.") }
-        do { try await refresh(NativeSyncPolicy.scope(for: method)) }
-        catch { notice = "Operazione inviata. Aggiornamento non riuscito: sincronizza prima di ripetere l’azione." }
+        if versioned {
+            var next=state
+            if let i=next.pending.firstIndex(where:{$0.id==requestID}) {next.pending[i].accepted=true;try save(next)}
+        }
+        do {
+            try await refresh(NativeSyncPolicy.scope(for: method))
+            if versioned {var next=state;next.pending.removeAll{$0.id==requestID&&$0.accepted};try save(next)}
+            operationReceipt = NativeOperationReceipt(.updated)
+        } catch {
+            notice = "Operazione inviata. Aggiornamento non riuscito: sincronizza prima di ripetere l’azione."
+            operationReceipt = NativeOperationReceipt(.refreshRequired)
+        }
     }
     /// OFFLINE-109: keeps a change made without network, shows it where it is safe (see NativeOfflinePolicy), sends it later.
     func queueOffline(_ method: String, _ payload: Record, args: [JSONValue]?) throws {
         // A row created offline has no server id yet: changes to it wait for its first send.
         guard payload.integer("id") >= 0, (args?.first?.number ?? 0) >= 0 else { throw Message(text: "Attendi che la modifica precedente arrivi al server, poi riprova.") }
         var next = state
-        let write = PendingWrite(id: UUID().uuidString, method: method, payload: payload, args: args)
+        let revisioned=(NativeLifeProof.supported(life)&&NativeLifeProof.protected.contains(method))||NativePersonalProof.versioned(method,args:args)
+        let identity=revisioned ? (NativeLifeProof.positional.contains(method) ? (args?.last?.string ?? "") : payload.text("requestId")) : UUID().uuidString
+        let write = PendingWrite(id: identity, method: method, payload: payload, args: args)
+        if let prior=next.pending.first(where:{$0.id==identity}) {
+            guard prior.method==method,prior.payload==payload,prior.args==args else{throw Message(text:"La modifica in attesa ha un contenuto diverso.")}
+            notice="Modifica già in attesa di sincronizzazione";operationReceipt=NativeOperationReceipt(.offline);return
+        }
         NativeOfflinePolicy.applyLocally(write, life: &next.life, finance: &next.finance)
         next.pending.append(write)
         try save(next)
         notice = "Salvato sul dispositivo · parte quando torna la rete"
+        operationReceipt = NativeOperationReceipt(.offline)
         setStatus("Modifiche sul dispositivo · in attesa di rete")
     }
     func deleteVerified110(_ expected: Record) async throws {
@@ -933,7 +1208,8 @@ import SwiftUI
         busy = true; defer { busy = false }
         let current = try await readDetailed("getMovement", args: [.int(row)], useCache: false).value.object
         guard current == expected else { throw Message(text: "Movimento cambiato. Aggiorna il registro.") }
-        let result = try await read("deleteMovement", args: [.int(row)])
+        guard let proof=NativeLedgerProof.command(expected,requestID:UUID().uuidString) else {throw Message(text:"Manca la revisione del movimento. Aggiorna il registro.")}
+        let result = try await read("deleteMovement", args: [.int(row),.object(proof)])
         guard MovementReview110.deletionConfirmed(result) else {
             throw Message(text: "Eliminazione non confermata. Verifica il registro.")
         }

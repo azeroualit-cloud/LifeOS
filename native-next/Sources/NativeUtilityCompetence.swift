@@ -12,7 +12,8 @@ struct NativeUtilityPeriodDraft: Equatable {
     var end = ""
     static let categories: Set<String> = ["Elettricità", "Gas", "Acqua", "Utenze", "Condominio"]
     static func isCostFund(_ plan: Record) -> Bool {
-        plan.text("kind") == "estimated" || (["fund", "fixed", "goal"].contains(plan.text("kind")) && categories.contains(plan.text("category")))
+        if plan["utilityCostFund"] != nil { return plan.flag("utilityCostFund") }
+        return plan.text("kind") == "estimated" || (["fund", "fixed", "goal"].contains(plan.text("kind")) && categories.contains(plan.text("category")))
     }
     var months: [String]? {
         guard NativePlanRules.validMonth(start), NativePlanRules.validMonth(end), start <= end else { return nil }

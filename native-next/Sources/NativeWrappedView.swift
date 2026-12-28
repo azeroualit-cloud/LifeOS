@@ -426,7 +426,9 @@ struct NativeWrappedArt: View {
             let radius = (mini ? 6 : 24) + Double(d) * m * 0.055, p = e(t * 1.3 - Double(d) * 0.08)
             c.stroke(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)), with: .color(Color.white.opacity(0.1)), style: style)
             guard row.kcal > 0 else { continue }
-            let energy = row.protein * 4 + row.carbs * 4 + row.fat * 9
+            // The ring uses declared energy for its length. Missing canonical macro fractions stay neutral.
+            let hasMacros = row.recordedNutrition.map { $0.protein != nil && $0.carbohydrate != nil && $0.fat != nil } ?? true
+            let energy = hasMacros ? row.protein * 4 + row.carbs * 4 + row.fat * 9 : 0
             let parts = energy > 0 ? [row.protein * 4 / energy, row.carbs * 4 / energy, row.fat * 9 / energy] : [1, 0, 0]
             var a = -Double.pi / 2 + sin(clock / 3 + Double(d)) * 0.05
             for (k, q) in parts.enumerated() {
@@ -519,9 +521,15 @@ struct NativeWrappedArt: View {
 
 @MainActor enum NativeWrappedLoader {
     enum LoadError: Error { case incomplete }
-    /// From the app's server (same numbers as the site); steps and workouts fall back to Salute on the phone.
+    /// Use the shared canonical period for connected nutrition; preserve existing movement/weight sources.
     static func load(_ store: NativeStore, from: String, to: String, bloom: Bool) async throws -> NativeWrappedInput {
         if store.isDemo { return NativeWrapped.demo(from: from, to: to) }
+        let origin = store.server
+        let canonical: NativeNutritionPeriodSnapshot?
+        if origin != nil {
+            let period = try await store.readCanonicalNutritionPeriod(from: from, to: to)
+            canonical = try NativeNutritionPeriodSnapshot(periods: [period])
+        } else { canonical = nil }
         let months = NativeFinanceAnalysis93.months(from: String(from.prefix(7)), to: String(to.prefix(7)))
         let spending = await store.spending110(months: months, fresh: true)
         guard spending.count == months.count else { throw LoadError.incomplete }
@@ -549,8 +557,18 @@ struct NativeWrappedArt: View {
                 health.append(["day": .string(day), "type": .string("HKWorkoutTypeIdentifier"), "sum": .number(Double(list.reduce(0) { $0 + $1.minutes })), "count": .number(Double(list.count))])
             }
         }
-        return NativeWrappedInput.build(from: from, to: to, health: health, diary: NativeNutritionUIFixture.current.entries, transactions: transactions,
-                                        shifts: shifts, bloom: items, categoryName: NativeCategoryTree.label)
+        try Task.checkCancellation()
+        guard store.server == origin, origin == nil || !store.needsSignIn else { throw CancellationError() }
+        // Connected mode may still use the existing measured health data for movement/weight, not dietary mirrors.
+        if origin != nil {
+            let dietary = Set(["kcal", "protein", "carbs", "fat"])
+            health.removeAll { dietary.contains(NativeWrappedInput.healthKinds[$0.text("type")] ?? "") }
+        }
+        let base = NativeWrappedInput.build(from: from, to: to, health: health,
+                                            diary: origin == nil ? NativeNutritionUIFixture.current.entries : [], transactions: transactions,
+                                            shifts: shifts, bloom: items, categoryName: NativeCategoryTree.label)
+        if origin != nil { return try base.applyingCanonicalNutrition(canonical, from: from, to: to) }
+        return base
     }
 }
 
@@ -569,10 +587,18 @@ private struct WrappedPeriodReader: View {
         case annual(Int)
         case weekly(String)
     }
+    private struct Request: Equatable {
+        let period: Period
+        let revision: Int
+        let origin: URL?
+        let demo: Bool
+    }
     @EnvironmentObject private var store: NativeStore
     @State private var period: Period
     @State private var revision = 0
-    @State private var failed = false
+    @State private var failed: Request?
+    @State private var completed: Request?
+    private var request: Request { Request(period: period, revision: revision, origin: store.server, demo: store.isDemo) }
     @State private var slides: [NativeWrappedSlide] = []
     @State private var week: NativeWrapped.Week?
 
@@ -587,15 +613,17 @@ private struct WrappedPeriodReader: View {
             period = .weekly(CivilDate.adding(7 * step, to: day))
         }
         slides = []
-        failed = false
+        failed = nil
+        completed = nil
         revision += 1
     }
 
     var body: some View {
+        let requested = request
         Group {
-            if failed {
+            if failed == requested {
                 NativeWrappedWaiting(text: "Dati incompleti. Verifica la connessione.") { change(0) }
-            } else if slides.isEmpty {
+            } else if completed != requested || slides.isEmpty {
                 NativeWrappedWaiting(text: "Aggiorno i dati...")
             } else {
                 switch period {
@@ -608,24 +636,30 @@ private struct WrappedPeriodReader: View {
                 }
             }
         }
-        .task(id: revision) {
+        .task(id: requested) {
+            guard request == requested else { return }
+            failed = nil; completed = nil
             do {
-                switch period {
+                switch requested.period {
                 case .annual(let year):
                     let end = min("\(year)-12-31", CivilDate.day())
                     let input = try await NativeWrappedLoader.load(store, from: "\(year)-01-01", to: end, bloom: true)
                     try Task.checkCancellation()
+                    guard request == requested else { return }
                     slides = NativeWrapped.year(year, input)
+                    completed = requested
                 case .weekly(let day):
                     let input = try await NativeWrappedLoader.load(store, from: CivilDate.adding(-28, to: day),
                                                                   to: CivilDate.adding(6, to: day), bloom: false)
                     try Task.checkCancellation()
+                    guard request == requested else { return }
                     let recap = NativeWrapped.week(day, input)
                     week = recap.week
                     slides = recap.slides
+                    completed = requested
                 }
             } catch {
-                if !Task.isCancelled { failed = true }
+                if !Task.isCancelled, request == requested { failed = requested }
             }
         }
     }
