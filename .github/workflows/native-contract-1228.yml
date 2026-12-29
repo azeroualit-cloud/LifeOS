@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           export TMPDIR="$RUNNER_TEMP"
-          python3 -u scripts/native-contract-macos.py --future-only --baseline "$RUNNER_TEMP/base.zip" 2>&1 | tee "$RUNNER_TEMP/contract.log"
+          python3 -u scripts/native-contract-macos.py --continuity --baseline "$RUNNER_TEMP/base.zip" 2>&1 | tee "$RUNNER_TEMP/contract.log"
       - name: Collect test evidence
         if: always()
         run: |
