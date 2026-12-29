@@ -716,6 +716,22 @@ import SwiftUI
         return try JSONDecoder().decode(Record.self, from: data)
     }
 
+    func prepareMeal(_ meal: NativeMealImport, date: Date) async throws -> NativeMealAttempt {
+        guard let origin = server else { throw URLError(.userAuthenticationRequired) }
+        let day = CivilDate.day(date)
+        let proof: NativeMealScope = try await canonicalRead("nutrition/day", query: [URLQueryItem(name: "day", value: day)])
+        guard proof.day == day else { throw URLError(.cannotParseResponse) }
+        return NativeMealAttempt(body: meal.command(date: date, id: UUID()), scope: proof.clientScope, origin: origin)
+    }
+
+    func importMeal(_ attempt: NativeMealAttempt) async throws {
+        guard attempt.origin == server else { throw URLError(.userAuthenticationRequired) }
+        let receipt = try await scopedCommand("nutrition/day", body: attempt.body, scope: attempt.scope)
+        guard receipt.text("status") == "applied", let id = UUID(uuidString: receipt.text("id")),
+              id == UUID(uuidString: attempt.body.text("requestId")) else { throw URLError(.cannotParseResponse) }
+        etags.removeAll()
+    }
+
     func createFunding(_ body: Record, kind: NativeFundingKind, scope: String) async throws {
         let path = kind.isPlan ? "finance/plans" : "finance/movements/create"
         let receipt = try await scopedCommand(path, body: body, scope: scope)

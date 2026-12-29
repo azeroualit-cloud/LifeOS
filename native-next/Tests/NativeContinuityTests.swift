@@ -54,10 +54,14 @@ import UIKit
 
     func testImpactChecksPeriodAndMissingHistory() throws {
         let raw = """
-        {"version":1,"clientScope":"synthetic","months":[
-          {"month":"2026-11","state":"unavailable","totalCents":null},
-          {"month":"2026-12","state":"current","totalCents":0,"spentCents":0,"committedCents":0},
-          {"month":"2027-01","state":"commitments","totalCents":44,"spentCents":0,"committedCents":44}]}
+        {"version":1,"clientScope":"synthetic","asOfDay":"2026-12-29","revision":4,
+         "purpose":true,"categories":[{"id":"transport-fuel","name":"Carburante"}],"months":[
+          {"month":"2026-11","state":"unavailable","totalCents":null,"rows":[]},
+          {"month":"2026-12","state":"current","totalCents":0,"spentCents":0,"committedCents":0,"rows":[
+            {"component":"spending","kind":"ordinary","categoryId":"transport-fuel","cents":5000},
+            {"component":"spending","kind":"refund","categoryId":"transport-fuel","cents":-5000}]},
+          {"month":"2027-01","state":"commitments","totalCents":44,"spentCents":0,"committedCents":44,"rows":[
+            {"component":"commitment","kind":"plan","planKind":"fund","categoryId":null,"cents":44}]}]}
         """
         func decode(_ text: String) throws -> NativeBudgetImpact {
             try JSONDecoder().decode(NativeBudgetImpact.self, from: Data(text.utf8))
@@ -68,6 +72,20 @@ import UIKit
         XCTAssertFalse(report.matches(last: "2027-01", count: 6))
         XCTAssertNil(report.months[0].totalCents)
         XCTAssertEqual(report.months[1].totalCents, 0)
-        XCTAssertFalse(try decode(raw.replacingOccurrences(of: "null", with: "0")).matches(last: "2027-01", count: 3))
+        let labels = try XCTUnwrap(report.labels())
+        let fuel = try XCTUnwrap(report.months[1].groups(labels).first)
+        XCTAssertEqual(fuel.name, "Carburante")
+        XCTAssertEqual(fuel.rows.count, 2)
+        XCTAssertEqual(fuel.cents, 0)
+        let unknown = try XCTUnwrap(report.months[2].groups(labels).first)
+        XCTAssertEqual(unknown.name, "Non attribuito")
+        XCTAssertEqual(unknown.rows.first?.title, "Accantonamenti")
+        XCTAssertFalse(try decode(raw.replacingOccurrences(of: "-5000", with: "-4999")).matches(last: "2027-01", count: 3))
+        let technical = try decode(raw.replacingOccurrences(of: "true", with: "false"))
+        let catalog = Data(#"{"clientScope":"synthetic","month":"2026-12","revision":1,"catalogRevision":4,"catalog":{"groups":[],"categories":[{"id":"fuel","name":"Benzina","groupId":"transport","kind":"expense","archived":false}]}}"#.utf8)
+        let verified = try JSONDecoder().decode(NativePlanCatalog.self, from: catalog)
+        XCTAssertEqual(technical.labels(catalog: verified)?["fuel"], "Benzina")
+        XCTAssertNil(try decode(raw.replacingOccurrences(of: "true", with: "false").replacingOccurrences(of: "synthetic", with: "other")).labels(catalog: verified))
+        XCTAssertFalse(try decode(raw.replacingOccurrences(of: "\"totalCents\":null", with: "\"totalCents\":0")).matches(last: "2027-01", count: 3))
     }
 }

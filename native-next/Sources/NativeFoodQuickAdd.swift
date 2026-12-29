@@ -11,6 +11,7 @@ struct NativeFoodQuickAddSheet: View {
     var onSaved: () -> Void = {}
     @State private var detail: NativeGenericFood?
     @State private var manual = false
+    @State private var importingMeal = false
     @State private var added: String?
     @State private var newStack: NativeSupplementStack?
 
@@ -18,8 +19,11 @@ struct NativeFoodQuickAddSheet: View {
         NavigationStack {
             NativeFoodPicker(quickAdd: add, onManual: { manual = true },
                              onNewStack: { newStack = NativeSupplementStack(id: UUID().uuidString, name: "", items: []) }, confirmation: added,
-                             accessory: AnyView(NativeSupplementStackStrip(date: initialDate, showsNew: false) { text in added = text; onSaved(); Task { await health.refresh() } }
-                                .padding(.bottom, NativeDesign.Space.small))) { food in
+                             accessory: AnyView(VStack(spacing: NativeDesign.Space.small) {
+                                Button("Importa pasto JSON") { importingMeal = true }
+                                    .accessibilityIdentifier("food-meal-json")
+                                NativeSupplementStackStrip(date: initialDate, showsNew: false) { text in added = text; onSaved(); Task { await health.refresh() } }
+                             }.padding(.bottom, NativeDesign.Space.small))) { food in
                 detail = food
             }
             .navigationTitle("Aggiungi alimento")
@@ -29,6 +33,13 @@ struct NativeFoodQuickAddSheet: View {
                 .environmentObject(health).loSheet()
         }
         .sheet(item: $newStack) { stack in NavigationStack { NativeSupplementStackEditor(stack: stack) }.loSheet() }
+        .sheet(isPresented: $importingMeal) {
+            NativeMealImportSheet(initialDate: initialDate) {
+                added = "Pasto salvato sul server. Il diario si aggiorna con la sincronizzazione."
+                onSaved()
+                Task { await NativeOnlineSync.shared.run(); await health.refresh() }
+            }.loSheet()
+        }
         .sheet(isPresented: $manual) {
             NavigationStack { NativeNutritionQuickSheet(initialDate: initialDate) { onSaved(); dismiss() } }
                 .environmentObject(health).loSheet()

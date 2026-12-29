@@ -1,6 +1,30 @@
 import XCTest
 
 final class NativeNutritionQuickUITests: XCTestCase {
+    func testMealJSONPreviewFromHealth() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--visual-test", "--health-week-review", "--nutrition-ui-fixture", "--meal-json-fixture",
+                               "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        let health = app.mainTabBar.buttons["Salute"]
+        XCTAssertTrue(health.waitForExistence(timeout: 25))
+        health.tap()
+        let add = app.buttons["health-add-nutrition"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15))
+        add.tap()
+        let button = app.buttons["food-meal-json"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        button.tap()
+        let preview = app.buttons["meal-json-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        preview.tap()
+        let title = app.staticTexts["meal-json-name"]
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        XCTAssertEqual(title.label, "Pasto sintetico")
+        XCTAssertFalse(app.buttons["meal-json-save"].exists)
+    }
+
     func testBackgroundPreservesManualDraft() {
         let app = open()
         let field = app.textFields["quick-nutrition-Proteine"]

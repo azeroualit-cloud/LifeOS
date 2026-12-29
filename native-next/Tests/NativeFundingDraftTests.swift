@@ -84,7 +84,7 @@ private final class NativeScopedMock: URLProtocol {
                 "X-LifeOS-Verified-Scope":last == "2027-02" ? "other" : "synthetic"
             ])!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data(#"{"version":1,"clientScope":"synthetic","months":[]}"#.utf8))
+            client?.urlProtocol(self, didLoad: Data(#"{"version":1,"clientScope":"synthetic","months":[],"revision":4,"purpose":false,"categories":[],"asOfDay":"2026-12-29"}"#.utf8))
             client?.urlProtocolDidFinishLoading(self)
         } else if url.path == "/api/v2/habits/flexible", request.httpMethod == "GET" {
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: [
