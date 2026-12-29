@@ -12,17 +12,18 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-TREE = "1f790cff314393b8c854c81421b510064d6a87fb"
+TREE = "5009b6b633183ca045bd37c1692736b5f3e6baa4"
 BASE = "b09762b88e4dc017d2c89fa7582ac38daf1fddf5aa0dd12fed94d73f6099ef03"
 UNIT = ["NativeCorrectionContractTests", "NativeFundingDraftTests", "NativeScopedTransportTests",
         "NativeFlexibleHabitTests", "NativeNutritionStatsTests", "NativePlanPaymentSenderTests",
-        "NativeContinuityTests",
+        "NativeContinuityTests", "NativeMealImportTests",
         "NativeStoreTests/testNativeSignInReceivesSecureCookieWithoutLoadingWebPage",
         "NativeStoreTests/testAutomaticAuthenticationFailureKeepsCacheAndQueueWithoutModalError",
         "NativeStoreTests/testExpiredSessionAsksForSignInAndKeepsQueue"]
 UI = ["NativeInterfaceTests/testNewPlanOffersFourKindsAndFundCanHaveAnEnd",
       "NativeNutritionQuickUITests/testFutureWeekCarriesRomeDayIntoManualEntry",
-      "NativeNutritionQuickUITests/testBackgroundPreservesManualDraft"]
+      "NativeNutritionQuickUITests/testBackgroundPreservesManualDraft",
+      "NativeNutritionQuickUITests/testMealJSONPreviewFromHealth"]
 
 
 def require(condition, detail):
@@ -55,7 +56,7 @@ def preflight():
                         methods.extend(re.findall(r"\bfunc (test\w+)\(", block))
             require(methods, "No test methods in " + suite)
             selected.extend("LifeOSProbe" + folder + "/" + suite + "/" + name for name in methods)
-    require(len(set(selected)) == len(selected) == 35, "Unexpected test inventory")
+    require(len(set(selected)) == len(selected) == 39, "Unexpected test inventory")
     action = (ROOT / ".github/actions/native-compat76/action.yml").read_text(encoding="utf-8")
     require(BASE in action, "Baseline digest changed")
     print("Source", SOURCE, "tree", TREE, "unit suites", len(UNIT), "UI methods", len(UI))
@@ -131,9 +132,17 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--future-only", action="store_true", help="Resume the interrupted future diary UI test")
     group.add_argument("--continuity", action="store_true", help="Session, privacy, estimates and impact")
+    group.add_argument("--meal-impact", action="store_true", help="Whole meal JSON and budget category detail")
     parser.add_argument("--baseline", type=Path, help="Local verified ZIP, required only to execute on a Mac")
     options = parser.parse_args()
     selected = preflight()
+    if options.meal_impact:
+        selected = [test for test in selected if test.split("/")[1] == "NativeMealImportTests"
+                    or test.split("/")[-1] in {"testImpactChecksPeriodAndMissingHistory",
+                                             "testImpactRequiresVerifiedScopeAndSession",
+                                             "testLegacyEstimatedMealRoundTrip", "testMealJSONPreviewFromHealth"}]
+        require(len(selected) == 7, "Unexpected meal and budget inventory")
+        print("Meal and impact", *selected)
     if options.continuity:
         selected = [test for test in selected if test.split("/")[1] in
                     {"NativeContinuityTests", "NativeStoreTests", "NativeScopedTransportTests"}
