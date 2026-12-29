@@ -123,9 +123,14 @@ def run(archive, selected):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--future-only", action="store_true", help="Resume the interrupted future diary UI test")
     parser.add_argument("--baseline", type=Path, help="Local verified ZIP, required only to execute on a Mac")
     options = parser.parse_args()
     selected = preflight()
+    if options.future_only:
+        selected = [test for test in selected if test.endswith("/" + UI[1])]
+        require(len(selected) == 1, "Missing future diary UI test")
+        print("Running only", selected[0])
     if options.baseline:
         run(options.baseline.resolve(strict=True), selected)
     else:
