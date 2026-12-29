@@ -240,7 +240,9 @@ private final class MockAPI: URLProtocol {
         let (directory, session) = try setup(); defer { try? FileManager.default.removeItem(at: directory); session.invalidateAndCancel() }
         let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
         try store.configure("https://lifeos-test.invalid")
+        let previousSession = store.reportGeneration
         try await store.signIn(password: "not-a-real-password-for-unit-tests")
+        XCTAssertNotEqual(store.reportGeneration, previousSession)
         XCTAssertEqual(MockAPI.calls, ["login"])
         XCTAssertTrue(store.sharedDatabase)
         let backup = String(decoding: try store.backupData(), as: UTF8.self)

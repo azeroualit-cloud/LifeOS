@@ -6,6 +6,7 @@ import UIKit
     @StateObject private var store: NativeStore
     @StateObject private var health: NativeHealthStore
     init() {
+        NativeScenePrivacy.shared.start()
         var directory: URL?
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments

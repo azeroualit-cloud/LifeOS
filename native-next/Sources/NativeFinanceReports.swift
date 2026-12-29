@@ -95,9 +95,10 @@ struct NativeFinanceReports: View {
                             return AnyView(purposes(month))
                         }
                         NativeBudgetSection(month: store.financeMonth)
+                        NativeImpactSection(last: store.financeMonth)
                     }
                 }
-                .id([store.server?.absoluteString ?? "", store.financeMonth, planID ?? "", String(retry)])
+                .id([store.server?.absoluteString ?? "", String(store.reportGeneration), store.financeMonth, planID ?? "", String(retry)])
                 .refreshable { retry += 1 }
             }
         }

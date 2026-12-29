@@ -48,6 +48,7 @@ import SwiftUI
     private var connectionFile: URL { file.deletingLastPathComponent().appendingPathComponent("lifeos-connection-backup.json") }
     var hasSavedConnection: Bool { FileManager.default.fileExists(atPath: connectionFile.path) }
     private var revision = 0
+    var reportGeneration: Int { revision }
     private var archiveWritable = true
     /// OFFLINE-109: last answer of each read, used when the server cannot be reached.
     private let readCache: NativeReadCache
@@ -424,6 +425,8 @@ import SwiftUI
         guard cookies.contains(where: { $0.name == "liquidita_session" && $0.isSecure }) else { throw Message(text: "Il server non ha confermato la sessione.") }
         if http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" { sharedDatabase = true }
         acceptCookies(cookies)
+        // A delayed response from before reauthentication must not expire the new session.
+        revision += 1
         needsSignIn = false
     }
     func read(_ method: String, args: [JSONValue] = []) async throws -> JSONValue {
@@ -578,7 +581,7 @@ import SwiftUI
         request.httpMethod = "GET"
         let (data, response) = try await session.data(for: request, delegate: NativePlanNoRedirect())
         try Task.checkCancellation()
-        guard origin == server, connectionRevision == revision, let http = response as? HTTPURLResponse,
+        guard origin == server, connectionRevision == revision, !needsSignIn, let http = response as? HTTPURLResponse,
               http.url?.scheme == origin.scheme, http.url?.host == origin.host, http.url?.port == origin.port else { throw CancellationError() }
         if http.statusCode == 401 { needsSignIn = true; throw NativeRequestRejected(status: 401, message: NativeSyncPolicy.signInExpired) }
         guard http.statusCode == 200, http.mimeType == "application/json", http.value(forHTTPHeaderField: "X-LifeOS-Data-Source") == "shared" else { throw NativeServerUnavailable(status: http.statusCode) }

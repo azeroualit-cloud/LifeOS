@@ -64,7 +64,7 @@ struct NativePlansScreen: View {
                 else if store.needsSignIn { Text("Accedi dalle Impostazioni.") }
                 else if !store.plansBusy && !store.syncing {
                     NativeBudgetSection(month: store.financeMonth)
-                        .id([store.financeMonth, store.server?.absoluteString ?? ""])
+                        .id([store.financeMonth, store.server?.absoluteString ?? "", String(store.reportGeneration)])
                 }
             } else {
                 // Build 93 Budget: salary, plans and commitments, budget of the month; then the plans.

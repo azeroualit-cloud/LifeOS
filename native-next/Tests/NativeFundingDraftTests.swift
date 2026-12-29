@@ -75,7 +75,18 @@ private final class NativeScopedMock: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
             return
         }
-        if url.path == "/api/v2/habits/flexible", request.httpMethod == "GET" {
+        if url.path == "/api/v2/finance/budget-impact-period", request.httpMethod == "GET",
+           let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+           query.contains(URLQueryItem(name: "count", value: "3")),
+           let last = query.first(where: { $0.name == "last" })?.value {
+            let response = HTTPURLResponse(url: url, statusCode: last == "2027-03" ? 401 : 200, httpVersion: nil, headerFields: [
+                "Content-Type":"application/json", "X-LifeOS-Data-Source":"shared",
+                "X-LifeOS-Verified-Scope":last == "2027-02" ? "other" : "synthetic"
+            ])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(#"{"version":1,"clientScope":"synthetic","months":[]}"#.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        } else if url.path == "/api/v2/habits/flexible", request.httpMethod == "GET" {
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: [
                 "Content-Type":"application/json", "X-LifeOS-Data-Source":"shared", "X-LifeOS-Verified-Scope":"synthetic"
             ])!
@@ -92,6 +103,29 @@ private final class NativeScopedMock: URLProtocol {
 }
 
 @MainActor final class NativeScopedTransportTests: XCTestCase {
+    func testImpactRequiresVerifiedScopeAndSession() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [NativeScopedMock.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel(); try? FileManager.default.removeItem(at: directory) }
+        let store = NativeStore(directory: directory, session: session, migrateLegacy: false, automaticallySyncsWrites: false)
+        try store.configure("https://native-contract.invalid")
+        func read(_ last: String) async throws -> NativeBudgetImpact {
+            try await store.financeReport(NativeBudgetImpact.self, query: [
+                URLQueryItem(name: "last", value: last), URLQueryItem(name: "count", value: "3")
+            ])
+        }
+        let report = try await read("2027-01")
+        XCTAssertEqual(report.clientScope, "synthetic")
+        do { _ = try await read("2027-02"); XCTFail("Mismatched scope") }
+        catch let error as URLError { XCTAssertEqual(error.code, .cannotParseResponse) }
+        XCTAssertFalse(store.needsSignIn)
+        do { _ = try await read("2027-03"); XCTFail("Expired session") }
+        catch is NativeRequestRejected { XCTAssertTrue(store.needsSignIn) }
+        XCTAssertTrue(store.state.pending.isEmpty)
+    }
+
     func testOfflineWriteDoesNotInventReceiptOrEnterLegacyQueue() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let config = URLSessionConfiguration.ephemeral

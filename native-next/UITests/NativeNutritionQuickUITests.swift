@@ -1,6 +1,21 @@
 import XCTest
 
 final class NativeNutritionQuickUITests: XCTestCase {
+    func testBackgroundPreservesManualDraft() {
+        let app = open()
+        let field = app.textFields["quick-nutrition-Proteine"]
+        field.tap()
+        field.typeText("25")
+        let before = field.value as? String
+        XCTAssertTrue(before?.contains("25") == true)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 15) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        XCTAssertEqual(field.value as? String, before)
+        XCTAssertTrue(field.isHittable)
+    }
+
     private func open(large: Bool = false, failure: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
